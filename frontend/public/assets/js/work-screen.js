@@ -9,6 +9,12 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
   root.classList.add('work-screen-root');
   root.hidden = true;
   const storageKey = item => `zanotto:work-stage:${[usuarioId, empresaId, item.kind, item.record.id].map(value => encodeURIComponent(String(value || ''))).join(':')}`;
+  const detailsDialog = document.createElement('dialog');
+  detailsDialog.className = 'dialog work-details-dialog'; detailsDialog.setAttribute('aria-labelledby', 'work-details-title');
+  detailsDialog.innerHTML = '<div class="work-details-heading"><h2 id="work-details-title" tabindex="-1">Detalhes do serviço</h2><button type="button" class="work-details-close" aria-label="Fechar detalhes">×</button></div><div data-work-details-content></div>';
+  document.body.appendChild(detailsDialog);
+  detailsDialog.querySelector('.work-details-close').addEventListener('click', () => detailsDialog.close());
+  detailsDialog.addEventListener('close', () => { if (trusted && !root.hidden) root.querySelector('[data-work-screen-action="details"]')?.focus({ preventScroll: true }); });
   function readStage(item) { try { const saved = Number(localStorage.getItem(storageKey(item))); return [1, 2, 3].includes(saved) ? saved : null; } catch { return null; } }
   function saveStage() { if (current) try { localStorage.setItem(storageKey(current), String(stage)); } catch {} }
   function sourceButton(action) {
@@ -45,6 +51,16 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     const name = String(current.record.areaNome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     return /restaurante/.test(name) ? 'restaurant' : /recepcao/.test(name) ? 'reception' : /deck/.test(name) ? 'deck' : /moveis|mobiliario/.test(name) ? 'outdoor-furniture' : 'areas';
   }
+  function renderDetails() {
+    if (!current) return;
+    const place = identity(), record = current.record;
+    detailsDialog.querySelector('[data-work-details-content]').innerHTML = `<div class="work-details-service"><img src="${artwork(current.kind === 'demanda' ? areaArtwork() : record.servicoId === 'arrumacao' ? 'arrumacao' : 'housekeeping')}" width="46" height="46" alt=""><div><small>${current.kind === 'demanda' ? 'Área' : 'Quarto'} ${esc(place.place)}</small><strong>${esc(place.title)}</strong></div></div><dl class="work-details-summary"><div><dt>Tempo mínimo</dt><dd>${esc(minimumLabel())}</dd></div><div><dt>Situação</dt><dd>${record.status === 'em_andamento' ? 'Em execução' : 'Aguardando início'}</dd></div></dl>${record.descricao || record.observacao ? `<section class="work-screen-note"><h3>Orientações</h3><p>${esc(record.descricao || record.observacao)}</p></section>` : ''}`;
+  }
+  function openDetails() {
+    if (!trusted || !current || actions().busy) return;
+    renderDetails(); if (!detailsDialog.open) detailsDialog.showModal();
+    detailsDialog.scrollTop = 0; detailsDialog.querySelector('h2').focus({ preventScroll: true });
+  }
   function setStage(next) {
     if (!current || actions().busy) return;
     stage = next; actionError = ''; saveStage(); render();
@@ -72,7 +88,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
           <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="advance">Avançar</button>${workHelpMarkup(record, esc, current.kind)}</div>`
         : stage === 2 ? `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Execução do atendimento</h2>
           <div class="work-clock" data-work-clock><div class="work-clock-ring" aria-hidden="true"></div>${record.status === 'pendente' ? '<button type="button" class="work-clock-center work-start-button" data-work-screen-action="start"><strong>Iniciar</strong></button>' : '<div class="work-clock-center" role="timer" aria-label="Tempo de execução"><span class="work-clock-caption">TEMPO EM EXECUÇÃO</span><strong data-work-elapsed>—:—:—</strong><small data-work-clock-label>Conferindo horário…</small></div>'}</div>
-          <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="review" disabled>Finalizar</button>${workHelpMarkup(record, esc, current.kind)}</div>`
+          <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="review" disabled>Finalizar</button><div class="work-screen-secondary-actions"><button type="button" class="work-screen-details-button" data-work-screen-action="details" aria-haspopup="dialog"><img src="${artwork('services')}" width="23" height="23" alt=""><span>Ver detalhes</span></button>${workHelpMarkup(record, esc, current.kind)}</div></div>`
         : `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Conferência</h2><div class="work-screen-photos" data-work-screen-photos></div>
           <p class="work-screen-final-status" data-work-final-status role="status"></p>
           <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="finish" disabled>Finalizar serviço</button>${workHelpMarkup(record, esc, current.kind)}<button type="button" class="btn work-screen-back" data-work-screen-action="back">Voltar à execução</button></div>`}
@@ -154,6 +170,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     const button = event.target.closest('[data-work-screen-action]');
     if (!button || button.disabled || actions().busy || !trusted) return;
     const action = button.dataset.workScreenAction, clock = timing();
+    if (action === 'details') { openDetails(); return; }
     if (action === 'advance') { setStage(2); return; }
     if (action === 'back') { setStage(2); return; }
     if (action === 'review') { if (clock.synchronized && clock.canConclude) setStage(3); return; }
@@ -173,7 +190,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
   const onOffline = () => suspend();
   document.addEventListener('visibilitychange', onHidden); window.addEventListener('offline', onOffline);
   function schedule() { if (interval) clearInterval(interval); interval = current && !root.hidden ? setInterval(update, 1000) : null; }
-  function suspend() { trusted = false; update(); }
+  function suspend() { trusted = false; if (detailsDialog.open) detailsDialog.close(); detailsDialog.querySelector('[data-work-details-content]').replaceChildren(); update(); }
   function signature() {
     const record = current?.record;
     return record ? JSON.stringify([current.kind, record.id, record.status, stage, record.quartoNumero, record.areaNome, record.servicoNome, record.titulo, record.descricao, record.observacao, record.tempoMinimoMin, record.tempoMinimoMinAplicado, record.pedidoCancelamento]) : null;
@@ -181,6 +198,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
   function show({ kind, record, source = null, anchor = null, fresh = true }) {
     if (!record || !['pendente', 'em_andamento'].includes(record.status)) return;
     const same = current?.kind === kind && current?.record.id === record.id;
+    if (!same && detailsDialog.open) detailsDialog.close();
     const candidate = anchor || getServerTimeAnchor();
     const observed = Date.parse(record.servidorAgora || '');
     const clockAnchor = usableAnchor(candidate) ? { ...candidate } : same && usableAnchor(current.anchor) ? current.anchor : Number.isFinite(observed) ? { serverEpochMs: observed, performanceMs: performance.now() } : null;
@@ -188,11 +206,12 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     if (!same) { stage = readStage(current) || (record.status === 'em_andamento' ? 2 : 1); actionError = ''; }
     stage = record.status === 'pendente' ? Math.min(stage, 2) : Math.max(stage, 2);
     trusted = fresh;
-    root.hidden = false; saveStage(); if (renderSignature !== signature()) render(); else update(); schedule();
+    if (!trusted) { if (detailsDialog.open) detailsDialog.close(); detailsDialog.querySelector('[data-work-details-content]').replaceChildren(); }
+    root.hidden = false; saveStage(); if (renderSignature !== signature()) render(); else update(); if (detailsDialog.open) renderDetails(); schedule();
   }
   function hide({ completed = false } = {}) {
     if (completed && current) try { localStorage.removeItem(storageKey(current)); } catch {}
-    if (interval) clearInterval(interval); interval = null; root.hidden = true; trusted = false; current = null; photosSignature = null; renderSignature = null; focusWithin = false; root.replaceChildren();
+    if (interval) clearInterval(interval); interval = null; root.hidden = true; trusted = false; if (detailsDialog.open) detailsDialog.close(); detailsDialog.querySelector('[data-work-details-content]').replaceChildren(); current = null; photosSignature = null; renderSignature = null; focusWithin = false; root.replaceChildren();
   }
-  return { show, suspend, hide, update, destroy() { hide(); root.removeEventListener('click', handleClick); root.removeEventListener('focusin', onFocusIn); root.removeEventListener('focusout', onFocusOut); document.removeEventListener('visibilitychange', onHidden); window.removeEventListener('offline', onOffline); } };
+  return { show, suspend, hide, update, destroy() { hide(); detailsDialog.remove(); root.removeEventListener('click', handleClick); root.removeEventListener('focusin', onFocusIn); root.removeEventListener('focusout', onFocusOut); document.removeEventListener('visibilitychange', onHidden); window.removeEventListener('offline', onOffline); } };
 }
