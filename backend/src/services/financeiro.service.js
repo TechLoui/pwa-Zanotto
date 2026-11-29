@@ -143,6 +143,7 @@ export async function marcarPagamentoRegistros(empresaId, itens, pago, autorId) 
       if (!doc.exists) throw notFound('Registro não encontrado');
       if (doc.data().status !== 'concluida') throw badRequest('Somente serviços concluídos podem ter pagamento alterado');
       if (selection[index].tipo === 'demanda' && doc.data().tipo !== 'avulsa') throw badRequest('Demandas de áreas não geram lançamento de remuneração');
+      if (selection[index].tipo === 'demanda' && valorHistoricoCentavos(doc.data()) === 0) throw badRequest('Esta tarefa não possui remuneração adicional');
       if (valorHistoricoCentavos(doc.data()) === null) throw badRequest('O registro não possui valor histórico válido');
     });
     let atualizadas = 0;

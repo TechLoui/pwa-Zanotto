@@ -1,5 +1,5 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
-const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext }, { applyBrand }, { employeePermissions, employeeTypeName, canSeeEmployeeRoute }] = await Promise.all([
+const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext }, { applyBrand }, { employeePermissions, employeeTypeName, canSeeEmployeeRoute, canSeeEmployeeLink }] = await Promise.all([
   import(window.APP_CONFIG.authModuleUrl),
   import(window.APP_CONFIG.apiModuleUrl),
   import(window.APP_CONFIG.brandModuleUrl),
@@ -102,7 +102,7 @@ function applyEmployeeScope() {
   document.body.dataset.employeeType = state.usuario.tipoFuncionarioId || 'camareira';
   document.body.dataset.employeeRooms = String(policy.quartos);
   document.querySelectorAll('a[href="/quartos"],a[href="/servicos"],a[href="/servico-de-quarto"]').forEach(link => {
-    link.hidden = !canSeeEmployeeRoute(state.usuario, link.getAttribute('href'));
+    link.hidden = !canSeeEmployeeLink(state.usuario, link.getAttribute('href'), link.dataset.roles || '');
   });
   document.querySelectorAll('[data-requires-rooms]').forEach(element => element.hidden = !policy.quartos);
   document.querySelectorAll('[data-requires-room-service]').forEach(element => element.hidden = !policy.servicoQuarto);

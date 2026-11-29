@@ -19,7 +19,7 @@ test('one-off ledger preserves final historical value and never turns areas into
  const item=registroAvulsoFinanceiro(raw);assert.equal(item.id,'demanda:same');assert.equal(item.registroId,'same');assert.equal(item.valor,27.5);assert.equal(item.tituloTarefa,'Podar o jardim');assert.equal(item.servicoId,'__avulsas__');assert.equal(item.pago,true);assert.equal(item.tipoRegistro,'demanda');assert.equal(item.quartoNumero,null);
  assert.ok(!Object.hasOwn(item,'fotos')&&!Object.hasOwn(item,'telefone')&&!Object.hasOwn(item,'descricao'));
  assert.equal(registroAvulsoFinanceiro({...raw,tipo:'area'}),null);assert.equal(registroAvulsoFinanceiro({...raw,tipo:undefined}),null);assert.equal(registroAvulsoFinanceiro({...raw,status:'em_andamento'}),null);
- assert.equal(registroAvulsoFinanceiro({...raw,valor:0}).valor,0);assert.equal(registroAvulsoFinanceiro({...raw,valor:null,valorAplicado:null}).valor,null);
+ assert.equal(registroAvulsoFinanceiro({...raw,valor:0}),null);assert.equal(registroAvulsoFinanceiro({...raw,valor:null,valorAplicado:null}).valor,null);
  assert.equal(registroAvulsoFinanceiro({...raw,valor:null}).valor,99);
 });
 test('historical money rejects coercion and preserves explicit zero and a known snapshot',()=>{

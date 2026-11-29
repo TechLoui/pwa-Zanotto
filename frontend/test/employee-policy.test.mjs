@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const source=await fs.readFile(new URL('../public/assets/js/employee-policy.js',import.meta.url));
-const {employeePermissions,employeeTypeName,canSeeEmployeeRoute}=await import('data:text/javascript;base64,'+source.toString('base64'));
+const {employeePermissions,employeeTypeName,canSeeEmployeeRoute,canSeeEmployeeLink}=await import('data:text/javascript;base64,'+source.toString('base64'));
 test('legacy operational accounts remain Camareira with existing room responsibilities',()=>{
  const user={role:'camareira'};assert.deepEqual(employeePermissions(user),{quartos:true,servicoQuarto:true});assert.equal(employeeTypeName(user),'Camareira');assert.equal(canSeeEmployeeRoute(user,'/quartos'),true);
 });
@@ -15,4 +15,11 @@ test('custom employee type only sees its own operational routes, including money
 test('server restrictions are respected for the standard maid type and management stays separate',()=>{
  assert.deepEqual(employeePermissions({role:'camareira',tipoFuncionarioId:'camareira',permissoesOperacionais:{quartos:false,servicoQuarto:false}}),{quartos:false,servicoQuarto:false});
  assert.equal(canSeeEmployeeRoute({role:'gestor'},'/quartos'),true);assert.deepEqual(employeePermissions({role:'gestor'}),{quartos:false,servicoQuarto:false});
+});
+test('room capabilities never reveal navigation reserved to management',()=>{
+ const maid={role:'camareira'},garden={role:'camareira',tipoFuncionarioId:'garden'},manager={role:'gestor'};
+ assert.equal(canSeeEmployeeLink(maid,'/servicos','super_admin,gestor'),false);
+ assert.equal(canSeeEmployeeLink(maid,'/servicos','camareira'),true);
+ assert.equal(canSeeEmployeeLink(garden,'/servicos','camareira'),false);
+ assert.equal(canSeeEmployeeLink(manager,'/servicos','super_admin,gestor'),true);
 });

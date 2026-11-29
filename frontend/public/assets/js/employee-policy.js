@@ -16,3 +16,7 @@ export function canSeeEmployeeRoute(user, pathname) {
   if (path === '/servico-de-quarto') return policy.servicoQuarto;
   return true;
 }
+export function canSeeEmployeeLink(user, pathname, allowedRoles = '') {
+  const roles = String(allowedRoles).split(',').map(role=>role.trim()).filter(Boolean);
+  return (!roles.length || roles.includes(user?.role)) && canSeeEmployeeRoute(user, pathname);
+}

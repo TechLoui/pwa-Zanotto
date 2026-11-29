@@ -32,6 +32,8 @@ export function validarItensPagamento(itens, pago, autorId) {
 }
 export function registroAvulsoFinanceiro(raw) {
   if (raw.tipo !== 'avulsa' || raw.status !== 'concluida') return null;
+  // A completed task without an additional fee stays in activity history, not debt.
+  if (valorHistoricoCentavos(raw) === 0) return null;
   return {
     id: `demanda:${raw.id}`, registroId: raw.id, tipoRegistro: 'demanda',
     quartoId: null, quartoNumero: null, quartoTipo: null,

@@ -71,7 +71,7 @@ O manifest usa início/escopo `/`, modo standalone, ícones PNG reais em 192×19
 512×512 e uma versão maskable. Os ícones de instalação usam o brasão oficial,
 com recorte e escala técnicos da imagem existente, sem redesenhar a marca. O
 apple-touch-icon tem 180×180. O service worker é registrado mesmo quando o
-carregamento dos módulos termina depois do evento load e usa `zanotto-static-v23`.
+carregamento dos módulos termina depois do evento load e usa `zanotto-static-v24`.
 
 Os módulos de autenticação usam a mesma URL versionada no login, no bootstrap e
 na API. Isso evita carregar o código antigo da sessão a partir do cache depois
@@ -89,7 +89,8 @@ disponível. No iPhone, abrir no Safari e adicionar à Tela de Início. Não há
 ou publicação em loja. As operações continuam dependendo de internet: somente
 assets estáticos entram no cache, sem fotos privadas, páginas ou respostas API.
 
-Guia atual: [relatórios PDF e produtividade, revisão v23](RELATORIOS-PRODUTIVIDADE.md).
+Guia atual: [Equipe, tipos e tarefas direcionadas, revisão v24](EQUIPE-E-TAREFAS.md).
+Relatórios: [PDF e produtividade](RELATORIOS-PRODUTIVIDADE.md).
 
 Evidência local atual: [relatórios e produtividade v23](VALIDACAO-RELATORIOS-2026-11-29.json);
 [fila por espera e PWA v20](VALIDACAO-ESPERA-LIMPEZA-2026-11-29.json);
