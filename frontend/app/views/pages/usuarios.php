@@ -37,7 +37,7 @@
                 <div><dt>Acesso</dt><dd>Senha definida</dd></div>
             </dl>
         </section>
-        <div class="form-actions wizard-actions"><p class="registration-error" id="erro-cadastro-camareira" role="alert" hidden></p><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="salvar-usuario" data-wizard-submit hidden>Cadastrar camareira</button><button type="button" class="btn btn-secundario" id="cancelar-cadastro-camareira">Cancelar</button></div>
+        <div class="form-actions wizard-actions"><p class="registration-error" id="erro-cadastro-camareira" role="alert" hidden></p><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="salvar-usuario" data-wizard-submit hidden>Cadastrar camareira</button><button type="button" class="btn btn-secundario" data-wizard-cancel id="cancelar-cadastro-camareira">Cancelar</button></div>
     </form>
 </dialog>
 <script type="module">

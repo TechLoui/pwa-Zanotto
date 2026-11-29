@@ -7,7 +7,7 @@ const stamp = value => { const date = new Date(value); return value && Number.is
 function partsAt(value) { return Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(value)).map(part => [part.type, part.value])); }
 function dayAt(value = Date.now()) { const p = partsAt(value); return `${p.year}-${p.month}-${p.day}`; }
 function plusDays(day, offset) { const [year, month, date] = day.split('-').map(Number); return new Date(Date.UTC(year, month - 1, date + offset)).toISOString().slice(0, 10); }
-export function createGuestRoomService({ apiUrl, qrToken, applyBrand }) {
+export function createGuestRoomService({ apiUrl, qrToken, applyBrand, createWizard }) {
   const byId = id => document.getElementById(id), verification = byId('guest-verification'), form = byId('guest-service-form');
   const servicePicker = createServicePicker(byId('guest-service-picker'));
   const base = `/publico/quarto/${encodeURIComponent(qrToken)}`, requests = byId('guest-requests'), feedback = byId('guest-message');
@@ -15,6 +15,26 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand }) {
   let busy = false, loading = false, refreshing = false, version = 0, draftKey = null;
   const controllers = new Set();
   const manualRefresh = createManualRefresh(byId('guest-refresh-requests'), () => refreshRequests());
+  const wizard = createWizard(form, {
+    errorElement: byId('guest-wizard-error'),
+    validateStep(index) {
+      if (!session || Date.now() >= expiresAt) {
+        if (session) endSession('Sua confirmação expirou. Confirme novamente a hospedagem para continuar.');
+        return false;
+      }
+      if (index === 0 && !services.some(service => service.id === servicePicker.value)) return 'Escolha um serviço disponível para continuar.';
+      if (index === 1) {
+        form.dia.min = dayAt(); form.dia.max = maximumDay();
+        if (!slots(form.dia.value).includes(form.horario.value)) { updateSlots(); return 'Escolha um horário disponível para continuar.'; }
+      }
+      return true;
+    },
+    onReview() {
+      byId('guest-review-service').textContent = services.find(service => service.id === servicePicker.value)?.nome || 'Serviço';
+      byId('guest-review-time').textContent = `${stamp(`${form.dia.value}T${form.horario.value}:00-03:00`)} (Brasília)`;
+      byId('guest-review-note').textContent = form.observacao.value.trim() || 'Sem observação.';
+    },
+  });
   const message = value => { feedback.textContent = value; feedback.hidden = !value; };
   function progress(step) { document.querySelectorAll('[data-guest-step]').forEach(el => { if (Number(el.dataset.guestStep) === step) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); }); }
   function controls() {
@@ -23,10 +43,16 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand }) {
     servicePicker.disabled = busy || !session;
     verification.setAttribute('aria-busy', String(busy)); form.setAttribute('aria-busy', String(busy));
     manualRefresh.setBusy(busy || refreshing || !session); byId('guest-new-request').disabled = busy || !session;
+    wizard.setBusy(busy || !session);
+  }
+  function resetWizard(focus = false) {
+    byId('guest-observation-details').open = false;
+    ['guest-review-service', 'guest-review-time', 'guest-review-note'].forEach(id => byId(id).textContent = '');
+    wizard.reset({ focus });
   }
   function endSession(reason = '') {
     version++; session = null; services = []; items = []; agenda = null; draftKey = null; expiresAt = 0; schedulingEnd = 0; clearTimeout(expiryTimer); expiryTimer = 0;
-    verification.reset(); form.reset(); servicePicker.setServices([]); byId('guest-service-description').textContent = ''; form.horario.replaceChildren(new Option('Escolha um horário', '')); requests.replaceChildren();
+    verification.reset(); form.reset(); servicePicker.setServices([]); byId('guest-service-description').textContent = ''; form.horario.replaceChildren(new Option('Escolha um horário', '')); requests.replaceChildren(); resetWizard();
     form.hidden = byId('guest-request-result').hidden = byId('guest-requests-section').hidden = byId('guest-no-services').hidden = true;
     verification.hidden = info?.servicoQuarto?.habilitado !== true; progress(1); message(reason); controls();
   }
@@ -65,7 +91,7 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand }) {
     byId('guest-schedule-note').textContent = `Atendimento das ${agenda.inicio} às ${agenda.fim}, com antecedência mínima de ${agenda.antecedenciaMin} minuto(s). Horários de Brasília.`;
     form.hidden = services.length === 0 || !availableDay; byId('guest-no-services').hidden = services.length !== 0 && availableDay;
     byId('guest-no-services').querySelector('p').textContent = !services.length ? 'Não há serviços liberados para solicitação neste momento. Entre em contato com a recepção.' : 'Não há horários disponíveis dentro da sua hospedagem. Entre em contato com a recepção.';
-    byId('guest-request-result').hidden = true; progress(2); controls();
+    byId('guest-request-result').hidden = true; progress(2); resetWizard(!form.hidden); controls();
   }
   async function loadInfo() {
     if (loading) return; loading = true; controls(); message(''); byId('guest-loading').hidden = false; byId('guest-unavailable').hidden = true; verification.hidden = true;
@@ -105,7 +131,7 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand }) {
     catch (error) { if (current === version && !checkSession(error)) message(error.message); }
     finally { refreshing = false; controls(); }
   }
-  byId('guest-new-request').addEventListener('click', () => { if (session && !busy) { message(''); startDraft(); form.scrollIntoView({ block: 'start', behavior: 'auto' }); } }); byId('guest-retry-info').addEventListener('click', () => void loadInfo());
+  byId('guest-new-request').addEventListener('click', () => { if (session && !busy) { message(''); startDraft(); } }); byId('guest-retry-info').addEventListener('click', () => void loadInfo());
   document.addEventListener('visibilitychange', () => { if (!document.hidden && session && Date.now() >= expiresAt) endSession('Sua confirmação expirou. Confirme novamente a hospedagem para continuar.'); });
   window.addEventListener('pagehide', () => { endSession(); controllers.forEach(controller => controller.abort()); }); void loadInfo();
 }

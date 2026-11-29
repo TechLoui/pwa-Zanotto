@@ -15,22 +15,56 @@
         <p class="list-caption" id="room-service-qrs-caption" role="status">Os quartos serão carregados ao abrir esta seção.</p><div id="room-service-qrs" class="room-service-qr-grid"></div>
     </section>
     <section id="room-service-panel-settings" role="tabpanel" aria-labelledby="room-service-tab-settings" hidden>
-        <div class="room-service-settings-layout"><section class="room-service-panel"><h2>Como os hóspedes podem solicitar</h2><p class="muted">A hospedagem é validada antes de exibir os serviços liberados no catálogo.</p>
-            <form id="room-service-settings" method="post"><fieldset id="room-service-settings-fields" disabled>
-                <label class="room-service-check"><input type="checkbox" name="habilitado">Habilitar pedidos pelo QR do quarto</label>
-                <div class="room-service-form-grid"><label>Confirmar a hospedagem por<select name="identificacaoModo"><option value="telefone">Telefone da reserva</option><option value="email">E-mail da reserva</option></select></label><p class="muted">A confirmação utiliza os dados do responsável pela hospedagem atual do quarto.</p></div>
-                <h3>Horários de atendimento</h3><p class="muted">Horários de Brasília, todos os dias.</p>
-                <div class="room-service-form-grid"><label>A partir de<input type="time" name="inicio" required></label><label>Até<input type="time" name="fim" required></label><label>Intervalo entre horários (min)<input type="number" name="intervaloMin" min="5" max="120" step="1" required></label><label>Antecedência mínima (min)<input type="number" name="antecedenciaMin" min="0" max="1440" step="1" required></label><label>Dias de antecedência permitidos<input type="number" name="diasAntecedenciaMax" min="0" max="30" step="1" required></label><label>Liberar aceite antes do horário (min)<input type="number" name="aceiteAntecedenciaMin" min="1" max="120" step="1" required></label><label>Lembrete antes do horário (min)<input type="number" name="lembreteAntecedenciaMin" min="1" max="120" step="1" required></label></div>
-            </fieldset><p id="room-service-settings-status" class="room-service-save-status" role="status">Carregando configuração…</p><div class="form-actions"><button type="submit" class="btn btn-primary" id="room-service-save-settings" disabled>Salvar configuração</button><button type="button" class="btn btn-secundario" id="room-service-retry-settings" hidden>Tentar novamente</button></div></form>
-        </section><aside class="room-service-panel room-service-settings-note"><h2>Serviços disponíveis</h2><p>Somente serviços ativos e liberados para hóspedes aparecem após a validação da hospedagem.</p><a class="btn btn-secundario" href="/configuracoes/servicos">Abrir catálogo de serviços</a><h3>Atendimento pela equipe</h3><p>O pedido fica disponível para aceite perto do horário, conforme a antecedência configurada. A primeira camareira que aceitar será responsável pelo atendimento.</p><p class="muted">O lembrete segue a configuração da propriedade e a disponibilidade do WhatsApp.</p></aside></div>
+        <div class="room-service-settings-layout"><section class="room-service-panel"><h2>Atendimento pelo QR</h2><p class="muted">Defina o acesso dos hóspedes e os horários disponíveis.</p>
+            <dl class="wizard-review" id="room-service-settings-summary" hidden></dl>
+            <p id="room-service-settings-status" class="room-service-save-status" role="status">Carregando configuração…</p>
+            <div class="form-actions"><button type="button" class="btn btn-primary" id="room-service-open-settings" disabled>Configurar atendimento</button><button type="button" class="btn btn-secundario" id="room-service-retry-settings" hidden>Tentar novamente</button></div>
+        </section><aside class="room-service-panel room-service-settings-note"><h2>Serviços disponíveis</h2><p>Somente serviços ativos e liberados para hóspedes aparecem após a validação da hospedagem.</p><a class="btn btn-secundario" href="/configuracoes/servicos">Abrir catálogo de serviços</a><h3>Atendimento pela equipe</h3><p>O pedido fica disponível para aceite perto do horário. A primeira camareira que aceitar será responsável pelo atendimento.</p><p class="muted">O lembrete segue a configuração da propriedade e a disponibilidade do WhatsApp.</p></aside></div>
     </section>
 </section>
+<dialog id="room-service-settings-dialog" class="dialog wizard-dialog" aria-labelledby="room-service-settings-title">
+    <div class="dialog-heading"><h2 id="room-service-settings-title">Configurar atendimento</h2><button type="button" class="btn btn-link" id="room-service-close-settings" aria-label="Fechar configuração do atendimento">Fechar</button></div>
+    <form id="room-service-settings" method="post">
+        <ol class="wizard-steps" aria-label="Etapas da configuração"><li data-wizard-label>Acesso</li><li data-wizard-label>Atendimento</li><li data-wizard-label>Agendamento</li><li data-wizard-label>Equipe</li><li data-wizard-label>Revisão</li></ol>
+        <p data-wizard-progress aria-live="polite"></p>
+        <fieldset id="room-service-settings-fields" disabled>
+            <section data-wizard-step aria-labelledby="room-service-access-title">
+                <h3 id="room-service-access-title">Como o hóspede pode pedir?</h3>
+                <label class="room-service-check"><input type="checkbox" name="habilitado">Habilitar pedidos pelo QR do quarto</label>
+                <label>Confirmar a hospedagem por<select name="identificacaoModo"><option value="telefone">Telefone da reserva</option><option value="email">E-mail da reserva</option></select></label>
+                <p class="muted">Usamos os dados do responsável pela hospedagem atual do quarto.</p>
+            </section>
+            <section data-wizard-step aria-labelledby="room-service-hours-title" hidden>
+                <h3 id="room-service-hours-title">Quando há atendimento?</h3>
+                <p class="muted">Todos os dias, no horário de Brasília.</p>
+                <div class="room-service-form-grid"><label>A partir de<input type="time" name="inicio" required></label><label>Até<input type="time" name="fim" required></label><label>Intervalo entre horários (min)<input type="number" name="intervaloMin" min="5" max="120" step="1" required></label></div>
+            </section>
+            <section data-wizard-step aria-labelledby="room-service-schedule-title" hidden>
+                <h3 id="room-service-schedule-title">Com quanto tempo de antecedência?</h3>
+                <label>Antecedência mínima (min)<input type="number" name="antecedenciaMin" min="0" max="1440" step="1" required></label>
+                <label>Dias de antecedência permitidos<input type="number" name="diasAntecedenciaMax" min="0" max="30" step="1" required></label>
+            </section>
+            <section data-wizard-step aria-labelledby="room-service-team-title" hidden>
+                <h3 id="room-service-team-title">Quando avisar a equipe?</h3>
+                <label>Liberar aceite antes do horário (min)<input type="number" name="aceiteAntecedenciaMin" min="1" max="120" step="1" required></label>
+                <label>Lembrete antes do horário (min)<input type="number" name="lembreteAntecedenciaMin" min="1" max="120" step="1" required></label>
+                <p class="muted">O lembrete depende da disponibilidade do WhatsApp.</p>
+            </section>
+            <section data-wizard-step aria-labelledby="room-service-review-title" hidden>
+                <h3 id="room-service-review-title">Confira o atendimento</h3>
+                <dl class="wizard-review"><div><dt>Pedidos pelo QR</dt><dd data-room-service-review="acesso">—</dd></div><div><dt>Confirmação da hospedagem</dt><dd data-room-service-review="identificacao">—</dd></div><div><dt>Atendimento diário</dt><dd data-room-service-review="horarios">—</dd></div><div><dt>Agendamento</dt><dd data-room-service-review="agenda">—</dd></div><div><dt>Avisos à equipe</dt><dd data-room-service-review="equipe">—</dd></div></dl>
+            </section>
+        </fieldset>
+        <footer class="form-actions wizard-actions"><p id="room-service-settings-error" class="room-service-save-status is-error" role="alert" hidden></p><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="room-service-save-settings" data-wizard-submit hidden disabled>Salvar configuração</button></footer>
+    </form>
+</dialog>
 <section class="casa-page room-service-page" id="room-service-staff" hidden><h1 class="sr-only">Pedidos dos hóspedes</h1><div id="staff-room-service-root"></div></section>
 <dialog id="dlg-room-service-qr" class="dialog room-service-qr-dialog" aria-labelledby="room-service-qr-title"><div class="qr-print"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Logo da propriedade" class="room-service-print-logo"><h2 id="room-service-qr-title">Quarto <span id="room-service-qr-room"></span></h2><p>Deseja solicitar um cuidado para seu quarto?</p><p id="room-service-qr-status" class="muted" role="status">Carregando QR Code…</p><img id="room-service-qr-image" width="260" height="260" alt="QR Code para solicitar serviço de quarto" hidden><p>Leia o QR Code, confirme sua hospedagem e escolha um horário.</p><small id="room-service-qr-url"></small></div><div class="dialog-acoes"><button type="button" class="btn btn-primary" id="room-service-print-qr" disabled>Imprimir QR</button><button type="button" class="btn btn-secundario" id="room-service-close-qr">Fechar</button></div></dialog>
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, esc, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     import { createRoomServiceManagement } from '<?= asset('js/room-service.js') ?>';
+    import { createWizard } from '<?= asset('js/wizard.js') ?>';
     import { createStaffRoomService } from '<?= asset('js/staff-room-service.js') ?>';
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {
@@ -42,6 +76,6 @@
         }
         if (!['gestor', 'super_admin'].includes(usuario.role)) { location.replace('/'); return; }
         document.getElementById('room-service-management').hidden = false;
-        createRoomServiceManagement({ api, toast, esc, hojeISO, animateNumber });
+        createRoomServiceManagement({ api, toast, esc, hojeISO, animateNumber, createWizard });
     });
 </script>

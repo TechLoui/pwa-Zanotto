@@ -28,7 +28,7 @@
             <dl class="wizard-review"><div><dt>Propriedade</dt><dd id="revisao-propriedade-nome"></dd></div><div><dt>CNPJ</dt><dd id="revisao-propriedade-documento"></dd></div><div><dt>Identidade visual</dt><dd><img id="revisao-propriedade-logo" alt="Logo da nova propriedade" hidden><span id="revisao-propriedade-marca"></span></dd></div></dl>
             <p class="wizard-review-note">A propriedade será cadastrada com estes dados. Depois, você poderá configurar os serviços e conectar o Artax.</p>
         </section>
-        <footer class="form-actions wizard-actions"><p id="empresa-status" class="registration-error" role="status"></p><button type="button" class="btn btn-secundario" data-wizard-back>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button class="btn btn-primary" type="submit" data-wizard-submit hidden>Cadastrar propriedade</button><button type="button" class="btn btn-secundario" id="cancelar-propriedade">Cancelar</button></footer>
+        <footer class="form-actions wizard-actions"><p id="empresa-status" class="registration-error" role="status"></p><button type="button" class="btn btn-secundario" data-wizard-back>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button class="btn btn-primary" type="submit" data-wizard-submit hidden>Cadastrar propriedade</button><button type="button" class="btn btn-secundario" data-wizard-cancel id="cancelar-propriedade">Cancelar</button></footer>
       </form>
     </dialog>
 

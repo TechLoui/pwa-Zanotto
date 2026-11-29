@@ -1,5 +1,24 @@
+// The visual viewport shrinks when a mobile keyboard opens; keep the actions in view.
+let viewportBound = false;
+function bindFlowViewport() {
+  const sync = () => {
+    const viewport = window.visualViewport, height = viewport?.height || window.innerHeight, top = viewport?.offsetTop || 0;
+    const style = document.documentElement.style;
+    style.setProperty('--flow-viewport', `${Math.floor(height)}px`);
+    style.setProperty('--flow-top', `${Math.floor(top)}px`);
+    style.setProperty('--flow-bottom', `${Math.max(0, Math.floor(window.innerHeight - height - top))}px`);
+  };
+  sync();
+  if (viewportBound) return;
+  viewportBound = true;
+  window.visualViewport?.addEventListener('resize', sync);
+  window.visualViewport?.addEventListener('scroll', sync);
+  window.addEventListener('resize', sync);
+}
+
 // Guided forms validate one visible step at a time; only the review can submit.
 export function createWizard(form, options = {}) {
+  bindFlowViewport();
   const dialog = options.dialog || form.closest('dialog');
   const steps = [...form.querySelectorAll('[data-wizard-step]')];
   const labels = [...form.querySelectorAll('[data-wizard-label]')];
@@ -10,8 +29,13 @@ export function createWizard(form, options = {}) {
   const error = options.errorElement;
   let current = 0, busy = false, animation = null;
   if (!steps.length || !back || !next || !submit) throw new Error('Etapas do formulário não configuradas.');
+  form.style.setProperty('--wizard-count', String(steps.length));
+  form.classList.add('guided-form');
   form.noValidate = true;
   labels.forEach((label, index) => {
+    const title = document.createElement('span'); title.className = 'wizard-step-title';
+    while (label.firstChild) title.appendChild(label.firstChild);
+    label.appendChild(title);
     const number = document.createElement('span'); number.className = 'wizard-step-number'; number.textContent = String(index + 1); number.setAttribute('aria-hidden', 'true');
     label.prepend(number);
   });
@@ -30,15 +54,18 @@ export function createWizard(form, options = {}) {
   function show(index, focus = true) {
     current = index; animation?.cancel();
     steps.forEach((step, position) => step.hidden = position !== current); controls();
-    if (!dialog?.open) return;
-    dialog.scrollTop = 0;
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && steps[current].animate) {
+    const visible = dialog ? dialog.open : !form.hidden && form.checkVisibility();
+    steps[current].scrollTop = 0;
+    if (dialog) dialog.scrollTop = 0;
+    if (visible && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && steps[current].animate) {
       animation = steps[current].animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 180, easing: 'ease-out' });
     }
-    if (focus) {
+    if (visible && focus) {
+      if (!dialog) form.scrollIntoView({ block: 'start', behavior: 'auto' });
       const target = steps[current].querySelector('input:not([type=hidden]):not(:disabled),select:not(:disabled),textarea:not(:disabled),[data-wizard-focus],h3');
       if (target) { if (target.matches('h3')) target.tabIndex = -1; target.focus({ preventScroll: true }); }
     }
+    options.onStepChange?.(current);
   }
   function revealField(field, index) {
     show(index, false);
@@ -65,6 +92,7 @@ export function createWizard(form, options = {}) {
     clearError(); if (!validate(current)) return;
     const target = current + 1;
     if (target === steps.length - 1) {
+      for (let index = 0; index < current; index++) if (!validate(index)) return;
       try { options.onReview?.(); } catch (failure) { showError(failure.message); return; }
     }
     show(target);
@@ -81,7 +109,7 @@ export function createWizard(form, options = {}) {
   }, true);
   show(0, false);
   return {
-    reset() { busy = false; clearError(); show(0, false); },
+    reset({ focus = false } = {}) { busy = false; clearError(); show(0, focus); },
     setBusy(value) { busy = Boolean(value); controls(); },
     isLast() { return current === steps.length - 1; },
   };

@@ -47,22 +47,9 @@
     </div>
     </section>
     <section id="whatsapp-panel-modelos" class="whatsapp-section-panel" data-whatsapp-panel="modelos" role="tabpanel" aria-labelledby="whatsapp-tab-modelos" tabindex="0" hidden>
-        <div class="whatsapp-models-heading"><div><h2>Modelos de mensagem</h2></div></div>
+        <div class="whatsapp-models-heading"><div><h2>Modelos de mensagem</h2><p>Escolha uma mensagem para editar e conferir a prévia.</p></div></div>
         <p class="whatsapp-models-status" id="whatsapp-modelos-status" role="status" hidden></p>
         <div class="whatsapp-models-list" id="whatsapp-modelos-lista" role="group" aria-label="Escolher modelo de mensagem"></div>
-        <div class="whatsapp-model-editor" id="whatsapp-modelo-editor" hidden>
-            <form class="whatsapp-model-writing" id="form-whatsapp-modelo" method="post" action="/whatsapp">
-                <div class="whatsapp-model-title-row"><h3 id="whatsapp-modelo-titulo">Mensagem</h3><span class="whatsapp-model-draft" id="whatsapp-modelo-rascunho" role="status"></span></div>
-                <p class="whatsapp-model-description" id="whatsapp-modelo-descricao"></p>
-                <label for="whatsapp-modelo-conteudo">Texto da mensagem<textarea name="conteudo" id="whatsapp-modelo-conteudo" maxlength="3000" rows="9" spellcheck="true" disabled aria-describedby="whatsapp-modelo-contagem whatsapp-modelo-validacao"></textarea></label>
-                <small class="whatsapp-model-counter" id="whatsapp-modelo-contagem">0 / 3.000</small>
-                <p class="whatsapp-model-variable-heading">Variáveis disponíveis</p><p class="whatsapp-model-variable-help">Toque para inserir no texto.</p>
-                <div class="whatsapp-model-variables" id="whatsapp-modelo-variaveis" role="group" aria-label="Inserir variável na mensagem"></div>
-                <p class="whatsapp-model-validation" id="whatsapp-modelo-validacao" role="alert" hidden></p>
-                <div class="whatsapp-model-actions"><button type="submit" class="btn btn-primary" id="whatsapp-modelo-salvar" disabled>Salvar modelo</button><button type="button" class="btn btn-secundario" id="whatsapp-modelo-restaurar" disabled>Restaurar padrão</button></div>
-            </form>
-            <aside class="whatsapp-model-preview" aria-labelledby="whatsapp-modelo-preview-title"><h3 id="whatsapp-modelo-preview-title">Prévia da mensagem</h3><p>Exemplo com dados ilustrativos.</p><div class="whatsapp-message-sample" id="whatsapp-modelo-previa" role="region" aria-label="Prévia do modelo"></div><p class="whatsapp-model-sample-note"><?= icon('message-templates') ?>Salvar não envia mensagens.</p></aside>
-        </div>
     </section>
     <section id="whatsapp-panel-teste" class="whatsapp-section-panel" data-whatsapp-panel="teste" role="tabpanel" aria-labelledby="whatsapp-tab-teste" tabindex="0" hidden>
     <div class="whatsapp-panel-heading"><div><h2>Teste de recebimento</h2></div></div>
@@ -77,12 +64,39 @@
     </div>
     </section>
 </section>
-<dialog class="dialog whatsapp-model-restore-dialog" id="whatsapp-modelo-restaurar-dialog" aria-labelledby="whatsapp-modelo-restaurar-title"><h2 id="whatsapp-modelo-restaurar-title">Restaurar o modelo padrão?</h2><p>O texto de <strong id="whatsapp-modelo-restaurar-nome"></strong> voltará à versão padrão. O rascunho deste modelo será substituído.</p><div class="form-actions"><button type="button" class="btn btn-primary" id="whatsapp-modelo-restaurar-confirmar" disabled>Restaurar padrão</button><button type="button" class="btn btn-secundario" data-close-model-restore>Manter meu texto</button></div></dialog>
+<dialog class="dialog wizard-dialog whatsapp-model-dialog casa-page" id="whatsapp-modelo-dialog" aria-labelledby="whatsapp-modelo-titulo" aria-describedby="whatsapp-modelo-descricao">
+    <div class="dialog-heading"><div><span class="eyebrow">MODELO DE MENSAGEM</span><h2 id="whatsapp-modelo-titulo">Mensagem</h2></div><button type="button" class="btn btn-link" data-close-model-editor aria-label="Fechar edição do modelo">Fechar</button></div>
+    <form id="form-whatsapp-modelo" method="post" action="/whatsapp">
+        <ol class="wizard-steps" aria-label="Etapas da edição"><li data-wizard-label>Mensagem</li><li data-wizard-label>Prévia</li></ol>
+        <p class="wizard-progress muted" data-wizard-progress aria-live="polite">Etapa 1 de 2</p>
+        <section id="whatsapp-modelo-editor" data-wizard-step aria-label="Editar mensagem">
+            <div class="whatsapp-model-title-row"><span class="whatsapp-model-draft" id="whatsapp-modelo-rascunho" role="status"></span><button type="button" class="btn btn-link" id="whatsapp-modelo-restaurar" disabled>Restaurar padrão</button></div>
+            <p class="whatsapp-model-description" id="whatsapp-modelo-descricao"></p>
+            <label for="whatsapp-modelo-conteudo">Texto da mensagem<textarea name="conteudo" id="whatsapp-modelo-conteudo" maxlength="3000" rows="5" spellcheck="true" required disabled aria-describedby="whatsapp-modelo-contagem whatsapp-modelo-validacao"></textarea></label>
+            <small class="whatsapp-model-counter" id="whatsapp-modelo-contagem">0 / 3.000</small>
+            <details class="whatsapp-model-variable-picker" id="whatsapp-modelo-variaveis-detalhes"><summary>Inserir variável</summary><p class="whatsapp-model-variable-help">Toque em uma variável para inserir no texto.</p><div class="whatsapp-model-variables" id="whatsapp-modelo-variaveis" role="group" aria-label="Inserir variável na mensagem"></div></details>
+        </section>
+        <section data-wizard-step aria-labelledby="whatsapp-modelo-preview-title" hidden>
+            <h3 id="whatsapp-modelo-preview-title" data-wizard-focus>Confira a mensagem</h3><p class="wizard-review-note">Exemplo com dados ilustrativos. Os dados reais serão preenchidos em cada aviso.</p>
+            <div class="whatsapp-message-sample" id="whatsapp-modelo-previa" role="region" aria-label="Prévia do modelo"></div>
+            <p class="whatsapp-model-sample-note"><?= icon('message-templates') ?>Salvar não envia mensagens.</p>
+        </section>
+        <div class="form-actions wizard-actions">
+            <p class="whatsapp-model-validation" id="whatsapp-modelo-validacao" role="alert" hidden></p>
+            <p id="whatsapp-modelo-feedback" role="status" hidden></p>
+            <button type="button" class="btn btn-secundario" data-wizard-back>Voltar</button>
+            <button type="button" class="btn btn-primary" data-wizard-next>Conferir prévia</button>
+            <button type="submit" class="btn btn-primary" id="whatsapp-modelo-salvar" data-wizard-submit disabled hidden>Salvar modelo</button>
+        </div>
+    </form>
+</dialog>
+<dialog class="dialog whatsapp-model-restore-dialog" id="whatsapp-modelo-restaurar-dialog" aria-labelledby="whatsapp-modelo-restaurar-title"><h2 id="whatsapp-modelo-restaurar-title">Restaurar o modelo padrão?</h2><p>O texto de <strong id="whatsapp-modelo-restaurar-nome"></strong> voltará à versão padrão. O rascunho deste modelo será substituído.</p><p id="whatsapp-modelo-restaurar-feedback" role="alert" hidden></p><div class="form-actions"><button type="button" class="btn btn-primary" id="whatsapp-modelo-restaurar-confirmar" disabled>Restaurar padrão</button><button type="button" class="btn btn-secundario" data-close-model-restore>Manter meu texto</button></div></dialog>
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, dataHora, esc } from '<?= asset('js/app.js') ?>';
     import { createManualRefresh } from '<?= asset('js/refresh-cooldown.js') ?>';
     import { createWhatsappModelos } from '<?= asset('js/whatsapp-modelos.js') ?>';
+    import { createWizard } from '<?= asset('js/wizard.js') ?>';
     const form = document.getElementById('form-whatsapp'), fields = document.getElementById('whatsapp-campos');
     const connectButton = document.getElementById('whatsapp-conectar'), disconnectButton = document.getElementById('whatsapp-desconectar');
     const refreshButton = document.getElementById('whatsapp-atualizar'), testButton = document.getElementById('whatsapp-testar');
@@ -272,5 +286,5 @@
     window.addEventListener('pagehide', dispose);
     window.addEventListener('beforeunload', dispose);
     window.addEventListener('pageshow', event => { if (event.persisted) { disposed = false; suspended = true; verified = false; loading = false; action = false; testing = false; reloadPending = true; controls(); } });
-    onReady(() => { modelos = createWhatsappModelos({ api, esc, toast, onBusy: () => controls() }); modelos.setActive(pageRoot.dataset.section === 'modelos'); return load(); });
+    onReady(() => { modelos = createWhatsappModelos({ api, esc, toast, createWizard, onBusy: () => controls() }); modelos.setActive(pageRoot.dataset.section === 'modelos'); return load(); });
 </script>

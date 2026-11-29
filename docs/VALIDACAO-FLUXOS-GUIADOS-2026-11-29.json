@@ -1,0 +1,69 @@
+{
+  "date": "2026-11-29",
+  "branch": "feat/casa-zanotto-php",
+  "scope": "Frontend PHP/JS local com Firebase SDK e APIs simulados. Sem alterações no Artax ou disparos reais de WhatsApp.",
+  "viewportLimits": "320x740, 390x844, 390x420 (altura reduzida para modelar teclado), 1366x590. Não houve teste em teclado físico de celular.",
+  "passed": 120,
+  "failed": 0,
+  "phpFilesLinted": 10,
+  "jsFilesParsed": 6,
+  "renderedScriptsParsed": 36,
+  "suites": [
+    {
+      "name": "Modais e enquadramento",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "name": "Operação de demandas",
+      "passed": 16,
+      "failed": 0
+    },
+    {
+      "name": "Navegação dos perfis",
+      "passed": 33,
+      "failed": 0
+    },
+    {
+      "name": "Valores por suíte",
+      "passed": 10,
+      "failed": 0
+    },
+    {
+      "name": "Categorias de valores",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "name": "Modelos de WhatsApp",
+      "passed": 16,
+      "failed": 0
+    },
+    {
+      "name": "Pedido do hóspede",
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "name": "Enquadramento do hóspede",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "name": "Configurações de atendimento",
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "name": "Filtros secundários",
+      "passed": 8,
+      "failed": 0
+    }
+  ],
+  "package": {
+    "path": "pwa-frontend-hostinger-fluxos-guiados.zip",
+    "manifestFilesVerified": 114,
+    "sourceFilesIdentical": 109,
+    "frontendOrigin": "https://app.grupozanotto.com.br"
+  }
+}

@@ -152,15 +152,11 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   const demandDialog = $('demand-create-dialog'), areaDialog = $('area-create-dialog');
   const demandWizard = createWizard(demandForm, { errorElement: $('demand-create-error'), validateStep(index) {
     if (index === 0 && !selectedArea()) return 'Escolha uma área para continuar.';
-    if (index === 1 && !field(demandForm, 'camareiraId')) return 'Escolha quem vai atender.';
+    if (index === 2 && !field(demandForm, 'camareiraId')) return 'Escolha quem vai atender.';
     return true;
   }, onReview() {
     const preview = { area: selectedArea()?.nome, titulo: value(demandForm, 'titulo').trim(), descricao: value(demandForm, 'descricao').trim(), camareira: selectedMaid(value(demandForm, 'camareiraId'))?.nome || 'Disponível para a equipe' };
     Object.entries(preview).forEach(([key, content]) => demandDialog.querySelector(`[data-demand-review="${key}"]`).textContent = content || '—');
-  } });
-  const areaWizard = createWizard(areaForm, { errorElement: $('area-create-error'), onReview() {
-    areaDialog.querySelector('[data-area-review="nome"]').textContent = value(areaForm, 'nome').trim();
-    areaDialog.querySelector('[data-area-review="tempo"]').textContent = `${value(areaForm, 'tempoMinimoMin')} min`;
   } });
   function openDialog(dialog, trigger) { focusReturn = trigger || document.activeElement; dialog.showModal(); }
   function closeDialog(dialog) { if (!busy) dialog.close(); }
@@ -193,21 +189,22 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   });
   function openArea(area = null, trigger = $('areas-new')) {
     if (busy || loading || !verified || !manager) return;
-    editingArea = area?.id || null; areaForm.reset(); areaWizard.reset(); $('area-create-error').hidden = true;
+    editingArea = area?.id || null; areaForm.reset(); $('area-create-error').hidden = true;
     field(areaForm, 'nome').value = area?.nome || ''; field(areaForm, 'tempoMinimoMin').value = area?.tempoMinimoMin ?? 5;
     $('area-create-title').textContent = area ? 'Editar área' : 'Cadastrar área';
     openDialog(areaDialog, trigger); field(areaForm, 'nome').focus();
   }
   $('areas-new').addEventListener('click', () => openArea());
   areaForm.addEventListener('submit', async event => {
-    event.preventDefault(); if (busy || !verified || !manager || !areaWizard.isLast()) return;
+    event.preventDefault(); if (busy || !verified || !manager || !areaDialog.open) return;
+    if (!value(areaForm, 'nome').trim()) { field(areaForm, 'nome').focus(); showError('area-create-error', new Error('Informe o nome da área.')); return; }
     const body = { nome: value(areaForm, 'nome').trim(), tempoMinimoMin: Number(value(areaForm, 'tempoMinimoMin')) };
-    setBusy(true); dialogBusy(areaDialog, areaWizard, true); $('area-create-error').hidden = true;
+    setBusy(true); dialogBusy(areaDialog, null, true); $('area-create-error').hidden = true;
     try {
       if (editingArea) await api.patch(`/areas/${encodeURIComponent(editingArea)}`, body); else await api.post('/areas', { ...body, valor: 0 });
       areaDialog.close(); toast(editingArea ? 'Área atualizada' : 'Área cadastrada'); await load().catch(() => toast('Área salva. Atualize para conferir.', true));
     } catch (error) { showError('area-create-error', error); }
-    finally { setBusy(false); dialogBusy(areaDialog, areaWizard, false); if (!areaDialog.open) $('areas-new').focus({ preventScroll: true }); }
+    finally { setBusy(false); dialogBusy(areaDialog, null, false); if (!areaDialog.open) $('areas-new').focus({ preventScroll: true }); }
   });
   function ask({ title, description, action, success, trigger }) {
     if (busy || !verified) return;

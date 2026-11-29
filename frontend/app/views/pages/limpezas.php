@@ -11,9 +11,8 @@
     <form id="filtros" class="report-filters report-no-print">
         <input type="hidden" name="quartoId"><input type="hidden" name="status">
         <label>Solicitados de<input type="date" name="de"></label><label>Até<input type="date" name="ate"></label>
-        <label data-gestao hidden>Camareira<select name="camareiraId"><option value="">Todas</option></select></label>
-        <label>Tipo de serviço<select name="servicoId"><option value="">Todos</option></select></label>
         <button type="submit" class="btn btn-primary" id="aplicar-filtros-servicos">Aplicar filtros</button>
+        <details class="filter-more"><summary>Mais filtros <span class="filter-more-count" hidden></span></summary><div class="filter-more-fields"><label data-gestao hidden>Camareira<select name="camareiraId"><option value="">Todas</option></select></label><label>Tipo de serviço<select name="servicoId"><option value="">Todos</option></select></label></div></details>
     </form>
     <div class="barra-acoes report-no-print" id="contexto-filtro-quarto" hidden><span class="muted" id="descricao-filtro-quarto" role="status"></span><button type="button" class="btn btn-link" id="limpar-filtro-quarto">Limpar filtro de quarto</button></div>
     <p class="list-caption" id="historico-resumo" role="status">Carregando serviços…</p>
@@ -34,6 +33,13 @@
     import { createServiceTimerController, timerMarkup } from '<?= asset('js/service-timer.js') ?>';
     import { onReady, state, toast, esc, badge, STATUS_LIMPEZA, ORIGEM, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('filtros'), tbody = document.getElementById('lista');
+    const moreFilters = form.querySelector('.filter-more'), moreFiltersCount = moreFilters.querySelector('.filter-more-count');
+    function updateMoreFilters(reveal = false) {
+        const count = [...moreFilters.querySelectorAll('select')].filter(field => field.value).length;
+        moreFiltersCount.textContent = count ? String(count) : ''; moreFiltersCount.hidden = !count;
+        moreFiltersCount.setAttribute('aria-label', `${count} filtro(s) selecionado(s)`);
+        if (reveal && count) moreFilters.open = true;
+    }
     const pageRoot = document.querySelector('.services-report-page'), personalList = document.getElementById('maid-history-list');
     const reportTimers = createServiceTimerController({ root: pageRoot, getServerTimeAnchor });
     const cards = [...document.querySelectorAll('[data-service-status]')];
@@ -56,7 +62,7 @@
     const room = new URLSearchParams(location.search).get('quartoId');
     let invalidRoom = room !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(room);
     form.quartoId.value = room && !invalidRoom ? room : '';
-    form.de.value = form.quartoId.value ? '' : hojeISO(-7); form.ate.value = form.quartoId.value ? '' : hojeISO();
+    form.de.value = form.quartoId.value ? '' : hojeISO(-7); form.ate.value = form.quartoId.value ? '' : hojeISO(); updateMoreFilters(true);
     function serverKey() { return JSON.stringify([form.de.value, form.ate.value, manager ? form.camareiraId.value : '', form.quartoId.value]); }
     function controls() {
         form.querySelectorAll('input,select,button').forEach(el => el.disabled = !ready || busy || actionBusy);
@@ -98,6 +104,7 @@
             form.camareiraId.innerHTML = '<option value="">Todas</option>' + [...maids].map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('');
             form.camareiraId.value = selectedUser;
         }
+        updateMoreFilters(true);
     }
     function selectedText(name) { return form[name].selectedOptions[0]?.textContent || 'Todos'; }
     function filterCaption() {
@@ -183,7 +190,7 @@
     }
     function invalidate() { version++; busy = false; loaded = false; visibleRecords = []; records = []; emptyView('Aplique os filtros para consultar o período e a camareira selecionados.'); }
     form.addEventListener('submit', event => { event.preventDefault(); carregar(); });
-    form.addEventListener('change', event => event.target.name === 'servicoId' ? render() : invalidate());
+    form.addEventListener('change', event => { if (['camareiraId', 'servicoId'].includes(event.target.name)) updateMoreFilters(true); event.target.name === 'servicoId' ? render() : invalidate(); });
     cards.forEach(button => button.addEventListener('click', () => { if (!loaded || busy || actionBusy) return; form.status.value = button.dataset.serviceStatus; render(); }));
     document.getElementById('limpar-filtro-quarto').addEventListener('click', () => {
         if (busy || actionBusy) return;

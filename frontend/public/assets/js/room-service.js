@@ -10,13 +10,14 @@ export const ROOM_REQUEST_STATUS = {
   em_atendimento: { label: 'Em atendimento', className: 'rs-active' }, concluido: { label: 'Concluído', className: 'rs-done' },
   cancelado: { label: 'Cancelado', className: 'rs-neutral' }, expirado: { label: 'Expirado', className: 'rs-neutral' },
 };
-export function createRoomServiceManagement({ api, toast, esc, animateNumber }) {
+export function createRoomServiceManagement({ api, toast, esc, animateNumber, createWizard }) {
   const byId = id => document.getElementById(id), tabs = [...document.querySelectorAll('[data-room-service-tab]')];
   const period = byId('room-service-period'), filter = byId('room-service-status-filter'), list = byId('room-service-requests'), notice = byId('room-service-notice');
   const configForm = byId('room-service-settings'), configFields = byId('room-service-settings-fields'), configStatus = byId('room-service-settings-status');
+  const configDialog = byId('room-service-settings-dialog'), configTrigger = byId('room-service-open-settings'), configError = byId('room-service-settings-error');
   const refresh = byId('room-service-refresh'), search = byId('room-service-room-search'), qrDialog = byId('dlg-room-service-qr');
   let records = [], rooms = [], coverage = null, applied = null, requestBusy = false, actionBusy = false, requestLoaded = false, requestVersion = 0;
-  let configLoaded = false, configBusy = false, roomsLoaded = false, roomsBusy = false, qrVersion = 0, qrOrigin = null;
+  let configLoaded = false, configBusy = false, configSessionVerified = true, savedConfig = null, roomsLoaded = false, roomsBusy = false, qrVersion = 0, qrOrigin = null;
   const qrCache = new Map(), qrPending = new Map(), query = new URLSearchParams(location.search);
   const manualRefresh = createManualRefresh(refresh, () => loadRequests());
   const badge = status => { const item = ROOM_REQUEST_STATUS[status] || { label: status || 'Não informado', className: 'rs-neutral' }; return `<span class="room-service-badge ${item.className}">${esc(item.label)}</span>`; };
@@ -73,32 +74,76 @@ export function createRoomServiceManagement({ api, toast, esc, animateNumber }) 
     finally { actionBusy = false; controls(); }
   });
   function configControls() {
-    configFields.disabled = configBusy || !configLoaded; configForm.setAttribute('aria-busy', String(configBusy));
-    byId('room-service-save-settings').disabled = configBusy || !configLoaded; byId('room-service-retry-settings').disabled = configBusy;
+    const locked = configBusy || !configLoaded || !configSessionVerified;
+    configFields.disabled = locked; configForm.setAttribute('aria-busy', String(configBusy));
+    configWizard.setBusy(locked);
+    configTrigger.disabled = locked; byId('room-service-close-settings').disabled = configBusy;
+    byId('room-service-save-settings').textContent = configBusy ? 'Salvando…' : 'Salvar configuração';
+    byId('room-service-retry-settings').disabled = configBusy || !configSessionVerified;
   }
   function fillConfig(config) {
     configForm.habilitado.checked = config.habilitado === true; configForm.identificacaoModo.value = config.identificacaoModo === 'email' ? 'email' : 'telefone';
     for (const name of ['inicio', 'fim', 'intervaloMin', 'antecedenciaMin', 'diasAntecedenciaMax']) configForm.elements.namedItem(name).value = config.agenda?.[name] ?? '';
-    configForm.lembreteAntecedenciaMin.value = config.lembreteAntecedenciaMin ?? ''; configControls();
+    configForm.lembreteAntecedenciaMin.value = config.lembreteAntecedenciaMin ?? '';
     configForm.aceiteAntecedenciaMin.value = config.aceiteAntecedenciaMin ?? '';
   }
+  function configBody() {
+    const agenda = { inicio: configForm.inicio.value, fim: configForm.fim.value };
+    for (const name of ['intervaloMin', 'antecedenciaMin', 'diasAntecedenciaMax']) agenda[name] = Number(configForm.elements.namedItem(name).value);
+    return { habilitado: configForm.habilitado.checked, identificacaoModo: configForm.identificacaoModo.value, agenda, aceiteAntecedenciaMin: Number(configForm.aceiteAntecedenciaMin.value), lembreteAntecedenciaMin: Number(configForm.lembreteAntecedenciaMin.value) };
+  }
+  function describeConfig(config) {
+    const agenda = config.agenda || {}, hours = agenda.inicio && agenda.fim ? `${agenda.inicio} às ${agenda.fim}, a cada ${agenda.intervaloMin} min` : 'Horários não informados';
+    const days = Number(agenda.diasAntecedenciaMax), advance = Number(agenda.antecedenciaMin);
+    return {
+      acesso: config.habilitado === true ? 'Habilitados' : 'Desabilitados',
+      identificacao: config.identificacaoModo === 'email' ? 'E-mail da reserva' : 'Telefone da reserva',
+      horarios: `${hours} (Brasília)`,
+      agenda: `${advance === 0 ? 'Sem antecedência mínima' : `Mínimo de ${advance} min`}; ${days === 0 ? 'somente no mesmo dia' : `até ${days} ${days === 1 ? 'dia' : 'dias'} antes`}`,
+      equipe: `Aceite ${config.aceiteAntecedenciaMin} min antes; lembrete ${config.lembreteAntecedenciaMin} min antes`,
+    };
+  }
+  function renderConfigSummary() {
+    const summary = byId('room-service-settings-summary');
+    summary.hidden = !savedConfig;
+    if (!savedConfig) { summary.textContent = ''; return; }
+    const values = describeConfig(savedConfig);
+    summary.innerHTML = `<div><dt>Pedidos pelo QR</dt><dd>${esc(values.acesso)}</dd></div><div><dt>Atendimento diário</dt><dd>${esc(values.horarios)}</dd></div><div><dt>Confirmação da hospedagem</dt><dd>${esc(values.identificacao)}</dd></div>`;
+  }
+  function configRangeError() { return configForm.inicio.value >= configForm.fim.value ? 'O início do atendimento deve ser anterior ao término.' : null; }
+  const configWizard = createWizard(configForm, {
+    dialog: configDialog, errorElement: configError,
+    validateStep(index) { if (index === 1) return configRangeError() || true; return true; },
+    onReview() {
+      const invalid = [...configFields.querySelectorAll('input,select')].find(field => field.willValidate && !field.checkValidity());
+      if (invalid || configRangeError()) throw new Error(configRangeError() || 'Confira os valores informados antes de salvar.');
+      const values = describeConfig(configBody());
+      configDialog.querySelectorAll('[data-room-service-review]').forEach(row => { row.textContent = values[row.dataset.roomServiceReview]; });
+    },
+  });
   async function loadConfig() {
-    if (configBusy) return; configBusy = true; configControls(); byId('room-service-retry-settings').hidden = true; configStatus.textContent = 'Carregando configuração…'; configStatus.classList.remove('is-error');
-    try { const config = await api.get('/servico-quarto/config'); configLoaded = true; fillConfig(config); configStatus.textContent = config.habilitado ? 'Pedidos pelo QR habilitados para esta propriedade.' : 'Pedidos pelo QR desabilitados para esta propriedade.'; }
-    catch (error) { configLoaded = false; configStatus.textContent = error.message; configStatus.classList.add('is-error'); byId('room-service-retry-settings').hidden = false; }
+    if (configBusy || !configSessionVerified) return; configBusy = true; configControls(); byId('room-service-retry-settings').hidden = true; configStatus.textContent = 'Carregando configuração…'; configStatus.classList.remove('is-error');
+    try { const config = await api.get('/servico-quarto/config'); savedConfig = config; configLoaded = true; fillConfig(config); renderConfigSummary(); configStatus.textContent = config.habilitado ? 'Pedidos pelo QR habilitados para esta propriedade.' : 'Pedidos pelo QR desabilitados para esta propriedade.'; }
+    catch (error) { configLoaded = false; if (error.sessionCleared || [401, 403].includes(error.status)) configSessionVerified = false; configStatus.textContent = error.message; configStatus.classList.add('is-error'); byId('room-service-retry-settings').hidden = false; }
     finally { configBusy = false; configControls(); }
   }
-  configForm.identificacaoModo.addEventListener('change', configControls); byId('room-service-retry-settings').addEventListener('click', () => void loadConfig());
+  configTrigger.addEventListener('click', () => {
+    if (configBusy || !configSessionVerified || !configLoaded || !savedConfig || configDialog.open) return;
+    fillConfig(savedConfig); configWizard.reset(); configError.hidden = true; configControls(); configDialog.showModal(); configForm.habilitado.focus({ preventScroll: true });
+  });
+  byId('room-service-close-settings').addEventListener('click', () => { if (!configBusy) configDialog.close(); });
+  configDialog.addEventListener('cancel', event => { if (configBusy) event.preventDefault(); });
+  configDialog.addEventListener('close', () => { if (configTrigger.isConnected && !configTrigger.disabled) configTrigger.focus({ preventScroll: true }); });
+  window.addEventListener('zanotto:suspend', () => { configSessionVerified = false; configControls(); });
+  window.addEventListener('zanotto:resume', () => { configSessionVerified = true; configControls(); });
+  byId('room-service-retry-settings').addEventListener('click', () => void loadConfig());
   configForm.addEventListener('submit', async event => {
-    event.preventDefault(); if (configBusy || !configLoaded || !configForm.reportValidity()) return;
-    const agenda = { inicio: configForm.inicio.value, fim: configForm.fim.value };
-    if (agenda.inicio >= agenda.fim) { configStatus.textContent = 'O início do atendimento deve ser anterior ao término.'; configStatus.classList.add('is-error'); return; }
-    for (const name of ['intervaloMin', 'antecedenciaMin', 'diasAntecedenciaMax']) agenda[name] = Number(configForm.elements.namedItem(name).value);
-    const body = { habilitado: configForm.habilitado.checked, identificacaoModo: configForm.identificacaoModo.value, agenda, aceiteAntecedenciaMin: Number(configForm.aceiteAntecedenciaMin.value), lembreteAntecedenciaMin: Number(configForm.lembreteAntecedenciaMin.value) };
-    configBusy = true; configControls(); configStatus.textContent = 'Salvando configuração…'; configStatus.classList.remove('is-error');
-    try { const config = await api.put('/servico-quarto/config', body); fillConfig(config); configStatus.textContent = 'Configuração salva para esta propriedade.'; toast('Serviço de quarto atualizado'); }
-    catch (error) { configStatus.textContent = error.message; configStatus.classList.add('is-error'); }
-    finally { configBusy = false; configControls(); }
+    event.preventDefault(); if (configBusy || !configSessionVerified || !configLoaded || !configDialog.open || !configWizard.isLast() || !configForm.checkValidity() || configRangeError()) return;
+    const body = configBody();
+    configBusy = true; configControls(); configError.textContent = ''; configError.hidden = true; configStatus.textContent = 'Salvando configuração…'; configStatus.classList.remove('is-error');
+    try { const config = await api.put('/servico-quarto/config', body); savedConfig = config; fillConfig(config); renderConfigSummary(); configStatus.textContent = 'Configuração salva para esta propriedade.'; configDialog.close(); toast('Serviço de quarto atualizado'); }
+    catch (error) { if (error.sessionCleared || [401, 403].includes(error.status)) configSessionVerified = false; configStatus.textContent = error.message; configStatus.classList.add('is-error'); configError.textContent = error.message; configError.hidden = false; }
+    finally { configBusy = false; configControls(); if (!configDialog.open && configTrigger.isConnected && !configTrigger.disabled) configTrigger.focus({ preventScroll: true }); }
   });
   function renderRooms() {
     const term = search.value.trim().toLocaleLowerCase('pt-BR'), filtered = rooms.filter(room => `${room.numero || ''} ${room.tipo || ''}`.toLocaleLowerCase('pt-BR').includes(term));

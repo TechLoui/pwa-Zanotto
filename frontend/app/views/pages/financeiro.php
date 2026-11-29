@@ -4,7 +4,7 @@
     <form id="form-periodo" class="finance-filters filter-form" method="get">
         <label>Concluídos de<input type="date" name="de" required></label><label>Até<input type="date" name="ate" required></label>
         <button type="submit" class="btn btn-primary" id="filtrar-financeiro">Aplicar período</button>
-        <label>Camareira<select name="camareiraId"><option value="">Todas</option></select></label><label>Serviço<select name="servicoId"><option value="">Todos</option></select></label>
+        <details class="filter-more"><summary>Mais filtros <span class="filter-more-count" hidden></span></summary><div class="filter-more-fields"><label>Camareira<select name="camareiraId"><option value="">Todas</option></select></label><label>Serviço<select name="servicoId"><option value="">Todos</option></select></label></div></details>
     </form>
     <p id="finance-aviso" class="finance-notice" role="status" hidden></p>
     <div class="finance-total-cards" aria-label="Visão geral do período">
@@ -52,6 +52,13 @@
     import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, esc, moeda, dataHora, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('form-periodo'), tbody = document.getElementById('finance-lancamentos');
+    const moreFilters = form.querySelector('.filter-more'), moreFiltersCount = moreFilters.querySelector('.filter-more-count');
+    function updateMoreFilters(reveal = false) {
+        const count = [...moreFilters.querySelectorAll('select')].filter(field => field.value).length;
+        moreFiltersCount.textContent = count ? String(count) : ''; moreFiltersCount.hidden = !count;
+        moreFiltersCount.setAttribute('aria-label', `${count} filtro(s) selecionado(s)`);
+        if (reveal && count) moreFilters.open = true;
+    }
     const master = document.getElementById('finance-selecionar-todas'), dialog = document.getElementById('dlg-pagamentos');
     const aviso = document.getElementById('finance-aviso'), selected = new Set(), nomesAutores = new Map();
     let lancamentos = [], usuarios = [], servicos = [], visao = 'apagar', ocupado = false, loaded = false;
@@ -114,6 +121,7 @@
         form.camareiraId.innerHTML = '<option value="">Todas</option>' + [...maids].map(([id, nome]) => `<option value="${esc(id)}">${esc(nome)}</option>`).join('');
         form.servicoId.innerHTML = '<option value="">Todos</option>' + [...types].map(([id, nome]) => `<option value="${esc(id)}">${esc(nome)}</option>`).join('');
         form.camareiraId.value = maids.has(maidValue) ? maidValue : ''; form.servicoId.value = types.has(serviceValue) ? serviceValue : '';
+        updateMoreFilters(true);
     }
     async function carregar(periodo) {
         const versao = ++consultaVersao; selected.clear(); loaded = false; falha = ''; controles();
@@ -123,7 +131,7 @@
         } catch (e) { if (versao === consultaVersao) { falha = 'Não foi possível atualizar os registros. Aplique o período para tentar novamente.'; controles(); } throw e; }
     }
     document.querySelectorAll('[data-finance-view]').forEach(button => button.addEventListener('click', () => { if (bloqueado()) return; visao = button.dataset.financeView; selected.clear(); render(); }));
-    for (const nome of ['camareiraId', 'servicoId']) form.elements.namedItem(nome).addEventListener('change', () => { if (ocupado) return; selected.clear(); render(); });
+    for (const nome of ['camareiraId', 'servicoId']) form.elements.namedItem(nome).addEventListener('change', () => { updateMoreFilters(true); if (ocupado) return; selected.clear(); render(); });
     for (const nome of ['de', 'ate']) form.elements.namedItem(nome).addEventListener('input', () => { selected.clear(); falha = ''; controles(); });
     master.addEventListener('change', () => {
         if (bloqueado()) return controles(); selected.clear(); if (master.checked) selecionaveis().slice(0, 200).forEach(l => selected.add(l.id));
@@ -156,7 +164,7 @@
     document.getElementById('fechar-pagamentos').addEventListener('click', () => dialog.close());
     dialog.addEventListener('cancel', () => historicoVersao++);
     dialog.addEventListener('close', () => { historicoVersao++; if (historicoOrigem?.isConnected) historicoOrigem.focus(); });
-    form.de.value = inicioDoMesISO(); form.ate.value = hojeISO();
+    form.de.value = inicioDoMesISO(); form.ate.value = hojeISO(); updateMoreFilters(true);
     form.addEventListener('submit', async ev => {
         ev.preventDefault(); if (ocupado || !form.reportValidity()) return;
         if (form.de.value > form.ate.value) { toast('A data inicial deve ser anterior ou igual à data final.', true); form.de.focus(); return; }

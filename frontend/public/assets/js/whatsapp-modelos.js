@@ -1,12 +1,12 @@
 /** Message editing is local until Save. No edit, preview or restore sends WhatsApp. */
-export function createWhatsappModelos({ api, esc, toast, onBusy = () => {} }) {
+export function createWhatsappModelos({ api, esc, toast, createWizard, onBusy = () => {} }) {
   const panel = document.getElementById('whatsapp-panel-modelos');
   const $ = id => document.getElementById(id);
   const editor = $('whatsapp-modelo-conteudo'), form = $('form-whatsapp-modelo');
-  const dialog = $('whatsapp-modelo-restaurar-dialog');
+  const editorDialog = $('whatsapp-modelo-dialog'), dialog = $('whatsapp-modelo-restaurar-dialog');
   const drafts = new Map();
   let models = [], selected = null, active = false, loaded = false, verified = false, sessionVerified = true;
-  let loading = null, writing = false, generation = 0, disposed = false;
+  let loading = null, writing = false, generation = 0, disposed = false, wizard = null, returnToEditor = false;
   const current = () => models.find(model => model.id === selected);
   const draft = model => drafts.has(model.id) ? drafts.get(model.id) : model.conteudo;
   const changed = model => draft(model) !== model.conteudo;
@@ -14,6 +14,11 @@ export function createWhatsappModelos({ api, esc, toast, onBusy = () => {} }) {
     $('whatsapp-modelos-status').textContent = message;
     $('whatsapp-modelos-status').hidden = !message;
     $('whatsapp-modelos-status').classList.toggle('is-error', error);
+    const feedback = $('whatsapp-modelo-feedback');
+    feedback.textContent = message; feedback.hidden = !message; feedback.setAttribute('role', error ? 'alert' : 'status');
+    feedback.classList.toggle('is-error', error);
+    const restoreFeedback = $('whatsapp-modelo-restaurar-feedback');
+    restoreFeedback.textContent = error ? message : ''; restoreFeedback.hidden = !error || !message;
   }
   function validate(model, content) {
     if (!content.trim()) return 'Escreva uma mensagem antes de salvar.';
@@ -31,13 +36,17 @@ export function createWhatsappModelos({ api, esc, toast, onBusy = () => {} }) {
     const samples = new Map(model.variaveis.map(variable => [variable.chave, variable.exemplo]));
     return content.trim().replace(/\{([a-z_][a-z0-9_]*)\}/g, (token, key) => samples.has(key) ? String(samples.get(key) ?? '') : token);
   }
+  function validationMessage(model, content) {
+    return validate(model, content) || (preview(model, content).length > 4000 ? 'A prévia ultrapassa o limite de 4.000 caracteres. Reduza o texto.' : '');
+  }
   function renderPreview() {
     const model = current(); if (!model) return;
-    const content = draft(model), error = validate(model, content), rendered = preview(model, content);
+    const content = draft(model), error = validationMessage(model, content), rendered = preview(model, content);
     $('whatsapp-modelo-previa').textContent = rendered || 'Sua mensagem aparece aqui enquanto você escreve.';
     $('whatsapp-modelo-contagem').textContent = `${content.length.toLocaleString('pt-BR')} / 3.000`;
-    $('whatsapp-modelo-validacao').textContent = error || (rendered.length > 4000 ? 'A prévia ultrapassa o limite de 4.000 caracteres. Reduza o texto.' : '');
-    $('whatsapp-modelo-validacao').hidden = !error && rendered.length <= 4000;
+    $('whatsapp-modelo-validacao').textContent = error;
+    $('whatsapp-modelo-validacao').hidden = !error;
+    editor.setAttribute('aria-invalid', String(Boolean(error)));
     const draftLabel = changed(model) ? 'Alterações não salvas' : model.personalizado ? 'Modelo personalizado' : 'Modelo padrão';
     if ($('whatsapp-modelo-rascunho').textContent !== draftLabel) $('whatsapp-modelo-rascunho').textContent = draftLabel;
     $('whatsapp-modelo-rascunho').classList.toggle('is-dirty', changed(model));
@@ -47,21 +56,23 @@ export function createWhatsappModelos({ api, esc, toast, onBusy = () => {} }) {
     const model = current(), busy = Boolean(loading) || writing;
     panel.setAttribute('aria-busy', String(busy));
     const blocked = busy || !verified || !sessionVerified || disposed;
+    wizard?.setBusy(blocked);
     editor.disabled = blocked || !model;
-    $('whatsapp-modelo-salvar').disabled = blocked || !model || !changed(model) || Boolean(validate(model, draft(model))) || preview(model, draft(model)).length > 4000;
+    $('whatsapp-modelo-salvar').disabled = blocked || !model || !wizard?.isLast() || !changed(model) || Boolean(validationMessage(model, draft(model)));
+    form.querySelector('[data-wizard-next]').disabled = blocked || !model;
     $('whatsapp-modelo-restaurar').disabled = blocked || !model || (!model.personalizado && !changed(model));
     $('whatsapp-modelo-variaveis').querySelectorAll('button').forEach(button => button.disabled = blocked);
     $('whatsapp-modelos-lista').querySelectorAll('button').forEach(button => button.disabled = writing);
-    $('whatsapp-modelo-restaurar-confirmar').disabled = blocked;
+    $('whatsapp-modelo-restaurar-confirmar').disabled = blocked || !model || (!model.personalizado && !changed(model));
+    editorDialog.querySelectorAll('[data-close-model-editor]').forEach(button => button.disabled = writing);
     dialog.querySelectorAll('[data-close-model-restore]').forEach(button => button.disabled = writing);
     onBusy(busy || !sessionVerified);
   }
   function renderCards() {
-    $('whatsapp-modelos-lista').innerHTML = models.map(model => `<button type="button" class="whatsapp-model-card" data-template-id="${esc(model.id)}" aria-pressed="${model.id === selected}" title="${esc(model.descricao)}"><span class="whatsapp-model-card-art"><img src="/assets/img/icons-modern/${model.id === 'demanda_direcionada' ? 'demands' : model.id === 'lembrete_servico_quarto' ? 'schedule' : model.id === 'teste_conexao' ? 'send-test' : 'services'}.png" width="44" height="44" alt="" aria-hidden="true"></span><span><strong>${esc(model.nome)}</strong><span class="whatsapp-model-card-state">${changed(model) ? 'Rascunho pendente' : model.personalizado ? 'Personalizado' : 'Padrão'}</span></span></button>`).join('');
+    $('whatsapp-modelos-lista').innerHTML = models.map(model => `<button type="button" class="whatsapp-model-card" data-template-id="${esc(model.id)}" aria-haspopup="dialog" aria-controls="whatsapp-modelo-dialog" aria-pressed="${model.id === selected}" title="${esc(model.descricao)}"><span class="whatsapp-model-card-art"><img src="/assets/img/icons-modern/${model.id === 'demanda_direcionada' ? 'demands' : model.id === 'lembrete_servico_quarto' ? 'schedule' : model.id === 'teste_conexao' ? 'send-test' : 'services'}.png" width="44" height="44" alt="" aria-hidden="true"></span><span><strong>${esc(model.nome)}</strong><span class="whatsapp-model-card-state">${changed(model) ? 'Rascunho pendente' : model.personalizado ? 'Personalizado' : 'Padrão'}</span></span></button>`).join('');
   }
   function renderEditor() {
     const model = current();
-    $('whatsapp-modelo-editor').hidden = !model;
     if (!model) { controls(); return; }
     $('whatsapp-modelo-titulo').textContent = model.nome;
     $('whatsapp-modelo-descricao').textContent = model.descricao;
@@ -78,7 +89,7 @@ export function createWhatsappModelos({ api, esc, toast, onBusy = () => {} }) {
       if (index >= 0) models[index] = model; else models.push(model);
       if (model.id === savedId) drafts.delete(model.id);
     }
-    if (!models.some(model => model.id === selected)) selected = models[0]?.id || null;
+    if (!models.some(model => model.id === selected)) selected = null;
     loaded = true; renderCards(); renderEditor();
   }
   async function refresh() {
@@ -100,10 +111,12 @@ export function createWhatsappModelos({ api, esc, toast, onBusy = () => {} }) {
   $('whatsapp-modelos-lista').addEventListener('click', event => {
     const button = event.target.closest('[data-template-id]'); if (!button || writing) return;
     selected = button.dataset.templateId; renderCards(); renderEditor();
-    $('whatsapp-modelos-lista').querySelector(`[data-template-id="${CSS.escape(selected)}"]`)?.focus({ preventScroll: true });
+    $('whatsapp-modelo-variaveis-detalhes').open = false;
+    if (verified && sessionVerified) status('');
+    editorDialog.showModal(); wizard.reset({ focus: true }); controls();
   });
   editor.addEventListener('input', () => {
-    if (!current() || writing || !verified) return;
+    if (!current() || writing || !verified || !sessionVerified || disposed) return;
     drafts.set(selected, editor.value); renderCards(); renderPreview();
   });
   $('whatsapp-modelo-variaveis').addEventListener('click', event => {
@@ -123,17 +136,32 @@ export function createWhatsappModelos({ api, esc, toast, onBusy = () => {} }) {
       const value = restoring ? await api.post(path, {}) : await api.patch(path, body);
       if (disposed || ticket !== generation || !sessionVerified) return;
       accept(value, { savedId: id }); status(restoring ? 'Modelo padrão restaurado.' : 'Modelo salvo. Os próximos avisos usarão este texto.');
-      if (dialog.open) dialog.close(); toast(restoring ? 'Modelo padrão restaurado' : 'Modelo salvo');
+      if (restoring) { wizard.reset(); if (dialog.open) dialog.close(); }
+      else if (editorDialog.open) editorDialog.close();
+      toast(restoring ? 'Modelo padrão restaurado' : 'Modelo salvo');
     } catch (error) { if (!disposed && ticket === generation) status(error.message || 'Não foi possível salvar. Seu rascunho continua aqui.', true); }
-    finally { writing = false; if (!disposed) { controls(); if (restoring && !dialog.open) $('whatsapp-modelo-restaurar').focus({ preventScroll: true }); if (!verified && sessionVerified && active && !document.hidden) void refresh(); } }
+    finally { writing = false; if (!disposed) { controls(); if (!verified && sessionVerified && active && !document.hidden) void refresh(); } }
   }
+  wizard = createWizard(form, {
+    dialog: editorDialog,
+    errorElement: $('whatsapp-modelo-validacao'),
+    validateStep() {
+      const model = current();
+      if (!model || !verified || !sessionVerified || disposed) return 'Atualize os modelos antes de continuar.';
+      return validationMessage(model, draft(model)) || true;
+    },
+    onReview: () => renderPreview(),
+    onStepChange: () => controls(),
+  });
   form.addEventListener('submit', event => {
-    event.preventDefault(); const model = current(); if (!model || $('whatsapp-modelo-salvar').disabled) return;
+    event.preventDefault(); const model = current(); if (!model || !wizard.isLast() || $('whatsapp-modelo-salvar').disabled) return;
     void write('/whatsapp/modelos/' + encodeURIComponent(model.id), { conteudo: draft(model) });
   });
   $('whatsapp-modelo-restaurar').addEventListener('click', () => {
     if ($('whatsapp-modelo-restaurar').disabled) return;
     $('whatsapp-modelo-restaurar-nome').textContent = current().nome;
+    $('whatsapp-modelo-restaurar-feedback').hidden = true;
+    returnToEditor = true; editorDialog.close();
     dialog.showModal();
   });
   $('whatsapp-modelo-restaurar-confirmar').addEventListener('click', () => {
@@ -142,7 +170,18 @@ export function createWhatsappModelos({ api, esc, toast, onBusy = () => {} }) {
   });
   dialog.querySelectorAll('[data-close-model-restore]').forEach(button => button.addEventListener('click', () => { if (!writing) dialog.close(); }));
   dialog.addEventListener('cancel', event => { if (writing) event.preventDefault(); });
-  dialog.addEventListener('close', () => $('whatsapp-modelo-restaurar').focus({ preventScroll: true }));
+  dialog.addEventListener('close', () => {
+    if (!returnToEditor) return;
+    returnToEditor = false;
+    if (!active || disposed) return;
+    if (!editorDialog.open) editorDialog.showModal();
+    controls(); $('whatsapp-modelo-restaurar').focus({ preventScroll: true });
+  });
+  editorDialog.querySelectorAll('[data-close-model-editor]').forEach(button => button.addEventListener('click', () => { if (!writing) editorDialog.close(); }));
+  editorDialog.addEventListener('cancel', event => { if (writing) event.preventDefault(); });
+  editorDialog.addEventListener('close', () => {
+    if (!returnToEditor && active && !disposed && selected) $('whatsapp-modelos-lista').querySelector(`[data-template-id="${CSS.escape(selected)}"]`)?.focus({ preventScroll: true });
+  });
   window.addEventListener('zanotto:suspend', () => { generation++; sessionVerified = false; verified = false; controls(); });
   window.addEventListener('zanotto:resume', event => {
     if (event.detail?.initial) return;
@@ -152,5 +191,9 @@ export function createWhatsappModelos({ api, esc, toast, onBusy = () => {} }) {
   window.addEventListener('pagehide', () => { disposed = true; generation++; verified = false; controls(); });
   window.addEventListener('pageshow', event => { if (event.persisted) { disposed = false; sessionVerified = false; verified = false; controls(); } });
   controls();
-  return { refresh, setActive(value) { active = value; if (active && (!loaded || !verified)) void refresh(); }, get busy() { return Boolean(loading) || writing; } };
+  return { refresh, setActive(value) {
+    active = value;
+    if (!active) { returnToEditor = false; if (dialog.open) dialog.close(); if (editorDialog.open) editorDialog.close(); }
+    if (active && (!loaded || !verified)) void refresh();
+  }, get busy() { return Boolean(loading) || writing; } };
 }

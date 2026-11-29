@@ -1,4 +1,4 @@
-.wizard-dialog .wizard-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; padding: 0; margin: 0 0 14px; list-style: none; }
+.wizard-dialog .wizard-steps,.guided-form .wizard-steps { display: grid; grid-template-columns: repeat(var(--wizard-count,3),minmax(0,1fr)); gap: 8px; padding: 0; margin: 0 0 12px; list-style: none; }
 .wizard-steps > li { display: flex; align-items: center; gap: 8px; padding: 12px 10px; min-width: 0; border: 1px solid var(--borda); border-radius: 14px; color: var(--muted); font-size: 12px; font-weight: 650; }
 .wizard-step-number { display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 auto; border-radius: 50%; background: var(--fundo); font-size: 12px; }
 .wizard-steps > li[aria-current=step] { color: var(--cor); border-color: var(--cor); background: var(--cor-suave); }

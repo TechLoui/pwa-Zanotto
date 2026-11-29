@@ -7,11 +7,13 @@
         <div class="dialog-heading"><h2 id="titulo-editor-servico">Cadastrar serviço</h2><button type="button" class="btn btn-link" id="fechar-servico">Fechar</button></div>
         <form id="form-servico" method="post" class="settings-form service-form">
             <input type="hidden" name="id">
-            <ol class="wizard-steps" aria-label="Etapas do cadastro"><li data-wizard-label>Serviço</li><li data-wizard-label>Valores</li><li data-wizard-label>Revisão</li></ol>
+            <ol class="wizard-steps" aria-label="Etapas do cadastro"><li data-wizard-label>Dados</li><li data-wizard-label>Atendimento</li><li data-wizard-label>Valores</li><li data-wizard-label>Revisão</li></ol>
             <p data-wizard-progress role="status"></p>
             <section data-wizard-step aria-label="Dados do serviço">
             <label>Nome do serviço<input name="nome" maxlength="100" placeholder="Ex.: Arrumação" required></label>
             <label>Descrição<textarea name="descricao" rows="3" maxlength="500" placeholder="O que está incluído neste cuidado"></textarea></label>
+            </section>
+            <section data-wizard-step aria-label="Atendimento do serviço" hidden>
             <label>Tempo mínimo para concluir (minutos)<input type="number" name="tempoMinimoMin" min="0" max="1440" step="1" value="5" required aria-describedby="servico-tempo-ajuda"></label>
             <p class="muted" id="servico-tempo-ajuda">Contado a partir de Iniciar serviço, mesmo com o app fechado. Zero desativa o mínimo. Alterações valem para os próximos inícios.</p>
             <label class="checkbox-label"><input type="checkbox" name="ativo" checked>Disponível para novas solicitações</label>
@@ -22,7 +24,7 @@
             <fieldset class="service-pricing"><legend>Remuneração por serviço</legend>
                 <p class="service-productivity-intro">Valor da produtividade para quem realiza cada serviço concluído.</p>
                 <input type="hidden" name="precificacao" value="padrao">
-                <div class="service-pricing-modes" role="group" aria-label="Como calcular a produtividade"><button type="button" data-pricing-mode="tipo_suite" aria-pressed="false"><?= icon('rooms') ?><strong>Por tipo de suíte</strong><small>Uma tarifa para cada família de acomodação.</small></button><button type="button" data-pricing-mode="padrao" aria-pressed="true"><?= icon('finance') ?><strong>Valor padrão</strong><small>Um valor base, com categorias opcionais.</small></button></div>
+                <div class="service-pricing-modes" role="group" aria-label="Como calcular a produtividade"><button type="button" data-pricing-mode="tipo_suite" aria-pressed="false"><?= icon('rooms') ?><strong>Por tipo de suíte</strong><small>Tarifa por família de acomodação.</small></button><button type="button" data-pricing-mode="padrao" aria-pressed="true"><?= icon('finance') ?><strong>Valor padrão</strong><small>Valor base e categorias opcionais.</small></button></div>
                 <div id="servico-valores-suite" class="service-suite-prices" hidden>
                     <p class="muted">O tipo da acomodação define o valor. Casal, triplo e quádruplo seguem a mesma tarifa da família.</p>
                     <?php foreach ($suitePricingFamilies as $key => $label): ?><label class="service-suite-price-row"><span><?= e($label) ?></span><span class="service-suite-money"><span aria-hidden="true">R$</span><input type="number" name="suite_<?= e($key) ?>" data-suite-value="<?= e($key) ?>" aria-label="Valor para <?= e($label) ?>" min="0" max="10000000" step="0.01" required disabled></span></label><?php endforeach; ?>
@@ -49,7 +51,7 @@
                 </dl>
                 <p class="muted">As alterações valem para novas solicitações. Os registros anteriores preservam a remuneração aplicada.</p>
             </section>
-            <footer class="form-actions wizard-actions"><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="salvar-servico" data-wizard-submit hidden>Salvar serviço</button><button type="button" class="btn btn-secundario" id="cancelar-servico">Cancelar</button><span id="servico-status" class="muted" role="status"></span></footer>
+            <footer class="form-actions wizard-actions"><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="salvar-servico" data-wizard-submit hidden>Salvar serviço</button><button type="button" class="btn btn-secundario" data-wizard-cancel id="cancelar-servico">Cancelar</button><span id="servico-status" class="muted" role="status"></span></footer>
         </form>
     </dialog>
     <p class="list-caption" id="servicos-resumo" role="status">Carregando serviços…</p>
@@ -112,7 +114,7 @@
         dialog: editor, errorElement: document.getElementById('servico-status'),
         validateStep(index) {
             if (index === 0 && !form.elements.nome.value.trim()) return 'Informe o nome do serviço.';
-            return index === 1 && !suiteMode() ? validarCategorias() : true;
+            return index === 2 && !suiteMode() ? validarCategorias() : true;
         },
         onReview: revisar,
     });

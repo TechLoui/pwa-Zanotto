@@ -65,7 +65,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (!$public || $currentPath === '/login'): ?><link rel="stylesheet" href="<?= asset('css/session.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/sidebar.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/property-switcher.css') ?>"><?php endif; ?>
-    <?php if (in_array($currentPath, ['/empresas', '/usuarios', '/configuracoes/servicos', '/demandas'], true)): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/empresas', '/usuarios', '/configuracoes/servicos', '/demandas', '/servico-de-quarto', '/whatsapp'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/demandas'): ?><link rel="stylesheet" href="<?= asset('css/demandas.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp-modelos.css') ?>"><?php endif; ?>
@@ -84,6 +84,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/configuracoes/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-pricing.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/motion.css') ?>">
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/icon-hierarchy.css') ?>"><?php endif; ?>
+    <?php if (!$public || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/mobile-flow.css') ?>"><?php endif; ?>
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
 <body class="<?= $public ? 'page-public' : 'page-private is-loading' ?> <?= $currentPath === '/login' ? 'page-login' : '' ?>">
