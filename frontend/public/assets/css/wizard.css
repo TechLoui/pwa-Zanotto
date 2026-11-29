@@ -1,0 +1,26 @@
+.wizard-dialog .wizard-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; padding: 0; margin: 0 0 14px; list-style: none; }
+.wizard-steps > li { display: flex; align-items: center; gap: 8px; padding: 12px 10px; min-width: 0; border: 1px solid var(--borda); border-radius: 14px; color: var(--muted); font-size: 12px; font-weight: 650; }
+.wizard-step-number { display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 auto; border-radius: 50%; background: var(--fundo); font-size: 12px; }
+.wizard-steps > li[aria-current=step] { color: var(--cor); border-color: var(--cor); background: var(--cor-suave); }
+.wizard-steps > li[aria-current=step] .wizard-step-number { color: #fff; background: var(--cor); }
+.wizard-steps > li.is-complete { color: var(--cor); }
+.wizard-dialog [data-wizard-progress] { margin: 0 0 22px; font-size: 12px; color: var(--muted); }
+.wizard-dialog [role=status]:empty, .wizard-dialog [role=alert]:empty { display: none; }
+.wizard-dialog [data-wizard-step] { min-height: 205px; min-width: 0; }
+.wizard-dialog [data-wizard-step] > h3 { margin: 0 0 18px; font-size: 19px; }
+.wizard-dialog .wizard-actions { position: sticky; bottom: -28px; z-index: 2; background: #fff; padding-bottom: 2px; box-shadow: 0 -12px 20px 8px #fff; }
+.wizard-dialog .wizard-actions [role=status], .wizard-dialog .wizard-actions [role=alert] { flex: 1 0 100%; order: -2; margin: 0 0 8px; }
+.wizard-review { display: grid; gap: 16px; padding: 20px; margin: 0 0 20px; border: 1px solid var(--borda); border-radius: 18px; background: #fcfaf7; }
+.wizard-review > div { display: grid; gap: 4px; min-width: 0; }
+.wizard-review dt { color: var(--muted); font-size: 12px; font-weight: 500; }
+.wizard-review dd { margin: 0; font-size: 14px; font-weight: 650; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wizard-review img { display: block; max-width: 180px; max-height: 90px; object-fit: contain; margin: 4px 0 10px; }
+.wizard-review-note { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.wizard-dialog .wizard-actions [data-wizard-next], .wizard-dialog .wizard-actions [data-wizard-submit] { margin-left: auto; }
+.wizard-dialog .wizard-actions [data-wizard-back] { order: -1; }
+@media (max-width:600px) {
+  .wizard-steps > li { flex-direction: column; justify-content: center; gap: 5px; padding: 10px 5px; text-align: center; font-size: 11px; }
+  .wizard-dialog .wizard-actions { bottom: -22px; gap: 8px; }
+  .wizard-dialog .wizard-actions > .btn { width: auto; padding-inline: 13px; flex: 1 1 auto; }
+  .wizard-review { padding: 17px; }
+}

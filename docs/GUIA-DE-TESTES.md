@@ -144,6 +144,20 @@ O cadastro da equipe abre pelo botão **Cadastrar camareira**. Propriedades e
 serviços também usam modais fechados por padrão; Cancelar ou Escape retorna à
 listagem. Abrir e fechar o formulário não grava dados nem consulta integrações.
 
+Os cadastros são guiados em três etapas:
+
+- **Propriedade:** dados → identidade visual → revisão. Sem logo, a cor é laranja;
+  com logo, as cores são extraídas automaticamente.
+- **Equipe:** dados → acesso → revisão. A senha não aparece na revisão.
+- **Serviço:** dados → valores → revisão, tanto para cadastrar quanto para editar.
+
+Conferir que Continuar valida a etapa atual e que Voltar preserva os campos.
+Enter antes da revisão deve apenas avançar; o envio acontece somente na última
+etapa. Cancelar descarta o rascunho. Durante o envio ou preparo da logo, os
+controles impedem ações simultâneas; em caso de erro, a mensagem fica visível e
+os dados são preservados para corrigir ou tentar novamente. Não concluir um
+cadastro fictício no ambiente real para testar esse fluxo.
+
 O rodízio atual favorece quem recebeu menos tarefas no dia e sorteia em caso de
 empate. Não há escolha livre de quarto pela camareira. Com uma única camareira
 disponível não é possível comprovar a divisão entre pessoas; essa comparação

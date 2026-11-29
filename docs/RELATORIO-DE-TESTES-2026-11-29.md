@@ -419,3 +419,34 @@ O preço por serviço também passou em mock: uma atualização com padrão zero
 categoria de R$ 42,50 permaneceu restrita à Limpeza; Arrumação conservou seu valor.
 Nenhum pagamento real ou integração Artax foi acionado. As verificações PHP e
 compilação dos scripts passaram.
+
+## Cadastros guiados por etapas
+
+Os três cadastros agora abrem em janelas com progresso, Voltar, Continuar e
+revisão final. Propriedade segue Dados → Identidade → Revisão; equipe segue
+Dados → Acesso → Revisão; catálogo segue Serviço → Valores → Revisão, inclusive
+na edição. Campos obrigatórios são validados por etapa, e o envio final confere
+novamente o formulário inteiro. Enter nas etapas iniciais avança sem fazer POST.
+Voltar preserva o preenchimento; reabrir um cadastro novo limpa o rascunho.
+
+Equipe passou em **2/2 contextos**, desktop 1366×600 e celular 390×844, com
+validação de campos, senha mínima, troca de perfil, foco, preservação dos dados,
+erro/sucesso e envio duplicado bloqueado. A revisão indica apenas “Senha
+definida”, sem revelar a senha ou colocá-la na URL.
+
+Propriedade passou no fluxo funcional em 390 px: logo opcional, cor laranja
+padrão, preparo da imagem bloqueando navegação, revisão com logo, retorno,
+cancelamento, erro 503 e nova tentativa com sucesso simulado. Serviço passou
+em 390 px e no foco de layout de 320 px: cadastro e edição, preço zero,
+categorias vazias/duplicadas, revisão segura e erro preservando os dados.
+Durante os envios, Escape, fechamento e ações repetidas ficaram bloqueados.
+
+Uma conferência visual adicional confirmou a mensagem de erro acima dos botões
+no celular, sem sobreposição, e a logo separada da legenda na revisão. Os botões
+se adaptam à largura disponível. As três páginas usam o mesmo controlador de
+etapas, com animação curta que respeita a preferência de movimento reduzido.
+
+Esses testes usaram respostas e escritas somente em memória, sem criação de
+usuários, propriedades ou serviços reais e sem consultas Artax ou outras
+integrações externas. Os resultados não substituem a futura homologação do
+Storage ou o pareamento real do WhatsApp.

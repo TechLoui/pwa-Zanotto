@@ -6,23 +6,43 @@
         <tbody id="lista-usuarios"><tr><td colspan="6">Carregando…</td></tr></tbody>
     </table>
 </section>
-<dialog class="dialog registration-dialog casa-page" id="dialog-cadastro-camareira" aria-labelledby="titulo-cadastro-camareira">
+<dialog class="dialog registration-dialog wizard-dialog casa-page" id="dialog-cadastro-camareira" aria-labelledby="titulo-cadastro-camareira">
     <div class="dialog-heading"><div><span class="eyebrow">NOVO ACESSO</span><h2 id="titulo-cadastro-camareira">Cadastrar camareira</h2></div><button type="button" class="btn btn-link" id="fechar-cadastro-camareira">Fechar</button></div>
     <form id="form-usuario" class="registration-form" method="post" action="/usuarios">
-        <div class="form-grid">
-            <label>Nome completo<input name="nome" maxlength="120" placeholder="Nome da pessoa" autocomplete="name" required></label>
-            <label>E-mail de acesso<input name="email" type="email" placeholder="nome@exemplo.com" autocomplete="email" required></label>
-            <label>WhatsApp<input name="telefone" type="tel" placeholder="DDD + número" autocomplete="tel"></label>
-            <label>Senha inicial<input name="senha" type="password" placeholder="No mínimo 6 caracteres" minlength="6" autocomplete="new-password" required></label>
-            <label>Perfil de acesso<select name="role"><option value="camareira">Camareira</option><option value="gestor">Gestor</option></select></label>
-        </div>
-        <p class="registration-error" id="erro-cadastro-camareira" role="alert" hidden></p>
-        <div class="form-actions"><button type="submit" class="btn btn-primary" id="salvar-usuario">Cadastrar camareira</button><button type="button" class="btn btn-secundario" id="cancelar-cadastro-camareira">Cancelar</button></div>
+        <ol class="wizard-steps" aria-label="Etapas do cadastro"><li data-wizard-label>Dados</li><li data-wizard-label>Acesso</li><li data-wizard-label>Revisão</li></ol>
+        <p class="wizard-progress muted" data-wizard-progress aria-live="polite">Etapa 1 de 3</p>
+        <section data-wizard-step aria-labelledby="titulo-dados-usuario">
+            <h3 id="titulo-dados-usuario">Dados da pessoa</h3>
+            <div class="form-grid">
+                <label>Nome completo<input name="nome" maxlength="120" placeholder="Nome da pessoa" autocomplete="name" required></label>
+                <label>E-mail de acesso<input name="email" type="email" placeholder="nome@exemplo.com" autocomplete="email" required></label>
+                <label>WhatsApp<input name="telefone" type="tel" placeholder="DDD + número" autocomplete="tel"></label>
+            </div>
+        </section>
+        <section data-wizard-step aria-labelledby="titulo-acesso-usuario" hidden>
+            <h3 id="titulo-acesso-usuario">Acesso ao sistema</h3>
+            <div class="form-grid">
+                <label>Perfil de acesso<select name="role"><option value="camareira">Camareira</option><option value="gestor">Gestor</option></select></label>
+                <label>Senha inicial<input name="senha" type="password" placeholder="No mínimo 6 caracteres" minlength="6" autocomplete="new-password" required></label>
+            </div>
+        </section>
+        <section data-wizard-step aria-labelledby="titulo-revisao-usuario" hidden>
+            <h3 id="titulo-revisao-usuario">Confira antes de cadastrar</h3>
+            <dl class="wizard-review">
+                <div><dt>Nome</dt><dd data-user-review="nome">—</dd></div>
+                <div><dt>E-mail</dt><dd data-user-review="email">—</dd></div>
+                <div><dt>WhatsApp</dt><dd data-user-review="telefone">—</dd></div>
+                <div><dt>Perfil</dt><dd data-user-review="role">—</dd></div>
+                <div><dt>Acesso</dt><dd>Senha definida</dd></div>
+            </dl>
+        </section>
+        <div class="form-actions wizard-actions"><p class="registration-error" id="erro-cadastro-camareira" role="alert" hidden></p><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="salvar-usuario" data-wizard-submit hidden>Cadastrar camareira</button><button type="button" class="btn btn-secundario" id="cancelar-cadastro-camareira">Cancelar</button></div>
     </form>
 </dialog>
 <script type="module">
     import { api } from '/assets/js/api.js';
     import { onReady, toast, esc } from '<?= asset('js/app.js') ?>';
+    import { createWizard } from '<?= asset('js/wizard.js') ?>';
 
     const tbody = document.getElementById('lista-usuarios');
     const form = document.getElementById('form-usuario');
@@ -32,6 +52,12 @@
     const save = document.getElementById('salvar-usuario');
     let saving = false, listVersion = 0;
     const PERFIL = { camareira: 'Camareira', gestor: 'Gestor' };
+    const wizard = createWizard(form, { dialog, errorElement: error, onReview() {
+        for (const name of ['nome', 'email', 'telefone', 'role']) {
+            const value = name === 'role' ? PERFIL[form.role.value] : form.elements.namedItem(name).value.trim();
+            dialog.querySelector(`[data-user-review="${name}"]`).textContent = value || (name === 'telefone' ? 'Não informado' : '—');
+        }
+    } });
 
     async function carregar() {
         const version = ++listVersion;
@@ -56,20 +82,21 @@
     function close() { if (!saving) dialog.close(); }
     trigger.addEventListener('click', () => {
         if (saving) return;
-        form.reset(); error.hidden = true; updateTitle(); dialog.showModal(); form.nome.focus();
+        form.reset(); wizard.reset(); error.hidden = true; updateTitle(); dialog.showModal(); form.nome.focus();
     });
     document.getElementById('fechar-cadastro-camareira').addEventListener('click', close);
     document.getElementById('cancelar-cadastro-camareira').addEventListener('click', close);
     dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
     dialog.addEventListener('close', () => {
-        form.reset(); error.hidden = true; updateTitle();
+        form.reset(); wizard.reset(); error.hidden = true; updateTitle();
         if (!saving) trigger.focus({ preventScroll: true });
     });
     form.role.addEventListener('change', updateTitle);
     form.addEventListener('submit', async (ev) => {
-        ev.preventDefault(); if (saving || !form.reportValidity()) return;
+        ev.preventDefault(); if (saving || !wizard.isLast()) return;
         const body = Object.fromEntries(new FormData(form));
         saving = true; error.hidden = true; form.setAttribute('aria-busy', 'true');
+        wizard.setBusy(true);
         dialog.querySelectorAll('input,select,button').forEach(el => el.disabled = true);
         trigger.disabled = true; updateTitle();
         try {
@@ -80,6 +107,7 @@
         finally {
             saving = false; form.removeAttribute('aria-busy');
             dialog.querySelectorAll('input,select,button').forEach(el => el.disabled = false);
+            wizard.setBusy(false);
             trigger.disabled = false; updateTitle();
             if (!dialog.open) trigger.focus({ preventScroll: true });
         }

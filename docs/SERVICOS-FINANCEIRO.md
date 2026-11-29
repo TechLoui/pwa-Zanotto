@@ -6,9 +6,10 @@ O cadastro fica em **Configurações → Catálogo de serviços**, no endereço
 `/configuracoes/servicos`. Administrador e gestor podem cadastrar, editar,
 ativar e desativar serviços da propriedade selecionada.
 
-**Novo serviço** e **Configurar serviço** abrem um modal. O cadastro permanece
-fora da listagem até o clique. A seção **Valores do serviço** reúne preço padrão
-e valores por categoria. Não existe edição de preços na tela Financeiro.
+**Novo serviço** e **Configurar serviço** abrem um modal guiado: Serviço → Valores
+→ Revisão. O cadastro permanece fechado até o clique. **Valores do serviço** reúne
+preço padrão e valores por categoria; Voltar preserva os campos e o envio ocorre
+somente na revisão. Não existe edição de preços na tela Financeiro.
 
 Limpeza e Arrumação aparecem inicialmente. Consultar esses padrões não grava
 documentos nem cria propriedades de demonstração. Limpeza mantém os preços da

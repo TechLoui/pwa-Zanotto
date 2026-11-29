@@ -1,19 +1,36 @@
 <section class="casa-page services-page">
     <div class="page-heading"><div><span class="eyebrow">CONFIGURAÇÕES DA CASA</span><h1>Catálogo de serviços</h1><p class="muted">Configure cada serviço: descrição, disponibilidade e preços por categoria.</p></div><button type="button" class="btn btn-primary" id="novo-servico" aria-haspopup="dialog" aria-controls="editor-servico">Novo serviço</button></div>
     <div class="section-links"><a href="/configuracoes">Configurações</a><a href="/servicos">Operação dos serviços</a></div>
-    <dialog class="dialog registration-dialog casa-page" id="editor-servico" aria-labelledby="titulo-editor-servico">
+    <dialog class="dialog registration-dialog wizard-dialog casa-page" id="editor-servico" aria-labelledby="titulo-editor-servico">
         <div class="dialog-heading"><h2 id="titulo-editor-servico">Cadastrar serviço</h2><button type="button" class="btn btn-link" id="fechar-servico">Fechar</button></div>
         <form id="form-servico" method="post" class="settings-form service-form">
             <input type="hidden" name="id">
+            <ol class="wizard-steps" aria-label="Etapas do cadastro"><li data-wizard-label>Serviço</li><li data-wizard-label>Valores</li><li data-wizard-label>Revisão</li></ol>
+            <p data-wizard-progress role="status"></p>
+            <section data-wizard-step aria-label="Dados do serviço">
             <label>Nome do serviço<input name="nome" maxlength="100" placeholder="Ex.: Arrumação" required></label>
             <label>Descrição<textarea name="descricao" rows="3" maxlength="500" placeholder="O que está incluído neste cuidado"></textarea></label>
             <label class="checkbox-label"><input type="checkbox" name="ativo" checked>Disponível para novas solicitações</label>
+            </section>
+            <section data-wizard-step aria-label="Valores do serviço" hidden>
             <fieldset class="service-pricing"><legend>Valores do serviço</legend>
                 <label>Valor padrão (R$)<input type="number" name="valorPadrao" min="0" max="10000000" step="0.01" required></label>
                 <details class="service-category-prices"><summary>Valores por categoria de quarto</summary><p class="muted">Opcional. O valor da categoria substitui o padrão somente neste serviço.</p><div id="servico-categorias"></div><button type="button" class="btn btn-link" id="adicionar-categoria">Adicionar categoria</button></details>
                 <p class="muted">Os preços são aplicados às novas solicitações. Cada registro anterior mantém o valor contratado.</p>
             </fieldset>
-            <div class="form-actions"><button type="submit" class="btn btn-primary" id="salvar-servico">Salvar serviço</button><button type="button" class="btn btn-secundario" id="cancelar-servico">Cancelar</button><span id="servico-status" class="muted" role="status"></span></div>
+            </section>
+            <section data-wizard-step aria-label="Revisar serviço" hidden>
+                <h3>Confira o serviço</h3>
+                <dl class="wizard-review">
+                    <div><dt>Serviço</dt><dd id="revisao-servico-nome"></dd></div>
+                    <div><dt>Disponibilidade</dt><dd id="revisao-servico-ativo"></dd></div>
+                    <div><dt>Descrição</dt><dd id="revisao-servico-descricao"></dd></div>
+                    <div><dt>Valor padrão</dt><dd id="revisao-servico-valor"></dd></div>
+                    <div><dt>Valores por categoria</dt><dd><ul id="revisao-servico-categorias"></ul></dd></div>
+                </dl>
+                <p class="muted">As alterações valem para novas solicitações. Os registros anteriores preservam o valor contratado.</p>
+            </section>
+            <footer class="form-actions wizard-actions"><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="salvar-servico" data-wizard-submit hidden>Salvar serviço</button><button type="button" class="btn btn-secundario" id="cancelar-servico">Cancelar</button><span id="servico-status" class="muted" role="status"></span></footer>
         </form>
     </dialog>
     <p class="list-caption" id="servicos-resumo" role="status">Carregando serviços…</p>
@@ -22,10 +39,42 @@
 <script type="module">
     import { api } from '/assets/js/api.js';
     import { onReady, toast, esc, moeda } from '<?= asset('js/app.js') ?>';
+    import { createWizard } from '<?= asset('js/wizard.js') ?>';
     const form = document.getElementById('form-servico'), editor = document.getElementById('editor-servico');
     const lista = document.getElementById('lista-servicos'), categorias = document.getElementById('servico-categorias');
     const novo = document.getElementById('novo-servico'), fecharButton = document.getElementById('fechar-servico');
     let servicos = [], salvando = false, returnFocus = novo;
+    function validarCategorias() {
+        const vistos = new Set();
+        for (const row of categorias.querySelectorAll('.linha-tipo')) {
+            const tipo = row.querySelector('[data-categoria]').value.trim(), input = row.querySelector('[data-valor]'), valor = input.value;
+            if (!tipo || valor === '') return 'Preencha a categoria e o valor ou remova a linha vazia.';
+            if (['__proto__', 'constructor', 'prototype'].includes(tipo)) return 'Use outro nome para a categoria.';
+            if (vistos.has(tipo)) return 'Cada categoria pode aparecer uma única vez.';
+            if (!input.checkValidity() || !Number.isFinite(Number(valor))) return 'Informe um valor válido para cada categoria.';
+            vistos.add(tipo);
+        }
+        return true;
+    }
+    function revisar() {
+        document.getElementById('revisao-servico-nome').textContent = form.elements.nome.value.trim();
+        document.getElementById('revisao-servico-ativo').textContent = form.elements.ativo.checked ? 'Disponível para novas solicitações' : 'Indisponível para novas solicitações';
+        document.getElementById('revisao-servico-descricao').textContent = form.elements.descricao.value.trim() || 'Sem descrição';
+        document.getElementById('revisao-servico-valor').textContent = moeda(Number(form.elements.valorPadrao.value));
+        const list = document.getElementById('revisao-servico-categorias'); list.replaceChildren();
+        for (const row of categorias.querySelectorAll('.linha-tipo')) {
+            const item = document.createElement('li'); item.textContent = `${row.querySelector('[data-categoria]').value.trim()}: ${moeda(Number(row.querySelector('[data-valor]').value))}`; list.appendChild(item);
+        }
+        if (!list.children.length) { const item = document.createElement('li'); item.textContent = 'Mesmo valor padrão para todas as categorias'; list.appendChild(item); }
+    }
+    const wizard = createWizard(form, {
+        dialog: editor, errorElement: document.getElementById('servico-status'),
+        validateStep(index) {
+            if (index === 0 && !form.elements.nome.value.trim()) return 'Informe o nome do serviço.';
+            return index === 1 ? validarCategorias() : true;
+        },
+        onReview: revisar,
+    });
     function linhaCategoria(tipo = '', valor = '') {
         const row = document.createElement('div'); row.className = 'form-inline linha-tipo';
         row.innerHTML = `<label>Categoria do quarto<input data-categoria maxlength="100" value="${esc(tipo)}" placeholder="Ex.: Suíte"></label><label>Valor (R$)<input data-valor type="number" min="0" max="10000000" step="0.01" value="${esc(valor)}"></label><button type="button" class="btn btn-link" data-remover-categoria>Remover</button>`;
@@ -40,6 +89,7 @@
         document.getElementById('titulo-editor-servico').textContent = servico ? 'Configurar serviço' : 'Cadastrar serviço';
         document.getElementById('servico-status').textContent = ''; returnFocus = trigger;
         editor.querySelector('.service-category-prices').open = Object.keys(servico?.valoresPorTipo || {}).length > 0;
+        wizard.reset();
         editor.showModal(); form.elements.nome.focus();
     }
     async function carregar() {
@@ -60,7 +110,7 @@
     document.getElementById('adicionar-categoria').addEventListener('click', () => categorias.children.length < 100 ? linhaCategoria() : toast('Cada serviço pode ter até 100 categorias.', true));
     categorias.addEventListener('click', ev => ev.target.closest('[data-remover-categoria]')?.closest('.linha-tipo').remove());
     form.addEventListener('submit', async ev => {
-        ev.preventDefault(); if (salvando || !form.reportValidity()) return;
+        ev.preventDefault(); if (salvando) return;
         const valoresPorTipo = Object.create(null);
         for (const row of categorias.querySelectorAll('.linha-tipo')) {
             const tipo = row.querySelector('[data-categoria]').value.trim(), valor = row.querySelector('[data-valor]').value;
@@ -70,7 +120,7 @@
             valoresPorTipo[tipo] = Number(valor);
         }
         const body = { nome: form.elements.nome.value.trim(), descricao: form.elements.descricao.value.trim(), valorPadrao: Number(form.elements.valorPadrao.value), valoresPorTipo, ativo: form.elements.ativo.checked };
-        salvando = true; form.setAttribute('aria-busy', 'true'); document.getElementById('servico-status').textContent = 'Salvando serviço…';
+        salvando = true; wizard.setBusy(true); form.setAttribute('aria-busy', 'true'); document.getElementById('servico-status').textContent = 'Salvando serviço…';
         form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = true); novo.disabled = fecharButton.disabled = true;
         try {
             const id = form.elements.id.value;
@@ -78,7 +128,7 @@
             editor.close(); toast('Serviço salvo');
             await carregar().catch(e => { document.getElementById('servicos-resumo').textContent = 'Serviço salvo. Não foi possível atualizar a lista; recarregue a página.'; toast(e.message, true); });
         } catch (e) { document.getElementById('servico-status').textContent = e.message; toast(e.message, true); }
-        finally { salvando = false; form.setAttribute('aria-busy', 'false'); form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = false); novo.disabled = fecharButton.disabled = false; if (!editor.open) focarOrigem(); }
+        finally { salvando = false; form.setAttribute('aria-busy', 'false'); form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = false); wizard.setBusy(false); novo.disabled = fecharButton.disabled = false; if (!editor.open) focarOrigem(); }
     });
     lista.addEventListener('click', async ev => {
         const button = ev.target.closest('[data-editar-servico], [data-ativar-servico]'); if (!button || salvando) return;
