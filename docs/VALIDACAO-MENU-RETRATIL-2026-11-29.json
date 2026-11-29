@@ -1,0 +1,256 @@
+{
+  "scope": "Sidebar UI only; all auth/API mocked in memory, zero real writes or Artax/WhatsApp calls.",
+  "passed": true,
+  "cases": [
+    {
+      "name": "desktop collapse, hover, keyboard and native navigation",
+      "passed": true,
+      "collapsed": {
+        "viewport": {
+          "width": 1366,
+          "height": 768
+        },
+        "documentWidth": 1366,
+        "sidebar": {
+          "x": 12,
+          "y": 12,
+          "width": 80.5625,
+          "height": 744,
+          "right": 92.5625,
+          "bottom": 756,
+          "clientHeight": 742,
+          "scrollHeight": 742
+        },
+        "workspace": {
+          "x": 104.5625,
+          "y": 0,
+          "width": 1261.4375,
+          "height": 768,
+          "right": 1366,
+          "bottom": 768,
+          "clientHeight": 768,
+          "scrollHeight": 768
+        },
+        "nav": {
+          "x": 21.015625,
+          "y": 77,
+          "width": 62.53125,
+          "height": 408,
+          "right": 83.546875,
+          "bottom": 485,
+          "clientHeight": 408,
+          "scrollHeight": 408
+        },
+        "account": {
+          "x": 21.015625,
+          "y": 652,
+          "width": 62.53125,
+          "height": 103,
+          "right": 83.546875,
+          "bottom": 755,
+          "clientHeight": 102,
+          "scrollHeight": 102
+        },
+        "toggle": {
+          "x": 84.5625,
+          "y": 32,
+          "width": 26,
+          "height": 26,
+          "right": 110.5625,
+          "bottom": 58,
+          "clientHeight": 24,
+          "scrollHeight": 24
+        },
+        "links": [
+          {
+            "name": "Início",
+            "top": 77,
+            "bottom": 115
+          },
+          {
+            "name": "Quartos",
+            "top": 117,
+            "bottom": 155
+          },
+          {
+            "name": "Serviços",
+            "top": 157,
+            "bottom": 195
+          },
+          {
+            "name": "Equipe",
+            "top": 197,
+            "bottom": 235
+          },
+          {
+            "name": "Financeiro",
+            "top": 237,
+            "bottom": 275
+          },
+          {
+            "name": "Serviço de quarto",
+            "top": 277,
+            "bottom": 315
+          },
+          {
+            "name": "Configurações",
+            "top": 317,
+            "bottom": 355
+          },
+          {
+            "name": "WhatsApp",
+            "top": 357,
+            "bottom": 395
+          },
+          {
+            "name": "Propriedades",
+            "top": 397,
+            "bottom": 435
+          },
+          {
+            "name": "Integração Artax",
+            "top": 437,
+            "bottom": 475
+          }
+        ]
+      }
+    },
+    {
+      "name": "short desktop 10 links and logout",
+      "passed": true,
+      "metrics": {
+        "viewport": {
+          "width": 1280,
+          "height": 520
+        },
+        "documentWidth": 1280,
+        "sidebar": {
+          "x": 12,
+          "y": 12,
+          "width": 80,
+          "height": 496,
+          "right": 92,
+          "bottom": 508,
+          "clientHeight": 494,
+          "scrollHeight": 494
+        },
+        "workspace": {
+          "x": 104,
+          "y": 0,
+          "width": 1176,
+          "height": 520,
+          "right": 1280,
+          "bottom": 520,
+          "clientHeight": 520,
+          "scrollHeight": 520
+        },
+        "nav": {
+          "x": 21,
+          "y": 67,
+          "width": 62,
+          "height": 326,
+          "right": 83,
+          "bottom": 393,
+          "clientHeight": 326,
+          "scrollHeight": 326
+        },
+        "account": {
+          "x": 21,
+          "y": 422,
+          "width": 62,
+          "height": 85,
+          "right": 83,
+          "bottom": 507,
+          "clientHeight": 84,
+          "scrollHeight": 84
+        },
+        "toggle": {
+          "x": 84,
+          "y": 24,
+          "width": 26,
+          "height": 26,
+          "right": 110,
+          "bottom": 50,
+          "clientHeight": 24,
+          "scrollHeight": 24
+        },
+        "links": [
+          {
+            "name": "Início",
+            "top": 67,
+            "bottom": 99
+          },
+          {
+            "name": "Quartos",
+            "top": 99,
+            "bottom": 131
+          },
+          {
+            "name": "Serviços",
+            "top": 131,
+            "bottom": 163
+          },
+          {
+            "name": "Equipe",
+            "top": 163,
+            "bottom": 195
+          },
+          {
+            "name": "Financeiro",
+            "top": 195,
+            "bottom": 227
+          },
+          {
+            "name": "Serviço de quarto",
+            "top": 227,
+            "bottom": 259
+          },
+          {
+            "name": "Configurações",
+            "top": 259,
+            "bottom": 291
+          },
+          {
+            "name": "WhatsApp",
+            "top": 291,
+            "bottom": 323
+          },
+          {
+            "name": "Propriedades",
+            "top": 323,
+            "bottom": 355
+          },
+          {
+            "name": "Integração Artax",
+            "top": 355,
+            "bottom": 387
+          }
+        ]
+      }
+    },
+    {
+      "name": "gestor visibility and focus names",
+      "passed": true
+    },
+    {
+      "name": "camareira visibility and focus names",
+      "passed": true
+    },
+    {
+      "name": "mobile 390 preserves bottom navigation",
+      "passed": true
+    },
+    {
+      "name": "mobile 320 preserves bottom navigation",
+      "passed": true
+    },
+    {
+      "name": "another property keeps its own logo and reduced motion",
+      "passed": true
+    },
+    {
+      "name": "blocked sidebar preference storage remains usable",
+      "passed": true
+    }
+  ]
+}

@@ -31,6 +31,15 @@ export function applyBrand(empresa = null) {
         el.alt = name;
     });
     document.querySelectorAll('[data-brand-name]').forEach(el => { el.textContent = name; });
+    const emblemCasa = !empresa || /^(?:pousada\s+)?casa\s+zanotto$/i.test(String(empresa.nome || '').trim());
+    document.querySelectorAll('[data-brand-emblem]').forEach(frame => {
+        frame.dataset.emblemCasa = String(emblemCasa);
+        const image = frame.querySelector('img');
+        if (!image) return;
+        const uploaded = empresa?.branding?.logoDataUrl;
+        image.src = emblemCasa ? '/assets/img/logo.webp' : typeof uploaded === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(uploaded) ? uploaded : '/assets/img/icons-modern/properties.png';
+        image.alt = name;
+    });
 }
 function dominantColor(ctx, width, height) {
     const pixels = ctx.getImageData(0, 0, width, height).data;

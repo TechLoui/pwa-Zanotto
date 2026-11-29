@@ -47,6 +47,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <meta name="theme-color" content="#f3f0eb">
     <meta name="color-scheme" content="light">
     <title><?= e($title) ?> · Casa Zanotto</title>
+    <?php if (!$public): ?><script>(() => { try { if (localStorage.getItem('zanotto:sidebar:collapsed') === 'true') document.documentElement.dataset.sidebarCollapsed = 'true'; } catch {} })();</script><?php endif; ?>
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/assets/img/logo.webp" type="image/webp">
     <link rel="apple-touch-icon" href="/assets/img/logo.webp">
@@ -56,6 +57,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/casa-ui.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/pages.css') ?>">
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/sidebar.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/property-switcher.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/empresas', '/usuarios', '/configuracoes/servicos'], true)): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
@@ -71,21 +73,22 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <body class="<?= $public ? 'page-public' : 'page-private is-loading' ?> <?= $currentPath === '/login' ? 'page-login' : '' ?>">
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 <?php if (!$public): ?>
-<aside class="app-sidebar" aria-label="Navegação do sistema">
-    <a href="/" class="app-brand brand-lockup" data-brand-lockup aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="210" height="70"></a>
+<aside class="app-sidebar" id="app-sidebar" aria-label="Navegação do sistema">
+    <a href="/" class="app-brand brand-lockup" data-brand-lockup aria-label="Início"><img class="sidebar-brand-horizontal" src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="210" height="70"><span class="sidebar-brand-emblem" data-brand-emblem data-emblem-casa="true" aria-hidden="true"><img src="/assets/img/logo.webp" alt="" width="447" height="559"></span></a>
     <span class="app-brand-caption">GESTÃO & HOSPITALIDADE</span>
-    <nav class="desktop-nav" aria-label="Menu principal">
+    <nav class="desktop-nav" id="sidebar-navigation" aria-label="Menu principal">
         <span class="nav-group-label">O dia a dia</span>
         <?php foreach ($primary as $item) $navLink($item); ?>
         <span class="nav-group-label" data-roles="<?= e($management) ?>" hidden>Gestão da casa</span>
         <?php foreach ($secondary as $item) $navLink($item); ?>
     </nav>
     <div class="sidebar-account">
-        <span class="account-initial" data-bind="inicial" aria-hidden="true">C</span>
+        <span class="account-initial" data-bind="inicial" data-sidebar-account role="img" tabindex="-1" aria-label="Sua conta">C</span>
         <span class="account-copy"><strong data-bind="usuario">Sua conta</strong><small data-bind="perfil">Sua equipe</small></span>
-        <button type="button" class="account-logout" data-action="logout">Sair</button>
+        <button type="button" class="account-logout" data-action="logout" aria-label="Sair"><?= icon('logout') ?><span>Sair</span></button>
     </div>
 </aside>
+<button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="true" aria-label="Recolher menu lateral"><span class="sidebar-toggle-chevron" aria-hidden="true"></span></button>
 <div class="app-workspace">
     <header class="app-header">
         <a class="mobile-brand brand-lockup" data-brand-lockup href="/" aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="148" height="49"></a>
@@ -141,6 +144,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 })();
 </script>
 <script type="module" src="<?= asset('js/navigation.js') ?>"></script>
+<?php if (!$public): ?><script type="module" src="<?= asset('js/sidebar.js') ?>"></script><?php endif; ?>
 <script type="module" src="<?= asset('js/motion.js') ?>"></script>
 <?php if (!$public || $currentPath === '/login'): ?><script type="module" src="<?= asset('js/app.js') ?>"></script><?php endif; ?>
 </body>

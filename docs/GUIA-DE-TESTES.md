@@ -164,6 +164,13 @@ deve abrir em HTTPS; a câmera depende de HTTPS e da permissão do aparelho.
 A navegação no celular fica na barra inferior. Início, Quartos, Serviços e
 Equipe aparecem diretamente para gestão; os demais acessos ficam em Mais,
 que abre para cima. Camareiras veem somente Início, Histórico e Mais.
+
+No computador, a seta na borda do menu lateral permite recolher ou expandir a
+navegação. Recolhido, ficam o brasão, os ícones e os controles da conta; os nomes
+aparecem em cards à direita ao passar o cursor ou focar pelo teclado. O card
+também permite abrir a aba correspondente. Escape fecha o rótulo. A preferência
+permanece ao navegar/recarregar; recolher/expandir não consulta a API. Conferir
+também uma tela curta de notebook e a preferência de movimento reduzido.
 Conferir abertura, fechamento por toque externo/Escape e os acessos de cada
 perfil. O resumo e o início do mapa de quartos devem aparecer sem um cabeçalho
 extenso. Conferir também acomodações com nomes longos e a logo vertical da Casa.

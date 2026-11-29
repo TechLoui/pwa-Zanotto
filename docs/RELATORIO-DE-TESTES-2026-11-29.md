@@ -605,3 +605,29 @@ definir a agenda e liberar os serviços desejados. O WhatsApp exige pareamento;
 fotos reais continuam dependendo da conclusão do Firebase Storage/Blaze. Não
 houve pedidos, pagamentos, notificações ou serviços fictícios no ambiente real.
 Detalhes em [Serviço de quarto](SERVICO-DE-QUARTO.md).
+
+## Menu lateral retrátil
+
+O botão na borda do menu alterna o painel de 224 px para uma faixa de 80 px.
+O espaço de conteúdo acompanha a largura. No modo recolhido, o brasão original
+fica no topo, os nomes dos links são preservados para acessibilidade e os ícones
+ganham uma animação curta ao passar o cursor ou focar pelo teclado. Um card de
+rótulo aparece à direita, fora da área de rolagem, e mantém a navegação nativa.
+A preferência fica no navegador e é aplicada antes da primeira pintura. Os
+controles móveis não mudam.
+
+O brasão foi apresentado por recorte CSS da logo original, sem alterar seus
+pixels. Outras propriedades mostram a própria logo inteira. O ícone Sair foi
+gerado pelo ImageGen integrado, com fundo transparente; prompt, origem e limites
+do alpha estão em [Ícone de saída](ICONE-SAIDA.md).
+
+**8/8 contextos de interface aprovados**, com autenticação e API simuladas:
+recolher/expandir, foco e hover, card clicável, navegação/recarregamento preservando
+o estado, saída, perfis de gestor/camareira, celular 320/390 px, outra marca,
+movimento reduzido e armazenamento de preferência indisponível. Recolher,
+expandir e abrir os rótulos não adicionaram consultas. Não houve erros JavaScript,
+escritas reais ou chamadas externas. Em 1280×520, os dez links, avatar e Sair
+couberam na faixa, com altura de conteúdo igual à disponível (494 px).
+
+PHP, módulos e scripts inline passaram. Pacote PHP atualizado com os novos assets,
+sem configurações privadas. Nenhuma alteração no backend, dados ou credenciais.
