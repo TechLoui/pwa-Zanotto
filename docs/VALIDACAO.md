@@ -113,3 +113,33 @@ O teste Artax fez oito requisições, com pico de seis por minuto, e confirmou
 os 26 status iguais antes/depois. Todos os dados temporários do Firebase foram
 removidos. O escopo, os resultados por fluxo e as pendências estão em
 [RELATORIO-DE-TESTES-2026-11-29.md](RELATORIO-DE-TESTES-2026-11-29.md).
+
+## Encaixe na altura útil de notebook
+
+O usuário identificou rolagem no login e opções escondidas no menu lateral em
+um monitor de 1366 × 768. A área efetiva da página, depois do Chrome e da barra
+de tarefas, era de aproximadamente 1366 × 600. As verificações anteriores de
+largura não tinham coberto bem essa altura.
+
+O login agora dimensiona os painéis pela altura disponível e ajusta espaçamentos
+nas janelas baixas. Os painéis autenticados mantêm cabeçalho e navegação fixos;
+listas e formulários longos rolam dentro da área de conteúdo. O menu adapta
+altura dos itens e espaços para manter as oito opções de gestão e Sair visíveis.
+
+- 35 verificações visuais e três casos finais aprovados: login normal/com erro,
+  alturas 520/600/720/900 em larguras 1280/1366, perfis, nove páginas, fronteira
+  de 961 px e mobile de 390 px.
+- Conferência complementar: 20 páginas desktop em 1366 × 600, 1280 × 600,
+  1024 × 600 e 1280 × 520, além de cinco páginas mobile.
+- Em 1366 × 600, o login passou de 856 px de documento para 600 px. Botão de
+  entrada e ajuda ficam visíveis, inclusive no erro e em 520 px de altura.
+- No menu lateral, a área de 574 px precisava comportar 741 px de conteúdo;
+  agora conteúdo e área têm 574 px, sem rolagem necessária. A logo vertical e
+  Sair também foram conferidos.
+- A primeira linha do mapa de quartos passou a ficar inteira nas telas de
+  600 px. Cabeçalho e menu permanecem no mesmo lugar ao rolar o conteúdo.
+- Sem overflow horizontal, imagens quebradas, erros JavaScript ou requisições
+  reais às integrações. As verificações usaram fixtures isoladas no navegador.
+
+Formulários expandidos e listas extensas continuam acessíveis por rolagem na
+área principal; nenhum conteúdo foi ocultado para simular o encaixe.
