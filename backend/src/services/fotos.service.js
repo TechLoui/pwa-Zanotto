@@ -25,13 +25,16 @@ export function detectarTipoImagem(buf) {
   return null;
 }
 
-async function carregarParaEdicao(empresaId, id, user) {
-  const doc = await limpezaRef(empresaId, id).get();
+function validarParaEdicao(doc, user) {
   if (!doc.exists) throw notFound('Limpeza não encontrada');
   const l = doc.data();
   if (user.role === ROLES.CAMAREIRA && l.camareiraId !== user.uid) throw forbidden('Esta limpeza não está atribuída a você');
   if (!ABERTAS.includes(l.status)) throw badRequest('Limpeza já encerrada: não é possível alterar fotos');
   return l;
+}
+
+async function carregarParaEdicao(empresaId, id, user) {
+  return validarParaEdicao(await limpezaRef(empresaId, id).get(), user);
 }
 
 export async function adicionarFoto(empresaId, limpezaId, user, buffer) {
@@ -51,8 +54,9 @@ export async function adicionarFoto(empresaId, limpezaId, user, buffer) {
   try {
     await db.runTransaction(async (tx) => {
       const ref = limpezaRef(empresaId, limpezaId);
-      const atual = (await tx.get(ref)).data();
-      if (!ABERTAS.includes(atual.status)) throw badRequest('Limpeza já encerrada');
+      // The upload can outlive a reassignment/conclusion. Check the transaction's
+      // current snapshot, including on Firestore retries, before attaching it.
+      const atual = validarParaEdicao(await tx.get(ref), user);
       if ((atual.fotos || []).length >= MAX_FOTOS) throw badRequest(`Máximo de ${MAX_FOTOS} fotos por limpeza`);
       tx.update(ref, { fotos: [...(atual.fotos || []), foto] });
     });
@@ -68,7 +72,9 @@ export async function removerFoto(empresaId, limpezaId, user, fotoId) {
   let removida = null;
   await db.runTransaction(async (tx) => {
     const ref = limpezaRef(empresaId, limpezaId);
-    const fotos = (await tx.get(ref)).data().fotos || [];
+    // A conclusion may commit after the preflight read. Never remove its proof
+    // or let a previous assignee edit after the task changes hands.
+    const fotos = validarParaEdicao(await tx.get(ref), user).fotos || [];
     removida = fotos.find((f) => f.id === fotoId);
     if (!removida) throw notFound('Foto não encontrada');
     tx.update(ref, { fotos: fotos.filter((f) => f.id !== fotoId) });
