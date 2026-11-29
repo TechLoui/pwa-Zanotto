@@ -83,7 +83,7 @@ async function executarEmpresa(empresaId) {
     // consultamos o Artax, o dirty observado não pode reabrir aquela limpeza.
     const revisoes = await quartosSvc.obterRevisoesLimpeza(empresaId);
     const unidades = await artax.listarQuartos(client);
-    resumo.quartos = await quartosSvc.sincronizarDoArtax(empresaId, unidades);
+    resumo.quartos = await quartosSvc.sincronizarDoArtax(empresaId, unidades, { revisoesObservadas: revisoes });
 
     // 2. Check-outs de hoje
     const hoje = artax.agoraArtax().data;

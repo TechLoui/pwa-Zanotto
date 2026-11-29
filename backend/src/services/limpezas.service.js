@@ -28,6 +28,7 @@ import { normalizarServicoLimpeza } from './servicos.validation.js';
 import { camposInicioComTempo, comRelogioExecucao, exigirTempoParaConcluir } from './tempoExecucao.js';
 import { prepararInicioExecucao, prepararFimExecucao, prepararFocoTrabalho, prepararEntradaFila } from './execucaoAtiva.service.js';
 import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamento as registrarRecusaCancelamento, encerrarPedidoCancelamento } from './cancelamento.service.js';
+import { abrirEspera, preservarEspera, confirmarCheckoutEspera } from './esperaLimpeza.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -156,7 +157,17 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
     const existente = chaveUnica ? await tx.get(novaRef) : null;
 
     if (existente?.exists) return { id: existente.id, criada: false, quarto };
-    if (quarto.limpezaAtivaId) return { id: quarto.limpezaAtivaId, criada: false, quarto };
+    if (quarto.limpezaAtivaId) {
+      if (origem === 'checkout' && quarto.statusLimpeza === STATUS_APP.SUJO) {
+        const activeRef = limpezas(empresaId).doc(quarto.limpezaAtivaId), activeDoc = await tx.get(activeRef), active = activeDoc.data();
+        if (activeDoc.exists && active.quartoId === quartoId && active.status === STATUS.PENDENTE
+          && active.origem !== 'hospede' && (active.servicoId || 'limpeza') === 'limpeza') {
+          const esperaLimpeza = confirmarCheckoutEspera(quarto, active);
+          tx.update(quartoRef, { esperaLimpeza }); tx.update(activeRef, { esperaLimpeza });
+        }
+      }
+      return { id: quarto.limpezaAtivaId, criada: false, quarto };
+    }
     // O teste precisa estar na MESMA transação que cria a limpeza: uma
     // conclusão concorrente faz o Firestore repetir esta leitura/revalidação.
     if (origem === 'artax' && (revisaoObservada === undefined
@@ -168,6 +179,7 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       // Uma alteração no catálogo não pode interromper check-outs automáticos.
       permitirInativo: !servicoId && ['checkout', 'artax'].includes(origem),
     });
+    const esperaLimpeza = abrirEspera(quarto, origem);
     tx.set(novaRef, {
       quartoId,
       quartoNumero: quarto.numero,
@@ -175,6 +187,7 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       ...servico,
       ...camposAtribuicao(null),
       origem,
+      esperaLimpeza,
       observacao: observacao || null,
       status: STATUS.PENDENTE,
       solicitadoPor: solicitadoPor || null,
@@ -190,6 +203,7 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
     });
     tx.update(quartoRef, {
       statusLimpeza: STATUS_APP.SUJO, limpezaAtivaId: novaRef.id,
+      esperaLimpeza,
       limpezaRevisao: FieldValue.increment(1),
       artaxPendenteLimpezaId: quarto.artaxId ? novaRef.id : null,
     });
@@ -231,16 +245,18 @@ export async function assumir(empresaId, quartoId, user) {
     if (quarto.statusLimpeza !== STATUS_APP.SUJO) throw badRequest('Este quarto não tem demanda de limpeza disponível');
     const servico = await resolverSnapshot(empresaId, 'limpeza', quarto, tx, { permitirInativo: true });
     const gravarFoco = await prepararFocoTrabalho(tx, empresaId, user.uid, { tipo: 'limpeza', id: novaRef.id, status: STATUS.PENDENTE });
+    const esperaLimpeza = preservarEspera(quarto);
     tx.create(novaRef, {
       quartoId, quartoNumero: quarto.numero, quartoTipo: quarto.tipo || null, ...servico,
       ...camposAtribuicao({ uid: user.uid, nome: camareira.nome }, 'aceite'),
       origem: 'manual', observacao: null, status: STATUS.PENDENTE,
+      esperaLimpeza,
       solicitadoPor: user.uid, solicitadoEm: FieldValue.serverTimestamp(), iniciadoEm: null,
       concluidoEm: null, valor: null, pago: false, artaxOrdemData: null,
       // Reserving a dirty room is local. Opening governance waits for iniciar().
       artaxPendente: false, artaxVersao: 0, artaxTentativas: 0,
     });
-    tx.update(quartoRef, { limpezaAtivaId: novaRef.id, limpezaRevisao: FieldValue.increment(1) });
+    tx.update(quartoRef, { limpezaAtivaId: novaRef.id, limpezaRevisao: FieldValue.increment(1), esperaLimpeza });
     gravarFoco();
     return { id: novaRef.id, criada: true, assumida: true };
   });
@@ -342,6 +358,8 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
       const cancelarPreparacao = para === STATUS.CANCELADA && pedidoSomentePreparado(l);
       tx.update(quartoRef, {
         statusLimpeza: cancelarPreparacao ? quarto.statusLimpeza : statusQuarto,
+        ...([STATUS.CONCLUIDA, STATUS.CANCELADA].includes(para) && quarto.limpezaAtivaId === l.id
+          && (!cancelarPreparacao || quarto.statusLimpeza === STATUS_APP.LIMPO) ? { esperaLimpeza: null } : {}),
         limpezaRevisao: FieldValue.increment(1),
         ...(para === STATUS.EM_ANDAMENTO && patch.artaxPendente ? { artaxPendenteLimpezaId: l.id } : {}),
         ...((para === STATUS.CONCLUIDA || para === STATUS.CANCELADA) && quarto.limpezaAtivaId === l.id ? { limpezaAtivaId: null } : {}),

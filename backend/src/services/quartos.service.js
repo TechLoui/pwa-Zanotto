@@ -3,6 +3,7 @@ import { randomToken } from '../utils/crypto.js';
 import { docToJson } from '../utils/serialize.js';
 import { badRequest, notFound } from '../utils/httpError.js';
 import { STATUS_APP } from './artax/adapter.js';
+import { esperaDoQuarto, abrirEspera } from './esperaLimpeza.js';
 
 const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
 // Índice global token -> quarto, usado pela página pública do QR Code
@@ -12,8 +13,9 @@ export async function listar(empresaId, { camareira = false } = {}) {
   const [snap, active] = await Promise.all([
     quartos(empresaId).get(),
     tenantCollection(empresaId, 'limpezas').where('status', 'in', ['pendente', 'em_andamento'])
-      .select('quartoId', 'status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'atribuidaEm').get(),
+      .select('quartoId', 'status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'atribuidaEm', 'origem', 'solicitadoEm', 'esperaLimpeza').get(),
   ]);
+  const now = Date.now(), servidorAgora = new Date(now).toISOString();
   const byId = new Map(active.docs.map(doc => [doc.id, docToJson(doc)]));
   return snap.docs
     .map(docToJson)
@@ -24,10 +26,11 @@ export async function listar(empresaId, { camareira = false } = {}) {
         camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza',
         servicoNome: task.servicoNome || 'Limpeza', atribuidaEm: task.atribuidaEm || null,
       } : null;
-      if (!camareira) return { ...room, limpezaAtiva };
+      const esperaLimpeza = esperaDoQuarto(room, task?.quartoId === room.id ? task : null, now);
+      if (!camareira) return { ...room, limpezaAtiva, esperaLimpeza, servidorAgora };
       return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null,
         ativo: room.ativo !== false, statusLimpeza: room.statusLimpeza,
-        limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva };
+        limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva, esperaLimpeza, servidorAgora };
     })
     .sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'pt-BR', { numeric: true }));
 }
@@ -108,7 +111,7 @@ export async function resolverQr(token) {
 }
 
 /** Cria/atualiza quartos vindos do Artax (id do doc = artax_<id>). */
-export async function sincronizarDoArtax(empresaId, lista) {
+export async function sincronizarDoArtax(empresaId, lista, { revisoesObservadas = null } = {}) {
   let criados = 0;
   let atualizados = 0;
   for (const q of lista) {
@@ -121,15 +124,26 @@ export async function sincronizarDoArtax(empresaId, lista) {
     } else {
       atualizados++;
     }
-    await ref.update({
-      numero: String(q.numero),
-      ...(q.nome !== undefined ? { nome: q.nome } : {}),
-      ...(q.tipo !== undefined ? { tipo: q.tipo } : {}),
-      andar: q.andar ?? null,
-      artaxTipoId: q.tipoId ?? null,
-      tempoLimpezaMin: q.tempoLimpezaMin ?? null,
-      statusArtax: q.statusArtax ?? null,
-      sincronizadoEm: FieldValue.serverTimestamp(),
+    await db.runTransaction(async tx => {
+      const latest = await tx.get(ref), room = latest.data();
+      if (!latest.exists) return;
+      const revisionCurrent = !revisoesObservadas || (revisoesObservadas.get(docId) || 0) === (room.limpezaRevisao || 0);
+      // Importing remote metadata must not reopen an old dirty observation after
+      // a local completion, nor reset the first wait of an active service.
+      const marker = q.statusArtax === 'dirty' && revisionCurrent && !room.artaxPendenteLimpezaId && !room.limpezaAtivaId
+        ? { esperaLimpeza: abrirEspera({ ...room, statusLimpeza: room.esperaLimpeza ? 'sujo' : room.statusLimpeza }, 'artax') }
+        : q.statusArtax === 'clean' && room.statusLimpeza === STATUS_APP.LIMPO && !room.limpezaAtivaId && !room.artaxPendenteLimpezaId
+          ? { esperaLimpeza: null } : {};
+      tx.update(ref, {
+        numero: String(q.numero),
+        ...(q.nome !== undefined ? { nome: q.nome } : {}),
+        ...(q.tipo !== undefined ? { tipo: q.tipo } : {}),
+        andar: q.andar ?? null,
+        artaxTipoId: q.tipoId ?? null,
+        tempoLimpezaMin: q.tempoLimpezaMin ?? null,
+        statusArtax: q.statusArtax ?? null,
+        sincronizadoEm: FieldValue.serverTimestamp(), ...marker,
+      });
     });
   }
   return { criados, atualizados };
