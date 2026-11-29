@@ -90,6 +90,17 @@ contexto. A troca entre duas marcas e o isolamento entre propriedades só podem
 ser repetidos quando houver outra propriedade real autorizada ou em homologação
 separada; não criar uma segunda propriedade fictícia na produção.
 
+A troca rápida abre pelo nome da casa no cabeçalho, em um menu com logos e
+identificação da propriedade ativa. Havendo mais de cinco casas, a busca é local;
+abrir o menu ou buscar não consulta a API. Clicar na propriedade já ativa apenas
+fecha o menu. Conferir Escape, clique fora e navegação por teclado. **Perfil da
+propriedade** continua sendo um acesso separado. Gestor e camareira veem somente
+a identificação da sua própria casa, sem opções de troca.
+
+Em homologação com duas propriedades, a troca deve recarregar a página, aplicar
+a marca correta e atualizar outras abas abertas. Uma requisição já iniciada deve
+manter o contexto original mesmo que haja renovação do token durante a troca.
+
 Na Integração Artax, conferir o início da observação antes dos totais: as métricas
 e os últimos 50 registros são deste processo do PWA, reiniciam com o backend e
 não incluem os motores. Trocar filtros dos logs não faz consultas. **Atualizar

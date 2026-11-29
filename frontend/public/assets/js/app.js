@@ -1,6 +1,6 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
 import { currentUser, logout } from './auth.js';
-import { api } from './api.js';
+const { api, setTenantContext } = await import(window.APP_CONFIG.apiModuleUrl);
 const { applyBrand } = await import(window.APP_CONFIG.brandModuleUrl);
 // Cosmetic assets must never delay authentication or prevent reading the data.
 export let animateNumber = (elementOrId, value, options = {}) => {
@@ -70,13 +70,38 @@ function bind(name, value) {
   document.querySelectorAll(`[data-bind="${name}"]`).forEach((el) => (el.textContent = value || ''));
 }
 
+function renderHeaderProperty(empresa, empresas = null, activeId = null) {
+  const root = document.getElementById('header-property-context');
+  if (!root) return;
+  const profile = document.querySelector('.property-profile-link'), emptyCaption = document.querySelector('[data-empty-property-caption]');
+  if (empresas && profile) profile.hidden = !empresa;
+  if (emptyCaption) emptyCaption.hidden = Boolean(empresa) || !empresas;
+  const fallback = document.createElement(empresas ? 'a' : 'span');
+  fallback.className = 'property-switcher-fallback'; fallback.textContent = empresa?.nome || (empresas ? 'Suas propriedades' : 'Sua propriedade');
+  if (empresas) { fallback.href = '/empresas'; fallback.title = 'Gerenciar propriedades'; }
+  root.replaceChildren(fallback);
+  if (!window.APP_CONFIG.propertySwitcherModuleUrl) return;
+  import(window.APP_CONFIG.propertySwitcherModuleUrl).then(module => {
+    if (!root.isConnected) return;
+    if (!empresas) return module.renderPropertyIdentity(root, empresa);
+    module.mountPropertySwitcher(root, {
+      properties: empresas, activeId,
+      onSelect(id) {
+        if (id === activeId || !empresas.some(property => property.ativo === true && property.id === id)) return;
+        try { localStorage.setItem('empresaAtiva', id); document.body.inert = true; location.reload(); }
+        catch { toast('Não foi possível trocar a propriedade. Tente novamente.', true); }
+      },
+    });
+  }).catch(() => {});
+}
+
 /**
  * Super admin trabalha "dentro" de um hotel por vez (enviado como X-Empresa-Id).
  * Mostra um seletor no topo; escolhe sozinho se só houver um hotel.
  * Retorna false se precisou redirecionar.
  */
 async function escolherEmpresaSuperAdmin() {
-  const empresas = (await api.get('/empresas')).filter(e => e.ativo);
+  const empresas = (await api.get('/empresas')).filter(e => e.ativo === true);
   let ativa = localStorage.getItem('empresaAtiva');
   if (!empresas.some((e) => e.id === ativa)) {
     ativa = empresas.length === 1 ? empresas[0].id : null;
@@ -84,18 +109,12 @@ async function escolherEmpresaSuperAdmin() {
     else localStorage.removeItem('empresaAtiva');
   }
   state.empresa = empresas.find((e) => e.id === ativa) || null;
-
-  const alvo = document.querySelector('[data-bind="empresa"]');
-  if (alvo && empresas.length) {
-    alvo.innerHTML = `<select class="seletor-empresa" aria-label="Hotel">
-      ${ativa ? '' : '<option value="">Escolha o hotel…</option>'}
-      ${empresas.map((e) => `<option value="${esc(e.id)}" ${e.id === ativa ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}
-    </select>`;
-    alvo.querySelector('select').addEventListener('change', (ev) => {
-      localStorage.setItem('empresaAtiva', ev.target.value);
-      location.reload();
-    });
-  }
+  setTenantContext(ativa);
+  renderHeaderProperty(state.empresa, empresas, ativa);
+  window.addEventListener('storage', event => {
+    if (event.key !== 'empresaAtiva' && event.key !== null) return;
+    if (localStorage.getItem('empresaAtiva') !== ativa) { document.body.inert = true; location.reload(); }
+  });
 
   applyBrand(state.empresa);
   if (!ativa && location.pathname !== '/empresas') {
@@ -142,7 +161,9 @@ async function boot() {
   if (role === 'super_admin') {
     if (!(await escolherEmpresaSuperAdmin())) return;
   } else {
+    setTenantContext(null);
     bind('empresa', state.empresa?.nome);
+    renderHeaderProperty(state.empresa);
     applyBrand(state.empresa);
   }
 

@@ -37,7 +37,7 @@
     <div id="lista-servicos" class="service-catalog" aria-label="Catálogo de serviços"></div>
 </section>
 <script type="module">
-    import { api } from '/assets/js/api.js';
+    import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, esc, moeda } from '<?= asset('js/app.js') ?>';
     import { createWizard } from '<?= asset('js/wizard.js') ?>';
     const form = document.getElementById('form-servico'), editor = document.getElementById('editor-servico');

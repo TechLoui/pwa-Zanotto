@@ -1,0 +1,58 @@
+{
+  "passed": true,
+  "phase": "complete",
+  "apiWrites": 0,
+  "blockedPmsCalls": 0,
+  "pageErrors": 0,
+  "apiReadPaths": [
+    "/api/auth/me",
+    "/api/auth/me",
+    "/api/empresas",
+    "/api/empresas"
+  ],
+  "layouts": [
+    {
+      "width": 1366,
+      "documentWidth": 1366,
+      "headerHeight": 58,
+      "panel": {
+        "left": 805.359375,
+        "right": 1185.359375,
+        "top": 65.296875,
+        "bottom": 291.984375
+      },
+      "officialLogo": true
+    },
+    {
+      "width": 390,
+      "documentWidth": 390,
+      "headerHeight": 74,
+      "panel": {
+        "left": 12,
+        "right": 378,
+        "top": 78.6875,
+        "bottom": 313.375
+      },
+      "officialLogo": true
+    },
+    {
+      "width": 320,
+      "documentWidth": 320,
+      "headerHeight": 74,
+      "panel": {
+        "left": 12,
+        "right": 308,
+        "top": 78.6875,
+        "bottom": 313.375
+      },
+      "officialLogo": true
+    }
+  ],
+  "checks": {
+    "singleRealCasa": true,
+    "officialLogo": true,
+    "localPopupNoApiReads": true,
+    "currentOptionNoReloadOrWrites": true,
+    "desktopAndMobileFit": true
+  }
+}

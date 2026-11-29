@@ -21,7 +21,7 @@
     </div>
 </section>
 <script type="module">
-    import { api } from '/assets/js/api.js';
+    import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('form-conferencia');
     const fields = document.getElementById('campos-conferencia');

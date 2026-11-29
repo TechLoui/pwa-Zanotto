@@ -36,7 +36,7 @@
     </div>
 </section>
 <script type="module">
-    import { api } from '/assets/js/api.js';
+    import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, dataHora } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('form-whatsapp'), fields = document.getElementById('whatsapp-campos');
     const connectButton = document.getElementById('whatsapp-conectar'), disconnectButton = document.getElementById('whatsapp-desconectar');

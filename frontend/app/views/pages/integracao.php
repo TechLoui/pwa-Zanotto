@@ -35,7 +35,7 @@
     </div>
 </section>
 <script type="module">
-    import { api } from '/assets/js/api.js';
+    import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, esc, animateNumber } from '<?= asset('js/app.js') ?>';
     const button = document.getElementById('atualizar-artax'), feedback = document.getElementById('artax-monitor-feedback');
     const logFilter = document.getElementById('artax-log-filtro'), table = document.getElementById('artax-logs');

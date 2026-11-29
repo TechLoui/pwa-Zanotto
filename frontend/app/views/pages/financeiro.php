@@ -31,7 +31,7 @@
 </section>
 <dialog id="dlg-pagamentos" class="dialog payment-history-dialog" aria-labelledby="titulo-historico-pagamentos"><h2 id="titulo-historico-pagamentos">Histórico do pagamento</h2><p class="muted" id="pagamentos-contexto"></p><div id="eventos-pagamentos" role="status"></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" id="fechar-pagamentos">Fechar</button></div></dialog>
 <script type="module">
-    import { api } from '/assets/js/api.js';
+    import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, esc, moeda, dataHora, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('form-periodo'), tbody = document.getElementById('finance-lancamentos');
     const master = document.getElementById('finance-selecionar-todas'), dialog = document.getElementById('dlg-pagamentos');

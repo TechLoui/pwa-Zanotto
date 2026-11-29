@@ -496,3 +496,43 @@ Evidência sanitizada: [validação real do monitoramento](VALIDACAO-ARTAX-MONIT
 PHP e compilação dos 31 scripts inline passaram. Pacote Hostinger atualizado
 com 67 arquivos, sem configurações ou credenciais privadas. Detalhes do escopo
 e da retenção em [Monitoramento Artax](MONITORAMENTO-ARTAX.md).
+
+## Troca rápida de propriedade no cabeçalho
+
+O seletor nativo foi substituído por um menu próprio, com logo, nome, indicação
+da casa ativa, busca local quando há mais de cinco propriedades e acesso separado
+ao gerenciamento. O perfil da propriedade continua acessível pelo cabeçalho.
+Gestor e camareira recebem identificação estática da própria casa, sem listar
+outras propriedades. Logos inválidas usam iniciais; não são carregadas imagens
+externas pelo novo componente.
+
+**Interface isolada: 8/8 casos aprovados.** Conferidos clique físico para trocar,
+recarregamento completo, tema e header de tenant na consulta seguinte, exclusão de
+propriedades inativas, seleção atual sem recarga, busca com acentos, nomes tratados
+como texto, Escape/setas/Home/End, foco e clique fora. Os layouts de 1366, 390 e
+320 px passaram sem overflow ou aumento da altura do cabeçalho. Se o módulo
+visual falhar ao carregar, o acesso continua com nome e link para Propriedades.
+
+**Contexto entre abas: 3/3 casos aprovados.** Trocar na segunda aba recarregou a
+primeira para o novo contexto validado; cenários com nenhuma propriedade ou com
+várias e preferência inválida mantiveram a ausência de seleção. O cliente da API
+passou a fixar o tenant validado por página, em vez de reler a preferência global
+a cada chamada. Os imports versionados compartilham a mesma instância do cliente.
+Uma verificação isolada com autenticação/transporte falsos aprovou **7/7 casos**,
+incluindo token pendente, limpeza do contexto e repetição após 401 conservando
+o tenant original. Esses testes estão preservados em
+`frontend/test/api-context.test.mjs`; executar com
+`node --experimental-vm-modules --test frontend/test/api-context.test.mjs`.
+
+**Conferência real:** login e consulta da única Casa Zanotto aprovados em
+1366×600, 390×844 e 320×844. Logo oficial visível, menu dentro da viewport,
+cabeçalho com 58 px no desktop e 74 px no celular. Abrir/fechar o menu e selecionar
+a casa já ativa não adicionaram GETs nem recargas. Nenhuma escrita na API,
+consulta Artax, alteração de credenciais ou status de quartos. Não houve erros
+JavaScript. Evidência sanitizada:
+[seletor com a Casa real](VALIDACAO-SELETOR-PROPRIEDADE-REAL-2026-11-29.json).
+
+PHP, sintaxe dos módulos e compilação dos 31 scripts inline passaram. Os testes
+de troca entre casas e falhas foram feitos somente em fixtures locais, sem
+cadastros fictícios no ambiente real. Pacote PHP atualizado com 69 arquivos,
+sem configurações ou credenciais privadas.

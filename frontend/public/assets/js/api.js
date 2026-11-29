@@ -2,14 +2,22 @@
 import { getToken, logout } from './auth.js';
 
 const API_URL = window.APP_CONFIG.apiUrl;
+// Fix the validated property for this page. Another tab may change localStorage
+// while this page is still showing the previous property's records or forms.
+let tenantContext = null;
+export function setTenantContext(empresaId) {
+  if (empresaId !== null && (typeof empresaId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(empresaId))) {
+    throw new TypeError('Propriedade inválida');
+  }
+  tenantContext = empresaId;
+}
 
-async function request(method, path, body, retry = true) {
+async function request(method, path, body, retry = true, empresaAtiva = tenantContext) {
   const ehArquivo = body instanceof Blob;
   const headers = { 'Content-Type': ehArquivo ? (body.type || 'application/octet-stream') : 'application/json' };
   const token = await getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const empresaAtiva = localStorage.getItem('empresaAtiva');
   if (empresaAtiva) headers['X-Empresa-Id'] = empresaAtiva;
 
   const res = await fetch(API_URL + path, {
@@ -22,7 +30,7 @@ async function request(method, path, body, retry = true) {
 
   if (res.status === 401 && retry) {
     await getToken(true); // token pode ter expirado/sido revogado
-    return request(method, path, body, false);
+    return request(method, path, body, false, empresaAtiva);
   }
   if (res.status === 401) {
     await logout();

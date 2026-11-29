@@ -37,7 +37,7 @@
     </table>
 </section>
 <script type="module">
-    import { api } from '/assets/js/api.js';
+    import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, esc } from '<?= asset('js/app.js') ?>';
     import { createBrandEditor } from '<?= asset('js/brand.js') ?>';
     import { createWizard } from '<?= asset('js/wizard.js') ?>';

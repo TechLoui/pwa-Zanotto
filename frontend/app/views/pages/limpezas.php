@@ -25,7 +25,7 @@
 </section>
 <dialog id="dlg-fotos" class="dialog dialog-largo" aria-labelledby="titulo-fotos-servico"><h2 id="titulo-fotos-servico">Fotos do serviço</h2><div class="galeria" data-galeria></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" data-fechar>Fechar</button></div></dialog>
 <script type="module">
-    import { api } from '/assets/js/api.js';
+    import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, state, toast, esc, badge, STATUS_LIMPEZA, ORIGEM, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('filtros'), tbody = document.getElementById('lista');
     const cards = [...document.querySelectorAll('[data-service-status]')];

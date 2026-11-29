@@ -6,6 +6,8 @@ $clientConfig = [
     'authEmulatorUrl' => $config['auth_emulator_url'] ?: null,
     'brandModuleUrl' => asset('js/brand.js'),
     'motionModuleUrl' => asset('js/motion.js'),
+    'apiModuleUrl' => asset('js/api.js'),
+    'propertySwitcherModuleUrl' => asset('js/property-switcher.js'),
     'page' => ['public' => $public, 'roles' => $roles],
 ];
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
@@ -51,6 +53,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/casa-ui.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/pages.css') ?>">
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/property-switcher.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/empresas', '/usuarios', '/configuracoes/servicos'], true)): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/quartos'): ?><link rel="stylesheet" href="<?= asset('css/room-filters.css') ?>"><?php endif; ?>
@@ -83,7 +86,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <header class="app-header">
         <a class="mobile-brand brand-lockup" data-brand-lockup href="/" aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="148" height="49"></a>
         <div class="header-section"><span class="eyebrow">ESPAÇO DA EQUIPE</span><span><?= e($title) ?></span></div>
-        <div class="header-property"><a class="field-caption property-profile-link" href="/propriedade" data-roles="<?= e($management) ?>" hidden>PERFIL DA PROPRIEDADE</a><span class="field-caption" data-roles="camareira" hidden>SUA PROPRIEDADE</span><span class="empresa" data-bind="empresa">Carregando…</span></div>
+        <div class="header-property"><a class="field-caption property-profile-link" href="/propriedade" data-roles="<?= e($management) ?>" hidden>PERFIL DA PROPRIEDADE</a><span class="field-caption" data-roles="camareira" hidden>SUA PROPRIEDADE</span><span class="field-caption" data-empty-property-caption hidden>SUAS PROPRIEDADES</span><span class="empresa property-header-context" id="header-property-context" data-bind="empresa">Carregando…</span></div>
         <time class="header-date" data-header-date aria-live="off"><span data-header-calendar></span><span class="header-clock" data-header-clock></span></time>
     </header>
 <?php endif; ?>

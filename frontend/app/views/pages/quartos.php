@@ -43,7 +43,7 @@
 </dialog>
 
 <script type="module">
-    import { api } from '/assets/js/api.js';
+    import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, esc, badge, STATUS_QUARTO, animateNumber } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-quartos');

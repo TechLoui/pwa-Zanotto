@@ -12,7 +12,7 @@
     </form>
 </section>
 <script type="module">
-    import { api } from '/assets/js/api.js';
+    import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, state, toast } from '<?= asset('js/app.js') ?>';
     import { createBrandEditor, applyBrand } from '<?= asset('js/brand.js') ?>';
     let editor;
