@@ -107,8 +107,8 @@ para produção.
 
 | Referência | Situação real | Trabalho que ainda falta |
 |---|---|---|
-| Limpeza e arrumação como serviços distintos | Toda solicitação é uma `limpeza`; não há catálogo ou campo persistido de tipo de serviço | Modelar os dois serviços, permitir seleção no admin e no hóspede e preservar o tipo no histórico, nas notificações e nos relatórios |
-| Preço de cada tipo de serviço | Configuração atual diferencia categoria de **quarto**, não tipo de **serviço** | Definir tabela por serviço e, se necessário, categoria de quarto; gravar o preço aplicado na execução para manter o histórico quando a tabela mudar |
+| Limpeza e arrumação como serviços distintos | Implementado catálogo por propriedade e seleção na gestão/QR; tipo preservado nas tarefas, notificações e relatórios | Homologar os serviços reais com a operação; [guia](SERVICOS-FINANCEIRO.md) |
+| Preço de cada tipo de serviço | Implementado valor padrão por serviço e por categoria de quarto; nome/preço ficam registrados na solicitação | A gestão deve definir os valores reais antes do uso operacional |
 | Camareira escolhe e assume quarto | A atribuição atual acontece por rodízio; a camareira vê apenas suas tarefas | Decidir com a operação se permanece o rodízio documentado em `PROCESSO.md` ou se será adotada uma fila em que a própria camareira assume; a trava de uma tarefa por quarto já existe |
 | Amarelo assim que a limpeza é assumida | A pendente atribuída continua com quarto `sujo`; amarelo (`em_limpeza`) aparece quando inicia | Definir se "atribuída/assumida" terá estado e cor próprios, separados da execução |
 | Cronômetro visível na execução | Backend grava `iniciadoEm` e `concluidoEm`; a tela atual não apresenta contador | Exibir tempo decorrido com base no horário persistido e tratar recarga/reabertura; definir regra para conclusão sem início, hoje aceita pelo backend |
@@ -117,10 +117,10 @@ para produção.
 | Até três fotos | Upload funciona, mas `MAX_FOTOS` é **10** e o mínimo padrão é **1** | Alinhar a regra de máximo com o limite de três descrito no áudio; manter mínimo e exceção do gestor explícitos |
 | Admin solicita serviço a pessoa específica | É possível abrir limpeza mesmo com quarto limpo e trocar a camareira enquanto pendente; a abertura primeiro usa rodízio | Permitir uma única operação de criação já com pessoa e tipo escolhidos, evitando atribuição/notificação inicial para outra camareira; incluir descrição na mensagem |
 | Pagamento reversível | **Implementado e reforçado nesta branch**: pago/não pago, apenas concluídas, booleano estrito, limite de 200 itens e transação atômica; chamadas repetidas não duplicam eventos | A interface já permite reversão; motivo/comprovante podem ser acrescentados se necessários à operação |
-| Histórico permanente de recebimentos e reversões | **Gravado nesta branch** em subcoleção por limpeza, com autor, data e estados anterior/novo; a reversão preserva o evento anterior | Apresentar a sequência de eventos no painel; atualmente a tela mostra o estado financeiro atual e o histórico de execuções |
+| Histórico permanente de recebimentos e reversões | Gravado em subcoleção por execução e apresentado na gestão financeira, com autor, data e estados anterior/novo | Homologar o uso com os responsáveis financeiros; pagamentos bancários não são efetuados pela plataforma |
 | CPF do hóspede atual do quarto | A rota pública aceita o token do QR sem CPF nem validação de ocupação | Vincular quarto e ocupação atual do PMS, validar CPF no backend e expirar autorização na troca de hóspede/check-out; o adaptador atual não extrai CPF nem identifica hóspedes para esse fim |
 | Horário escolhido dentro de faixa do admin | Solicitação pública é imediata e recebe apenas observação | Configurar faixas por propriedade, validar data/horário no servidor e criar fluxo para pedidos agendados e sua distribuição |
-| WhatsApp conectado por QR | Há somente driver de webhook genérico; não há pareamento/QR, sessão ou estado de conexão | Integrar o provedor escolhido e seu fluxo de conexão, acompanhar falhas e confirmação de entrega; mensagem atual aponta à raiz do app, sem link para tarefa específica |
+| WhatsApp conectado por QR | Implementado disparador próprio com sessão WhatsApp Web, tela de QR e credenciais criptografadas por propriedade | Parear o número pelo celular e validar recebimento real; o aviso ainda abre a raiz do app. [Guia](WHATSAPP.md) |
 
 ## Economia de requisições e limites atuais
 

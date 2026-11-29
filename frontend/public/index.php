@@ -26,6 +26,8 @@ $routes = [
     '/limpezas'   => ['limpezas',   ['title' => 'Limpezas']],
     '/usuarios'   => ['usuarios',   ['title' => 'Usuários', 'roles' => $gestao]],
     '/financeiro' => ['financeiro', ['title' => 'Financeiro', 'roles' => $gestao]],
+    '/servicos'   => ['servicos',   ['title' => 'Serviços', 'roles' => $gestao]],
+    '/whatsapp'   => ['whatsapp',   ['title' => 'WhatsApp', 'roles' => $gestao]],
     '/integracao' => ['integracao', ['title' => 'Integração Artax', 'roles' => $gestao]],
     '/empresas'   => ['empresas',   ['title' => 'Empresas', 'roles' => ['super_admin']]],
     '/propriedade' => ['propriedade', ['title' => 'Perfil da propriedade', 'roles' => $gestao]],

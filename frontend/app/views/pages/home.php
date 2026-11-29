@@ -142,6 +142,7 @@
                     <strong>Quarto ${esc(t.quartoNumero)}</strong>
                     ${badge(STATUS_LIMPEZA, t.status)}
                 </div>
+                <span class="service-label">${esc(t.servicoNome || 'Limpeza')}</span>
                 <small class="muted">${esc(ORIGEM[t.origem] || t.origem)} · ${dataHora(t.solicitadoEm)}</small>
                 ${t.observacao ? `<p class="obs">${esc(t.observacao)}</p>` : ''}
                 ${t.status === 'pendente'
@@ -237,7 +238,7 @@
         document.getElementById('grade-quartos').innerHTML = quartos.length
             ? quartos.map(q => {
                 const l = limpezasAtuais[q.id];
-                return cardQuarto(q, l ? `<small class="room-assignee">${esc(l.camareiraNome || 'Aguardando equipe')}</small>` : '<small class="room-assignee">Sem limpeza ativa</small>');
+                return cardQuarto(q, l ? `<small class="room-assignee">${esc(l.servicoNome || 'Limpeza')} · ${esc(l.camareiraNome || 'Aguardando equipe')}</small>` : '<small class="room-assignee">Sem serviço ativo</small>');
             }).join('')
             : `<div class="empty-state"><strong>${quartosAtuais.length ? 'Nenhum quarto encontrado' : 'Sua operação começa aqui'}</strong><p>${quartosAtuais.length ? 'Experimente outro número ou filtro.' : 'Cadastre seus quartos ou conecte o Artax para começar a acompanhar a propriedade.'}</p>${quartosAtuais.length ? '' : '<a class="btn btn-primary" href="/quartos">Cadastrar quartos</a>'}</div>`;
     }
@@ -280,7 +281,7 @@
         document.getElementById('dashboard-ativas').innerHTML = ativas.length
             ? ativas.slice(0, 4).map(l => {
                 const nome = identidadeQuarto({ numero: l.quartoNumero });
-                return `<div class="active-cleaning"><div><strong title="${esc(nome.completo)}">${nome.numerico ? 'Quarto ' : ''}${esc(nome.titulo)}</strong><small>${esc(l.camareiraNome || 'Aguardando equipe')}</small></div>${badge(STATUS_LIMPEZA, l.status)}</div>`;
+                return `<div class="active-cleaning"><div><strong title="${esc(nome.completo)}">${nome.numerico ? 'Quarto ' : ''}${esc(nome.titulo)}</strong><small>${esc(l.servicoNome || 'Limpeza')} · ${esc(l.camareiraNome || 'Aguardando equipe')}</small></div>${badge(STATUS_LIMPEZA, l.status)}</div>`;
             }).join('')
             : '<p class="muted">Nenhuma limpeza em aberto no momento.</p>';
         document.getElementById('resumo-turno').textContent =

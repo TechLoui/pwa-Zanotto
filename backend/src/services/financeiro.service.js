@@ -1,39 +1,36 @@
-import { FieldValue, tenantCollection } from '../config/firebase.js';
-import { toJson, inicioDoDia, fimDoDia } from '../utils/serialize.js';
+import { db, FieldValue, tenantCollection } from '../config/firebase.js';
+import { docToJson, toJson, inicioDoDia, fimDoDia } from '../utils/serialize.js';
 import { badRequest } from '../utils/httpError.js';
+import { validarValor, validarValoresPorTipo, normalizarServicoLimpeza } from './servicos.validation.js';
 
 const configRef = (empresaId) => tenantCollection(empresaId, 'config').doc('financeiro');
 
 /** { valorPadrao: number, valoresPorTipo: { [tipoQuarto]: number } } */
 export async function obterConfig(empresaId) {
-  const doc = await configRef(empresaId).get();
-  const c = doc.exists ? doc.data() : {};
+  const [doc, servico] = await Promise.all([
+    configRef(empresaId).get(), tenantCollection(empresaId, 'servicos').doc('limpeza').get(),
+  ]);
+  const c = servico.exists ? servico.data() : doc.data() || {};
   return { valorPadrao: c.valorPadrao ?? 0, valoresPorTipo: c.valoresPorTipo ?? {} };
-}
-
-function valorValido(v) {
-  const n = Number(v);
-  if (!Number.isFinite(n) || n < 0) throw badRequest('Valor inválido');
-  return Math.round(n * 100) / 100;
 }
 
 export async function salvarConfig(empresaId, { valorPadrao, valoresPorTipo }) {
   const patch = { atualizadoEm: FieldValue.serverTimestamp() };
-  if (valorPadrao !== undefined) patch.valorPadrao = valorValido(valorPadrao);
-  if (valoresPorTipo !== undefined) {
-    patch.valoresPorTipo = Object.fromEntries(
-      Object.entries(valoresPorTipo || {})
-        .filter(([tipo, v]) => tipo && v !== '' && v != null)
-        .map(([tipo, v]) => [tipo, valorValido(v)])
-    );
-  }
-  await configRef(empresaId).set(patch, { merge: true });
+  if (valorPadrao !== undefined) patch.valorPadrao = validarValor(valorPadrao);
+  if (valoresPorTipo !== undefined) patch.valoresPorTipo = validarValoresPorTipo(valoresPorTipo);
+  await db.runTransaction(async tx => {
+    const ref = tenantCollection(empresaId, 'servicos').doc('limpeza');
+    const [servico, config] = await Promise.all([tx.get(ref), tx.get(configRef(empresaId))]);
+    tx.set(configRef(empresaId), { ...(config.data() || {}), ...patch });
+    // Compatibilidade: a tela financeira antiga edita o mesmo preço de Limpeza.
+    if (servico.exists) tx.update(ref, patch);
+  });
   return obterConfig(empresaId);
 }
 
 export async function valorDaLimpeza(empresaId, quarto) {
   const c = await obterConfig(empresaId);
-  if (quarto?.tipo && c.valoresPorTipo[quarto.tipo] != null) return c.valoresPorTipo[quarto.tipo];
+  if (quarto?.tipo && Object.hasOwn(c.valoresPorTipo, quarto.tipo)) return c.valoresPorTipo[quarto.tipo];
   return c.valorPadrao;
 }
 
@@ -41,16 +38,32 @@ export async function valorDaLimpeza(empresaId, quarto) {
  * Totais por camareira das limpezas concluídas no período.
  * Índice composto necessário: limpezas (status ASC, concluidoEm ASC) — ver firestore.indexes.json
  */
-export async function resumo(empresaId, { de, ate, camareiraId } = {}) {
+export async function lancamentos(empresaId, { de, ate, camareiraId, servicoId, pago } = {}) {
+  for (const data of [de, ate]) {
+    if (!data) continue;
+    const inicio = inicioDoDia(data);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(inicio.getTime()) || inicio.toISOString().slice(0, 10) !== data) throw badRequest('Período inválido');
+  }
+  if (de && ate && de > ate) throw badRequest('Período inválido');
+  if (pago !== undefined && ![true, false, 'true', 'false'].includes(pago)) throw badRequest('Filtro de pagamento inválido');
   let q = tenantCollection(empresaId, 'limpezas').where('status', '==', 'concluida');
   if (de) q = q.where('concluidoEm', '>=', inicioDoDia(de));
   if (ate) q = q.where('concluidoEm', '<=', fimDoDia(ate));
   const snap = await q.get();
+  return snap.docs.map(doc => normalizarServicoLimpeza(docToJson(doc)))
+    .filter(l => (!camareiraId || l.camareiraId === camareiraId)
+      && (!servicoId || l.servicoId === servicoId)
+      && (pago === undefined || (l.pago === true) === (pago === true || pago === 'true')))
+    .sort((a, b) => String(b.concluidoEm).localeCompare(String(a.concluidoEm)) || a.id.localeCompare(b.id));
+}
+
+export async function resumo(empresaId, filtros = {}) {
+  const { de, ate } = filtros;
+  const limpezas = await lancamentos(empresaId, filtros);
 
   const porCamareira = new Map();
-  for (const doc of snap.docs) {
-    const l = doc.data();
-    if (camareiraId && l.camareiraId !== camareiraId) continue;
+  const porServico = new Map();
+  for (const l of limpezas) {
     const id = l.camareiraId || 'sem_camareira';
     const item = porCamareira.get(id) || {
       camareiraId: l.camareiraId || null,
@@ -66,6 +79,13 @@ export async function resumo(empresaId, { de, ate, camareiraId } = {}) {
     if (l.pago) item.pago += valor;
     else item.aPagar += valor;
     porCamareira.set(id, item);
+    // Nome histórico faz parte do agrupamento: renomear o catálogo não reescreve relatórios.
+    const chaveServico = JSON.stringify([l.servicoId, l.servicoNome]);
+    const servico = porServico.get(chaveServico) || { servicoId: l.servicoId, servicoNome: l.servicoNome, quantidade: 0, total: 0, pago: 0, aPagar: 0 };
+    servico.quantidade++;
+    servico.total += valor;
+    servico[l.pago ? 'pago' : 'aPagar'] += valor;
+    porServico.set(chaveServico, servico);
   }
 
   const itens = [...porCamareira.values()].map((i) => toJson({
@@ -78,6 +98,7 @@ export async function resumo(empresaId, { de, ate, camareiraId } = {}) {
   return {
     periodo: { de: de || null, ate: ate || null },
     itens: itens.sort((a, b) => a.camareiraNome.localeCompare(b.camareiraNome, 'pt-BR')),
+    servicos: [...porServico.values()].map(s => ({ ...s, total: Math.round(s.total * 100) / 100, pago: Math.round(s.pago * 100) / 100, aPagar: Math.round(s.aPagar * 100) / 100 })),
     totais: { quantidade: itens.reduce((s, i) => s + i.quantidade, 0), total: soma('total'), pago: soma('pago'), aPagar: soma('aPagar') },
   };
 }

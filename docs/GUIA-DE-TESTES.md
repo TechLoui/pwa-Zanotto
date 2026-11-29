@@ -32,7 +32,9 @@ Pendências que condicionam o roteiro:
 - **Equipe:** usar contas reais com os perfis correspondentes. Se gestor ou
   camareira ainda não estiverem cadastrados, registrar essa etapa como pendente;
   não criar pessoas ou propriedades fictícias para preencher o roteiro.
-- **WhatsApp:** o driver atual é console; não esperar mensagem no telefone.
+- **WhatsApp:** conectar o número da propriedade por QR na tela WhatsApp e
+  habilitar os avisos. O teste real de envio depende desse pareamento; siga
+  [WHATSAPP.md](WHATSAPP.md). Não confundir geração de QR com envio concluído.
 
 ## Etapa A — somente leitura
 
@@ -148,15 +150,18 @@ turnos de pessoas ausentes apenas para testar o rodízio.
 
 ### Financeiro e reversão
 
-1. Consultar um período com execuções reais concluídas. Conferir total, pago e a
-   pagar por camareira; o valor vem do padrão ou da categoria do quarto e é
-   registrado quando a execução termina.
-2. **Marcar como pago** somente quando um pagamento real já tiver sido realizado
+1. Em **Serviços**, conferir Limpeza e Arrumação e seus valores por serviço ou
+   categoria de quarto, sem alterar a tabela real apenas para testar.
+2. Em **Financeiro**, consultar um período de conclusões e conferir total,
+   pago e a pagar por camareira. Novos pedidos preservam o preço registrado na
+   solicitação; editar o catálogo não recalcula o histórico.
+3. **Registrar pagamento** somente quando um pagamento real já tiver sido realizado
    e precisar ser registrado. O botão registra a situação; não faz transferência
    bancária.
-3. **Marcar como não pago** somente para uma correção real autorizada. Conferir
+4. **Reverter pagamento** somente para uma correção real autorizada. Conferir
    que o saldo a pagar volta a incluir a execução corrigida.
-4. Uma repetição do mesmo estado não deve duplicar o evento financeiro. A API
+5. Em **Ver histórico**, conferir responsável e data dos registros/reversões.
+   Uma repetição do mesmo estado não deve duplicar o evento financeiro. A API
    aceita somente concluídas, booleano válido e até 200 itens por lote.
 
 Não marcar uma conta real como paga apenas para experimentar a reversão. Esse
@@ -207,10 +212,13 @@ alterar as credenciais existentes nem a rota de webhook do motor de reservas.
 
 - CPF ligado ao hóspede/ocupação atual e autorização expirada no check-out.
 - Escolha de data/horário dentro de uma agenda configurada pelo gestor.
-- Limpeza e arrumação como serviços distintos, com preços próprios.
+- Limpeza e Arrumação já possuem catálogo e preços próprios. Validar preços
+  reais configurados pela gestão antes da operação; [roteiro de serviços e
+  financeiro](SERVICOS-FINANCEIRO.md).
 - Cronômetro visível, médias por camareira/serviço e tempo em que o quarto ficou
   sujo com histórico de faixas horárias.
-- Conexão WhatsApp por QR, entrega efetiva no telefone e link direto da tarefa.
+- Conexão WhatsApp por QR implementada; entrega efetiva depende do pareamento e
+  conferência no telefone. O link do aviso ainda abre o início do app.
 - Limite de três fotos e painel da sequência de eventos financeiros.
 
 Essas são pendências funcionais descritas em [AUDITORIA.md](AUDITORIA.md).

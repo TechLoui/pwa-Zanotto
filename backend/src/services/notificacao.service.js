@@ -2,10 +2,12 @@
  * Envio de WhatsApp.
  * - driver "console": só escreve no log (padrão, para desenvolvimento)
  * - driver "webhook": POST { telefone, mensagem } em WHATSAPP_WEBHOOK_URL
- *   com Authorization: Bearer WHATSAPP_TOKEN. Serve para Z-API, Evolution,
- *   um n8n/Make, etc. — ajuste o corpo conforme o provedor escolhido.
+ *   com Authorization: Bearer WHATSAPP_TOKEN. O endereço deve aceitar esse
+ *   contrato; APIs nativas de provedores exigem um adaptador específico.
+ * Configurações próprias da propriedade têm prioridade sobre o ambiente.
  */
 import { env } from '../config/env.js';
+import { enviar as enviarPelaPropriedade } from './whatsapp.service.js';
 
 function normalizarTelefone(tel) {
   const digitos = String(tel || '').replace(/\D/g, '');
@@ -13,7 +15,8 @@ function normalizarTelefone(tel) {
   return digitos.startsWith('55') ? digitos : `55${digitos}`;
 }
 
-export async function enviarWhatsApp(telefone, mensagem) {
+export async function enviarWhatsApp(telefone, mensagem, { empresaId } = {}) {
+  if (empresaId) return enviarPelaPropriedade(empresaId, telefone, mensagem);
   const numero = normalizarTelefone(telefone);
   if (!numero) return { enviado: false, motivo: 'sem telefone' };
 
@@ -22,6 +25,8 @@ export async function enviarWhatsApp(telefone, mensagem) {
       if (!env.whatsapp.webhookUrl) throw new Error('WHATSAPP_WEBHOOK_URL não configurada');
       const res = await fetch(env.whatsapp.webhookUrl, {
         method: 'POST',
+        signal: AbortSignal.timeout(12_000),
+        redirect: 'manual',
         headers: {
           'Content-Type': 'application/json',
           ...(env.whatsapp.token ? { Authorization: `Bearer ${env.whatsapp.token}` } : {}),
@@ -30,7 +35,7 @@ export async function enviarWhatsApp(telefone, mensagem) {
       });
       if (!res.ok) throw new Error(`provedor respondeu ${res.status}`);
     } else {
-      console.log(`[whatsapp:console] para ${numero}: ${mensagem}`);
+      return { enviado: false, simulado: true, motivo: 'Disparador não configurado' };
     }
     return { enviado: true };
   } catch (err) {
@@ -46,11 +51,12 @@ const ORIGEM_TEXTO = {
   artax: 'marcado como sujo no Artax',
 };
 
-export function mensagemNovaLimpeza({ nomeCamareira, quarto, origem }) {
+export function mensagemNovaLimpeza({ nomeCamareira, quarto, origem, servicoNome = 'Limpeza', observacao }) {
   const primeiroNome = String(nomeCamareira || '').split(' ')[0];
   return (
     `Olá${primeiroNome ? `, ${primeiroNome}` : ''}! 🧹\n` +
-    `O quarto *${quarto.numero}* precisa ser limpo (${ORIGEM_TEXTO[origem] || origem}).\n` +
+    `Serviço: *${servicoNome}* no quarto *${quarto.numero}* (${ORIGEM_TEXTO[origem] || origem}).\n` +
+    (observacao ? `Observação: ${observacao}\n` : '') +
     `Abra o app: ${env.publicAppUrl}/`
   );
 }

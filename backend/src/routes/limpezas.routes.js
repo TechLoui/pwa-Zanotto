@@ -47,9 +47,9 @@ router.get('/', asyncHandler(async (req, res) => {
 
 // Gestor abre uma limpeza manualmente
 router.post('/', gestao, asyncHandler(async (req, res) => {
-  const { quartoId, observacao } = req.body || {};
+  const { quartoId, observacao, servicoId } = req.body || {};
   const r = await svc.solicitar(req.empresaId, {
-    quartoId, observacao, origem: 'manual', solicitadoPor: req.user.uid,
+    quartoId, observacao, servicoId, origem: 'manual', solicitadoPor: req.user.uid,
   });
   res.status(r.criada ? 201 : 200).json(r);
 }));
@@ -67,7 +67,11 @@ router.post('/:id/cancelar', gestao, asyncHandler(async (req, res) => {
 }));
 
 router.post('/:id/atribuir', gestao, asyncHandler(async (req, res) => {
-  res.json(await svc.atribuir(req.empresaId, req.params.id, req.body?.camareiraId || null));
+  res.json(await svc.atribuir(req.empresaId, req.params.id, req.body?.camareiraId, { servicoId: req.body?.servicoId }));
+}));
+
+router.get('/:id/pagamentos', gestao, asyncHandler(async (req, res) => {
+  res.json(await svc.listarPagamentos(req.empresaId, req.params.id));
 }));
 
 // { ids: [...], pago: true|false }

@@ -1,0 +1,46 @@
+.whatsapp-page .whatsapp-overview { display: flex; align-items: center; gap: 18px; margin-block: 20px; padding: 22px 24px; }
+.whatsapp-page .whatsapp-heading-icon { width: 50px; height: 50px; }
+.whatsapp-page .whatsapp-account { min-width: 0; }
+.whatsapp-page .whatsapp-overview h2 { margin: 8px 0 5px; font-size: 20px; }
+.whatsapp-page .whatsapp-overview p { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+.whatsapp-page .whatsapp-feedback { margin-left: auto !important; max-width: 240px; }
+.whatsapp-page .whatsapp-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(260px,.85fr); align-items: start; gap: 20px; }
+.whatsapp-page .whatsapp-pairing, .whatsapp-page .whatsapp-form, .whatsapp-page .whatsapp-help { min-width: 0; padding: 24px; }
+.whatsapp-page .whatsapp-pairing-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.whatsapp-page .whatsapp-pairing-heading h2, .whatsapp-page .whatsapp-form h2, .whatsapp-page .whatsapp-help h2 { margin: 0 0 10px; font-size: 20px; }
+.whatsapp-page .whatsapp-pairing-heading p, .whatsapp-page .whatsapp-form > p { margin: 0 0 18px; font-size: 13px; }
+.whatsapp-page .whatsapp-pairing-icon { width: 36px; height: 36px; }
+.whatsapp-page .whatsapp-qr-stage { display: grid; place-items: center; width: min(100%,320px); min-height: 304px; margin: 4px auto 16px; padding: 14px; border: 1px solid #e5e4dc; border-radius: 22px; background: #fff; }
+.whatsapp-page .whatsapp-qr-stage img { display: block; width: 280px; max-width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.whatsapp-page .whatsapp-qr-placeholder { max-width: 230px; padding: 24px 10px; text-align: center; }
+.whatsapp-page .whatsapp-qr-placeholder strong { display: block; font-size: 19px; line-height: 1.35; letter-spacing: -.025em; }
+.whatsapp-page .whatsapp-qr-placeholder p { margin: 12px 0 0; font-size: 13px; line-height: 1.65; color: var(--muted); }
+.whatsapp-page .whatsapp-qr-stage.is-connected { background: var(--status-clean-bg); border-color: var(--status-clean-border); color: var(--status-clean); }
+.whatsapp-page .whatsapp-qr-stage.is-connected .whatsapp-qr-placeholder p { color: var(--status-clean); }
+.whatsapp-page .whatsapp-instructions { margin: 22px 0; padding-left: 22px; font-size: 13px; color: var(--texto); }
+.whatsapp-page .whatsapp-instructions li { margin: 0 0 12px; padding-left: 4px; }
+.whatsapp-page .whatsapp-form fieldset { padding: 0; margin: 0; min-width: 0; border: 0; }
+.whatsapp-page .whatsapp-form label { display: grid; gap: 7px; margin-bottom: 18px; font-size: 13px; }
+.whatsapp-page .whatsapp-form input { width: 100%; margin: 0; }
+.whatsapp-page .whatsapp-form .checkbox-label { display: flex; align-items: center; gap: 10px; line-height: 1.5; }
+.whatsapp-page .whatsapp-form .checkbox-label input { width: 20px; min-height: 20px; flex-shrink: 0; }
+.whatsapp-page .whatsapp-note { font-size: 12px; line-height: 1.65; margin: 12px 0 18px; }
+.whatsapp-page .whatsapp-note:empty { display: none; }
+.whatsapp-page .whatsapp-side { display: grid; gap: 20px; }
+.whatsapp-page .whatsapp-help p { font-size: 13px; line-height: 1.75; margin: 0 0 12px; }
+.whatsapp-page .whatsapp-help p:last-child { margin-bottom: 0; }
+.whatsapp-page .whatsapp-error { padding: 14px 18px; margin: 18px 0; border-radius: 16px; border: 1px solid var(--status-dirty-border); background: var(--status-dirty-bg); color: var(--status-dirty); font-size: 13px; overflow-wrap: anywhere; }
+.whatsapp-page .form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.whatsapp-page .whatsapp-connect-actions .btn { flex: 1 1 auto; }
+@media (max-width:1100px) { .whatsapp-page .whatsapp-grid { grid-template-columns: minmax(0,1fr); } }
+@media (max-width:600px) {
+  .whatsapp-page .page-heading { flex-wrap: wrap; }
+  .whatsapp-page .whatsapp-overview { padding: 20px; gap: 12px; flex-wrap: wrap; }
+  .whatsapp-page .whatsapp-account { flex: 1; }
+  .whatsapp-page .whatsapp-heading-icon { width: 42px; height: 42px; }
+  .whatsapp-page .whatsapp-feedback { flex: 0 0 100%; max-width: none; }
+  .whatsapp-page .whatsapp-pairing, .whatsapp-page .whatsapp-form, .whatsapp-page .whatsapp-help { padding: 20px 18px; }
+  .whatsapp-page .whatsapp-form input { font-size: 16px; }
+  .whatsapp-page .whatsapp-qr-stage { min-height: 260px; border-radius: 18px; padding: 12px; }
+  .whatsapp-page .whatsapp-pairing-heading { gap: 10px; }
+}

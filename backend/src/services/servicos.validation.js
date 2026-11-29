@@ -1,0 +1,71 @@
+import { badRequest } from '../utils/httpError.js';
+
+export const SERVICO_PADRAO = 'limpeza';
+export const NOMES_PADRAO = Object.freeze({ limpeza: 'Limpeza', arrumacao: 'Arrumação' });
+
+export function validarServicoId(id) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw badRequest('Serviço inválido');
+  return id;
+}
+
+export function validarValor(v) {
+  if (!['string', 'number'].includes(typeof v) || String(v).trim() === '') throw badRequest('Valor inválido');
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > 10_000_000) throw badRequest('Valor inválido');
+  return Math.round(n * 100) / 100;
+}
+
+export function validarValoresPorTipo(valores) {
+  if (!valores || typeof valores !== 'object' || Array.isArray(valores) || Object.keys(valores).length > 100) {
+    throw badRequest('Valores por categoria inválidos');
+  }
+  return Object.fromEntries(Object.entries(valores).map(([tipo, v]) => {
+    if (!tipo.trim() || tipo.length > 100 || ['__proto__', 'constructor', 'prototype'].includes(tipo)) throw badRequest('Categoria inválida');
+    return [tipo, validarValor(v)];
+  }));
+}
+
+export function validarServico(dados, { parcial = false } = {}) {
+  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) throw badRequest('Serviço inválido');
+  const out = {};
+  if (!parcial || dados.nome !== undefined) {
+    if (typeof dados.nome !== 'string' || !dados.nome.trim() || dados.nome.trim().length > 100) throw badRequest('Nome do serviço inválido');
+    out.nome = dados.nome.trim();
+  }
+  if (!parcial || dados.descricao !== undefined) {
+    if (dados.descricao != null && (typeof dados.descricao !== 'string' || dados.descricao.length > 500)) throw badRequest('Descrição inválida');
+    out.descricao = dados.descricao?.trim() || '';
+  }
+  if (!parcial || dados.valorPadrao !== undefined) out.valorPadrao = validarValor(dados.valorPadrao ?? 0);
+  if (!parcial || dados.valoresPorTipo !== undefined) out.valoresPorTipo = validarValoresPorTipo(dados.valoresPorTipo ?? {});
+  if (!parcial || dados.ativo !== undefined) {
+    if (dados.ativo !== undefined && typeof dados.ativo !== 'boolean') throw badRequest('Ativo deve ser verdadeiro ou falso');
+    out.ativo = dados.ativo ?? true;
+  }
+  if (parcial && !Object.keys(out).length) throw badRequest('Informe os campos do serviço');
+  return out;
+}
+
+export function servicoSintetico(id, financeiro = {}) {
+  return {
+    id, nome: NOMES_PADRAO[id], descricao: '', ativo: true, sintetico: true,
+    valorPadrao: id === SERVICO_PADRAO ? financeiro.valorPadrao ?? 0 : 0,
+    valoresPorTipo: id === SERVICO_PADRAO ? financeiro.valoresPorTipo ?? {} : {},
+  };
+}
+
+export function snapshotServico(servico, quarto) {
+  const valores = servico.valoresPorTipo || {};
+  const valor = quarto?.tipo && Object.hasOwn(valores, quarto.tipo) ? valores[quarto.tipo] : servico.valorPadrao;
+  return { servicoId: servico.id, servicoNome: servico.nome, valorAplicado: validarValor(valor ?? 0) };
+}
+
+/** Dados antigos continuam legíveis, sem regravar nomes ou valores históricos. */
+export function normalizarServicoLimpeza(limpeza) {
+  return {
+    ...limpeza,
+    servicoId: limpeza.servicoId || SERVICO_PADRAO,
+    servicoNome: limpeza.servicoNome || NOMES_PADRAO[limpeza.servicoId || SERVICO_PADRAO] || 'Serviço',
+    valorAplicado: limpeza.valorAplicado ?? limpeza.valor ?? null,
+  };
+}

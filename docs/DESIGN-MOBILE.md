@@ -14,7 +14,7 @@ A identidade usa o cobre acessível `#b9470b`, texto `#2a211c`, fundo neutro que
 original, com símbolo e lettering, sem recriar o nome em HTML. As fontes são
 servidas pelo próprio frontend e suas licenças OFL acompanham `public/assets/fonts/`.
 
-Os doze ícones são bitmaps originais gerados pela ferramenta integrada ImageGen,
+Os ícones são bitmaps originais gerados pela ferramenta integrada ImageGen,
 com transparência RGBA. A família cobre início, quartos, limpezas, equipe,
 financeiro, propriedades, identidade, integração, Mais e os estados de limpeza.
 Não há biblioteca de ícones ou emojis nas telas. Os [prompts e arquivos](ICONES-MODERNOS.md) estão
@@ -24,6 +24,8 @@ Os estados dos quartos mantêm significado fixo: **Limpo em verde, Sujo em
 vermelho e Limpando em amarelo**, incluindo ícones, badges, indicadores e gráfico.
 Os três PNGs de estado foram gerados novamente com ImageGen; arquivos e prompts
 atuais em [ICONES-ESTADOS.md](ICONES-ESTADOS.md).
+Os acessos de Serviços e WhatsApp também têm PNGs próprios, com originais e
+prompts em [ICONES-GESTAO.md](ICONES-GESTAO.md).
 
 ## Navegação e organização
 

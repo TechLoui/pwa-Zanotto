@@ -1,5 +1,5 @@
 <section class="casa-page housekeeping-page">
-    <div class="page-heading casa-heading"><div><span class="eyebrow">O CUIDADO, EM CADA ETAPA</span><h1>Limpezas</h1><p class="muted">Acompanhe o trabalho e os registros da equipe.</p></div></div>
+    <div class="page-heading casa-heading"><div><span class="eyebrow">O CUIDADO, EM CADA ETAPA</span><h1>Limpezas e arrumações</h1><p class="muted">Acompanhe os serviços e os registros da equipe.</p></div><a class="btn btn-secundario" href="/financeiro" data-gestao>Gerenciar pagamentos</a></div>
 
     <details class="settings-disclosure filter-disclosure"><summary>Período e filtros</summary>
     <form id="filtros" class="form-inline filter-form">
@@ -25,6 +25,7 @@
         <label class="select-all-control"><input type="checkbox" id="sel-todas">Selecionar concluídas</label>
         <button class="btn btn-link" data-pagar="true">Marcar como pago</button>
         <button class="btn btn-link" data-pagar="false">Marcar como não pago</button>
+        <button type="button" class="btn btn-link" id="limpar-selecao">Limpar seleção</button>
     </div>
 
     <div class="cleaning-table-wrap" role="region" aria-label="Histórico de limpezas" tabindex="0">
@@ -44,6 +45,7 @@
     <div class="galeria" data-galeria></div>
     <div class="dialog-acoes"><button class="btn btn-link" data-fechar>Fechar</button></div>
 </dialog>
+<dialog id="dlg-pagamentos-limpeza" class="dialog payment-history-dialog" aria-labelledby="titulo-pagamentos-limpeza"><h2 id="titulo-pagamentos-limpeza">Histórico do pagamento</h2><p class="muted" id="contexto-pagamentos-limpeza"></p><div id="eventos-pagamentos-limpeza" role="status"></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" id="fechar-pagamentos-limpeza">Fechar</button></div></dialog>
 <script type="module">
     import { api } from '/assets/js/api.js';
     import { onReady, toast, esc, badge, moeda, dataHora, STATUS_LIMPEZA, ORIGEM, hojeISO } from '<?= asset('js/app.js') ?>';
@@ -52,6 +54,8 @@
     const tbody = document.getElementById('lista');
     let gestor = false;
     let camareiras = [];
+    let registros = [], pagando = false, historicoVersao = 0;
+    const nomesAutores = new Map();
     const opcoesCamareira = (sel) => `<option value="" ${sel ? '' : 'selected'}>Na fila (sem camareira)</option>` + camareiras
         .map(c => `<option value="${esc(c.uid)}" ${c.uid === sel ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
 
@@ -61,11 +65,12 @@
     async function carregar() {
         const qs = new URLSearchParams([...new FormData(form)].filter(([, v]) => v)).toString();
         const lista = await api.get('/limpezas?' + qs);
-        document.getElementById('historico-resumo').textContent = `${lista.length} limpeza(s) no período selecionado`;
+        registros = lista;
+        document.getElementById('historico-resumo').textContent = `${lista.length} serviço(s) solicitado(s) no período selecionado`;
         tbody.innerHTML = lista.length ? lista.map(l => `
             <tr>
                 ${gestor ? `<td class="cell-selection" data-label="Selecionar"><input type="checkbox" data-sel="${esc(l.id)}" aria-label="Selecionar limpeza do quarto ${esc(l.quartoNumero)}" ${l.status !== 'concluida' ? 'disabled' : ''}></td>` : ''}
-                <td class="cell-title" data-label="Quarto"><strong>${esc(l.quartoNumero)}</strong></td>
+                <td class="cell-title" data-label="Quarto e serviço"><strong>${esc(l.quartoNumero)}</strong><small class="service-label">${esc(l.servicoNome || 'Limpeza')}</small></td>
                 <td data-label="Origem">${esc(ORIGEM[l.origem] || l.origem)}</td>
                 <td data-label="Situação">${badge(STATUS_LIMPEZA, l.status)}</td>
                 <td class="cell-wide" data-label="Responsável">${gestor && l.status === 'pendente'
@@ -73,11 +78,11 @@
                     : esc(l.camareiraNome || (l.status === 'pendente' ? 'Na fila' : '-'))}</td>
                 <td data-label="Solicitada em">${dataHora(l.solicitadoEm)}</td>
                 <td data-label="Concluída em">${dataHora(l.concluidoEm)}</td>
-                <td data-label="Valor">${l.valor != null ? moeda(l.valor) : '-'}</td>
+                <td data-label="Valor">${l.valor != null || l.valorAplicado != null ? moeda(l.valor ?? l.valorAplicado) : '-'}</td>
                 <td data-label="Pagamento">${l.status === 'concluida' ? (l.pago ? 'Pago' : 'A pagar') : '-'}</td>
                 <td data-label="Registro">${(l.fotos || []).length ? `<button class="btn btn-link" data-ver-fotos="${esc(l.id)}">${(l.fotos || []).length} foto(s)</button>` : 'Sem fotos'}</td>
                 ${gestor ? `<td class="cell-actions">${['pendente', 'em_andamento'].includes(l.status)
-                    ? `<button class="btn btn-link" data-cancelar="${esc(l.id)}">Cancelar</button>` : ''}</td>` : ''}
+                    ? `<button class="btn btn-link" data-cancelar="${esc(l.id)}">Cancelar</button>` : ''}${l.status === 'concluida' ? `<button type="button" class="btn btn-link" data-pagamentos="${esc(l.id)}">Ver pagamentos</button>` : ''}</td>` : ''}
             </tr>`).join('')
             : '<tr><td colspan="11">Nenhuma limpeza no período</td></tr>';
         atualizarSelecao();
@@ -90,14 +95,15 @@
         const todas = document.getElementById('sel-todas');
         todas.checked = aptas.length > 0 && quantidade === aptas.length;
         todas.indeterminate = quantidade > 0 && quantidade < aptas.length;
-        todas.disabled = aptas.length === 0;
+        todas.disabled = pagando || aptas.length === 0;
         document.getElementById('selecionadas').textContent = `${quantidade} selecionadas`;
+        document.querySelectorAll('[data-pagar]').forEach(button => button.disabled = pagando || quantidade === 0);
     }
 
     form.addEventListener('submit', (ev) => { ev.preventDefault(); carregar().catch(e => toast(e.message, true)); });
     tbody.addEventListener('change', async (ev) => {
         const id = ev.target.dataset?.trocar;
-        if (!id) return atualizarSelecao();
+        if (!id) { if (selecionadas().length > 200) { ev.target.checked = false; toast('Selecione até 200 serviços por vez.', true); } return atualizarSelecao(); }
         try {
             await api.post(`/limpezas/${id}/atribuir`, { camareiraId: ev.target.value || null });
             toast('Camareira trocada');
@@ -105,19 +111,36 @@
         } catch (e) { toast(e.message, true); carregar(); }
     });
     document.getElementById('sel-todas').addEventListener('change', (ev) => {
-        tbody.querySelectorAll('[data-sel]:not(:disabled)').forEach(c => (c.checked = ev.target.checked));
+        const aptas = [...tbody.querySelectorAll('[data-sel]:not(:disabled)')];
+        aptas.forEach((c, index) => (c.checked = ev.target.checked && index < 200));
+        if (ev.target.checked && aptas.length > 200) toast('Selecionados os primeiros 200 serviços.');
         atualizarSelecao();
     });
+    document.getElementById('limpar-selecao').addEventListener('click', () => { tbody.querySelectorAll('[data-sel]').forEach(c => c.checked = false); atualizarSelecao(); });
 
     document.querySelectorAll('[data-pagar]').forEach(b => b.addEventListener('click', async () => {
-        const ids = selecionadas();
+        if (pagando) return; const ids = selecionadas();
         if (!ids.length) return toast('Selecione limpezas concluídas', true);
+        if (!confirm(`${b.dataset.pagar === 'true' ? 'Registrar' : 'Reverter'} o pagamento de ${ids.length} serviço(s)?`)) return;
+        pagando = true; atualizarSelecao();
         try {
             await api.post('/limpezas/pagamento', { ids, pago: b.dataset.pagar === 'true' });
             toast('Pagamento atualizado');
-            carregar();
+            await carregar();
         } catch (e) { toast(e.message, true); }
+        finally { pagando = false; atualizarSelecao(); }
     }));
+    const pagamentosDialog = document.getElementById('dlg-pagamentos-limpeza');
+    document.getElementById('fechar-pagamentos-limpeza').addEventListener('click', () => { historicoVersao++; pagamentosDialog.close(); });
+    tbody.addEventListener('click', async ev => {
+        const button = ev.target.closest('[data-pagamentos]'); if (!button || !gestor) return;
+        const registro = registros.find(l => l.id === button.dataset.pagamentos); if (!registro) return;
+        const versao = ++historicoVersao, target = document.getElementById('eventos-pagamentos-limpeza');
+        document.getElementById('contexto-pagamentos-limpeza').textContent = `${registro.servicoNome || 'Limpeza'} · Quarto ${registro.quartoNumero}`;
+        target.textContent = 'Carregando histórico…'; pagamentosDialog.showModal();
+        try { const eventos = await api.get(`/limpezas/${encodeURIComponent(registro.id)}/pagamentos`); if (versao !== historicoVersao) return; target.innerHTML = eventos.length ? `<ol class="payment-timeline">${eventos.map(e => `<li><strong>${e.pagoNovo ? 'Pagamento registrado' : 'Pagamento revertido'}</strong><span>${dataHora(e.registradoEm)}</span><small title="${esc(e.autorId || '')}">Responsável: ${esc(nomesAutores.get(e.autorId) || 'Conta anterior')}</small></li>`).join('')}</ol>` : '<p class="muted">Nenhuma alteração de pagamento registrada.</p>'; }
+        catch (e) { if (versao === historicoVersao) target.textContent = e.message; }
+    });
 
     const dlgFotos = document.getElementById('dlg-fotos');
     dlgFotos.querySelector('[data-fechar]').addEventListener('click', () => dlgFotos.close());
@@ -141,10 +164,12 @@
     });
 
     onReady(async ({ usuario }) => {
+        if (usuario.uid && usuario.nome) nomesAutores.set(usuario.uid, usuario.nome);
         gestor = usuario.role !== 'camareira';
         document.querySelectorAll('[data-gestao]').forEach(el => (el.hidden = !gestor));
         if (gestor) {
             const usuarios = await api.get('/usuarios');
+            usuarios.forEach(u => { if (u.uid && u.nome) nomesAutores.set(u.uid, u.nome); });
             camareiras = usuarios.filter(u => u.role === 'camareira' && u.ativo);
             form.camareiraId.innerHTML += usuarios.filter(u => u.role === 'camareira')
                 .map(u => `<option value="${esc(u.uid)}">${esc(u.nome)}</option>`).join('');

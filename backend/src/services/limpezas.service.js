@@ -23,6 +23,8 @@ import { valorDaLimpeza } from './financeiro.service.js';
 import { obterConfig as obterConfigOperacao } from './operacao.service.js';
 import { prepararEscolha, ajustarContagem, diaAtual, presencaCol } from './distribuicao.js';
 import { createRoomQueue, reconciliationAction } from './artax/reconciliation.js';
+import { resolverSnapshot } from './servicos.service.js';
+import { normalizarServicoLimpeza } from './servicos.validation.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -57,7 +59,7 @@ export function sincronizarLimpezaArtax(empresaId, limpezaId, quartoId) {
       obs: limpeza.observacaoConclusao || `Limpeza ${limpeza.status}${limpeza.camareiraNome ? ` por ${limpeza.camareiraNome}` : ''}`,
     });
     else {
-      const obs = [OBS_ORIGEM[limpeza.origem], limpeza.observacao].filter(Boolean).join(' — ');
+      const obs = [limpeza.servicoNome, OBS_ORIGEM[limpeza.origem], limpeza.observacao].filter(Boolean).join(' — ');
       // Fixe a data ANTES da chamada. Mesmo um timeout após criar a ordem
       // pode ser reconciliado no dia seguinte sem abrir outra ordem/data.
       const startDate = limpeza.artaxOrdemData || agoraArtax().data;
@@ -111,9 +113,12 @@ const camposAtribuicao = (camareira, dia, modo) => ({
   atribuicao: camareira ? modo : null,
 });
 
-async function avisar(camareira, quartoNumero, origem) {
+async function avisar(empresaId, limpezaId, camareira, limpeza) {
   if (camareira?.telefone) {
-    await enviarWhatsApp(camareira.telefone, mensagemNovaLimpeza({ nomeCamareira: camareira.nome, quarto: { numero: quartoNumero }, origem }));
+    await enviarWhatsApp(camareira.telefone, mensagemNovaLimpeza({
+      nomeCamareira: camareira.nome, quarto: { numero: limpeza.quartoNumero }, origem: limpeza.origem,
+      servicoNome: normalizarServicoLimpeza(limpeza).servicoNome, observacao: limpeza.observacao, limpezaId,
+    }), { empresaId, limpezaId });
   }
 }
 
@@ -122,7 +127,7 @@ async function avisar(camareira, quartoNumero, origem) {
  * chaveUnica evita duplicar (ex.: "checkout_<reservaId>_<quarto>").
  * Retorna { limpeza, criada: boolean }.
  */
-export async function solicitar(empresaId, { quartoId, origem, chaveUnica, observacao, solicitadoPor, revisaoObservada }) {
+export async function solicitar(empresaId, { quartoId, origem, chaveUnica, observacao, solicitadoPor, revisaoObservada, servicoId }) {
   if (!ORIGENS.includes(origem)) throw badRequest('origem inválida');
   const quartoRef = quartos(empresaId).doc(quartoId);
   const novaRef = chaveUnica ? limpezas(empresaId).doc(chaveUnica) : limpezas(empresaId).doc();
@@ -143,11 +148,16 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       return { criada: false, ignorada: 'observação Artax anterior à última alteração local' };
     }
 
+    const servico = await resolverSnapshot(empresaId, servicoId, quarto, tx, {
+      // Uma alteração no catálogo não pode interromper check-outs automáticos.
+      permitirInativo: !servicoId && ['checkout', 'artax'].includes(origem),
+    });
     const camareira = escolha.escolher();
     tx.set(novaRef, {
       quartoId,
       quartoNumero: quarto.numero,
       quartoTipo: quarto.tipo || null,
+      ...servico,
       ...camposAtribuicao(camareira, escolha.dia, 'automatica'),
       origem,
       observacao: observacao || null,
@@ -169,13 +179,15 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       limpezaRevisao: FieldValue.increment(1),
       artaxPendenteLimpezaId: quarto.artaxId ? novaRef.id : null,
     });
-    return { id: novaRef.id, criada: true, quarto, camareira };
+    return { id: novaRef.id, criada: true, quarto, camareira, servico };
   });
 
   if (resultado.ignorada) return { limpeza: null, criada: false, ignorada: resultado.ignorada };
   if (resultado.criada) {
     await sincronizarLimpezaArtax(empresaId, resultado.id, quartoId);
-    await avisar(resultado.camareira, resultado.quarto.numero, origem);
+    await avisar(empresaId, resultado.id, resultado.camareira, {
+      quartoNumero: resultado.quarto.numero, origem, observacao, ...resultado.servico,
+    });
   }
   return { limpeza: await buscar(empresaId, resultado.id), criada: resultado.criada };
 }
@@ -200,9 +212,9 @@ export async function atribuirAutomaticamente(empresaId, limpezaId, { excluir } 
     ajustarContagem(tx, empresaId, l.distribuicaoDia, l.camareiraId, -1);
     ajustarContagem(tx, empresaId, escolha.dia, nova?.uid, 1);
     tx.update(ref, camposAtribuicao(nova, escolha.dia, 'automatica'));
-    return { nova, quartoNumero: l.quartoNumero, origem: l.origem };
+    return { nova, limpeza: l };
   });
-  if (r?.nova) await avisar(r.nova, r.quartoNumero, r.origem);
+  if (r?.nova) await avisar(empresaId, limpezaId, r.nova, r.limpeza);
   return r?.nova || null;
 }
 
@@ -221,7 +233,7 @@ export async function distribuirFila(empresaId) {
 export async function buscar(empresaId, id) {
   const doc = await limpezas(empresaId).doc(id).get();
   if (!doc.exists) throw notFound('Limpeza não encontrada');
-  return docToJson(doc);
+  return normalizarServicoLimpeza(docToJson(doc));
 }
 
 function garantirAcesso(user, limpeza) {
@@ -292,10 +304,11 @@ export async function concluir(empresaId, id, user, { observacao } = {}) {
     de: [STATUS.PENDENTE, STATUS.EM_ANDAMENTO],
     para: STATUS.CONCLUIDA,
     statusQuarto: STATUS_APP.LIMPO,
-    extra: async (_l, q) => ({
+    extra: async (l, q) => ({
       concluidoEm: FieldValue.serverTimestamp(),
       concluidoPor: user.uid,
-      valor: await valorDaLimpeza(empresaId, q),
+      // Novas execuções preservam o preço da abertura. As antigas mantêm o cálculo legado.
+      valor: l.valorAplicado ?? await valorDaLimpeza(empresaId, q),
       artaxPendente: Boolean(q?.artaxId),
       artaxVersao: FieldValue.increment(1),
       ...(observacao ? { observacaoConclusao: observacao } : {}),
@@ -322,7 +335,8 @@ export async function cancelar(empresaId, id, user) {
 }
 
 /** Gestor escolhe a camareira manualmente (ou devolve para a fila com null). */
-export async function atribuir(empresaId, id, camareiraId) {
+export async function atribuir(empresaId, id, camareiraId, { servicoId } = {}) {
+  if (camareiraId !== undefined && camareiraId !== null && (typeof camareiraId !== 'string' || !camareiraId)) throw badRequest('Camareira inválida');
   let camareira = null;
   if (camareiraId) {
     const u = await db.collection('usuarios').doc(camareiraId).get();
@@ -337,13 +351,24 @@ export async function atribuir(empresaId, id, camareiraId) {
     if (!doc.exists) throw notFound('Limpeza não encontrada');
     const atual = doc.data();
     if (atual.status !== STATUS.PENDENTE) throw badRequest('Só dá para trocar a camareira antes de a limpeza começar');
-    const dia = diaAtual();
-    ajustarContagem(tx, empresaId, atual.distribuicaoDia, atual.camareiraId, -1);
-    ajustarContagem(tx, empresaId, dia, camareira?.uid, 1);
-    tx.update(ref, camposAtribuicao(camareira, dia, 'manual'));
-    return atual;
+    const servico = servicoId !== undefined && servicoId !== (atual.servicoId || 'limpeza')
+      ? await resolverSnapshot(empresaId, servicoId, { tipo: atual.quartoTipo }, tx) : {};
+    const atribuicao = {};
+    if (camareiraId !== undefined && camareiraId !== (atual.camareiraId || null)) {
+      const dia = diaAtual();
+      ajustarContagem(tx, empresaId, atual.distribuicaoDia, atual.camareiraId, -1);
+      ajustarContagem(tx, empresaId, dia, camareira?.uid, 1);
+      Object.assign(atribuicao, camposAtribuicao(camareira, dia, 'manual'));
+    }
+    const alterada = Boolean(Object.keys(atribuicao).length || Object.keys(servico).length);
+    if (alterada) tx.update(ref, { ...atribuicao, ...servico });
+    return { ...atual, ...servico, alterada };
   });
-  await avisar(camareira, l.quartoNumero, l.origem);
+  if (l.alterada && camareiraId === undefined && l.camareiraId) {
+    const doc = await db.collection('usuarios').doc(l.camareiraId).get();
+    if (doc.exists && doc.data().empresaId === empresaId && doc.data().ativo !== false) camareira = { uid: doc.id, ...doc.data() };
+  }
+  if (l.alterada) await avisar(empresaId, id, camareira, l);
   return buscar(empresaId, id);
 }
 
@@ -400,7 +425,7 @@ export async function listarAtivas(empresaId, { camareiraId } = {}) {
   let q = limpezas(empresaId).where('status', 'in', [STATUS.PENDENTE, STATUS.EM_ANDAMENTO]);
   if (camareiraId) q = q.where('camareiraId', '==', camareiraId);
   const snap = await q.get();
-  return snap.docs.map(docToJson).sort((a, b) => String(a.solicitadoEm).localeCompare(String(b.solicitadoEm)));
+  return snap.docs.map(doc => normalizarServicoLimpeza(docToJson(doc))).sort((a, b) => String(a.solicitadoEm).localeCompare(String(b.solicitadoEm)));
 }
 
 /** Histórico por período de solicitação (filtros extras em memória). */
@@ -410,8 +435,17 @@ export async function listar(empresaId, { de, ate, status, camareiraId, quartoId
   if (ate) q = q.where('solicitadoEm', '<=', fimDoDia(ate));
   const snap = await q.orderBy('solicitadoEm', 'desc').limit(1000).get();
   return snap.docs
-    .map(docToJson)
+    .map(doc => normalizarServicoLimpeza(docToJson(doc)))
     .filter((l) => (!status || l.status === status)
       && (!camareiraId || l.camareiraId === camareiraId)
       && (!quartoId || l.quartoId === quartoId));
+}
+
+export async function listarPagamentos(empresaId, id) {
+  if (typeof id !== 'string' || !id || id.length > 128 || id.includes('/')) throw badRequest('Identificador de limpeza inválido');
+  // A busca pelo pai também impede consultar eventos órfãos ou de outro tenant.
+  await buscar(empresaId, id);
+  const eventos = await limpezas(empresaId).doc(id).collection('pagamentos')
+    .orderBy('registradoEm', 'desc').limit(100).get();
+  return eventos.docs.map(docToJson);
 }

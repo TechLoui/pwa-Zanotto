@@ -1,9 +1,27 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { iniciarJobs } from './jobs/artaxSync.job.js';
+import { restaurarSessoes, shutdownSessoes } from './services/whatsapp.service.js';
 
 const app = createApp();
-app.listen(env.port, '0.0.0.0', () => {
+const server = app.listen(env.port, '0.0.0.0', () => {
   console.log(`API rodando na porta ${env.port} (${env.nodeEnv})`);
   iniciarJobs();
+  if (!process.env.FIRESTORE_EMULATOR_HOST && process.env.WHATSAPP_AUTO_RESTORE !== 'false') {
+    restaurarSessoes().catch(() => console.warn('Não foi possível restaurar as conexões WhatsApp. Reconecte pelo painel.'));
+  }
 });
+
+let encerrando = false;
+async function encerrar() {
+  if (encerrando) return;
+  encerrando = true;
+  const deadline = setTimeout(() => process.exit(1), 15_000);
+  deadline.unref();
+  server.close();
+  try { await shutdownSessoes(); }
+  catch { console.warn('Encerramento das conexões WhatsApp pendente.'); }
+  process.exit(0);
+}
+process.once('SIGTERM', encerrar);
+process.once('SIGINT', encerrar);

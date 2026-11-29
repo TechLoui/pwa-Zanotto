@@ -20,7 +20,7 @@ export const env = {
   // URL pública desta API (usada para montar a URL do webhook do Artax)
   apiPublicUrl: (process.env.API_PUBLIC_URL || `http://localhost:${Number(process.env.PORT) || 3000}`).replace(/\/$/, ''),
 
-  // Chave para criptografar credenciais de integração (Artax) gravadas no Firestore
+  // Chave existente para credenciais Artax e sessões WhatsApp no Firestore.
   encryptionKey: () => required('ENCRYPTION_KEY'),
 
   artaxBaseUrl: (process.env.ARTAX_BASE_URL || 'https://artaxnet.com/pms-api/v1').replace(/\/$/, ''),
@@ -29,7 +29,7 @@ export const env = {
   jobsEnabled: process.env.JOBS_ENABLED !== 'false',
   syncIntervalMin: Math.max(1, Math.min(60, Number(process.env.SYNC_INTERVAL_MIN) || 5)),
 
-  // WhatsApp: "console" (só loga) ou "webhook" (POST para o provedor)
+  // Compatibilidade anterior. A nova conexão por QR é gerida por propriedade.
   whatsapp: {
     driver: process.env.WHATSAPP_DRIVER || 'console',
     webhookUrl: process.env.WHATSAPP_WEBHOOK_URL || '',

@@ -140,14 +140,14 @@ reexecutados; não foram classificados como defeitos do sistema.
 | Antes de usar fotos reais | Firebase Storage ainda sem bucket; usuário confirmou que o Blaze não foi concluído | Concluir cobrança, criar bucket, conferir regras/permissões e testar upload, URL assinada e exclusão |
 | Antes de liberar a automação | Rotina Artax permanece pausada | Homologar um ciclo real com a recepção e fotos; habilitar apenas uma instância de sincronização |
 | Antes de divulgar o endereço final | Frontend PHP/HTTPS/domínio da Hostinger sem homologação nesta rodada | Publicar o pacote atualizado e conferir DNS, HTTPS, Firebase Auth e câmera no celular |
-| Para entrega de mensagens | WhatsApp continua em driver `console` | Configurar provedor/sessão e verificar entrega no telefone |
+| Para entrega de mensagens | Disparador próprio e conexão WhatsApp por QR implementados | Parear pelo celular e verificar um envio real no número informado |
 | Antes de divulgar QR | QR sem CPF, vínculo à ocupação e expiração no check-out | Implementar e testar a autorização ligada à reserva |
-| Requisitos operacionais anteriores | Agenda/horário, limpeza × arrumação com preços distintos e escolha livre de quarto | Implementar os fluxos definidos na auditoria |
-| Indicadores e regras adicionais | Cronômetro/médias/tempo de quarto sujo, limite solicitado de três fotos e tela de eventos financeiros | Completar implementação e ampliar a validação correspondente |
+| Requisitos operacionais anteriores | Agenda/horário e escolha livre de quarto | Implementar os fluxos restantes definidos na auditoria; catálogo Limpeza/Arrumação e preços já disponíveis |
+| Indicadores e regras adicionais | Cronômetro/médias/tempo de quarto sujo e limite solicitado de três fotos | Completar implementação e ampliar a validação correspondente |
 
 O limite implementado de fotos continua sendo dez; não foi anunciado como três.
-Os eventos financeiros são preservados no backend, mas a sequência detalhada
-de eventos ainda não possui tela própria. Essas lacunas estão em
+Os eventos financeiros são preservados no backend e agora apresentados em
+**Ver histórico**, com pagamentos e reversões. As demais lacunas estão em
 [AUDITORIA.md](AUDITORIA.md).
 
 Não foi aprovada a conclusão real pela camareira com fotos enquanto o Storage
@@ -186,3 +186,32 @@ estados não herdam a cor da propriedade. Contagens, gráfico e ícones conferid
 **12 filtros por estado** retornaram o quarto correto sem requisições adicionais.
 Sem overflow, erros JavaScript, imagens ausentes ou alterações reais. Os valores
 internos da API e os status Artax foram preservados.
+
+## Gestão de serviços, financeiro e WhatsApp por QR
+
+- **Serviços:** catálogo por propriedade com Limpeza e Arrumação, cadastro,
+  edição, ativação e preços por serviço/categoria. A execução preserva o nome e
+  preço aplicado; alterações futuras da tabela não reescrevem o histórico.
+- **Financeiro:** lançamentos por data de conclusão, filtros, pagamentos e
+  reversões de até 200 itens e sequência de eventos com identificação do autor.
+- **WhatsApp:** disparador próprio com QR, sessão criptografada no Firestore,
+  isolamento por propriedade, reconexão limitada, fila de envios e desconexão.
+  As consultas de estado não iniciam conexão. Não usa um provedor externo.
+
+Validação isolada: **136/136 testes globais aprovados**, com Auth/Firestore/Storage
+emulados, chaves efêmeras de teste, jobs desligados e fetch externo bloqueado.
+Após a suíte global, quatro casos de concorrência encontrados na revisão foram
+acrescentados: a suíte final da sessão passou **17/17**; authstore **7/7** e
+reserva de sessão **3/3** também passaram. Não somar esses resultados como se
+fossem uma segunda execução global. A revisão independente confirmou que
+desconectar impede um envio que aguardava a renovação da sessão.
+
+Interface: **9 cenários de serviços/financeiro**, **2 de nomes de responsáveis**,
+**6 da conexão QR**, um caso adicional de intenção de sessão e duas janelas de
+notebook de 520 px de altura aprovados. Nove links e Sair permanecem visíveis;
+os filtros locais não disparam chamadas PMS. Os testes usaram respostas em memória
+e sockets simulados, sem mensagens reais ou alterações na Casa.
+
+Guias: [Serviços e financeiro](SERVICOS-FINANCEIRO.md) e [WhatsApp](WHATSAPP.md).
+O pareamento e a confirmação de recebimento no celular dependem da leitura do
+QR pelo responsável. A validação real do QR será registrada após a publicação.

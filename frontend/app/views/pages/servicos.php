@@ -1,0 +1,76 @@
+<section class="casa-page services-page">
+    <div class="page-heading"><div><span class="eyebrow">CADA CUIDADO TEM SEU VALOR</span><h1>Serviços</h1><p class="muted">Gerencie limpeza, arrumação e os valores da equipe.</p></div><button type="button" class="btn btn-primary" id="novo-servico">Novo serviço</button></div>
+    <div class="section-links"><a href="/financeiro">Pagamentos e financeiro</a><a href="/quartos">Solicitar um serviço</a></div>
+    <details class="settings-disclosure" id="editor-servico">
+        <summary id="titulo-editor-servico">Cadastrar serviço</summary>
+        <form id="form-servico" class="settings-form service-form">
+            <input type="hidden" name="id">
+            <div class="form-grid"><label>Nome do serviço<input name="nome" maxlength="100" placeholder="Ex.: Arrumação" required></label><label>Valor padrão (R$)<input type="number" name="valorPadrao" min="0" max="10000000" step="0.01" required></label></div>
+            <label>Descrição<textarea name="descricao" rows="3" maxlength="500" placeholder="O que está incluído neste cuidado"></textarea></label>
+            <label class="checkbox-label"><input type="checkbox" name="ativo" checked>Disponível para novas solicitações</label>
+            <details class="service-category-prices"><summary>Valores diferentes por categoria de quarto</summary><p class="muted">Opcional. O valor desta categoria substitui o padrão apenas neste serviço.</p><div id="servico-categorias"></div><button type="button" class="btn btn-link" id="adicionar-categoria">Adicionar categoria</button></details>
+            <p class="muted">Alterações de preço valem para novas solicitações. Os registros anteriores preservam o valor aplicado.</p>
+            <div class="form-actions"><button type="submit" class="btn btn-primary" id="salvar-servico">Salvar serviço</button><button type="button" class="btn btn-secundario" id="cancelar-servico">Cancelar</button><span id="servico-status" class="muted" role="status"></span></div>
+        </form>
+    </details>
+    <p class="list-caption" id="servicos-resumo" role="status">Carregando serviços…</p>
+    <div id="lista-servicos" class="service-catalog" aria-label="Catálogo de serviços"></div>
+</section>
+<script type="module">
+    import { api } from '/assets/js/api.js';
+    import { onReady, toast, esc, moeda } from '<?= asset('js/app.js') ?>';
+    const form = document.getElementById('form-servico'), editor = document.getElementById('editor-servico');
+    const lista = document.getElementById('lista-servicos'), categorias = document.getElementById('servico-categorias');
+    let servicos = [], salvando = false;
+    function linhaCategoria(tipo = '', valor = '') {
+        const row = document.createElement('div'); row.className = 'form-inline linha-tipo';
+        row.innerHTML = `<label>Categoria do quarto<input data-categoria maxlength="100" value="${esc(tipo)}" placeholder="Ex.: Suíte"></label><label>Valor (R$)<input data-valor type="number" min="0" max="10000000" step="0.01" value="${esc(valor)}"></label><button type="button" class="btn btn-link" data-remover-categoria>Remover</button>`;
+        categorias.appendChild(row);
+    }
+    function editar(servico = null) {
+        form.reset(); form.elements.id.value = servico?.id || ''; form.elements.nome.value = servico?.nome || '';
+        form.elements.descricao.value = servico?.descricao || ''; form.elements.valorPadrao.value = servico?.valorPadrao ?? '';
+        form.elements.ativo.checked = servico?.ativo !== false;
+        categorias.innerHTML = ''; Object.entries(servico?.valoresPorTipo || {}).forEach(([tipo, valor]) => linhaCategoria(tipo, valor));
+        document.getElementById('titulo-editor-servico').textContent = servico ? 'Editar serviço' : 'Cadastrar serviço';
+        document.getElementById('servico-status').textContent = ''; editor.open = true; editor.scrollIntoView({ block: 'start' }); form.elements.nome.focus();
+    }
+    async function carregar() {
+        servicos = await api.get('/servicos');
+        document.getElementById('servicos-resumo').textContent = `${servicos.length} serviço(s) · ${servicos.filter(s => s.ativo).length} disponível(is)`;
+        lista.innerHTML = servicos.length ? servicos.map(s => `<article class="service-card ${s.ativo ? '' : 'is-inactive'}"><div class="service-card-heading"><h2>${esc(s.nome)}</h2><span class="badge ${s.ativo ? 'st-limpo' : 'st-neutro'}">${s.ativo ? 'Ativo' : 'Inativo'}</span></div><p class="muted">${esc(s.descricao || 'Sem descrição cadastrada.')}</p><div class="service-price"><strong>${moeda(s.valorPadrao)}</strong><span>valor padrão</span></div>${Object.keys(s.valoresPorTipo || {}).length ? `<dl class="service-price-list">${Object.entries(s.valoresPorTipo).map(([tipo, valor]) => `<div><dt>${esc(tipo)}</dt><dd>${moeda(valor)}</dd></div>`).join('')}</dl>` : '<p class="muted service-price-note">Mesmo valor para todas as categorias de quarto.</p>'}<div class="form-actions"><button type="button" class="btn btn-secundario" data-editar-servico="${esc(s.id)}">Editar</button><button type="button" class="btn btn-link" data-ativar-servico="${esc(s.id)}">${s.ativo ? 'Desativar' : 'Ativar'}</button></div></article>`).join('') : '<div class="empty-state"><strong>Nenhum serviço cadastrado</strong><p>Cadastre o primeiro serviço para disponibilizá-lo à equipe e aos hóspedes.</p></div>';
+    }
+    document.getElementById('novo-servico').addEventListener('click', () => editar());
+    document.getElementById('cancelar-servico').addEventListener('click', () => { if (!salvando) editor.open = false; });
+    document.getElementById('adicionar-categoria').addEventListener('click', () => categorias.children.length < 100 ? linhaCategoria() : toast('Cada serviço pode ter até 100 categorias.', true));
+    categorias.addEventListener('click', ev => ev.target.closest('[data-remover-categoria]')?.closest('.linha-tipo').remove());
+    form.addEventListener('submit', async ev => {
+        ev.preventDefault(); if (salvando) return;
+        const valoresPorTipo = Object.create(null);
+        for (const row of categorias.querySelectorAll('.linha-tipo')) {
+            const tipo = row.querySelector('[data-categoria]').value.trim(), valor = row.querySelector('[data-valor]').value;
+            if (!tipo || valor === '') return toast('Preencha a categoria e o valor ou remova a linha vazia.', true);
+            if (['__proto__', 'constructor', 'prototype'].includes(tipo)) return toast('Use outro nome para a categoria.', true);
+            if (Object.hasOwn(valoresPorTipo, tipo)) return toast('Cada categoria pode aparecer uma única vez.', true);
+            valoresPorTipo[tipo] = Number(valor);
+        }
+        const body = { nome: form.elements.nome.value.trim(), descricao: form.elements.descricao.value.trim(), valorPadrao: Number(form.elements.valorPadrao.value), valoresPorTipo, ativo: form.elements.ativo.checked };
+        salvando = true; form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = true); document.getElementById('novo-servico').disabled = true;
+        try {
+            const id = form.elements.id.value;
+            if (id) await api.patch(`/servicos/${encodeURIComponent(id)}`, body); else await api.post('/servicos', body);
+            editor.open = false; await carregar(); toast('Serviço salvo');
+        } catch (e) { document.getElementById('servico-status').textContent = e.message; toast(e.message, true); }
+        finally { salvando = false; form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = false); document.getElementById('novo-servico').disabled = false; }
+    });
+    lista.addEventListener('click', async ev => {
+        const button = ev.target.closest('[data-editar-servico], [data-ativar-servico]'); if (!button || salvando) return;
+        const servico = servicos.find(s => s.id === (button.dataset.editarServico || button.dataset.ativarServico)); if (!servico) return;
+        if (button.dataset.editarServico) return editar(servico);
+        if (servico.ativo && !confirm(`Desativar ${servico.nome} para novas solicitações?`)) return;
+        button.disabled = true;
+        try { await api.patch(`/servicos/${encodeURIComponent(servico.id)}`, { ativo: !servico.ativo }); await carregar(); toast('Disponibilidade atualizada'); }
+        catch (e) { toast(e.message, true); button.disabled = false; }
+    });
+    onReady(() => carregar().catch(e => { document.getElementById('servicos-resumo').textContent = 'Não foi possível carregar os serviços.'; toast(e.message, true); }));
+</script>

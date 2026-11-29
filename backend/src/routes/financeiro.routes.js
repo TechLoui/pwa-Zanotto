@@ -20,7 +20,12 @@ router.put('/config', gestao, asyncHandler(async (req, res) => {
 // ?de=YYYY-MM-DD&ate=YYYY-MM-DD — camareira vê só o próprio
 router.get('/resumo', asyncHandler(async (req, res) => {
   const camareiraId = req.user.role === ROLES.CAMAREIRA ? req.user.uid : req.query.camareiraId;
-  res.json(await svc.resumo(req.empresaId, { de: req.query.de, ate: req.query.ate, camareiraId }));
+  res.json(await svc.resumo(req.empresaId, { de: req.query.de, ate: req.query.ate, camareiraId, servicoId: req.query.servicoId, pago: req.query.pago }));
+}));
+
+router.get('/lancamentos', gestao, asyncHandler(async (req, res) => {
+  const { de, ate, camareiraId, servicoId, pago } = req.query;
+  res.json(await svc.lancamentos(req.empresaId, { de, ate, camareiraId, servicoId, pago }));
 }));
 
 export default router;

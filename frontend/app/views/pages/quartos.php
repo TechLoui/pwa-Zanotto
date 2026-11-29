@@ -5,6 +5,7 @@
         <label class="list-search"><span class="sr-only">Buscar quarto ou categoria</span><input id="quartos-busca" type="search" placeholder="Buscar quarto ou categoria" autocomplete="off"></label>
         <label class="list-status"><span class="sr-only">Filtrar situação dos quartos</span><select id="quartos-status"><option value="">Todas as situações</option><option value="limpo">Limpo</option><option value="em_limpeza">Limpando</option><option value="sujo">Sujo</option></select></label>
     </div>
+    <p id="pedido-servico-status" class="page-note" role="status">Carregando serviços disponíveis…</p>
     <details class="settings-disclosure">
         <summary>Cadastro e regras dos quartos</summary>
         <p class="muted">Os quartos conectados ao Artax são importados automaticamente. As limpezas seguem o rodízio da equipe em turno.</p>
@@ -34,7 +35,7 @@
     <div class="qr-print">
         <h2>Quarto <span data-qr="numero"></span></h2>
         <img data-qr="img" alt="QR Code" width="260" height="260">
-        <p>Precisa de limpeza? Leia o QR Code.</p>
+        <p>Precisa de limpeza ou arrumação? Leia o QR Code.</p>
         <small data-qr="url" class="muted"></small>
     </div>
     <div class="dialog-acoes">
@@ -42,6 +43,15 @@
         <button class="btn btn-link" data-acao="regenerar">Gerar novo QR</button>
         <button class="btn btn-link" data-acao="fechar">Fechar</button>
     </div>
+</dialog>
+<dialog id="dlg-servico" class="dialog service-request-dialog" aria-labelledby="titulo-pedido-servico">
+    <h2 id="titulo-pedido-servico">Solicitar serviço</h2><p class="muted">Quarto <strong id="pedido-quarto-nome"></strong></p>
+    <form id="form-pedido-servico">
+        <input type="hidden" name="quartoId">
+        <label>Serviço<select name="servicoId" required></select></label><p class="muted" id="pedido-servico-descricao"></p>
+        <label>Observação (opcional)<input name="observacao" maxlength="300" placeholder="Orientação para a equipe"></label>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Solicitar serviço</button><button class="btn btn-secundario" type="button" id="cancelar-pedido-servico">Cancelar</button></div>
+    </form>
 </dialog>
 
 <script type="module">
@@ -53,6 +63,8 @@
     const dlg = document.getElementById('dlg-qr');
     let qrAtual = null;
     let quartosAtuais = [];
+    let servicos = [], catalogoCarregado = false, enviandoPedido = false;
+    const pedido = document.getElementById('form-pedido-servico'), dlgServico = document.getElementById('dlg-servico');
     const busca = document.getElementById('quartos-busca');
     const situacao = document.getElementById('quartos-status');
     const categoriaCurta = value => String(value || '').replace(/\s*\|\s*Pousada Casa Zanotto\s*$/i, '').replace(/\s*\|\s*/g, ' · ');
@@ -85,7 +97,7 @@
                 <td class="room-category" data-label="Categoria" title="${esc(q.tipo || '')}">${esc(nome.categoria)}</td>
                 <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}</td>
                 <td class="acoes room-actions">
-                    <button type="button" class="btn btn-link" data-limpeza="${esc(q.id)}" ${q.limpezaAtivaId ? 'disabled' : ''}>Pedir limpeza</button>
+                    <button type="button" class="btn btn-link" data-limpeza="${esc(q.id)}" ${q.limpezaAtivaId || !catalogoCarregado || !servicos.length ? 'disabled' : ''}>Solicitar serviço</button>
                     <button type="button" class="btn btn-link" data-qr-id="${esc(q.id)}">Ver QR Code</button>
                 </td>
             </tr>`;
@@ -94,6 +106,25 @@
     }
     busca.addEventListener('input', renderQuartos);
     situacao.addEventListener('change', renderQuartos);
+    function descreverServico() { document.getElementById('pedido-servico-descricao').textContent = servicos.find(s => s.id === pedido.servicoId.value)?.descricao || ''; }
+    pedido.servicoId.addEventListener('change', descreverServico);
+    async function carregarServicos() {
+        servicos = (await api.get('/servicos')).filter(s => s.ativo); catalogoCarregado = true;
+        pedido.servicoId.innerHTML = '<option value="">Escolha o serviço</option>' + servicos.map(s => `<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('');
+        const status = document.getElementById('pedido-servico-status'); status.hidden = servicos.length > 0;
+        status.innerHTML = servicos.length ? '' : 'Nenhum serviço disponível. <a href="/servicos">Ative ou cadastre um serviço</a> para solicitar.';
+        renderQuartos();
+    }
+    document.getElementById('cancelar-pedido-servico').addEventListener('click', () => { if (!enviandoPedido) dlgServico.close(); });
+    dlgServico.addEventListener('cancel', ev => { if (enviandoPedido) ev.preventDefault(); });
+    pedido.addEventListener('submit', async ev => {
+        ev.preventDefault(); if (enviandoPedido) return;
+        const body = { quartoId: pedido.quartoId.value, servicoId: pedido.servicoId.value, observacao: pedido.observacao.value.trim() };
+        enviandoPedido = true; pedido.querySelectorAll('input,select,button').forEach(el => el.disabled = true);
+        try { const r = await api.post('/limpezas', body); dlgServico.close(); toast(r.criada === false ? 'Já existe um serviço solicitado para este quarto.' : 'Serviço solicitado'); await carregar(); }
+        catch (e) { toast(e.message, true); }
+        finally { enviandoPedido = false; pedido.querySelectorAll('input,select,button').forEach(el => el.disabled = false); }
+    });
 
     form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
@@ -119,9 +150,11 @@
         try {
             if (b.dataset.qrId) await abrirQr(b.dataset.qrId);
             if (b.dataset.limpeza) {
-                await api.post('/limpezas', { quartoId: b.dataset.limpeza });
-                toast('Limpeza solicitada');
-                carregar();
+                const quarto = quartosAtuais.find(q => q.id === b.dataset.limpeza);
+                if (!quarto || !servicos.length) return;
+                pedido.reset(); pedido.quartoId.value = quarto.id; pedido.servicoId.value = servicos.some(s => s.id === 'limpeza') ? 'limpeza' : ''; descreverServico();
+                document.getElementById('pedido-quarto-nome').textContent = quarto.numero;
+                dlgServico.showModal();
             }
         } catch (e) { toast(e.message, true); }
     });
@@ -151,5 +184,5 @@
         formRegras.minFotosConclusao.value = (await api.get('/limpezas/regras')).minFotosConclusao;
     }
 
-    onReady(() => Promise.all([carregar(), carregarRegras()]).catch(e => toast(e.message, true)));
+    onReady(() => Promise.all([carregar(), carregarRegras(), carregarServicos()]).catch(e => { if (!catalogoCarregado) document.getElementById('pedido-servico-status').textContent = 'Não foi possível carregar os serviços. Atualize a página para tentar novamente.'; toast(e.message, true); }));
 </script>

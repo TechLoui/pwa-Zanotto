@@ -138,7 +138,56 @@
 .casa-page input[type=file]::file-selector-button { font-size: 13px; }
 .casa-page .brand-editor [data-brand-remove] { font-size: 13px; min-height: 44px; }
 
+/* Service catalogue and payment records keep their own concepts and prices. */
+.casa-page .section-links { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: -6px 0 22px; font-size: 13px; }
+.casa-page .section-links a { color: var(--cor); text-underline-offset: 3px; }
+.casa-page .form-actions, .dialog .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+.casa-page .checkbox-label { display: flex; align-items: center; gap: 10px; }
+.casa-page .service-form { padding: 8px 0 0; }
+.casa-page .service-form textarea { width: 100%; min-height: 88px; font-size: 16px; resize: vertical; }
+.casa-page .service-category-prices { margin: 22px 0; border-block: 1px solid var(--borda); padding: 14px 0; }
+.casa-page .service-category-prices > summary { cursor: pointer; font-size: 14px; font-weight: 650; }
+.casa-page .service-category-prices > p { margin: 12px 0 18px; }
+.casa-page .service-catalog { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.casa-page .service-card { display: flex; flex-direction: column; min-width: 0; padding: 22px; border: 1px solid var(--borda); border-radius: 22px; background: #fff; box-shadow: 0 1px 2px #131a150a,0 8px 24px -12px #131a151a; }
+.casa-page .service-card.is-inactive { background: #faf9f6; }
+.casa-page .service-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.casa-page .service-card-heading h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.casa-page .service-card > p { margin: 13px 0; white-space: pre-line; }
+.casa-page .service-card .form-actions { margin-top: auto; padding-top: 18px; }
+.casa-page .service-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.casa-page .service-price strong { font-size: 28px; line-height: 1.2; color: var(--cor); letter-spacing: -.04em; }
+.casa-page .service-price > span, .casa-page .service-price-note { font-size: 12px; color: var(--muted); }
+.casa-page .service-price-list { display: grid; gap: 8px; margin: 16px 0 0; }
+.casa-page .service-price-list > div { display: flex; justify-content: space-between; gap: 16px; padding-top: 8px; border-top: 1px solid var(--borda); font-size: 13px; }
+.casa-page .service-price-list dt { min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
+.casa-page .service-price-list dd { flex-shrink: 0; margin: 0; font-weight: 650; }
+.casa-page .service-label { display: block; margin-top: 5px; font: 600 12px/1.5 "Manrope",system-ui,sans-serif; color: var(--muted); overflow-wrap: anywhere; }
+.casa-page .finance-filters { margin: 0 0 20px; }
+.casa-page .finance-payments-wrap { border-radius: 20px; margin-bottom: 22px; background: #fff; }
+.casa-page .finance-payments-table { min-width: 880px; margin: 0; }
+.casa-page .finance-payments-table td[data-label="Conclusão"] { white-space: nowrap; }
+.casa-page .payment-explainer { font-size: 12px; margin: -4px 0 18px; }
+.payment-history-dialog, .service-request-dialog { width: min(560px,calc(100vw - 28px)); max-width: 100%; max-height: calc(100dvh - 40px); overflow-y: auto; }
+.service-request-dialog select, .service-request-dialog input { width: 100%; }
+.service-request-dialog label { display: block; margin: 18px 0 8px; }
+.payment-timeline { list-style: none; margin: 20px 0 0 7px; padding: 0 0 0 22px; border-left: 2px solid var(--borda); }
+.payment-timeline > li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 0 0 24px; }
+.payment-timeline > li::before { position: absolute; content: ''; width: 10px; height: 10px; top: 6px; left: -28px; border: 2px solid #fff; border-radius: 50%; background: var(--cor); box-shadow: 0 0 0 1px var(--borda); }
+.payment-timeline strong { font-size: 14px; }
+.payment-timeline span, .payment-timeline small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+
 @media (max-width: 760px) {
+  .casa-page.services-page .page-heading, .casa-page.finance-page .page-heading, .casa-page.housekeeping-page .page-heading { flex-wrap: wrap; }
+  .casa-page .service-catalog { grid-template-columns: minmax(0,1fr); }
+  .casa-page .service-card { padding: 20px 18px; }
+  .casa-page .service-form .form-actions .btn { width: auto; flex: 1 1 auto; }
+  .casa-page .finance-payments-wrap { background: transparent; border-radius: 0; }
+  .casa-page .finance-payments-table { min-width: 0; background: transparent; }
+  .casa-page.finance-page .finance-payments-table tr { padding: 20px; margin-bottom: 12px; border: 1px solid var(--borda); border-radius: 20px; background: #fff; }
+  .casa-page.finance-page .finance-payments-table .cell-title { padding-right: 100px; }
+  .casa-page.finance-page .finance-payments-table .cell-selection { right: 20px; top: 20px; }
+  .casa-page.finance-page .finance-payments-table .cell-title::before { content: none; }
   .casa-page .page-heading { flex-wrap: nowrap; align-items: center; gap: 12px; margin-bottom: 16px; }
   .casa-page .page-heading > div { min-width: 0; }
   .casa-page .page-heading h1 { font-size: 28px; line-height: 1.2; margin-bottom: 8px; }

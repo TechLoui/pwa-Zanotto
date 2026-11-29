@@ -8,6 +8,7 @@ import { HttpError } from '../utils/httpError.js';
 import { resolverQr } from '../services/quartos.service.js';
 import { solicitar } from '../services/limpezas.service.js';
 import { db } from '../config/firebase.js';
+import { listar as listarServicos } from '../services/servicos.service.js';
 
 const router = Router();
 
@@ -35,6 +36,7 @@ router.get('/quarto/:token', asyncHandler(async (req, res) => {
   res.json({
     ...await marcaEmpresa(empresaId),
     quarto: { numero: quarto.numero, nome: quarto.nome || null },
+    servicos: await listarServicos(empresaId, { publico: true }),
     limpezaSolicitada: Boolean(quarto.limpezaAtivaId),
   });
 }));
@@ -43,11 +45,11 @@ router.post('/quarto/:token/solicitar-limpeza', limitar, asyncHandler(async (req
   const { empresaId, quarto } = await resolverQr(req.params.token);
   const observacao = String(req.body?.observacao || '').slice(0, 300) || null;
   const { criada } = await solicitar(empresaId, {
-    quartoId: quarto.id, origem: 'hospede', observacao, solicitadoPor: 'hospede',
+    quartoId: quarto.id, origem: 'hospede', observacao, solicitadoPor: 'hospede', servicoId: req.body?.servicoId,
   });
   res.status(criada ? 201 : 200).json({
     ok: true,
-    mensagem: criada ? 'Limpeza solicitada! Nossa equipe já foi avisada.' : 'Já existe uma limpeza solicitada para este quarto.',
+    mensagem: criada ? 'Solicitação registrada! Nossa equipe vai acompanhar seu pedido.' : 'Já existe um serviço solicitado para este quarto.',
   });
 }));
 
