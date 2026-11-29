@@ -1,10 +1,10 @@
 # Relatórios e produtividade
 
-O painel da gestão apresenta atividades concluídas, tempo médio real e quantidade de funcionários com conclusões. Os recortes rápidos são os últimos sete dias e o mês atual. A comparação usa o mesmo agregado do PDF e inclui quartos, áreas adicionais e tarefas avulsas. Os indicadores mostram o período e o horário da consulta.
+A aba **Relatórios**, exclusiva da gestão, reúne indicadores, gráficos e comparativos de quartos, áreas adicionais e tarefas avulsas. O Início fica dedicado à operação atual dos quartos e não consulta o histórico de produtividade. A comparação usa o mesmo agregado do PDF; os filtros aplicados identificam o período e as pessoas incluídas.
 
 ## Gerar um PDF
 
-1. Entre como administrador ou gestor e abra **Serviços → Relatório PDF**, ou **Início → Gerar relatório PDF**.
+1. Entre como administrador ou gestor, abra **Relatórios** e use **Exportar PDF**. O atalho em **Serviços → Relatório PDF** continua disponível.
 2. Escolha o período. **Conclusão** mostra a produção entregue nas datas escolhidas. **Solicitação** mostra as demandas recebidas nessas datas e sua situação atual.
 3. Escolha toda a equipe, um funcionário ou várias pessoas nos cartões.
 4. Escolha quartos, áreas, tarefas avulsas ou todos. Um serviço específico restringe o relatório aos quartos.
@@ -30,7 +30,7 @@ O período máximo é de 366 dias. É possível selecionar até 50 funcionários
 
 O agregado é exclusivo de administrador/gestor e restrito à propriedade ativa. Funcionários veem suas atividades e recebimentos, sem o comparativo da equipe. Quartos e pedidos dos hóspedes permanecem exclusivos do tipo Camareira. CPF, contatos, fotos, observações de hóspedes e credenciais não entram no agregado.
 
-Os relatórios consultam somente o histórico no Firestore. Não fazem sincronização, requisições ao Artax ou alterações de status. Consultas iguais compartilham cache de até 60 segundos no backend. O painel atualiza esse histórico na entrada, na troca de período, ao retomar a sessão e na atualização manual; não repete a leitura histórica a cada segundo.
+Os relatórios consultam somente o histórico no Firestore. Não fazem sincronização, requisições ao Artax ou alterações de status. Consultas iguais compartilham cache de até 60 segundos no backend. A aba consulta o histórico ao entrar ou aplicar outro recorte; retomar a sessão respeita o cache. Não há polling de produtividade, e a navegação pelo Início não carrega os gráficos históricos.
 
 ## Roteiro de conferência
 

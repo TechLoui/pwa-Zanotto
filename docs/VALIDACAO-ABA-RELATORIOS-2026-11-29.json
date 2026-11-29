@@ -1,0 +1,48 @@
+{
+  "data": "2026-11-29",
+  "rota": "/relatorios",
+  "perfis": ["super_admin", "gestor"],
+  "implementacao": {
+    "inicio": "Painel de produtividade removido, incluindo importação e consulta histórica na entrada e na atualização manual.",
+    "navegacao": "Relatórios no menu lateral da gestão e em Mais no celular, com ícone exclusivo transparente criado via ImageGen.",
+    "indicadores": ["Atividades concluídas", "Em aberto no recorte", "Tempo médio real com amostras", "Pessoas com conclusões"],
+    "graficos": ["Conclusões por data, agrupadas em períodos longos sem descartar dias", "Quartos, áreas e tarefas avulsas", "Comparativo por funcionário", "Conclusões por serviço", "Tipos de suíte"],
+    "filtros": "Atalhos de 7 dias, mês e 30 dias; modal guiado Período, Equipe e Atendimentos. Critério por conclusão ou solicitação, até 50 pessoas, tipo e serviço específico.",
+    "escopoServico": "Escolher serviço passa o tipo para Quartos. Voltar a Todos limpa o serviço. Áreas e avulsas não recebem filtro de serviço de quarto.",
+    "pdf": "Exportação existente reutilizada com os filtros aplicados. Mantém título, logo, cores, gráficos e valores opcionais. Cobertura parcial bloqueia a exportação.",
+    "economia": "Uma consulta agregada por recorte; cache local limitado a 8 recortes/60 segundos, coalescência e proteção contra respostas antigas. Sem polling de produtividade, novas consultas Artax ou alterações no backend.",
+    "estados": "Carregamento, vazio, erro com tentativa, cobertura parcial e suspensão. Média indisponível aparece como traço; animação não substitui o traço por zero."
+  },
+  "validacao": {
+    "chrome": {"aprovados": 18, "falhas": 0, "errosJavascript": 0, "evidencia": "../tmp/reports-page-qa/result.json"},
+    "telas": ["1920x900", "1366x900", "390x844", "320x700"],
+    "perfisTestados": ["super_admin", "gestor", "Camareira sem acesso", "Funcionário de outro tipo sem acesso"],
+    "focais": [
+      {"caso": "Média anterior para período vazio com movimento ativo", "resultado": "aprovado", "evidencia": "../tmp/reports-page-qa/result-empty-after-data-motion.json"},
+      {"caso": "Serviço em Todos normaliza rádio, query, chip e PDF para Quartos", "resultado": "aprovado", "evidencia": "../tmp/reports-page-qa/result-service-select-normalizes-scope.json"},
+      {"caso": "Filtros com duas pessoas e download após o ajuste final", "resultado": "aprovado", "evidencia": "../tmp/reports-page-qa/result-filters-and-pdf.json"}
+    ],
+    "pdf": {"valido": true, "paginas": 3, "periodoNomesServicoEValoresConferidos": true, "evidencia": "../tmp/reports-page-qa/pdf-audit.json"},
+    "regressaoUnitarios": {"aprovados": 11, "falhas": 0, "escopo": "Política de navegação e gerador do PDF", "evidencia": "../tmp/reports-page-qa/regression-unit.log"},
+    "sintaxe": "Lint PHP nos cinco arquivos modificados e node --check no controlador aprovados.",
+    "visual": "Capturas de dashboard desktop/mobile, comparativo, suítes, filtros 320/390 e revisão do PDF inspecionadas. Sem overflow horizontal; ações dos modais acessíveis.",
+    "isolamento": "Chrome com frontend PHP real e API/SDK simulados. Nenhuma escrita real, mensagem WhatsApp, sincronização ou alteração no Artax."
+  },
+  "arte": {
+    "modo": "ImageGen integrado, sem chave de API",
+    "icone": "frontend/public/assets/img/icons-modern/reports.webp",
+    "fonte": "docs/assets/reports-icon-source.png",
+    "promptExato": "docs/assets/reports-icon-prompt.json",
+    "transparencia": "Alpha preservado, versão de entrega 512x512; legibilidade em 32px conferida."
+  },
+  "entrega": {
+    "local": "http://localhost:8080/relatorios",
+    "pacoteHostinger": "../output/pwa-frontend-hostinger-reports-v28.zip",
+    "sha256": "fdb2d32d1af41df946e2a2ced2b6a051ef9ab796d5d0627f9167314570fd284b",
+    "arquivos": 145,
+    "cache": "zanotto-static-v28",
+    "auditoriaAprovada": true,
+    "hostinger": "Pacote preparado; envio à hospedagem não realizado nesta revisão.",
+    "backend": "Reutiliza as rotas já publicadas no Railway; nenhuma mudança nesta revisão."
+  }
+}

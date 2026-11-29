@@ -31,6 +31,7 @@ $routes = [
     '/usuarios'   => ['usuarios',   ['title' => 'Usuários', 'roles' => $gestao]],
     '/financeiro' => ['financeiro', ['title' => 'Financeiro']],
     '/servicos'   => ['limpezas',   ['title' => 'Serviços']],
+    '/relatorios' => ['relatorios', ['title' => 'Relatórios', 'roles' => $gestao]],
     '/demandas'   => ['demandas',   ['title' => 'Demandas']],
     '/servico-de-quarto' => ['servico-quarto', ['title' => 'Serviço de quarto']],
     '/configuracoes' => ['configuracoes', ['title' => 'Configurações', 'roles' => $gestao]],

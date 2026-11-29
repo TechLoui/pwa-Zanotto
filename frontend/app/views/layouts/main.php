@@ -25,7 +25,7 @@ $clientConfig = [
     'wizardModuleUrl' => asset('js/wizard.js'),
     'productivityReportModuleUrl' => asset('js/productivity-report.js'),
     'productivityPdfModuleUrl' => asset('js/productivity-pdf.js'),
-    'productivityDashboardModuleUrl' => asset('js/productivity-dashboard.js'),
+    'reportsDashboardModuleUrl' => asset('js/reports-dashboard.js'),
     'pdfLibraryUrl' => asset('vendor/jspdf.umd.min.js'),
     'page' => ['public' => $public, 'roles' => $roles],
 ];
@@ -43,6 +43,7 @@ $secondary = [
     ['/demandas', 'Demandas', 'demands', $management, 'Áreas e tarefas da equipe'],
     ['/servicos', 'Histórico', 'history', 'camareira', 'Seus serviços concluídos'],
     ['/financeiro', 'Financeiro', 'finance', $management, 'Pagamentos, saldos e histórico da equipe'],
+    ['/relatorios', 'Relatórios', 'reports', $management, 'Indicadores, gráficos e relatórios PDF'],
     ['/servico-de-quarto', 'Serviço de quarto', 'room-service', 'super_admin,gestor,camareira', 'Pedidos dos hóspedes'],
     ['/configuracoes', 'Configurações', 'settings', $management, 'Conferência, serviços e preferências'],
     ['/whatsapp', 'WhatsApp', 'whatsapp', $management, 'Conexão e avisos para a equipe'],
@@ -89,8 +90,9 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/login'): ?><link rel="stylesheet" href="<?= asset('css/login-session-choice.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/sidebar.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/property-switcher.css') ?>"><?php endif; ?>
-    <?php if (in_array($currentPath, ['/', '/servicos', '/empresas', '/usuarios', '/configuracoes/servicos', '/demandas', '/servico-de-quarto', '/whatsapp'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
-    <?php if (in_array($currentPath, ['/', '/servicos'], true)): ?><link rel="stylesheet" href="<?= asset('css/productivity-report.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/servicos', '/relatorios', '/empresas', '/usuarios', '/configuracoes/servicos', '/demandas', '/servico-de-quarto', '/whatsapp'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/servicos', '/relatorios'], true)): ?><link rel="stylesheet" href="<?= asset('css/productivity-report.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/relatorios'): ?><link rel="stylesheet" href="<?= asset('css/reports-dashboard.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/demandas'): ?><link rel="stylesheet" href="<?= asset('css/demandas.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp-modelos.css') ?>"><?php endif; ?>

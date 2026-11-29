@@ -1,0 +1,27 @@
+{
+  "mode": "Built-in ImageGen",
+  "intent": "generate",
+  "useCase": "stylized-concept",
+  "transparentBackground": true,
+  "prompt": "Use case: stylized-concept. Asset type: a single transparent-background raster navigation icon for the Reports tab of Casa Zanotto hospitality management. Create one polished compact 3D clay / soft semi-flat icon: three rounded vertical bars of ascending heights standing in front of a thin rounded report sheet, with a simple unlabelled rising chart line embossed lightly on the sheet. Keep the composition very legible at 28–40 pixels. Match the supplied style references: warm dark rust-orange terracotta sides, apricot orange faces, cream accents, generously rounded corners, soft top-left lighting, subtle intrinsic ambient shading, restrained volume, clean professional hospitality app design. The supplied services and settings icons are STYLE REFERENCES ONLY; create a new reports/chart subject and do not reuse the bed, bell, towels or slider controls. Center the icon and occupy about 82% of a square image with comfortable transparent padding. Genuine alpha transparency across the entire background, no colored backdrop, no circular tile, no badge, no floor or ground plane, no scene, no text, letters, digits, labels, watermark, logo, clock or bell. One icon only, not a grid or a sheet.",
+  "references": [
+    "frontend/public/assets/img/icons-modern/services.webp",
+    "frontend/public/assets/img/icons-modern/settings.webp"
+  ],
+  "generatedSource": "C:/Users/Lenovo/.codex/generated_images/01a2297d-340b-7ec0-8470-24e124bfa757/exec-7adfc2bb-8668-4b8e-b0f1-685db8d7586e.png",
+  "outputs": [
+    "docs/assets/reports-icon-source.png",
+    "frontend/public/assets/img/icons-modern/reports.webp"
+  ],
+  "technicalProcessing": "Source PNG copied unmodified; delivery WebP resized to 512×512 preserving RGBA, quality 88. No drawing or repainting.",
+  "apiKeysUsed": false,
+  "verification": {
+    "sourceSha256": "683680c30475c9dc6669f652ac5e9d977aa60bcec830df88b3b001cc8b41484b",
+    "webpSha256": "96ad5cba0c7ac7c0d0c753611fc1468ac8303f4a936427e52cafbf7db2df9a0a",
+    "sourcePixels": [1254, 1254],
+    "deliveryPixels": [512, 512],
+    "alphaRange": [0, 255],
+    "fullyTransparentFraction": 0.4973716735839844,
+    "visual32px": "passed"
+  }
+}
