@@ -18,7 +18,7 @@
 
 <!-- Visão do gestor -->
 <section id="view-gestor" class="casa-page casa-dashboard" hidden>
-    <div class="page-heading casa-heading"><div><span class="eyebrow">A ROTINA DA CASA</span><h1>Visão geral</h1><p class="muted">Quartos e equipe em um só lugar.</p></div><button class="btn btn-outline" id="btn-atualizar">Atualizar</button></div>
+    <div class="page-heading casa-heading"><div><span class="eyebrow">A ROTINA DA CASA</span><h1>Visão geral</h1><p class="muted">Quartos e equipe em um só lugar.</p></div><button type="button" class="btn btn-outline" id="btn-atualizar" disabled>Atualizar</button></div>
 
     <div class="operation-kpis casa-summary" aria-label="Resumo dos quartos">
         <div class="kpi kpi-featured"><span class="kpi-label">Quartos da casa<span class="kpi-icon"><?= icon('rooms') ?></span></span><strong id="kpi-total">—</strong><small>Na propriedade</small></div>
@@ -442,12 +442,59 @@
             carregarGestor().catch(e => toast(e.message, true));
         } catch (e) { toast(e.message, true); }
     });
-    document.getElementById('btn-atualizar').addEventListener('click', async ev => {
-        ev.currentTarget.disabled = true;
-        qrCache.clear();
+    const atualizarButton = document.getElementById('btn-atualizar');
+    const MANUAL_REFRESH_INTERVAL = 180_000;
+    let manualRefreshKey = null, nextManualRefresh = 0, monotonicRefreshEnd = 0;
+    let manualRefreshBusy = false, refreshTimer = 0, refreshStorageAvailable = true;
+    function syncManualRefresh() {
+        if (!manualRefreshKey || !refreshStorageAvailable) return;
+        try {
+            const stored = Number(localStorage.getItem(manualRefreshKey));
+            const deadline = Number.isFinite(stored) && stored > 0 ? stored : 0;
+            if (deadline !== nextManualRefresh) {
+                nextManualRefresh = deadline;
+                monotonicRefreshEnd = performance.now() + Math.max(0, Math.min(MANUAL_REFRESH_INTERVAL, deadline - Date.now()));
+            }
+        } catch { refreshStorageAvailable = false; }
+    }
+    function manualRefreshRemaining() {
+        syncManualRefresh();
+        return Math.max(0, Math.ceil((monotonicRefreshEnd - performance.now()) / 1000));
+    }
+    function renderManualRefresh() {
+        const remaining = manualRefreshRemaining();
+        atualizarButton.disabled = !manualRefreshKey || manualRefreshBusy || remaining > 0;
+        atualizarButton.setAttribute('aria-busy', String(manualRefreshBusy));
+        const time = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
+        atualizarButton.textContent = manualRefreshBusy ? 'Atualizando…' : remaining ? `Atualizar · ${time}` : 'Atualizar';
+        atualizarButton.title = remaining ? `Nova atualização manual disponível em ${time}` : 'Atualizar o painel';
+        if ((remaining > 0 || manualRefreshBusy) && !refreshTimer) refreshTimer = setInterval(renderManualRefresh, 1000);
+        else if (!remaining && !manualRefreshBusy && refreshTimer) { clearInterval(refreshTimer); refreshTimer = 0; }
+    }
+    async function refreshManually() {
+        // Recheck inside the origin-scoped lock: another tab may have refreshed.
+        if (!manualRefreshKey || manualRefreshBusy || manualRefreshRemaining()) { renderManualRefresh(); return; }
+        nextManualRefresh = Date.now() + MANUAL_REFRESH_INTERVAL;
+        monotonicRefreshEnd = performance.now() + MANUAL_REFRESH_INTERVAL;
+        try { localStorage.setItem(manualRefreshKey, String(nextManualRefresh)); }
+        catch { refreshStorageAvailable = false; }
+        manualRefreshBusy = true; renderManualRefresh(); qrCache.clear();
         try { await carregarGestor(); } catch (e) { toast(e.message, true); }
-        finally { document.getElementById('btn-atualizar').disabled = false; }
+        finally { manualRefreshBusy = false; renderManualRefresh(); }
+    }
+    atualizarButton.addEventListener('click', async () => {
+        if (!manualRefreshKey || manualRefreshBusy || manualRefreshRemaining()) { renderManualRefresh(); return; }
+        try {
+            if (navigator.locks?.request) {
+                await navigator.locks.request(manualRefreshKey, { ifAvailable: true }, lock => lock ? refreshManually() : renderManualRefresh());
+            } else await refreshManually();
+        } catch { toast('Não foi possível iniciar a atualização. Tente novamente.', true); renderManualRefresh(); }
     });
+    window.addEventListener('storage', event => { if (event.key === manualRefreshKey || event.key === null) renderManualRefresh(); });
+    window.addEventListener('focus', renderManualRefresh);
+    window.addEventListener('pageshow', renderManualRefresh);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) renderManualRefresh(); });
+    window.addEventListener('pagehide', () => { clearInterval(refreshTimer); refreshTimer = 0; });
 
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {
@@ -455,6 +502,8 @@
             carregarCamareira().catch(e => toast(e.message, true));
             setInterval(() => { if (!document.hidden) carregarCamareira().catch(() => {}); }, 60_000);
         } else {
+            if (usuario.uid && state.empresa?.id) manualRefreshKey = `zanotto:manual-refresh:${usuario.uid}:${state.empresa.id}`;
+            renderManualRefresh();
             document.getElementById('view-gestor').hidden = false;
             carregarGestor().catch(e => toast(e.message, true));
             setInterval(() => { if (!document.hidden) carregarGestor().catch(() => {}); }, 60_000);

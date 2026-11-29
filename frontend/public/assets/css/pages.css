@@ -73,6 +73,8 @@
 .room-active-note { padding: 14px; border-radius: 14px; background: var(--fundo); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width:960px) { .casa-page .room-quick-actions button { min-height: 44px; } }
 .casa-page .dashboard-freshness { font-size: 12px; line-height: 1.6; color: var(--muted); margin-top: 16px; }
+.casa-dashboard #btn-atualizar { min-width: 136px; padding-inline: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width:360px) { .casa-dashboard > .page-heading { flex-wrap: wrap; } }
 .casa-page .operation-team { margin: 0; scroll-margin-top: 24px; }
 .casa-page .duty-strip { padding: 20px; margin: 0 0 18px; border: 0; border-radius: 22px; background: #fff; box-shadow: 0 5px 22px rgba(70,54,35,.035); }
 .casa-page .turno-status { font-size: 14px; }

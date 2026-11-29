@@ -293,3 +293,22 @@ movimento reduzido. Trocar a preferência para reduzir durante uma contagem
 exibiu imediatamente R$ 9.876.543,21, sem quadro ou animação pendente.
 
 Detalhes e referências: [Movimento da interface](MOVIMENTO-INTERFACE.md).
+
+## Atualização manual do Início
+
+O botão Atualizar permite uma tentativa a cada três minutos por usuário e
+propriedade. Depois do clique, fica desabilitado com o tempo restante no próprio
+botão; o prazo permanece ao navegar, recarregar ou abrir outra aba. O relógio
+monotônico mede a espera na página ativa, sem liberar o botão por um ajuste no
+relógio do sistema. O limite é reservado antes das consultas, inclusive em caso
+de erro; abas simultâneas usam Web Locks quando disponível. O contador não faz
+consultas à API. A primeira carga e o polling existente não consomem o limite
+do botão manual.
+
+**2/2 contextos aprovados** em desktop e celular: cliques repetidos e duas abas
+simultâneas geraram apenas três GETs para uma atualização; contador e cliques
+bloqueados não fizeram consultas. Conferidos expiração dos 180 segundos,
+persistência, isolamento por usuário/propriedade, erro 503 e avanço do relógio.
+Os nove GETs observados durante três minutos virtuais vieram somente do polling
+existente de 60 segundos. Sem overflow ou erros JavaScript inesperados; todas
+as consultas foram simuladas, com zero chamadas reais ao Artax/PMS.
