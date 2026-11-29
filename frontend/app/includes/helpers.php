@@ -12,10 +12,15 @@ function asset(string $path): string
     return '/assets/' . ltrim($path, '/') . '?v=' . $v;
 }
 
-/**
- * Renderiza uma página dentro do layout.
- * $meta: ['title' => ..., 'public' => bool (true = não exige login), 'roles' => [...]]
- */
+/** Família exclusiva gerada com ImageGen; usa a transparência original do PNG. */
+function icon(string $name, string $class = ''): string
+{
+    $allowed = ['overview', 'rooms', 'housekeeping', 'team', 'finance', 'properties', 'brand', 'more', 'integration', 'clean', 'progress', 'pending'];
+    if (!in_array($name, $allowed, true)) return '';
+    return '<img class="ui-icon icon-' . e($name) . ' ' . e($class) . '" src="' . e(asset('img/icons-modern/' . $name . '.png')) . '" width="28" height="28" alt="" aria-hidden="true" loading="lazy" decoding="async">';
+}
+
+/** Renderiza a página no layout; $meta define título, acesso público e perfis. */
 function render(string $page, array $meta = [], array $data = []): void
 {
     global $config;

@@ -1,15 +1,15 @@
 <!-- Visão da camareira -->
-<section id="view-camareira" hidden>
-    <div class="page-heading"><div><span class="eyebrow">SEU DIA, ORGANIZADO</span><h1>Olá, <span data-bind="usuario"></span>.</h1><p class="muted">Cada cuidado faz a diferença. Vamos começar?</p></div></div>
+<section id="view-camareira" class="casa-page casa-dashboard" hidden>
+    <div class="page-heading casa-heading"><div><span class="eyebrow">A ROTINA DA CASA</span><h1>Olá, <span data-bind="usuario"></span>.</h1><p class="muted">Seu cuidado faz a casa acontecer.</p></div></div>
 
-    <div class="card turno">
+    <div class="turno duty-strip">
         <div class="turno-status"><span class="ponto" id="ponto-turno"></span><span id="texto-turno">…</span></div>
         <button class="btn" id="btn-turno" disabled>…</button>
     </div>
 
     <div class="cards-resumo">
-        <div class="card resumo"><small>Para limpar</small><strong id="qtd-pendentes">-</strong></div>
-        <div class="card resumo"><small>Ganhos no mês</small><strong id="ganhos-mes">-</strong></div>
+        <div class="resumo"><small>Para limpar</small><strong id="qtd-pendentes">—</strong></div>
+        <div class="resumo"><small>Ganhos no mês</small><strong id="ganhos-mes">—</strong></div>
     </div>
 
     <div class="section-heading"><h2>Minhas limpezas</h2><span class="muted">Distribuídas por rodízio</span></div>
@@ -17,31 +17,58 @@
 </section>
 
 <!-- Visão do gestor -->
-<section id="view-gestor" hidden>
-    <div class="page-heading"><div><span class="eyebrow">TUDO PRONTO PARA RECEBER BEM</span><h1>Visão geral da operação</h1><p class="muted">Acompanhe os quartos, a equipe e o cuidado com cada detalhe.</p></div><button class="btn btn-outline" id="btn-atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5m-3-5a7 7 0 0 1 12-2l2 2M4 17l2 2a7 7 0 0 0 12-2"/></svg>Atualizar painel</button></div>
+<section id="view-gestor" class="casa-page casa-dashboard" hidden>
+    <div class="page-heading casa-heading"><div><span class="eyebrow">A ROTINA DA CASA</span><h1>Visão geral</h1><p class="muted">Quartos e equipe em um só lugar.</p></div><button class="btn btn-outline" id="btn-atualizar">Atualizar</button></div>
 
-    <div class="operation-kpis" aria-label="Resumo dos quartos">
-        <div class="card kpi"><span class="kpi-label">Total de quartos<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 21V4h16v17M2 21h20M9 21V7h6v14m-3-8h.01"/></svg></span><strong id="kpi-total">—</strong><small>Na propriedade</small></div>
-        <div class="card kpi kpi-clean"><span class="kpi-label">Prontos para receber<span class="status-dot st-limpo"></span></span><strong id="kpi-limpos">—</strong><small>Quartos limpos</small></div>
-        <div class="card kpi kpi-progress"><span class="kpi-label">Em cuidado<span class="status-dot st-andamento"></span></span><strong id="kpi-andamento">—</strong><small>Limpezas em andamento</small></div>
-        <div class="card kpi kpi-dirty"><span class="kpi-label">Aguardando limpeza<span class="status-dot st-sujo"></span></span><strong id="kpi-sujos">—</strong><small>Próximos da operação</small></div>
+    <div class="operation-kpis casa-summary" aria-label="Resumo dos quartos">
+        <div class="kpi kpi-featured"><span class="kpi-label">Quartos da casa<span class="kpi-icon"><?= icon('rooms') ?></span></span><strong id="kpi-total">—</strong><small>Na propriedade</small></div>
+        <div class="kpi kpi-clean"><span class="kpi-label">Limpos<span class="kpi-icon"><?= icon('clean') ?></span></span><strong id="kpi-limpos">—</strong><small>Prontos para receber</small></div>
+        <div class="kpi kpi-progress"><span class="kpi-label">Em limpeza<span class="kpi-icon"><?= icon('progress') ?></span></span><strong id="kpi-andamento">—</strong><small>Cuidados em andamento</small></div>
+        <div class="kpi kpi-dirty"><span class="kpi-label">A limpar<span class="kpi-icon"><?= icon('pending') ?></span></span><strong id="kpi-sujos">—</strong><small>Aguardando cuidado</small></div>
     </div>
 
-    <div class="card team-card">
-        <div class="section-heading"><div><span class="eyebrow">QUEM CUIDA DA CASA</span><h2>Equipe em turno</h2><p class="muted" id="resumo-turno">Carregando equipe…</p></div><a class="text-link" href="/usuarios">Ver equipe <span aria-hidden="true">↗</span></a></div>
-        <div class="table-scroll"><table class="table">
-            <thead><tr><th>Camareira</th><th>Início do turno</th><th>Limpezas hoje</th><th><span class="sr-only">Ações</span></th></tr></thead>
-            <tbody id="lista-turno"><tr><td colspan="4">Carregando…</td></tr></tbody>
-        </table></div>
-    </div>
-
-    <div class="section-heading rooms-heading"><div><span class="eyebrow">CADA AMBIENTE, UM CUIDADO</span><h2>Mapa de quartos</h2></div><a class="text-link" href="/quartos">Gerenciar quartos <span aria-hidden="true">↗</span></a></div>
+    <div class="dashboard-layout">
+    <div class="dashboard-primary">
+    <section class="dashboard-panel room-map-panel" aria-labelledby="titulo-mapa">
+    <div class="section-heading rooms-heading"><div><h2 id="titulo-mapa">Mapa de quartos</h2></div><a class="text-link" href="/quartos">Gerenciar</a></div>
     <div class="rooms-toolbar">
         <div class="room-filters" role="group" aria-label="Filtrar quartos por situação"><button type="button" data-room-filter="" aria-pressed="true">Todos</button><button type="button" data-room-filter="limpo" aria-pressed="false"><span class="status-dot st-limpo"></span>Limpos</button><button type="button" data-room-filter="em_limpeza" aria-pressed="false"><span class="status-dot st-andamento"></span>Em limpeza</button><button type="button" data-room-filter="sujo" aria-pressed="false"><span class="status-dot st-sujo"></span>Sujos</button></div>
-        <label class="room-search"><span class="sr-only">Buscar quarto</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg><input type="search" id="buscar-quarto" placeholder="Buscar quarto…" autocomplete="off"></label>
+        <label class="room-search"><span class="sr-only">Buscar quarto ou categoria</span><input type="search" id="buscar-quarto" placeholder="Buscar quarto ou categoria" autocomplete="off"></label>
     </div>
     <div id="grade-quartos" class="grade-quartos"><p class="muted">Carregando…</p></div>
     <p class="dashboard-freshness" id="painel-atualizado" role="status"></p>
+    </section>
+    </div>
+
+    <aside class="dashboard-aside" aria-label="Resumo da operação">
+    <section class="dashboard-panel distribution-panel" aria-labelledby="titulo-distribuicao">
+        <div class="section-heading"><h2 id="titulo-distribuicao">Situação dos quartos</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/overview.png') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
+        <div class="room-distribution" id="room-distribution" role="img" aria-label="Aguardando dados da distribuição dos quartos">
+            <div class="distribution-ring" aria-hidden="true"><div class="distribution-center"><strong id="distribution-percent">—</strong><span>limpos</span></div></div>
+        </div>
+        <dl class="distribution-key">
+            <div><dt><span class="status-dot st-limpo"></span>Limpos</dt><dd id="distribution-clean">—</dd></div>
+            <div><dt><span class="status-dot st-andamento"></span>Em limpeza</dt><dd id="distribution-progress">—</dd></div>
+            <div><dt><span class="status-dot st-sujo"></span>A limpar</dt><dd id="distribution-dirty">—</dd></div>
+        </dl>
+    </section>
+
+    <section class="operation-team dashboard-panel" id="equipe-em-turno" aria-labelledby="titulo-equipe-turno">
+        <div class="section-heading"><h2 id="titulo-equipe-turno">Equipe em turno</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/team.png') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
+        <p class="muted" id="resumo-turno">Carregando equipe…</p>
+        <div class="table-scroll"><table class="table responsive-table team-table">
+            <thead><tr><th scope="col">Camareira</th><th scope="col">Início do turno</th><th scope="col">Limpezas hoje</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody id="lista-turno"><tr><td colspan="4">Carregando…</td></tr></tbody>
+        </table></div>
+        <a class="text-link panel-link" href="/usuarios">Ver equipe</a>
+    </section>
+    <section class="dashboard-panel active-cleanings-panel" aria-labelledby="titulo-limpezas-abertas">
+        <div class="section-heading"><h2 id="titulo-limpezas-abertas">Limpezas em aberto</h2><span class="count-pill" id="dashboard-ativas-count">—</span></div>
+        <div id="dashboard-ativas" class="active-cleanings-list"><p class="muted">Carregando limpezas…</p></div>
+        <a class="text-link panel-link" href="/limpezas">Ver limpezas</a>
+    </section>
+    </aside>
+    </div>
 </section>
 
 <script type="module">
@@ -61,7 +88,7 @@
             <div class="fotos" data-fotos="${esc(t.id)}">
                 <div class="fotos-thumbs"></div>
                 <button type="button" class="btn btn-secundario btn-grande" data-foto="${esc(t.id)}" data-quarto="${esc(t.quartoNumero)}">
-                    📷 Tirar foto do quarto limpo
+                    Tirar foto do quarto limpo
                 </button>
                 <small class="muted">${qtd} foto(s)${minFotos ? ` · mínimo ${minFotos}` : ''}</small>
             </div>
@@ -77,7 +104,7 @@
         if (!box) return;
         box.innerHTML = fotos.map(f => `
             <div class="thumb"><img src="${esc(f.url)}" alt="Foto da limpeza" loading="lazy">
-            <button type="button" class="thumb-remover" data-remover="${esc(f.id)}" data-limpeza="${esc(t.id)}" aria-label="Apagar foto">×</button></div>`).join('');
+            <button type="button" class="thumb-remover" data-remover="${esc(f.id)}" data-limpeza="${esc(t.id)}" aria-label="Apagar foto">Remover</button></div>`).join('');
     }
 
     function mostrarTurno(p) {
@@ -121,7 +148,7 @@
                     ? `<button class="btn btn-primary btn-grande" data-acao="iniciar" data-id="${esc(t.id)}">Iniciar limpeza</button>`
                     : blocoFotos(t)}
             </div>`).join('')
-            : '<p class="muted">Nenhuma limpeza no momento. Você recebe um WhatsApp quando chegar a sua vez. 🎉</p>';
+            : '<p class="muted">Tudo em dia por aqui. As próximas limpezas aparecem nesta tela.</p>';
         tarefas.filter(t => t.status === 'em_andamento').forEach(t => carregarMiniaturas(t).catch(() => {}));
     }
 
@@ -180,11 +207,24 @@
     let quartosAtuais = [];
     let limpezasAtuais = {};
     let filtroQuarto = '';
+    const ROOM_ART = <?= json_encode(['limpo' => asset('img/icons-modern/clean.png'), 'em_limpeza' => asset('img/icons-modern/progress.png'), 'sujo' => asset('img/icons-modern/pending.png')], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
+    const categoriaCurta = value => String(value || '').replace(/\s*\|\s*Pousada Casa Zanotto\s*$/i, '').replace(/\s*\|\s*/g, ' · ');
+    function identidadeQuarto(q) {
+        const completo = String(q.numero ?? q.nome ?? '').trim() || 'Quarto';
+        const final = completo.match(/\(\s*(\d+)\s*\)\s*$/);
+        const numerico = Boolean(final) || /^\d+[A-Za-z]?$/.test(completo);
+        const titulo = final ? final[1] : completo;
+        const normalizar = value => categoriaCurta(value).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim();
+        let categoria = categoriaCurta(q.tipo || q.nome || (final ? completo.replace(/\s*\(\s*\d+\s*\)\s*$/, '') : ''));
+        if (!numerico && normalizar(categoria) === normalizar(completo)) categoria = '';
+        return { completo, titulo, categoria, numerico };
+    }
     function cardQuarto(q, extra = '') {
         const st = STATUS_QUARTO[q.statusLimpeza] || {};
-        return `<div class="quarto ${st.classe || ''}">
-            <span class="room-card-top"><span class="room-prefix">QUARTO</span><span class="status-dot ${st.classe || ''}"></span></span><strong>${esc(q.numero)}</strong>
-            <small>${esc(q.tipo || q.nome || '')}</small>
+        const nome = identidadeQuarto(q);
+        return `<div class="quarto ${st.classe || ''}" role="group" aria-label="Quarto ${esc(nome.completo)}">
+            <span class="room-card-top"><span class="room-prefix">QUARTO</span><img class="room-status-art" src="${esc(ROOM_ART[q.statusLimpeza] || ROOM_ART.sujo)}" width="26" height="26" alt="" aria-hidden="true"></span><strong class="${nome.numerico ? 'room-title-number' : 'room-title-name'}" title="${esc(nome.completo)}">${esc(nome.titulo)}</strong>
+            ${nome.categoria ? `<small class="room-category" title="${esc(q.tipo || q.nome || nome.completo)}">${esc(nome.categoria)}</small>` : ''}
             ${badge(STATUS_QUARTO, q.statusLimpeza)}
             ${extra}
         </div>`;
@@ -200,6 +240,23 @@
                 return cardQuarto(q, l ? `<small class="room-assignee">${esc(l.camareiraNome || 'Aguardando equipe')}</small>` : '<small class="room-assignee">Sem limpeza ativa</small>');
             }).join('')
             : `<div class="empty-state"><strong>${quartosAtuais.length ? 'Nenhum quarto encontrado' : 'Sua operação começa aqui'}</strong><p>${quartosAtuais.length ? 'Experimente outro número ou filtro.' : 'Cadastre seus quartos ou conecte o Artax para começar a acompanhar a propriedade.'}</p>${quartosAtuais.length ? '' : '<a class="btn btn-primary" href="/quartos">Cadastrar quartos</a>'}</div>`;
+    }
+    function mostrarDistribuicao(quartos) {
+        const total = quartos.length;
+        const limpos = quartos.filter(q => q.statusLimpeza === 'limpo').length;
+        const andamento = quartos.filter(q => q.statusLimpeza === 'em_limpeza').length;
+        const sujos = quartos.filter(q => q.statusLimpeza === 'sujo').length;
+        const desconhecidos = total - limpos - andamento - sujos;
+        const chart = document.getElementById('room-distribution');
+        const percentual = valor => total ? valor / total * 100 : 0;
+        chart.style.setProperty('--clean-end', `${percentual(limpos)}%`);
+        chart.style.setProperty('--progress-end', `${percentual(limpos + andamento)}%`);
+        chart.style.setProperty('--dirty-end', `${percentual(limpos + andamento + sujos)}%`);
+        chart.setAttribute('aria-label', `${total} quartos: ${limpos} limpos, ${andamento} em limpeza, ${sujos} a limpar${desconhecidos ? `, ${desconhecidos} sem situação informada` : ''}.`);
+        document.getElementById('distribution-percent').textContent = `${Math.round(percentual(limpos))}%`;
+        document.getElementById('distribution-clean').textContent = limpos;
+        document.getElementById('distribution-progress').textContent = andamento;
+        document.getElementById('distribution-dirty').textContent = sujos;
     }
     document.getElementById('buscar-quarto').addEventListener('input', renderQuartos);
     document.querySelectorAll('[data-room-filter]').forEach(btn => btn.addEventListener('click', () => {
@@ -218,11 +275,19 @@
         document.getElementById('kpi-limpos').textContent = quartos.filter(q => q.statusLimpeza === 'limpo').length;
         document.getElementById('kpi-andamento').textContent = quartos.filter(q => q.statusLimpeza === 'em_limpeza').length;
         document.getElementById('kpi-sujos').textContent = quartos.filter(q => q.statusLimpeza === 'sujo').length;
+        mostrarDistribuicao(quartos);
+        document.getElementById('dashboard-ativas-count').textContent = ativas.length;
+        document.getElementById('dashboard-ativas').innerHTML = ativas.length
+            ? ativas.slice(0, 4).map(l => {
+                const nome = identidadeQuarto({ numero: l.quartoNumero });
+                return `<div class="active-cleaning"><div><strong title="${esc(nome.completo)}">${nome.numerico ? 'Quarto ' : ''}${esc(nome.titulo)}</strong><small>${esc(l.camareiraNome || 'Aguardando equipe')}</small></div>${badge(STATUS_LIMPEZA, l.status)}</div>`;
+            }).join('')
+            : '<p class="muted">Nenhuma limpeza em aberto no momento.</p>';
         document.getElementById('resumo-turno').textContent =
             `${painel.emTurno.length} em turno · ${painel.naFila} limpeza(s) aguardando camareira`;
         document.getElementById('lista-turno').innerHTML = painel.emTurno.length
-            ? painel.emTurno.map(p => `<tr><td><strong>${esc(p.nome)}</strong></td><td>${dataHora(p.desde)}</td><td>${p.recebidasHoje}</td>
-                <td><button class="btn btn-link" data-encerrar="${esc(p.id)}" data-nome="${esc(p.nome)}">Encerrar turno</button></td></tr>`).join('')
+            ? painel.emTurno.map(p => `<tr><td class="cell-title" data-label="Camareira"><strong>${esc(p.nome)}</strong></td><td data-label="Início do turno">${dataHora(p.desde)}</td><td data-label="Limpezas hoje">${p.recebidasHoje}</td>
+                <td class="cell-actions"><button class="btn btn-link" data-encerrar="${esc(p.id)}" data-nome="${esc(p.nome)}">Encerrar turno</button></td></tr>`).join('')
             : '<tr><td colspan="4">Ninguém em turno agora. As novas limpezas ficam na fila.</td></tr>';
 
         renderQuartos();

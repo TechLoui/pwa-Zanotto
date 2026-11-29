@@ -37,7 +37,7 @@ function montarTela() {
     <div class="camera-barra">
       <button type="button" class="btn btn-link camera-cancelar">Cancelar</button>
       <button type="button" class="camera-disparo" aria-label="Tirar foto"></button>
-      <button type="button" class="btn btn-link camera-virar" aria-label="Trocar câmera">↺</button>
+      <button type="button" class="btn btn-link camera-virar" aria-label="Trocar câmera">Virar</button>
     </div>
     <div class="camera-barra camera-confirmar" hidden>
       <button type="button" class="btn btn-link camera-refazer">Tirar outra</button>

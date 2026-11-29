@@ -52,6 +52,10 @@ O resultado padrão fica em `../output/pwa-frontend-hostinger` e `../output/pwa-
 
 O empacotamento seleciona os arquivos do frontend por lista permitida. Ele gera uma configuração Web nova, desativa Auth Emulator na cópia de publicação, exclui o roteador de desenvolvimento e verifica que o ZIP contém exatamente o manifesto, inclusive os `.htaccess`. Nenhuma configuração ativa do localhost é alterada e o script não faz upload ou deploy.
 
+O pacote atual inclui o layout arredondado e a família de ícones transparentes
+gerados com ImageGen. Imagens e fontes recebem cache de sete dias; as páginas
+PHP continuam sem cache. Credenciais administrativas permanecem fora do pacote.
+
 O campo `backendReachabilityVerified: false` do manifesto descreve apenas o
 empacotador, que não faz chamadas de rede. A verificação separada do backend
 publicado está registrada em [VALIDACAO.md](VALIDACAO.md).

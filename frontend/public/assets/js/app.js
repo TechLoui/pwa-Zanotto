@@ -124,6 +124,7 @@ async function boot() {
     el.hidden = !el.dataset.roles.split(',').includes(role);
   });
   bind('usuario', state.usuario.nome);
+  bind('inicial', state.usuario.nome?.trim().slice(0, 1).toLocaleUpperCase('pt-BR') || 'C');
   bind('perfil', { super_admin: 'Administrador da plataforma', gestor: 'Gestor da propriedade', camareira: 'Equipe de governança' }[role] || '');
   document.querySelectorAll('[data-action="logout"]').forEach((b) => b.addEventListener('click', logout));
 

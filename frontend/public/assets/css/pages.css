@@ -1,0 +1,367 @@
+/* Operational pages: a calm, rounded workspace in the Casa's warm palette. */
+.casa-page { min-width: 0; max-width: 100%; font-family: "Manrope", system-ui, sans-serif; }
+.casa-page h1, .casa-page h2, .casa-page .financial-overview > strong {
+  font-family: "Manrope", system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+.casa-page .page-heading { margin-bottom: 24px; align-items: center; }
+.casa-page .page-heading h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+.casa-page .page-heading p { font-size: 14px; line-height: 1.6; max-width: 620px; margin: 0; }
+.casa-page .eyebrow { font-size: 12px; line-height: 1.5; letter-spacing: .12em; margin-bottom: 8px; }
+.casa-page h2 { font-size: 20px; line-height: 1.35; margin: 28px 0 16px; }
+.casa-page p, .casa-page label { font-size: 14px; line-height: 1.6; }
+.casa-page small { font-size: 12px; line-height: 1.5; }
+.casa-page .btn { min-height: 44px; font-size: 14px; }
+.casa-page .btn-link { font-size: 13px; }
+.casa-page .text-link { font-size: 13px; white-space: normal; text-align: right; }
+.casa-page input, .casa-page select { min-width: 0; max-width: 100%; min-height: 46px; font-size: 16px; }
+.casa-page input[type=checkbox] { min-height: 20px; width: 20px; height: 20px; margin: 0; accent-color: var(--cor); }
+.casa-page .badge { font-size: 12px; line-height: 1.5; padding: 5px 10px; border-radius: 999px; white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+.casa-page .section-heading { margin-bottom: 16px; gap: 12px; }
+.casa-page .section-heading h2 { margin: 0; }
+.casa-page .section-heading p, .casa-page .section-heading > .muted { font-size: 13px; }
+.casa-page .page-note, .casa-page .list-caption { color: var(--muted); font-size: 13px; margin: 16px 0 22px; }
+
+.casa-page .casa-summary { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 16px; margin: 0 0 22px; border: 0; background: transparent; }
+.casa-page .casa-summary .kpi { min-width: 0; margin: 0; padding: 20px; border: 1px solid rgba(54,43,34,.04); border-radius: 24px; background: #fff; box-shadow: 0 5px 22px rgba(70,54,35,.035); }
+.casa-page .casa-summary .kpi + .kpi { border-left: 0; }
+.casa-page .casa-summary .kpi-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 30px; font-size: 13px; font-weight: 600; color: #5b554e; }
+.casa-page .casa-summary .kpi strong { display: block; font-family: "Manrope", system-ui, sans-serif; font-size: 36px; font-weight: 700; line-height: 1.1; letter-spacing: -.04em; margin: 8px 0 6px; color: var(--texto); }
+.casa-page .casa-summary .kpi small { display: block; font-size: 12px; color: var(--muted); }
+.casa-page .casa-summary .kpi-featured { background: linear-gradient(135deg,var(--cor-escura,#7d350e),var(--cor,#b9470b)); color: #fff; }
+.casa-page .casa-summary .kpi-featured .kpi-label, .casa-page .casa-summary .kpi-featured strong, .casa-page .casa-summary .kpi-featured small { color: #fff; }
+.casa-page .kpi-icon { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: #f5f3f0; color: #756b5e; }
+.casa-page .kpi-icon .ui-icon { width: 21px; height: 21px; }
+.casa-page .kpi-featured .kpi-icon { background: #fff; color: var(--cor); }
+.casa-page .rooms-toolbar { gap: 16px; margin-bottom: 18px; }
+.casa-page .room-filters { gap: 4px; }
+.casa-page .room-filters button { min-height: 42px; padding: 9px 12px; font-size: 13px; border-radius: 999px; border: 0; }
+.casa-page .room-filters button[aria-pressed=true] { background: var(--cor-suave); color: var(--cor); box-shadow: none; }
+.casa-page .room-filters button:hover { background: var(--cor-suave); }
+.casa-page .room-search { width: 260px; max-width: none; padding: 0 12px; border-radius: 14px; background: #f7f6f3; border-color: transparent; }
+.casa-page .room-search input { padding-block: 9px; min-height: 44px; font-size: 14px; }
+.casa-page .grade-quartos { grid-template-columns: repeat(auto-fill,minmax(170px,1fr)); gap: 16px; }
+.casa-page .quarto { gap: 6px; padding: 17px; border: 1px solid #eeeae5; border-radius: 18px; background: #f9f8f5; box-shadow: none; }
+.casa-page .room-prefix { font-size: 12px; line-height: 1.5; color: var(--muted); letter-spacing: .08em; }
+.casa-page .quarto > strong { font: 700 30px/1.15 "Manrope", system-ui, sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.casa-page .quarto > strong.room-title-number { white-space: nowrap; overflow-wrap: normal; }
+.casa-page .quarto > strong.room-title-name { font-size: 24px; line-height: 1.2; overflow-wrap: normal; word-break: normal; text-wrap: balance; }
+.casa-page .quarto > .room-category { min-height: 39px; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.casa-page .quarto .badge { padding: 3px 8px; margin-top: 2px; }
+.casa-page .quarto .room-assignee { min-height: 28px; margin-top: 5px; padding-top: 9px; border-color: var(--borda); font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.casa-page .dashboard-freshness { font-size: 12px; line-height: 1.6; color: var(--muted); margin-top: 16px; }
+.casa-page .operation-team { margin: 0; scroll-margin-top: 24px; }
+.casa-page .duty-strip { padding: 20px; margin: 0 0 18px; border: 0; border-radius: 22px; background: #fff; box-shadow: 0 5px 22px rgba(70,54,35,.035); }
+.casa-page .turno-status { font-size: 14px; }
+.casa-page .cards-resumo { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-bottom: 28px; border: 0; }
+.casa-page .cards-resumo .resumo { padding: 20px; border-radius: 22px; background: #fff; box-shadow: 0 5px 22px rgba(70,54,35,.035); }
+.casa-page .cards-resumo .resumo + .resumo { padding-left: 20px; border-left: 0; }
+.casa-page .resumo small { font-size: 13px; }
+.casa-page .resumo strong { font: 700 30px/1.2 "Manrope", system-ui, sans-serif; overflow-wrap: anywhere; }
+.casa-page .tarefa { gap: 13px; border-radius: 22px; padding: 22px; border-color: #eeeae5; background: #fff; box-shadow: 0 5px 22px rgba(70,54,35,.035); }
+.casa-page .tarefa-topo { font-size: 18px; }
+.casa-page .tarefa-topo strong { font-family: "Manrope", system-ui, sans-serif; font-size: 18px; font-weight: 700; }
+.casa-page .obs, .casa-page .fotos > small { font-size: 13px; }
+.casa-page .thumb-remover { font-size: 12px; }
+.casa-page .empty-state { border-radius: 18px; padding: 30px 20px; }
+.casa-page .empty-state p { font-size: 14px; }
+
+/* Search and optional setup leave the operating list immediately accessible. */
+.casa-page .list-toolbar { display: grid; grid-template-columns: minmax(0,1fr) minmax(180px,240px); gap: 12px; margin-bottom: 18px; }
+.casa-page .list-toolbar label { margin: 0; min-width: 0; }
+.casa-page .list-toolbar input, .casa-page .list-toolbar select { width: 100%; margin: 0; }
+.casa-page .settings-disclosure { margin: 0 0 22px; padding: 4px 22px; border: 1px solid #eeeae5; background: #fff; border-radius: 20px; box-shadow: 0 5px 22px rgba(70,54,35,.025); }
+.casa-page .settings-disclosure > summary { min-height: 52px; padding: 14px 0; font-size: 14px; font-weight: 600; color: var(--cor); cursor: pointer; }
+.casa-page .settings-disclosure[open] { padding-bottom: 22px; }
+.casa-page .settings-disclosure[open] > summary { margin-bottom: 9px; }
+.casa-page .settings-disclosure > p { margin-bottom: 22px; }
+.casa-page .settings-form { margin: 0; min-width: 0; }
+.casa-page .settings-form h2 { font-size: 18px; margin: 0 0 18px; }
+.casa-page .settings-form label { margin-bottom: 16px; }
+.casa-page .settings-form p { color: var(--muted); font-size: 13px; }
+.casa-page .settings-form .btn { margin-top: 5px; }
+.casa-page .management-forms { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 32px; }
+.casa-page .management-forms > form + form { padding-left: 32px; border-left: 1px solid var(--borda); }
+.casa-page .form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; gap: 0 20px; }
+.casa-page .form-grid > .btn { justify-self: start; margin: 0 0 16px; }
+.casa-page .filter-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(140px,1fr)); align-items: end; gap: 14px; }
+.casa-page .filter-form label { margin: 0; }
+.casa-page .filter-form input, .casa-page .filter-form select { width: 100%; }
+.casa-page .payment-toolbar { flex-wrap: wrap; gap: 8px 12px; padding-bottom: 18px; }
+.casa-page .payment-toolbar > span { font-size: 13px; }
+.casa-page .payment-toolbar .btn { padding-inline: 9px; }
+.casa-page .select-all-control { display: flex; align-items: center; gap: 9px; min-height: 44px; margin: 0; font-size: 13px; color: var(--muted); }
+.casa-page .cleaning-table-wrap { display: block; min-width: 0; width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; margin-bottom: 20px; border-radius: 22px; background: #fff; box-shadow: 0 5px 22px rgba(70,54,35,.035); }
+.casa-page .cleaning-table { min-width: 1120px; }
+.casa-page .cleaning-table td[data-label="Solicitada em"], .casa-page .cleaning-table td[data-label="Concluída em"] { white-space: nowrap; }
+
+/* The same table remains semantic on desktop and gains labels on a phone. */
+.casa-page .responsive-table { width: 100%; border-radius: 20px; background: #fff; margin-bottom: 20px; }
+.casa-page .responsive-table th { padding: 14px 13px; color: var(--muted); font-size: 12px; letter-spacing: .03em; font-weight: 600; background: #f8f7f5; }
+.casa-page .responsive-table td { min-width: 0; padding: 16px 13px; font-size: 14px; color: var(--texto); border-color: var(--borda); overflow-wrap: anywhere; }
+.casa-page .responsive-table td strong { color: var(--texto); }
+.casa-page .responsive-table select { min-height: 44px; font-size: 14px; }
+.casa-page .responsive-table .btn-link { min-height: 44px; padding: 9px 10px; }
+.casa-page .room-number strong { font: 700 24px/1.2 "Manrope", system-ui, sans-serif; }
+.casa-page .room-number strong.room-title-number { white-space: nowrap; overflow-wrap: normal; }
+.casa-page .room-table .room-number strong.room-title-name { font-size: 24px; line-height: 1.15; overflow-wrap: normal; word-break: normal; text-wrap: balance; }
+.casa-page .room-source { display: inline-block; margin-left: 8px; color: var(--muted); font-size: 12px; }
+.casa-page .room-table .room-category { max-width: 420px; color: var(--muted); font-size: 13px; }
+.casa-page .room-table .room-actions { white-space: normal; }
+.casa-page .room-table .room-actions .btn { white-space: nowrap; }
+
+.casa-page .period-form { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 14px; align-items: end; margin-bottom: 0; }
+.casa-page .period-form label { margin: 0; }
+.casa-page .period-form input { width: 100%; }
+.casa-page .financial-overview { padding: 26px; border: 0; border-radius: 24px; background: #fff; margin: 22px 0 26px; box-shadow: 0 5px 22px rgba(70,54,35,.035); }
+.casa-page .financial-overview > span { display: block; color: var(--muted); font-size: 14px; }
+.casa-page .financial-overview > strong { display: block; color: var(--cor); font-size: 38px; line-height: 1.1; margin: 8px 0 14px; overflow-wrap: anywhere; }
+.casa-page .financial-overview p { margin: 0; font-size: 13px; }
+.casa-page .linha-tipo { align-items: end; gap: 12px; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--borda); }
+.casa-page .linha-tipo label { margin: 0; }
+.casa-page .linha-tipo .btn { margin: 0; }
+.casa-page .editorial-form, .casa-page.integration-page .card { border: 1px solid #eeeae5; border-radius: 24px; background: #fff; box-shadow: 0 5px 22px rgba(70,54,35,.035); }
+.casa-page .brand-editor label { font-size: 14px; }
+.casa-page .brand-editor [data-brand-status] { font-size: 13px; }
+.casa-page .brand-preview { border-radius: 18px; border-color: #e4ddd5; background: #f8f6f2; }
+.casa-page .brand-preview .badge { font-size: 12px; }
+.casa-page input[type=file] { font-size: 13px; min-height: 48px; }
+.casa-page input[type=file]::file-selector-button { font-size: 13px; }
+.casa-page .brand-editor [data-brand-remove] { font-size: 13px; min-height: 44px; }
+
+@media (max-width: 760px) {
+  .casa-page .page-heading { flex-wrap: nowrap; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .casa-page .page-heading > div { min-width: 0; }
+  .casa-page .page-heading h1 { font-size: 28px; line-height: 1.2; margin-bottom: 8px; }
+  .casa-page .page-heading .eyebrow { font-size: 12px; letter-spacing: .08em; margin-bottom: 7px; }
+  .casa-page .page-heading p { font-size: 13px; line-height: 1.5; }
+  .casa-dashboard .page-heading h1 { font-size: 28px; }
+  .casa-page .page-heading > .btn { flex: 0 0 auto; min-height: 44px; font-size: 13px; padding: 10px 12px; }
+  .casa-page h2 { font-size: 20px; }
+  .casa-page .casa-summary { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 18px; }
+  .casa-page .casa-summary .kpi { display: block; padding: 12px 14px; min-height: 92px; border-radius: 21px; }
+  .casa-page .casa-summary .kpi-label { gap: 6px; min-height: 23px; font-size: 12px; }
+  .casa-page .casa-summary .kpi strong { font-size: 30px; margin: 7px 0 0; }
+  .casa-page .casa-summary .kpi small { display: none; }
+  .casa-page .kpi-icon { width: 23px; height: 23px; }
+  .casa-page .kpi-icon .ui-icon { width: 23px; height: 23px; }
+  .casa-page .rooms-heading { align-items: baseline; margin-bottom: 12px; }
+  .casa-page .rooms-heading h2 { font-size: 20px; }
+  .casa-page .rooms-heading .text-link { font-size: 12px; }
+  .casa-page .rooms-toolbar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 16px; }
+  .casa-page .room-search { order: 1; width: 100%; }
+  .casa-page .room-search input { min-height: 45px; font-size: 16px; }
+  .casa-page .room-filters { order: 2; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 0; width: 100%; border: 0; background: #f7f6f3; padding: 3px; border-radius: 999px; }
+  .casa-page .room-filters button { gap: 0; min-width: 0; padding: 10px 3px; font-size: 12px; white-space: nowrap; }
+  .casa-page .room-filters .status-dot { display: none; }
+  .casa-page .grade-quartos { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .casa-page .quarto { position: relative; padding: 13px 14px; gap: 4px; }
+  .casa-page .quarto .room-card-top { position: absolute; right: 14px; top: 15px; width: auto; }
+  .casa-page .quarto .room-prefix { display: none; }
+  .casa-page .quarto > strong { font-size: 28px; padding-right: 24px; }
+  .casa-page .quarto > strong.room-title-name { font-size: clamp(20px,6.15vw,24px); }
+  .casa-page .quarto > .room-category { font-size: 12px; line-height: 1.5; min-height: 36px; }
+  .casa-page .quarto .badge { font-size: 12px; padding-inline: 7px; }
+  .casa-page .room-prefix { font-size: 12px; letter-spacing: .06em; }
+  .casa-page .quarto .room-assignee { font-size: 12px; min-height: 28px; }
+  .casa-page .dashboard-freshness { font-size: 12px; }
+  .casa-page .operation-team { margin-top: 0; }
+  .casa-page .duty-strip { padding-block: 14px; gap: 14px; }
+  .casa-page .duty-strip .btn { width: 100%; }
+  .casa-page .cards-resumo .resumo { padding: 17px 14px; }
+  .casa-page .cards-resumo .resumo + .resumo { padding-left: 14px; }
+  .casa-page .resumo strong { font-size: 26px; }
+  .casa-page .tarefa { padding: 17px; }
+  .casa-page .tarefa-topo { gap: 10px; }
+  .casa-page .tarefa-topo strong { font-size: 18px; }
+  .casa-page .section-heading > .muted { font-size: 12px; }
+  .casa-page .list-toolbar { grid-template-columns: minmax(0,1fr); gap: 10px; margin-bottom: 14px; }
+  .casa-page .list-toolbar input, .casa-page .list-toolbar select { min-height: 46px; }
+  .casa-page .management-forms { grid-template-columns: minmax(0,1fr); gap: 26px; }
+  .casa-page .management-forms > form + form { padding: 24px 0 0; border-left: 0; border-top: 1px solid var(--borda); }
+  .casa-page .settings-disclosure { margin-bottom: 18px; }
+  .casa-page .settings-disclosure > summary { min-height: 52px; padding-block: 14px; font-size: 14px; }
+  .casa-page .settings-form .btn { width: 100%; }
+  .casa-page .form-grid { grid-template-columns: minmax(0,1fr); }
+  .casa-page .form-grid > .btn { justify-self: stretch; }
+  .casa-page .filter-form { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 12px; }
+  .casa-page .filter-form .btn { grid-column: 1 / -1; width: 100%; }
+  .casa-page .payment-toolbar { gap: 6px 8px; }
+  .casa-page .payment-toolbar > span { width: 100%; font-size: 13px; }
+  .casa-page .payment-toolbar > .select-all-control { flex-basis: 100%; }
+  .casa-page .payment-toolbar .btn { min-height: 44px; font-size: 13px; padding-inline: 4px; }
+
+  .casa-page .responsive-table, .casa-page .responsive-table tbody, .casa-page .responsive-table tfoot { display: block; width: 100%; }
+  .casa-page .responsive-table thead { display: none; }
+  .casa-page .responsive-table tr { position: relative; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 20px; padding: 22px 0; border-bottom: 1px solid var(--borda); }
+  .casa-page .responsive-table td, .casa-page .responsive-table tfoot th { display: block; min-width: 0; padding: 0; margin: 0; border: 0; font-size: 14px; line-height: 1.5; font-weight: 400; background: transparent; }
+  .casa-page .responsive-table td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); margin-bottom: 5px; font-size: 12px; font-family: "Manrope", system-ui, sans-serif; font-weight: 500; letter-spacing: .01em; }
+  .casa-page .responsive-table .cell-title { grid-column: 1 / -1; font-family: "Manrope", system-ui, sans-serif; font-size: 18px; font-weight: 700; }
+  .casa-page .responsive-table .cell-title strong { font-weight: 500; }
+  .casa-page .responsive-table .cell-wide, .casa-page .responsive-table .cell-actions, .casa-page .responsive-table [colspan] { grid-column: 1 / -1; }
+  .casa-page .responsive-table .cell-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .casa-page .responsive-table .cell-actions:empty { display: none; }
+  .casa-page .responsive-table .cell-actions .btn { min-height: 44px; padding-inline: 13px; border: 1px solid var(--borda); }
+  .casa-page .responsive-table [colspan] { padding: 20px 0; color: var(--muted); }
+  .casa-page .responsive-table .cell-selection { position: absolute; top: 24px; right: 0; display: flex; align-items: center; gap: 9px; }
+  .casa-page .responsive-table .cell-selection::before { margin: 0; }
+  .casa-page .cleaning-table .cell-title { padding-right: 110px; }
+  .casa-page .team-directory .cell-title::before, .casa-page .property-table .cell-title::before, .casa-page .team-table .cell-title::before, .casa-page .finance-table .cell-title::before { content: none; }
+  .casa-page .room-table tr { grid-template-areas: "name state" "category category" "actions actions"; align-items: start; gap: 10px 12px; }
+  .casa-page .room-table .room-number { grid-area: name; }
+  .casa-page .room-table .room-number::before { letter-spacing: .07em; text-transform: uppercase; }
+  .casa-page .room-table .room-number strong { font-size: 24px; }
+  .casa-page .room-table .room-source { display: inline-block; margin-left: 6px; font-size: 12px; }
+  .casa-page .room-table .room-state { grid-area: state; justify-self: end; align-self: center; }
+  .casa-page .room-table .room-state::before, .casa-page .room-table .room-category::before { content: none; }
+  .casa-page .room-table .room-category { grid-area: category; max-width: none; font-size: 14px; color: var(--muted); }
+  .casa-page .room-table .room-actions { grid-area: actions; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 5px; }
+  .casa-page .room-table .room-actions .btn { white-space: normal; width: 100%; min-height: 44px; font-size: 13px; padding: 10px 7px; border: 1px solid var(--borda); border-radius: 5px; }
+  .casa-page .room-table .room-actions .btn:first-child { background: var(--cor-suave); color: var(--cor); border-color: transparent; }
+  .casa-page .period-form { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .casa-page .period-form > .btn { grid-column: 1 / -1; width: 100%; }
+  .casa-page input[type=date]::-webkit-date-and-time-value { text-align: left; min-width: 0; }
+  .casa-page .financial-overview { padding-block: 22px; margin-bottom: 24px; }
+  .casa-page .financial-overview > strong { font-size: 34px; }
+  .casa-page .financial-overview p { font-size: 13px; }
+  .casa-page .linha-tipo { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .casa-page .brand-editor { grid-template-columns: minmax(0,1fr); gap: 17px; }
+  .casa-page .brand-preview { grid-column: 1; min-height: 136px; }
+  .casa-page .brand-editor [data-brand-status], .casa-page .brand-editor [data-brand-remove] { grid-column: 1; }
+  .casa-page .brand-editor input[type=color] { max-width: 130px; }
+  .casa-page .brand-editor input[type=file] { font-size: 13px; }
+  .casa-page .brand-editor input[type=file]::file-selector-button { font-size: 13px; }
+  .casa-page .editorial-form { padding: 20px 17px; }
+  .casa-page.integration-page .card { padding-inline: 18px; }
+}
+
+/* Sidebar layouts leave less usable width than the viewport suggests. */
+@media (max-width: 1200px) {
+  .casa-page .cleaning-table-wrap { overflow: visible; }
+  .casa-page .cleaning-table, .casa-page .team-directory,
+  .casa-page .cleaning-table tbody, .casa-page .team-directory tbody { display: block; width: 100%; min-width: 0; }
+  .casa-page .cleaning-table thead, .casa-page .team-directory thead { display: none; }
+  .casa-page .cleaning-table tr, .casa-page .team-directory tr { position: relative; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 24px; padding: 22px 0; border-bottom: 1px solid var(--borda); }
+  .casa-page .cleaning-table td, .casa-page .team-directory td { display: block; min-width: 0; padding: 0; margin: 0; border: 0; font-size: 14px; line-height: 1.5; font-weight: 400; background: transparent; }
+  .casa-page .cleaning-table td[data-label]::before, .casa-page .team-directory td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); margin-bottom: 5px; font-size: 12px; font-family: "Manrope", system-ui, sans-serif; font-weight: 500; letter-spacing: .01em; }
+  .casa-page .cleaning-table .cell-title, .casa-page .team-directory .cell-title { grid-column: 1 / -1; font-family: "Manrope", system-ui, sans-serif; font-size: 18px; font-weight: 700; }
+  .casa-page .cleaning-table .cell-title { padding-right: 110px; }
+  .casa-page .team-directory .cell-title::before { content: none; }
+  .casa-page .cleaning-table .cell-title strong, .casa-page .team-directory .cell-title strong { font-weight: 500; }
+  .casa-page .cleaning-table .cell-wide, .casa-page .team-directory .cell-wide,
+  .casa-page .cleaning-table .cell-actions, .casa-page .team-directory .cell-actions,
+  .casa-page .cleaning-table [colspan], .casa-page .team-directory [colspan] { grid-column: 1 / -1; }
+  .casa-page .cleaning-table .cell-actions, .casa-page .team-directory .cell-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .casa-page .cleaning-table .cell-actions:empty, .casa-page .team-directory .cell-actions:empty { display: none; }
+  .casa-page .cleaning-table .cell-actions .btn, .casa-page .team-directory .cell-actions .btn { min-height: 44px; padding-inline: 13px; border: 1px solid var(--borda); }
+  .casa-page .cleaning-table [colspan], .casa-page .team-directory [colspan] { padding: 20px 0; color: var(--muted); }
+  .casa-page .cleaning-table .cell-selection { position: absolute; top: 24px; right: 0; display: flex; align-items: center; gap: 9px; }
+  .casa-page .cleaning-table .cell-selection::before { margin: 0; }
+  .casa-page .cleaning-table select { width: 100%; max-width: 100%; }
+}
+
+@media (max-width: 360px) {
+  .casa-page .page-heading h1 { font-size: 27px; }
+  .casa-dashboard .page-heading h1 { font-size: 27px; }
+  .casa-page .page-heading .eyebrow { letter-spacing: .04em; }
+  .casa-page .page-heading > .btn { padding-inline: 9px; }
+  .casa-page .casa-summary .kpi { padding: 12px; }
+  .casa-page .casa-summary .kpi-label { gap: 5px; }
+  .casa-page .casa-summary .kpi strong { font-size: 30px; }
+  .casa-page .rooms-heading h2 { font-size: 20px; }
+  .casa-page .grade-quartos { gap: 10px; }
+  .casa-page .quarto { padding: 12px 11px; }
+  .casa-page .quarto > strong { font-size: 27px; }
+  .casa-page .quarto > strong.room-title-name { font-size: 20px; }
+  .casa-page .responsive-table tr { gap: 13px 16px; }
+  .casa-page .tarefa-topo { align-items: flex-start; flex-wrap: wrap; }
+}
+
+/* Rounded dashboard panels use only the live room and cleaning collections. */
+.casa-page .dashboard-layout { display: grid; grid-template-columns: minmax(0,1fr) 300px; align-items: start; gap: 20px; min-width: 0; max-width: 100%; }
+.casa-page .dashboard-primary, .casa-page .dashboard-aside, .casa-page .dashboard-panel { min-width: 0; max-width: 100%; }
+.casa-page .dashboard-aside { display: grid; gap: 20px; align-content: start; }
+.casa-page .dashboard-panel { padding: 22px; border: 1px solid rgba(54,43,34,.035); border-radius: 24px; background: #fff; box-shadow: 0 1px 2px #131a150a,0 8px 24px -12px #131a151a; }
+.casa-page .dashboard-panel > .section-heading { align-items: center; margin-bottom: 18px; }
+.casa-page .dashboard-panel h2 { margin: 0; font-size: 20px; }
+.casa-page .dashboard-aside h2 { font-size: 18px; }
+.casa-page .topic-illustration { display: block; flex: 0 0 auto; width: 36px; height: 36px; object-fit: contain; }
+.casa-page .room-status-art { display: block; width: 26px; height: 26px; object-fit: contain; }
+.casa-page .room-map-panel .rooms-toolbar { flex-wrap: wrap; gap: 12px; }
+.casa-page .room-map-panel .room-search { width: 100%; max-width: none; order: -1; }
+.casa-page .room-map-panel .room-filters { width: 100%; justify-content: space-between; }
+.casa-page .room-map-panel .grade-quartos { grid-template-columns: repeat(auto-fill,minmax(146px,1fr)); gap: 12px; }
+.casa-page .room-map-panel .quarto { padding: 15px; }
+.casa-page .room-map-panel .room-prefix { color: #958a7e; font-size: 12px; }
+.casa-page .room-distribution { --clean-end: 0%; --progress-end: 0%; --dirty-end: 0%; display: flex; justify-content: center; padding: 8px 0 22px; }
+.casa-page .distribution-ring { display: grid; place-items: center; width: 166px; height: 166px; border-radius: 50%; background: conic-gradient(#6e967b 0 var(--clean-end),#d2ad70 var(--clean-end) var(--progress-end),#c27b66 var(--progress-end) var(--dirty-end),#eae7e2 var(--dirty-end) 100%); }
+.casa-page .distribution-center { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 124px; height: 124px; border-radius: 50%; background: #fff; }
+.casa-page .distribution-center strong { color: var(--texto); font: 700 32px/1.15 "Manrope",system-ui,sans-serif; letter-spacing: -.04em; }
+.casa-page .distribution-center span { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.casa-page .distribution-key { margin: 0; display: grid; gap: 11px; }
+.casa-page .distribution-key > div { display: flex; justify-content: space-between; gap: 14px; }
+.casa-page .distribution-key dt { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
+.casa-page .distribution-key dd { margin: 0; color: var(--texto); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.casa-page .count-pill { display: inline-flex; justify-content: center; align-items: center; min-width: 31px; min-height: 31px; padding: 4px 9px; border-radius: 999px; background: var(--cor-suave); color: var(--cor); font-size: 13px; font-weight: 700; }
+.casa-page .active-cleanings-list { display: grid; gap: 0; }
+.casa-page .active-cleaning { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #f0ece7; }
+.casa-page .active-cleaning:first-child { padding-top: 0; }
+.casa-page .active-cleaning:last-child { border-bottom: 0; }
+.casa-page .active-cleaning > div { min-width: 0; }
+.casa-page .active-cleaning strong { display: block; font-size: 14px; font-weight: 700; overflow-wrap: normal; word-break: normal; }
+.casa-page .active-cleaning small { display: block; color: var(--muted); font-size: 12px; margin-top: 5px; }
+.casa-page .panel-link { display: inline-flex; min-height: 44px; align-items: center; font-size: 13px; margin-top: 8px; }
+.casa-page .dashboard-aside .operation-team > p { font-size: 13px; margin: 0 0 14px; }
+.casa-page .dashboard-aside .table-scroll { overflow: visible; }
+.casa-page .dashboard-aside .team-table, .casa-page .dashboard-aside .team-table tbody { display: block; width: 100%; margin: 0; min-width: 0; background: transparent; }
+.casa-page .dashboard-aside .team-table thead { display: none; }
+.casa-page .dashboard-aside .team-table tr { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; width: 100%; padding: 14px 0; border: 0; border-bottom: 1px solid #f0ece7; background: transparent; border-radius: 0; margin: 0; }
+.casa-page .dashboard-aside .team-table td { display: block; min-width: 0; padding: 0; border: 0; font-size: 13px; }
+.casa-page .dashboard-aside .team-table .cell-title { grid-column: 1; font-family: "Manrope",system-ui,sans-serif; font-size: 14px; font-weight: 700; }
+.casa-page .dashboard-aside .team-table .cell-title strong { font-weight: 700; }
+.casa-page .dashboard-aside .team-table td[data-label]::before { content: attr(data-label); display: inline; color: var(--muted); font-family: "Manrope",system-ui,sans-serif; font-size: 12px; margin-right: 7px; }
+.casa-page .dashboard-aside .team-table .cell-title::before { content: none; }
+.casa-page .dashboard-aside .team-table .cell-actions { display: block; }
+.casa-page .dashboard-aside .team-table .cell-actions .btn { min-height: 44px; border: 0; padding-inline: 0; font-size: 13px; }
+.casa-page .dashboard-aside .team-table [colspan] { color: var(--muted); font-size: 13px; }
+
+@media (max-width: 1250px) {
+  .casa-page .dashboard-layout { grid-template-columns: minmax(0,1fr); }
+  .casa-page .dashboard-aside { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+  .casa-page .dashboard-aside .active-cleanings-panel { grid-column: 1 / -1; }
+  .casa-page .active-cleanings-panel .active-cleanings-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 25px; }
+  .casa-page .active-cleanings-panel .active-cleaning { align-self: stretch; }
+}
+@media (max-width: 1200px) {
+  .casa-page .cleaning-table-wrap { background: transparent; border-radius: 0; box-shadow: none; }
+  .casa-page .cleaning-table, .casa-page .team-directory { background: transparent; }
+  .casa-page .cleaning-table tr, .casa-page .team-directory tr { padding: 20px; margin-bottom: 14px; border: 1px solid rgba(54,43,34,.035); border-radius: 22px; background: #fff; box-shadow: 0 5px 22px rgba(70,54,35,.025); }
+  .casa-page .cleaning-table .cell-selection { top: 22px; right: 20px; }
+  .casa-page .cleaning-table .cell-title, .casa-page .team-directory .cell-title { font-family: "Manrope",system-ui,sans-serif; font-weight: 700; }
+}
+@media (max-width: 760px) {
+  .casa-page .dashboard-layout { gap: 18px; }
+  .casa-page .dashboard-panel { padding: 18px 16px; border-radius: 22px; }
+  .casa-page .dashboard-panel .section-heading { margin-bottom: 11px; }
+  .casa-page .room-map-panel .rooms-toolbar { gap: 8px; margin-bottom: 12px; }
+  .casa-page .dashboard-panel h2 { font-size: 18px; }
+  .casa-page .dashboard-aside { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .casa-page .dashboard-aside .active-cleanings-panel { grid-column: 1; }
+  .casa-page .active-cleanings-panel .active-cleanings-list { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .casa-page .room-map-panel .grade-quartos { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .casa-page .room-map-panel .quarto { padding: 13px 11px; border-radius: 17px; }
+  .casa-page .room-map-panel .quarto .room-card-top { top: 14px; right: 10px; }
+  .casa-page .room-status-art { width: 23px; height: 23px; }
+  .casa-page .room-map-panel .quarto > strong.room-title-name { font-size: clamp(18px,5.7vw,22px); }
+  .casa-page .responsive-table { background: transparent; }
+  .casa-page .responsive-table tr { background: #fff; border: 1px solid rgba(54,43,34,.035); border-radius: 20px; padding: 18px; margin-bottom: 12px; }
+  .casa-page .responsive-table .cell-selection { right: 18px; top: 20px; }
+  .casa-page .room-table .room-actions .btn { border-radius: 999px; }
+  .casa-page .room-table .room-category:empty { display: none; }
+  .casa-page .settings-disclosure { padding-inline: 18px; border-radius: 20px; }
+  .casa-page .financial-overview { padding: 23px 20px; }
+  .casa-page .room-map-panel .room-filters button { font-size: 12px; }
+  .casa-page .casa-summary .kpi-label { font-weight: 600; }
+  .casa-page .casa-summary .kpi { box-shadow: 0 1px 2px #131a150a,0 8px 24px -12px #131a151a; }
+}

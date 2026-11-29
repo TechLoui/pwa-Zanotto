@@ -106,6 +106,13 @@ Conferir login, painel, navegação e tabelas em celular, incluindo viewport de
 390 × 844. Botões devem permanecer acessíveis e o conteúdo legível. O frontend
 deve abrir em HTTPS; a câmera depende de HTTPS e da permissão do aparelho.
 
+A navegação no celular fica na barra inferior. Início, Quartos, Limpezas e
+Equipe aparecem diretamente para gestão; os demais acessos ficam em Mais,
+que abre para cima. Camareiras veem somente Início, Histórico e Mais.
+Conferir abertura, fechamento por toque externo/Escape e os acessos de cada
+perfil. O resumo e o início do mapa de quartos devem aparecer sem um cabeçalho
+extenso. Conferir também acomodações com nomes longos e a logo vertical da Casa.
+
 O healthcheck deve responder `status: "ok"`. Esse resultado comprova que a API
 responde, mas não valida sozinho Artax, Storage ou o ciclo de limpeza.
 

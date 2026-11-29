@@ -1,9 +1,7 @@
-<section>
-    <p class="eyebrow">Administração da plataforma</p>
-    <h1>Propriedades</h1>
-    <p class="muted">Gerencie os hotéis e entre na operação de cada propriedade.</p>
+<section class="casa-page properties-page">
+    <div class="page-heading casa-heading"><div><p class="eyebrow">NOSSAS CASAS</p><h1>Propriedades</h1><p class="muted">Entre na rotina de cada propriedade.</p></div></div>
 
-    <details class="card" id="nova-propriedade">
+    <details class="settings-disclosure" id="nova-propriedade">
       <summary><strong>Cadastrar nova propriedade</strong></summary>
       <form id="form-empresa" style="margin-top:24px;max-width:720px">
         <div class="form-inline">
@@ -22,9 +20,9 @@
       </form>
     </details>
 
-    <table class="table">
-        <thead><tr><th>Propriedade</th><th>Documento</th><th>Status</th><th>Ações</th></tr></thead>
-        <tbody id="lista-empresas"><tr><td colspan="5">Carregando…</td></tr></tbody>
+    <table class="table responsive-table property-table">
+        <thead><tr><th scope="col">Propriedade</th><th scope="col">Documento</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead>
+        <tbody id="lista-empresas"><tr><td colspan="4">Carregando…</td></tr></tbody>
     </table>
 </section>
 <script type="module">
@@ -39,8 +37,8 @@
     async function carregar() {
         const lista = await api.get('/empresas');
         tbody.innerHTML = lista.length
-            ? lista.map(e => `<tr><td><strong>${esc(e.nome)}</strong></td><td>${esc(e.documento || '—')}</td><td><span class="badge ${e.ativo ? 'st-limpo' : 'st-neutro'}">${e.ativo ? 'Ativa' : 'Inativa'}</span></td>
-                <td>${e.ativo ? `<button class="btn btn-secundario" data-gerenciar="${esc(e.id)}">Abrir propriedade</button>` : ''}</td></tr>`).join('')
+            ? lista.map(e => `<tr><td class="cell-title" data-label="Propriedade"><strong>${esc(e.nome)}</strong></td><td data-label="Documento">${esc(e.documento || 'Não informado')}</td><td data-label="Situação"><span class="badge ${e.ativo ? 'st-limpo' : 'st-neutro'}">${e.ativo ? 'Ativa' : 'Inativa'}</span></td>
+                <td class="cell-actions">${e.ativo ? `<button class="btn btn-secundario" data-gerenciar="${esc(e.id)}">Abrir propriedade</button>` : ''}</td></tr>`).join('')
             : '<tr><td colspan="4">Nenhuma propriedade cadastrada. Comece adicionando seu primeiro hotel.</td></tr>';
     }
 

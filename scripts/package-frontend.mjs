@@ -69,6 +69,7 @@ const files = [
   'app/includes/helpers.php', ...await collect('app/views', new Set(['.php'])),
   'public/index.php', 'public/manifest.webmanifest', 'public/sw.js',
   ...await collect('public/assets', new Set(['.css', '.js', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.woff', '.woff2'])),
+  ...await collect('public/assets/fonts', new Set(['.txt'])),
 ];
 await fs.mkdir(destination, { recursive: true });
 for (const file of files) {
@@ -106,6 +107,9 @@ RewriteRule ^ index.php [QSA,L]
 
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
+    <FilesMatch "\\.(png|webp|jpe?g|woff2?)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
     <FilesMatch "\\.php$">
         Header always set Cache-Control "no-store"
     </FilesMatch>

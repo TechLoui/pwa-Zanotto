@@ -1,6 +1,6 @@
-<section>
+<section class="casa-page brand-page">
     <div class="page-heading"><div><p class="eyebrow">Sua propriedade, sua marca</p><h1>Identidade visual</h1><p class="muted">Personalize a experiência da sua equipe e dos seus hóspedes.</p></div></div>
-    <form id="form-marca" class="card" style="max-width:720px">
+    <form id="form-marca" class="card editorial-form" style="max-width:720px">
         <h2>Marca da propriedade</h2><p class="muted">Envie sua logo. Identificamos uma cor principal automaticamente e você pode ajustá-la.</p>
         <div class="brand-editor" id="editor-marca">
             <div class="brand-preview"><img data-brand-preview alt="Prévia da logo" width="160" height="80"><span data-brand-sample class="badge" style="color:white">Sua cor</span></div>

@@ -22,10 +22,16 @@ export function applyBrand(empresa = null) {
     root.style.setProperty('--cor-suave', mix(color, 255, .92));
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
     const casa = !empresa || /casa\s+zanotto/i.test(empresa.nome || '');
-    const logo = empresa?.branding?.logoDataUrl || (casa ? '/assets/img/logo-horizontal.png' : '/assets/img/property.svg');
+    const logo = empresa?.branding?.logoDataUrl || (casa ? '/assets/img/logo-horizontal.png' : '/assets/img/icons-modern/properties.png');
     const name = empresa?.nome || 'Casa Zanotto';
     if (empresa) document.title = document.title.split(' · ')[0] + ' · ' + name;
-    document.querySelectorAll('[data-brand-logo]').forEach(el => { el.src = logo; el.alt = name; });
+    document.querySelectorAll('[data-brand-logo]').forEach(el => {
+        const fitLogo = () => el.closest('[data-brand-lockup]')?.classList.toggle('is-compact-logo', el.naturalHeight > 0 && el.naturalWidth / el.naturalHeight < 1.8);
+        el.onload = fitLogo;
+        el.src = logo;
+        el.alt = name;
+        if (el.complete) fitLogo();
+    });
     document.querySelectorAll('[data-brand-name]').forEach(el => { el.textContent = name; });
 }
 function dominantColor(ctx, width, height) {
@@ -73,7 +79,7 @@ export function createBrandEditor(root, initial = null) {
     const preview = root.querySelector('[data-brand-preview]'), status = root.querySelector('[data-brand-status]');
     let logo = initial?.logoDataUrl || null, busy = false;
     color.value = initial?.primaryColor || CASA_COLOR;
-    function update() { preview.src = logo || '/assets/img/property.svg'; root.querySelector('[data-brand-sample]').style.background = accessibleColor(color.value); }
+    function update() { preview.src = logo || '/assets/img/icons-modern/properties.png'; root.querySelector('[data-brand-sample]').style.background = accessibleColor(color.value); }
     file.addEventListener('change', async () => {
         if (!file.files[0]) return;
         busy = true; file.disabled = true; color.disabled = true;

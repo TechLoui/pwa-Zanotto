@@ -1,4 +1,4 @@
-<section>
+<section class="casa-page integration-page">
     <div class="page-heading"><div><span class="eyebrow">CONECTADA À SUA OPERAÇÃO</span><h1>Integração Artax</h1><p class="muted">Mantenha quartos e limpezas em sintonia com a recepção.</p></div></div>
 
     <div class="card" id="status-integracao" aria-live="polite"><p class="muted">Carregando conexão da propriedade…</p></div>

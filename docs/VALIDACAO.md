@@ -71,3 +71,31 @@ sincronização manual ou operações de limpeza. Não comprova upload de fotos,
 WhatsApp nem o frontend na Hostinger. Storage e publicação PHP permanecem
 pendentes. A falha inicial do serviço apontando para a raiz/main é histórica;
 o deploy atual está online.
+
+## Layout moderno e celular
+
+A referência visual Fernly enviada pelo usuário foi adaptada ao frontend PHP,
+com cores da Casa, Manrope, cards arredondados e navegação inferior com Mais.
+As instruções React/Tailwind do texto de referência não foram aplicadas ao projeto.
+
+- PHP: 18 arquivos sem erro de sintaxe; 30 scripts inline compilados em dez rotas.
+  Módulos alterados e empacotador também passaram na verificação de sintaxe.
+- QA visual isolado: 43 cenários representativos e uma rechecagem após compactar
+  a primeira tela. Perfis admin, gestor, camareira e visitante; larguras 320,
+  390, 430, 961, 1201 e 1440 px, além de paisagem 844 × 390.
+- Nenhum overflow horizontal da página, imagem quebrada, erro JavaScript, asset
+  404 ou acesso visual proibido por perfil. Tabelas largas têm rolagem contida.
+- Mais abre acima da barra, fecha por Escape/toque externo e retorna o foco.
+  Em paisagem, todas as opções continuam acessíveis por rolagem interna.
+- O bootstrap chama `/auth/me` uma vez por página. Os widgets reutilizam as
+  consultas de quartos, limpezas e presença; não foram adicionadas chamadas Artax.
+- Os 12 PNGs ImageGen são RGBA com transparência, inspecionados e preservados.
+  Prompts e metadados em [ICONES-MODERNOS.md](ICONES-MODERNOS.md).
+- Captura separada com dados reais: login e cinco GETs, 26 quartos, 8 limpos,
+  18 sujos, gráfico de 31% limpos; nenhuma mutação ou chamada Artax. Foram
+  conferidos nomes longos, número entre parênteses e a logo vertical da Casa.
+
+Os cenários isolados usam respostas em memória e bloqueiam serviços externos e
+métodos de escrita. A captura real usa apenas login e consultas. A inspeção
+visual de layouts não valida câmera/upload, integração WhatsApp nem o ciclo
+operacional completo de limpeza. Essas etapas continuam no guia de testes.

@@ -5,10 +5,10 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f8f6f2",
+  "background_color": "#f3f0eb",
   "theme_color": "#b9470b",
   "lang": "pt-BR",
   "icons": [
-    { "src": "/assets/img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/assets/img/icons-modern/overview.png", "sizes": "1254x1254", "type": "image/png", "purpose": "any" }
   ]
 }

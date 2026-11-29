@@ -1,20 +1,22 @@
-<section>
-    <h1>Usuários</h1>
+<section class="casa-page team-page">
+    <div class="page-heading casa-heading"><div><span class="eyebrow">QUEM CUIDA DA CASA</span><h1>Nossa equipe</h1><p class="muted">Pessoas, acessos e o cuidado compartilhado.</p></div></div>
 
-    <form id="form-usuario" class="card form-inline">
-        <input name="nome" placeholder="Nome" required>
-        <input name="email" type="email" placeholder="E-mail" required>
-        <input name="telefone" type="tel" placeholder="WhatsApp (DDD + número)">
-        <input name="senha" type="password" placeholder="Senha inicial" minlength="6" required>
-        <select name="role">
+    <details class="settings-disclosure"><summary>Adicionar alguém à equipe</summary>
+    <form id="form-usuario" class="settings-form form-grid">
+        <label>Nome completo<input name="nome" placeholder="Nome da pessoa" required></label>
+        <label>E-mail de acesso<input name="email" type="email" placeholder="nome@exemplo.com" required></label>
+        <label>WhatsApp<input name="telefone" type="tel" placeholder="DDD + número" autocomplete="tel"></label>
+        <label>Senha inicial<input name="senha" type="password" placeholder="No mínimo 6 caracteres" minlength="6" autocomplete="new-password" required></label>
+        <label>Perfil de acesso<select name="role">
             <option value="camareira">Camareira</option>
             <option value="gestor">Gestor</option>
-        </select>
-        <button class="btn btn-primary">Adicionar</button>
+        </select></label>
+        <button class="btn btn-primary">Adicionar à equipe</button>
     </form>
+    </details>
 
-    <table class="table">
-        <thead><tr><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Perfil</th><th>Status</th><th></th></tr></thead>
+    <table class="table responsive-table team-directory">
+        <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">WhatsApp</th><th scope="col">Perfil</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
         <tbody id="lista-usuarios"><tr><td colspan="6">Carregando…</td></tr></tbody>
     </table>
 </section>
@@ -30,11 +32,11 @@
         const lista = await api.get('/usuarios');
         tbody.innerHTML = lista.length
             ? lista.map(u => `<tr>
-                <td>${esc(u.nome)}</td><td>${esc(u.email)}</td>
-                <td>${esc(u.telefone || '-')} <button class="btn btn-link" data-tel="${esc(u.uid)}">editar</button></td>
-                <td>${esc(PERFIL[u.role] || u.role)}</td>
-                <td>${u.ativo ? 'Ativo' : 'Inativo'}</td>
-                <td><button class="btn btn-link" data-ativo="${esc(u.uid)}" data-valor="${u.ativo ? 'false' : 'true'}">${u.ativo ? 'Desativar' : 'Reativar'}</button></td>
+                <td class="cell-title" data-label="Nome">${esc(u.nome)}</td><td class="cell-wide" data-label="E-mail">${esc(u.email)}</td>
+                <td class="cell-wide" data-label="WhatsApp">${esc(u.telefone || 'Não informado')} <button class="btn btn-link" data-tel="${esc(u.uid)}">Editar</button></td>
+                <td data-label="Perfil">${esc(PERFIL[u.role] || u.role)}</td>
+                <td data-label="Acesso"><span class="badge ${u.ativo ? 'st-limpo' : 'st-neutro'}">${u.ativo ? 'Ativo' : 'Inativo'}</span></td>
+                <td class="cell-actions"><button class="btn btn-link" data-ativo="${esc(u.uid)}" data-valor="${u.ativo ? 'false' : 'true'}">${u.ativo ? 'Desativar acesso' : 'Reativar acesso'}</button></td>
               </tr>`).join('')
             : '<tr><td colspan="6">Nenhum usuário</td></tr>';
     }

@@ -1,29 +1,32 @@
-<section>
-    <h1>Financeiro</h1>
+<section class="casa-page finance-page">
+    <div class="page-heading casa-heading"><div><span class="eyebrow">O VALOR DE CADA CUIDADO</span><h1>Financeiro</h1><p class="muted">Acompanhe as limpezas e os valores da equipe.</p></div></div>
 
-    <h2>Valor por limpeza</h2>
-    <form id="form-config" class="card">
-        <label>Valor padrão (R$)
-            <input type="number" name="valorPadrao" min="0" step="0.01" required>
-        </label>
-        <p class="muted">Valores específicos por tipo de quarto (opcional — sobrepõem o padrão):</p>
-        <div id="por-tipo"></div>
-        <button type="button" class="btn btn-link" id="add-tipo">+ Adicionar tipo</button>
-        <div><button class="btn btn-primary">Salvar valores</button></div>
-    </form>
-
-    <h2>A pagar por camareira</h2>
-    <form id="form-periodo" class="card form-inline">
+    <form id="form-periodo" class="period-form form-inline">
         <label>De <input type="date" name="de" required></label>
         <label>Até <input type="date" name="ate" required></label>
         <button class="btn btn-primary">Ver resumo</button>
     </form>
-    <table class="table">
-        <thead><tr><th>Camareira</th><th>Limpezas</th><th>Total</th><th>Pago</th><th>A pagar</th></tr></thead>
+    <div class="financial-overview" aria-label="Resumo do período">
+        <span>A pagar no período</span><strong id="finance-apagar">—</strong>
+        <p class="muted"><span id="finance-quantidade">—</span> limpeza(s) concluída(s) <span aria-hidden="true">·</span> <span id="finance-pago">—</span> já pagos</p>
+    </div>
+    <h2>Valores por camareira</h2>
+    <table class="table responsive-table finance-table">
+        <thead><tr><th scope="col">Camareira</th><th scope="col">Limpezas</th><th scope="col">Total</th><th scope="col">Pago</th><th scope="col">A pagar</th></tr></thead>
         <tbody id="resumo"></tbody>
         <tfoot id="resumo-total"></tfoot>
     </table>
-    <p class="muted">Para marcar limpezas como pagas, use a tela <a href="/limpezas">Limpezas</a>.</p>
+    <p class="page-note">Registre ou revise os pagamentos na tela <a href="/limpezas">Limpezas</a>.</p>
+
+    <details class="settings-disclosure"><summary>Configurar valores por limpeza</summary>
+    <form id="form-config" class="settings-form">
+        <label>Valor padrão (R$)<input type="number" name="valorPadrao" min="0" step="0.01" required></label>
+        <p class="muted">Se uma categoria tiver um valor próprio, ele será usado no lugar do padrão.</p>
+        <div id="por-tipo"></div>
+        <button type="button" class="btn btn-link" id="add-tipo">Adicionar categoria</button>
+        <div><button class="btn btn-primary">Salvar valores</button></div>
+    </form>
+    </details>
 </section>
 <script type="module">
     import { api } from '/assets/js/api.js';
@@ -36,8 +39,8 @@
     function linhaTipo(tipo = '', valor = '') {
         const div = document.createElement('div');
         div.className = 'form-inline linha-tipo';
-        div.innerHTML = `<input placeholder="Tipo do quarto" data-tipo value="${esc(tipo)}">
-            <input type="number" min="0" step="0.01" placeholder="Valor" data-valor value="${esc(valor)}">
+        div.innerHTML = `<label>Categoria<input placeholder="Categoria do quarto" data-tipo value="${esc(tipo)}"></label>
+            <label>Valor (R$)<input type="number" min="0" step="0.01" placeholder="Valor" data-valor value="${esc(valor)}"></label>
             <button type="button" class="btn btn-link" data-remover>Remover</button>`;
         porTipo.appendChild(div);
     }
@@ -67,12 +70,15 @@
 
     async function carregarResumo() {
         const r = await api.get(`/financeiro/resumo?de=${formPer.de.value}&ate=${formPer.ate.value}`);
+        document.getElementById('finance-apagar').textContent = moeda(r.totais.aPagar);
+        document.getElementById('finance-quantidade').textContent = r.totais.quantidade;
+        document.getElementById('finance-pago').textContent = moeda(r.totais.pago);
         document.getElementById('resumo').innerHTML = r.itens.length ? r.itens.map(i => `
-            <tr><td>${esc(i.camareiraNome)}</td><td>${i.quantidade}</td><td>${moeda(i.total)}</td>
-            <td>${moeda(i.pago)}</td><td><strong>${moeda(i.aPagar)}</strong></td></tr>`).join('')
+            <tr><td class="cell-title" data-label="Camareira">${esc(i.camareiraNome)}</td><td data-label="Limpezas">${i.quantidade}</td><td data-label="Total">${moeda(i.total)}</td>
+            <td data-label="Pago">${moeda(i.pago)}</td><td data-label="A pagar"><strong>${moeda(i.aPagar)}</strong></td></tr>`).join('')
             : '<tr><td colspan="5">Nenhuma limpeza concluída no período</td></tr>';
-        document.getElementById('resumo-total').innerHTML = `<tr><th>Total</th><th>${r.totais.quantidade}</th>
-            <th>${moeda(r.totais.total)}</th><th>${moeda(r.totais.pago)}</th><th>${moeda(r.totais.aPagar)}</th></tr>`;
+        document.getElementById('resumo-total').innerHTML = `<tr><th class="cell-title" scope="row">Total do período</th><td data-label="Limpezas">${r.totais.quantidade}</td>
+            <td data-label="Total">${moeda(r.totais.total)}</td><td data-label="Pago">${moeda(r.totais.pago)}</td><td data-label="A pagar">${moeda(r.totais.aPagar)}</td></tr>`;
     }
     formPer.addEventListener('submit', (ev) => { ev.preventDefault(); carregarResumo().catch(e => toast(e.message, true)); });
 

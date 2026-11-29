@@ -1,0 +1,224 @@
+/* Rounded contemporary workspace, in the warm palette of Casa Zanotto. */
+:root {
+  --fundo: #f3f0eb;
+  --card: #ffffff;
+  --texto: #2a211c;
+  --muted: #746b63;
+  --borda: #e9e3dc;
+  --cor: #b9470b;
+  --cor-escura: #933807;
+  --cor-suave: #f6e9dd;
+  --raio: 22px;
+  --font-heading: 'Manrope', 'Segoe UI', sans-serif;
+  --font-body: 'Manrope', 'Segoe UI', sans-serif;
+  --bottom-nav-height: 76px;
+}
+body { font-family: var(--font-body); font-size: 15px; line-height: 1.5; background: var(--fundo); font-variant-numeric: tabular-nums; }
+button, input, select, textarea { font-family: var(--font-body); }
+h1, h2, h3 { font-family: var(--font-heading); font-weight: 700; letter-spacing: -.04em; }
+h1 { font-size: clamp(28px,2.6vw,35px); line-height: 1.2; }
+h2 { font-size: 21px; line-height: 1.35; }
+h3 { font-size: 18px; }
+.eyebrow { color: var(--cor); font-size: 10px; letter-spacing: .13em; font-weight: 700; }
+.ui-icon { display: inline-block; flex: 0 0 auto; width: 28px; height: 28px; object-fit: contain; vertical-align: middle; }
+.card { background: var(--card); border: 1px solid #eee8e1; box-shadow: 0 1px 2px #38281b0a,0 8px 24px -12px #38281b1a; border-radius: var(--raio); }
+.btn { min-height: 44px; padding: 11px 20px; border-radius: 999px; font-size: 13px; font-weight: 650; }
+.btn-primary { background: var(--cor); border: 1px solid var(--cor); }
+.btn-primary:hover { background: var(--cor-escura); border-color: var(--cor-escura); }
+.btn-outline { background: transparent; }
+.btn-link { min-height: 44px; font-size: 13px; border-radius: 7px; }
+.btn .ui-icon { width: 23px; height: 23px; }
+label { font-size: 13px; color: #594c43; }
+input, select, textarea { font-size: 15px; min-height: 46px; border-radius: 14px; border-color: var(--borda); background: #fff; }
+.badge { font-size: 11px; line-height: 1.5; padding: 4px 9px; font-weight: 650; }
+.text-link { font-size: 12px; }
+.app-sidebar { position: fixed; inset: 12px auto 12px 12px; z-index: 40; width: 224px; display: flex; flex-direction: column; background: #fffdfa; border: 1px solid #ede6dd; border-radius: 24px; padding: 25px 14px 0; overflow-y: auto; }
+.app-brand { display: block; margin-inline: 10px; }
+.app-brand img { display: block; width: 174px; height: 58px; object-fit: contain; }
+.app-brand-caption { text-align: center; font-size: 8px; letter-spacing: .18em; color: #847367; margin: 9px 0 30px; }
+.desktop-nav { display: flex; flex-direction: column; gap: 4px; padding-bottom: 28px; }
+.nav-group-label { font-size: 10px; letter-spacing: .06em; color: #8e7d70; padding: 11px 14px 7px; }
+.nav-group-label:not(:first-child) { margin-top: 18px; }
+.desktop-nav a { position: relative; display: flex; align-items: center; gap: 11px; min-height: 47px; color: #6b5b50; padding: 9px 12px; border-radius: 14px; font-size: 12px; font-weight: 550; text-decoration: none; border: 1px solid transparent; }
+.desktop-nav a:hover { color: var(--cor); background: #f4e8dc; }
+.desktop-nav a[aria-current] { color: var(--cor); background: var(--cor-suave); font-weight: 750; }
+.desktop-nav a[aria-current]::before { content: ''; position: absolute; left: -14px; top: 12px; bottom: 12px; width: 4px; background: var(--cor); border-radius: 0 4px 4px 0; }
+.desktop-nav .ui-icon { width: 27px; height: 27px; }
+.sidebar-account { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 18px 0; border-top: 1px solid var(--borda); }
+.account-initial { display: grid; place-items: center; flex: 0 0 auto; width: 37px; height: 37px; border: 1px solid #ddc1a9; border-radius: 50%; color: var(--cor); background: #fffaf5; font-family: var(--font-heading); font-size: 24px; font-weight: 600; }
+.account-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
+.account-copy strong { font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.account-copy small { font-size: 9px; color: var(--muted); }
+.account-logout { flex: 0 0 auto; border: 0; color: var(--cor); background: transparent; padding: 12px 6px; min-height: 44px; font-size: 12px; font-weight: 650; cursor: pointer; }
+.app-workspace { min-width: 0; margin-left: 248px; padding-top: 12px; min-height: 100svh; display: flex; flex-direction: column; }
+.app-header { display: flex; gap: 25px; align-items: center; min-height: 76px; padding: 15px 24px; margin: 0 16px; background: #fffcf9; border: 1px solid #ede6dd; border-radius: 22px; }
+.header-section { margin-right: auto; font-size: 13px; }
+.header-section .eyebrow { margin-bottom: 3px; font-size: 8px; color: #897565; }
+.header-property { min-width: 0; max-width: 270px; padding-left: 24px; border-left: 1px solid var(--borda); }
+.header-property .field-caption { display: block; font-size: 8px; margin-bottom: 4px; color: #8b7768; letter-spacing: .1em; }
+.header-property .empresa { display: block; font-size: 12px; font-weight: 650; min-width: 0; }
+.header-property .seletor-empresa { min-height: 26px; padding: 0 18px 0 0; font-size: 12px; font-weight: 650; line-height: 1.5; background-color: transparent; color: var(--texto); border: 0; max-width: 100%; }
+.app-header .header-date { font-size: 11px; color: var(--muted); }
+.mobile-brand { display: none; }
+.brand-wordmark { display: none; }
+.brand-lockup { text-decoration: none; }
+.brand-lockup.is-compact-logo { align-items: center; gap: 10px; }
+.app-brand.brand-lockup.is-compact-logo { display: flex; }
+.app-brand.brand-lockup.is-compact-logo img { width: 48px; height: 65px; }
+.brand-lockup.is-compact-logo .brand-wordmark { display: block; max-width: 127px; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 29px; font-weight: 600; line-height: .95; letter-spacing: -.035em; color: var(--cor); overflow-wrap: anywhere; }
+.mobile-brand.brand-lockup.is-compact-logo img { width: 38px; height: 46px; }
+.mobile-brand.brand-lockup.is-compact-logo .brand-wordmark { max-width: 88px; font-size: 23px; }
+.app-workspace > .container { flex: 1; min-width: 0; padding: 26px 24px 40px; max-width: 1440px; }
+.app-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 24px; padding: 22px 0; color: #877364; font-size: 10px; }
+.app-footer span:last-child { font-size: 10px; }
+.bottom-nav, .more-panel, .more-backdrop { display: none; }
+body.is-loading .bottom-nav, body.is-loading .desktop-nav, body.is-loading .header-property { visibility: hidden; }
+.page-heading { align-items: center; margin-bottom: 24px; }
+.page-heading p { font-size: 13px; }
+.page-heading .btn { font-size: 12px; }
+.section-heading h2 { font-size: 21px; }
+.section-heading .eyebrow { font-size: 9px; }
+.empty-state { border-style: solid; background: #fffdf9; padding: 30px 20px; border-radius: 20px; }
+.empty-state strong { font-family: var(--font-heading); font-size: 20px; font-weight: 700; color: var(--texto); }
+.empty-state p { font-size: 13px; color: var(--muted); }
+.room-search input { font-size: 14px; }
+.quarto { border-left-width: 0; border-radius: 20px; }
+.quarto strong { font-family: var(--font-heading); font-size: 28px; font-weight: 700; line-height: 1.2; }
+.room-category { font-size: 12px; }
+.tarefa-topo { font-size: 18px; }
+.table td { font-size: 13px; }
+.table th { color: #766354; font-size: 10px; }
+.login-story-content { padding: 40px 52px 30px; }
+.login-layout { padding: 16px; gap: 16px; background: var(--fundo); grid-template-columns: 1.08fr 1fr; }
+.login-story { border-radius: 28px; }
+.login-story-content { min-height: calc(100svh - 32px); }
+.login-panel { border-radius: 28px; background: #fff; }
+.login-message h1 { font-family: var(--font-heading); font-size: clamp(44px,4.2vw,68px); line-height: .98; }
+.login-message p { font-size: 14px; }
+.login-box { max-width: 380px; }
+.login-box h2 { font-family: var(--font-heading); font-size: 32px; font-weight: 750; }
+.login-logo { margin-bottom: 34px; }
+.login-intro { font-size: 13px; color: var(--muted); line-height: 1.8; }
+.login-box label { font-size: 13px; }
+.login-box input { min-height: 52px; font-size: 16px; border-radius: 16px; }
+.login-box .password-toggle { right: 6px; top: 4px; width: 65px; height: 44px; font-size: 11px; color: var(--cor); font-weight: 650; }
+.password-field input { padding-right: 78px; }
+.login-box .login-submit { justify-content: center; min-height: 51px; font-size: 13px; border-radius: 999px; }
+.login-access-note { font-size: 11px; color: var(--muted); }
+.login-help, .login-help span { font-size: 12px; color: var(--muted); }
+.login-panel-footer { font-size: 10px; color: var(--muted); }
+.hospede { text-align: center; }
+.hospede h1 { font-family: var(--font-heading); font-size: 32px; }
+.hospede .card { text-align: left; }
+.hospede > img { margin-bottom: 20px; }
+.hospede .btn-grande { width: 100%; }
+.camera .camera-virar { font-size: 13px !important; }
+.thumb-remover { width: auto; min-width: 44px; height: 30px; padding: 4px 8px; border-radius: 5px; font-size: 10px; }
+.cleaning-table-wrap { position: relative; min-width: 0; }
+@media (min-width: 1500px) {
+  .app-workspace > .container { padding: 30px 38px 50px; }
+  .app-header { padding-inline: 28px; margin-inline: 24px; }
+  .app-footer { margin-inline: 38px; }
+}
+@media (max-width: 1100px) and (min-width: 961px) {
+  .app-sidebar { width: 208px; padding-inline: 12px; }
+  .app-brand { margin-inline: 0; }
+  .app-workspace { margin-left: 232px; }
+  .app-workspace > .container, .app-header { padding-inline: 25px; }
+  .app-header .header-date { display: none; }
+  .app-footer { margin-inline: 25px; }
+}
+@media (max-width: 960px) {
+  .app-sidebar, .header-section, .app-header .header-date { display: none; }
+  .app-workspace { margin-left: 0; padding-top: 10px; padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 22px); }
+  .app-header { min-height: 74px; margin-inline: 12px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; gap: 18px; justify-content: space-between; border-radius: 22px; }
+  .mobile-brand { display: block; flex: 0 0 auto; }
+  .mobile-brand.brand-lockup.is-compact-logo { display: flex; }
+  .mobile-brand img { display: block; width: 155px; height: 51px; object-fit: contain; }
+  .header-property { flex: 0 1 auto; max-width: 230px; padding-left: 18px; }
+  .header-property .field-caption { font-size: 8px; }
+  .header-property .empresa, .header-property .seletor-empresa { font-size: 12px; }
+  .app-workspace > .container { padding: 26px 24px 32px; }
+  .app-footer { margin-inline: 24px; padding-block: 16px; }
+  .bottom-nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); align-items: stretch; position: fixed; inset: auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left)); min-height: var(--bottom-nav-height); z-index: 100; padding: 5px; background: #fffefa; border: 1px solid #eadfd5; border-radius: 23px; box-shadow: 0 8px 35px #3a251422; }
+  .bottom-nav-item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 65px; padding: 6px 2px 4px; border: 0; background: transparent; color: #79685c; font-size: 10px; font-weight: 550; text-decoration: none; cursor: pointer; }
+  .bottom-nav-item .ui-icon { width: 29px; height: 29px; }
+  .bottom-nav-item > span:last-child { line-height: 1.3; }
+  .bottom-nav-item[aria-current], .bottom-nav-item.is-current, .bottom-nav-item[aria-expanded=true] { color: var(--cor); font-weight: 750; background: var(--cor-suave); border-radius: 17px; }
+  .more-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 89; background: #2a211c30; backdrop-filter: blur(2px); }
+  .more-panel:not([hidden]) { display: block; position: fixed; z-index: 95; right: max(12px,env(safe-area-inset-right)); left: max(12px,env(safe-area-inset-left)); bottom: calc(var(--bottom-nav-height) + max(10px,env(safe-area-inset-bottom)) + 12px); max-width: 540px; max-height: calc(100dvh - var(--bottom-nav-height) - env(safe-area-inset-bottom) - 50px); margin-left: auto; padding: 23px 20px 10px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid #ede3da; border-radius: 27px; background: #fffdfa; box-shadow: 0 12px 55px #2a211c24; animation: dropup-in .18s ease-out; }
+  .more-panel:focus { outline: none; }
+  .more-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding-bottom: 19px; border-bottom: 1px solid var(--borda); }
+  .more-panel-heading h2 { margin: 0; font-size: 23px; }
+  .more-panel-heading .eyebrow { font-size: 8px; margin-bottom: 6px; }
+  .more-close { border: 1px solid var(--borda); background: transparent; color: #655349; border-radius: 999px; min-height: 44px; padding: 10px 14px; font-size: 11px; cursor: pointer; }
+  .more-links { padding-block: 9px; }
+  .more-links a { display: flex; align-items: center; gap: 16px; min-height: 65px; margin-block: 6px; border: 0; padding: 12px 11px; border-radius: 16px; background: #f8f4ef; color: var(--texto); text-decoration: none; }
+  .more-links a:last-child { border-bottom: 0; }
+  .more-links a:hover, .more-links a[aria-current] { background: var(--cor-suave); border-radius: 16px; }
+  .more-links .ui-icon { width: 34px; height: 34px; color: var(--cor); }
+  .more-links a > span:last-child { display: grid; gap: 3px; }
+  .more-links strong { font-size: 13px; font-weight: 650; }
+  .more-links small { color: var(--muted); font-size: 11px; }
+  .more-account { display: flex; align-items: center; gap: 11px; padding: 16px 0 9px; border-top: 1px solid var(--borda); }
+  .more-account .account-copy strong { font-size: 12px; }
+  .more-account .account-copy small { font-size: 10px; }
+  .toast { bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 16px); }
+  .page-private .dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
+  .btn, .btn-link { min-height: 44px; }
+}
+@media (max-width: 600px) {
+  .app-header { gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 18px 8px; min-height: 74px; }
+  .mobile-brand img { width: 137px; height: 46px; }
+  .header-property { padding-left: 13px; max-width: 175px; }
+  .header-property .empresa, .header-property .seletor-empresa { font-size: 11px; }
+  .header-property .field-caption { font-size: 7px; margin-bottom: 1px; }
+  .header-property .seletor-empresa { min-height: 44px; }
+  .app-workspace > .container { padding: 23px 18px 28px; }
+  .app-footer { margin-inline: 18px; font-size: 9px; gap: 8px; }
+  .app-footer span:last-child { font-size: 14px; }
+  h1, .page-heading h1 { font-size: 28px; }
+  h2, .section-heading h2 { font-size: 21px; }
+  .page-heading { margin-bottom: 20px; gap: 14px; }
+  .page-heading p { font-size: 12px; line-height: 1.65; }
+  .page-heading .btn { font-size: 11px; }
+  .card { padding: 18px; }
+  input, select, textarea { font-size: 16px; }
+  .login-story, .login-story-content { min-height: 195px; }
+  .login-layout { grid-template-columns: 1fr; padding: 10px; gap: 10px; }
+  .login-story, .login-panel { border-radius: 23px; }
+  .login-story-content { padding: 17px 24px 20px; }
+  .login-story-logo { width: 152px; height: 51px; }
+  .login-message { padding: 22px 0 0; }
+  .login-message h1 { font-size: 34px; max-width: 300px; line-height: 1; margin: 0; }
+  .login-panel { padding: 28px 24px 20px; }
+  .login-box h2 { font-size: 29px; margin-bottom: 11px; }
+  .login-intro { font-size: 12px; margin-bottom: 18px; }
+  .login-box .eyebrow { font-size: 8px; }
+  .login-box .login-submit { margin-top: 23px; }
+  .login-access-note { margin: 14px 0 20px; font-size: 10px; }
+  .login-help, .login-help span { font-size: 11px; }
+  .login-panel-footer { padding-top: 24px; font-size: 9px; }
+  .page-public > .container { padding-top: 32px; }
+  .page-login > .container { padding: 0; }
+}
+@media (min-width: 601px) and (max-width: 700px) {
+  .login-layout { grid-template-columns: 1fr; }
+  .login-story-content { min-height: 240px; }
+}
+@media (max-width: 350px) {
+  .app-header { padding-inline: 14px; }
+  .mobile-brand img { width: 121px; height: 42px; }
+  .mobile-brand.brand-lockup.is-compact-logo { gap: 7px; }
+  .mobile-brand.brand-lockup.is-compact-logo img { width: 32px; height: 42px; }
+  .mobile-brand.brand-lockup.is-compact-logo .brand-wordmark { max-width: 80px; font-size: 21px; }
+  .header-property { max-width: 151px; padding-left: 9px; }
+  .app-workspace > .container { padding-inline: 14px; }
+  .bottom-nav-item { font-size: 9px; }
+  .app-footer { margin-inline: 14px; }
+  .app-footer span:last-child { font-size: 12px; }
+  .login-panel { padding-inline: 20px; }
+  .more-panel { padding-inline: 16px; }
+}
+@keyframes dropup-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .more-panel { animation: none !important; } }
