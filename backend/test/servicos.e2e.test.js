@@ -198,7 +198,9 @@ test('catálogo por propriedade, snapshots de execução e financeiro coerente',
     assert.equal(lista.status, 200); assert.deepEqual(lista.body.map(l => l.id), [limpezaId]);
     assert.equal(resumo.body.totais.total, 12.5); assert.equal(resumo.body.totais.quantidade, lista.body.length);
     assert.equal(resumo.body.servicos[0].servicoNome, 'Arrumação');
-    assert.equal((await api('/financeiro/lancamentos', { user: camareira })).status, 403);
+    const pessoais = await api('/financeiro/lancamentos', { user: camareira });
+    assert.equal(pessoais.status, 200);
+    assert.ok(pessoais.body.every(l => l.camareiraId === camareira.uid));
     assert.equal((await api('/financeiro/lancamentos?pago=invalido')).status, 400);
     assert.equal((await api('/financeiro/lancamentos?de=2026-02-31')).status, 400);
     assert.equal((await api('/financeiro/lancamentos?de=2026-12-01&ate=2026-11-01')).status, 400);

@@ -44,8 +44,8 @@ test('pagamentos com validação atômica, reversão e trilha de auditoria', { t
     empresaRef.set({ nome: 'Fixture financeira', ativo: true }),
     outraRef.set({ nome: 'Outra fixture', ativo: true }),
   ]);
-  async function usuario(role) {
-    const email = `${role}-${suffix}@financial.test`;
+  async function usuario(role, nome = role) {
+    const email = `${nome}-${suffix}@financial.test`;
     const record = await auth.createUser({ email, password: 'financial-test-123' });
     usuarios.push(record.uid);
     await auth.setCustomUserClaims(record.uid, { role, empresaId });
@@ -60,6 +60,7 @@ test('pagamentos com validação atômica, reversão e trilha de auditoria', { t
   }
   const gestor = await usuario('gestor');
   const camareira = await usuario('camareira');
+  const outraCamareira = await usuario('camareira', 'outra-camareira');
   server = createApp().listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;
@@ -67,6 +68,12 @@ test('pagamentos com validação atômica, reversão e trilha de auditoria', { t
     const response = await fetch(`${base}/limpezas/pagamento`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
       body: JSON.stringify(body),
+    });
+    return { status: response.status, body: await response.json() };
+  }
+  async function consultar(path, user = camareira, headers = {}) {
+    const response = await fetch(`${base}${path}`, {
+      headers: { ...(user ? { Authorization: `Bearer ${user.token}` } : {}), ...headers },
     });
     return { status: response.status, body: await response.json() };
   }
@@ -152,5 +159,107 @@ test('pagamentos com validação atômica, reversão e trilha de auditoria', { t
     assert.ok(records.every(record => record.data().pago === true));
     assert.equal((await eventos(ids[0])).length, 1);
     assert.equal((await eventos(ids.at(-1))).length, 1);
+  });
+
+  await t.test('extrato pessoal ignora UID e propriedade forjados e exclui tarefas não concluídas', async () => {
+    const dados = {
+      camareiraId: camareira.uid, quartoId: '101', quartoNumero: '101', quartoTipo: 'Gold',
+      servicoId: 'limpeza', servicoNome: 'Limpeza', iniciadoEm: new Date('2026-11-29T14:00:00Z'),
+      concluidoEm: new Date('2026-11-29T14:20:00Z'),
+      fotos: [{ segredo: 'foto-privada' }], observacao: 'Dado privado do hóspede',
+      artaxErro: 'Informação interna', pagamentoAtualizadoPor: gestor.uid,
+    };
+    await Promise.all([
+      criar('propria-antiga-a-receber', { ...dados, valor: 25.1, concluidoEm: new Date('2026-10-01T14:20:00Z') }),
+      criar('propria-recebida', { ...dados, valor: 12.35, pago: true, pagoEm: new Date('2026-11-30T15:00:00Z') }),
+      criar('propria-virada', { ...dados, servicoId: 'arrumacao', servicoNome: 'Arrumação', valor: 7.55, concluidoEm: new Date('2026-11-30T02:59:59.999Z') }),
+      criar('propria-dia-seguinte', { ...dados, servicoId: 'arrumacao', servicoNome: 'Arrumação', valor: 5, concluidoEm: new Date('2026-11-30T03:00:00Z') }),
+      criar('propria-pendente', { ...dados, status: 'pendente', valor: 9000 }),
+      criar('propria-cancelada', { ...dados, status: 'cancelada', valor: 8000 }),
+      criar('de-outra-camareira', { ...dados, camareiraId: outraCamareira.uid, valor: 7000 }),
+      outraRef.collection('limpezas').doc('outra-propriedade-mesmo-uid').set({ ...dados, status: 'concluida', valor: 6000 }),
+    ]);
+    const resultado = await consultar(`/financeiro/lancamentos?meta=1&camareiraId=${outraCamareira.uid}`, camareira, { 'X-Empresa-Id': outraEmpresaId });
+    assert.equal(resultado.status, 200, JSON.stringify(resultado.body));
+    assert.deepEqual(resultado.body.itens.map(l => l.id), ['propria-dia-seguinte', 'propria-virada', 'propria-recebida', 'propria-antiga-a-receber']);
+    assert.equal(resultado.body.total, 4);
+    assert.equal(resultado.body.truncado, false);
+    assert.equal(resultado.body.limite, 1000);
+    assert.ok(resultado.body.itens.every(l => l.camareiraId === camareira.uid));
+    assert.deepEqual(resultado.body.totais, { quantidade: 4, total: 50, pago: 12.35, aPagar: 37.65, quantidadePagos: 1, quantidadePendentes: 3, quantidadeSemValor: 0 });
+  });
+
+  await t.test('extrato expõe somente dados necessários ao recebimento, sem fotos, hóspedes ou autores', async () => {
+    const resultado = await consultar('/financeiro/lancamentos');
+    assert.equal(resultado.status, 200);
+    assert.ok(Array.isArray(resultado.body));
+    assert.deepEqual(Object.keys(resultado.body[0]).sort(), [
+      'id', 'quartoId', 'quartoNumero', 'quartoTipo', 'servicoId', 'servicoNome', 'camareiraId',
+      'status', 'valor', 'pago', 'pagoEm', 'iniciadoEm', 'concluidoEm',
+    ].sort());
+    const paga = resultado.body.find(l => l.id === 'propria-recebida');
+    assert.equal(paga.pago, true);
+    assert.equal(paga.pagoEm, '2026-11-30T15:00:00.000Z');
+    assert.ok(resultado.body.filter(l => !l.pago).every(l => l.pagoEm === null));
+    assert.equal(JSON.stringify(resultado.body).includes('foto-privada'), false);
+    assert.equal(JSON.stringify(resultado.body).includes('Dado privado'), false);
+  });
+
+  await t.test('filtros pessoais respeitam conclusão em Brasília, serviço, pagamento e totais exatos', async () => {
+    const periodo = await consultar('/financeiro/lancamentos?meta=1&de=2026-11-29&ate=2026-11-29');
+    assert.equal(periodo.status, 200);
+    assert.deepEqual(periodo.body.itens.map(l => l.id), ['propria-virada', 'propria-recebida']);
+    assert.equal(periodo.body.totais.total, 19.9);
+    const recebidos = await consultar('/financeiro/lancamentos?meta=1&pago=true');
+    assert.deepEqual(recebidos.body.itens.map(l => l.id), ['propria-recebida']);
+    assert.equal(recebidos.body.totais.pago, 12.35);
+    const servico = await consultar('/financeiro/lancamentos?meta=1&servicoId=arrumacao&pago=false');
+    assert.deepEqual(servico.body.itens.map(l => l.id), ['propria-dia-seguinte', 'propria-virada']);
+    assert.equal(servico.body.totais.aPagar, 12.55);
+    const resumo = await consultar(`/financeiro/resumo?camareiraId=${outraCamareira.uid}`, camareira, { 'X-Empresa-Id': outraEmpresaId });
+    assert.deepEqual(resumo.body.totais, { quantidade: 4, total: 50, pago: 12.35, aPagar: 37.65 });
+  });
+
+  await t.test('extrato pessoal valida filtros e mantém pagamentos, configuração e auditoria restritos à gestão', async () => {
+    for (const filtro of ['de=2026-02-31', 'de=2026-12-01&ate=2026-11-01', 'pago=invalido']) {
+      assert.equal((await consultar(`/financeiro/lancamentos?meta=1&${filtro}`)).status, 400);
+    }
+    assert.equal((await consultar('/financeiro/lancamentos', null)).status, 401);
+    assert.equal((await consultar('/financeiro/config')).status, 403);
+    assert.equal((await consultar('/limpezas/propria-recebida/pagamentos')).status, 403);
+    assert.equal((await pagamento({ ids: ['propria-antiga-a-receber'], pago: true }, camareira)).status, 403);
+    assert.equal((await collection.doc('propria-antiga-a-receber').get()).data().pago, false);
+    const outra = await consultar('/financeiro/lancamentos', outraCamareira);
+    assert.deepEqual(outra.body.map(l => l.id), ['de-outra-camareira']);
+    const vazia = await consultar('/financeiro/lancamentos?meta=1&de=2025-01-01&ate=2025-01-31');
+    assert.deepEqual(vazia.body.itens, []);
+    assert.equal(vazia.body.totais.total, 0);
+  });
+
+  await t.test('limite do extrato sinaliza lista parcial mas preserva totais completos; gestão conserva o contrato', async () => {
+    for (let inicio = 0; inicio < 1001; inicio += 500) {
+      const batch = db.batch();
+      for (let index = inicio; index < Math.min(inicio + 500, 1001); index++) {
+        batch.set(collection.doc(`volume-${String(index).padStart(4, '0')}`), {
+          status: 'concluida', camareiraId: camareira.uid, servicoId: 'volume', servicoNome: 'Volume',
+          valor: 0.1, pago: index % 2 === 0, concluidoEm: new Date(1793491200000 + index * 1000),
+          observacao: 'Privada da gestão',
+        });
+      }
+      await batch.commit();
+    }
+    const resultado = await consultar('/financeiro/lancamentos?meta=1&servicoId=volume');
+    assert.equal(resultado.body.itens.length, 1000);
+    assert.equal(resultado.body.total, 1001);
+    assert.equal(resultado.body.truncado, true);
+    assert.deepEqual(resultado.body.totais, { quantidade: 1001, total: 100.1, pago: 50.1, aPagar: 50, quantidadePagos: 501, quantidadePendentes: 500, quantidadeSemValor: 0 });
+    const gestao = await consultar('/financeiro/lancamentos?servicoId=volume', gestor);
+    assert.equal(gestao.status, 200);
+    assert.ok(Array.isArray(gestao.body));
+    assert.equal(gestao.body.length, 1001);
+    assert.equal(gestao.body[0].observacao, 'Privada da gestão');
+    const proprio = await consultar('/financeiro/lancamentos?meta=1&servicoId=volume', outraCamareira);
+    assert.equal(proprio.body.itens.length, 0);
+    assert.equal(proprio.body.total, 0);
   });
 });
