@@ -6,13 +6,24 @@ servidor nem contratar um disparador externo.
 
 ## Conectar e testar
 
+A tela é dividida em três seções, selecionadas por cards: **Conexão**,
+**Avisos** e **Teste de envio**. O resumo do número, do estado, dos avisos e da
+última atividade continua visível ao trocar de seção. A próxima ação aparece
+somente quando aponta para outra seção, sem repetir o controle já aberto.
+
+**Conexão** reúne pareamento, QR, instruções no celular e desconexão.
+**Avisos** concentra a preferência de envio, destinatários e conteúdo das
+notificações. **Teste de envio** tem somente o telefone de destino e a conferência
+do recebimento. Trocar de seção não faz consultas nem envia mensagens. Os cards
+aceitam navegação por setas, Home e End, além de clique/toque.
+
 1. Entrar como administrador ou gestor e escolher a propriedade correta.
 2. Abrir **WhatsApp** em Gestão da casa, ou em **Mais** no celular.
-3. Clicar em **Conectar WhatsApp**. No celular, abrir WhatsApp → Aparelhos
+3. Na seção **Conexão**, clicar em **Conectar WhatsApp**. No celular, abrir WhatsApp → Aparelhos
    conectados → Conectar um aparelho e ler o QR exibido no painel.
 4. Aguardar o estado **Conectado** e conferir o número apresentado.
-5. Salvar a preferência de avisos e conferir os números cadastrados em Equipe.
-6. Para testar um envio real, informar o próprio número com DDD e clicar em
+5. Em **Avisos**, salvar a preferência e conferir os números cadastrados em Equipe.
+6. Em **Teste de envio**, para testar um envio real, informar o próprio número com DDD e clicar em
    **Enviar teste**. Há um intervalo mínimo de 30 segundos entre testes.
 
 Pausar os avisos mantém o pareamento. **Desconectar** encerra e remove somente a
@@ -22,6 +33,18 @@ O QR expira e se renova durante o pareamento, e sai da tela ao conectar.
 O aviso operacional informa quarto, serviço e observações. Um retorno de envio
 não comprova leitura ou recebimento no aparelho: confira o WhatsApp de destino.
 Os testes automatizados usam sockets e destinatários simulados.
+
+Alterações na preferência ficam identificadas como pendentes até salvar.
+Trocar de seção ou consultar o estado não apaga essa edição. A atualização
+manual do status permite uma tentativa a cada três minutos e mostra o contador
+no botão. O acompanhamento automático continua restrito ao pareamento/reconexão,
+com espera de cinco ou dez segundos e parada após três falhas seguidas.
+
+Ao voltar da suspensão, a tela aguarda a validação da sessão do aplicativo e
+consulta novamente a conexão. Controles e QR ficam indisponíveis enquanto o
+estado não foi confirmado. A desconexão exige confirmação e o teste depende de
+número conectado, avisos ativos e intervalo de 30 segundos; nada é enviado ao
+simplesmente abrir uma seção. A pausa/suspensão não remove o pareamento.
 
 ## Persistência e execução
 
