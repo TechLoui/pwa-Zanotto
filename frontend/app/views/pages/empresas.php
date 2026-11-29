@@ -116,5 +116,12 @@
         location.href = button.hasAttribute('data-perfil') ? '/propriedade' : '/';
     });
 
-    onReady(() => carregar().catch(e => toast(e.message, true)));
+    onReady(({ usuario }) => {
+        const url = new URL(location.href);
+        if (usuario.role === 'super_admin' && url.searchParams.get('cadastrar') === '1') {
+            url.searchParams.delete('cadastrar'); history.replaceState(history.state, '', url);
+            trigger.click();
+        }
+        carregar().catch(e => toast(e.message, true));
+    });
 </script>

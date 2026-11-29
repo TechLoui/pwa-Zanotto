@@ -104,34 +104,38 @@ function bind(name, value) {
   document.querySelectorAll(`[data-bind="${name}"]`).forEach((el) => (el.textContent = value || ''));
 }
 
-function renderHeaderProperty(empresa, empresas = null, activeId = null) {
-  const root = document.getElementById('header-property-context');
-  if (!root) return;
-  const profile = document.querySelector('.property-profile-link'), emptyCaption = document.querySelector('[data-empty-property-caption]');
-  if (empresas && profile) profile.hidden = !empresa;
-  if (emptyCaption) emptyCaption.hidden = Boolean(empresa) || !empresas;
-  const fallback = document.createElement(empresas ? 'a' : 'span');
-  fallback.className = 'property-switcher-fallback'; fallback.textContent = empresa?.nome || (empresas ? 'Suas propriedades' : 'Sua propriedade');
-  if (empresas) { fallback.href = '/empresas'; fallback.title = 'Gerenciar propriedades'; }
-  root.replaceChildren(fallback);
-  if (!window.APP_CONFIG.propertySwitcherModuleUrl) return;
+function renderBrandProperty(empresa, empresas = null, activeId = null) {
+  const triggers = [...document.querySelectorAll('[data-property-trigger]')];
+  if (!triggers.length) return;
+  const fallback = () => location.assign(empresas ? '/empresas' : '/');
+  triggers.forEach(trigger => {
+    trigger.disabled = false;
+    trigger.setAttribute('aria-label', empresas ? 'Escolher propriedade' : `Início. ${empresa?.nome || 'Sua propriedade'}`);
+    trigger.title = empresas ? 'Trocar propriedade' : 'Início';
+    trigger.addEventListener('click', fallback);
+  });
+  if (!empresas || !window.APP_CONFIG.propertySwitcherModuleUrl) return;
   import(window.APP_CONFIG.propertySwitcherModuleUrl).then(module => {
-    if (!root.isConnected) return;
-    if (!empresas) return module.renderPropertyIdentity(root, empresa);
-    module.mountPropertySwitcher(root, {
+    if (!triggers.every(trigger => trigger.isConnected)) return;
+    module.mountPropertySwitcher(triggers, {
       properties: empresas, activeId,
       onSelect(id) {
         if (id === activeId || !empresas.some(property => property.ativo === true && property.id === id)) return;
         try { localStorage.setItem('empresaAtiva', id); document.body.inert = true; location.reload(); }
         catch { toast('Não foi possível trocar a propriedade. Tente novamente.', true); }
       },
+      onCreate() {
+        if (location.pathname === '/empresas') document.getElementById('cadastrar-propriedade')?.click();
+        else location.assign('/empresas?cadastrar=1');
+      },
     });
+    triggers.forEach(trigger => trigger.removeEventListener('click', fallback));
   }).catch(() => {});
 }
 
 /**
  * Super admin trabalha "dentro" de um hotel por vez (enviado como X-Empresa-Id).
- * Mostra um seletor no topo; escolhe sozinho se só houver um hotel.
+ * A logo abre a troca de propriedade; escolhe sozinha se só houver uma.
  * Retorna false se precisou redirecionar.
  */
 async function escolherEmpresaSuperAdmin() {
@@ -144,7 +148,7 @@ async function escolherEmpresaSuperAdmin() {
   }
   state.empresa = empresas.find((e) => e.id === ativa) || null;
   setTenantContext(ativa);
-  renderHeaderProperty(state.empresa, empresas, ativa);
+  renderBrandProperty(state.empresa, empresas, ativa);
   if (!tenantWatchAdded) {
     tenantWatchAdded = true;
     window.addEventListener('storage', event => {
@@ -203,7 +207,7 @@ async function boot(resuming = false) {
   if (role === 'camareira') {
     const titles = { '/': 'Meu dia', '/quartos': 'Quartos', '/servicos': 'Meu histórico', '/financeiro': 'Meus recebimentos', '/servico-de-quarto': 'Pedidos dos hóspedes' };
     const title = titles[location.pathname.replace(/\/$/, '') || '/'];
-    if (title) { document.querySelector('[data-page-title]').textContent = title; document.title = `${title} · ${state.empresa?.nome || 'Casa Zanotto'}`; }
+    if (title) document.title = `${title} · ${state.empresa?.nome || 'Casa Zanotto'}`;
     if (document.querySelector('.bottom-nav a[aria-current="page"]:not([hidden])')) document.querySelector('.more-trigger')?.classList.remove('is-current');
   }
   bind('usuario', state.usuario.nome);
@@ -216,7 +220,7 @@ async function boot(resuming = false) {
   } else {
     setTenantContext(null);
     bind('empresa', state.empresa?.nome);
-    renderHeaderProperty(state.empresa);
+    renderBrandProperty(state.empresa);
     applyBrand(state.empresa);
   }
 

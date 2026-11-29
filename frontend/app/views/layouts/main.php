@@ -91,7 +91,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 <?php if (!$public): ?>
 <aside class="app-sidebar" id="app-sidebar" aria-label="Navegação do sistema">
-    <a href="/" class="app-brand brand-lockup" data-brand-lockup aria-label="Início"><img class="sidebar-brand-horizontal" src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="210" height="70"><span class="sidebar-brand-emblem" data-brand-emblem data-emblem-casa="true" aria-hidden="true"><img src="/assets/img/logo.webp" alt="" width="447" height="559"></span></a>
+    <button type="button" class="app-brand brand-lockup" data-brand-lockup data-property-trigger aria-label="Início" disabled><img class="sidebar-brand-horizontal" src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="210" height="70"><span class="sidebar-brand-emblem" data-brand-emblem data-emblem-casa="true" aria-hidden="true"><img src="/assets/img/logo.webp" alt="" width="447" height="559"></span></button>
     <span class="app-brand-caption">GESTÃO & HOSPITALIDADE</span>
     <nav class="desktop-nav" id="sidebar-navigation" aria-label="Menu principal">
         <span class="nav-group-label">O dia a dia</span>
@@ -107,11 +107,8 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 </aside>
 <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="true" aria-label="Recolher menu lateral"><span class="sidebar-toggle-chevron" aria-hidden="true"></span></button>
 <div class="app-workspace">
-    <header class="app-header">
-        <a class="mobile-brand brand-lockup" data-brand-lockup href="/" aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="148" height="49"></a>
-        <div class="header-section"><span class="eyebrow">ESPAÇO DA EQUIPE</span><span data-page-title><?= e($title) ?></span></div>
-        <div class="header-property"><a class="field-caption property-profile-link" href="/propriedade" data-roles="<?= e($management) ?>" hidden>PERFIL DA PROPRIEDADE</a><span class="field-caption" data-roles="camareira" hidden>SUA PROPRIEDADE</span><span class="field-caption" data-empty-property-caption hidden>SUAS PROPRIEDADES</span><span class="empresa property-header-context" id="header-property-context" data-bind="empresa">Carregando…</span></div>
-        <time class="header-date" data-header-date aria-live="off"><span data-header-calendar></span><span class="header-clock" data-header-clock></span></time>
+    <header class="app-header brand-header">
+        <button type="button" class="mobile-brand brand-lockup" data-brand-lockup data-property-trigger aria-label="Início" disabled><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="148" height="49"></button>
     </header>
 <?php endif; ?>
 <main class="container" id="conteudo" tabindex="-1"><?= $content ?></main>
@@ -135,31 +132,6 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 </nav>
 <?php endif; ?>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
-<script>
-(() => {
-    const el = document.querySelector('[data-header-date]');
-    if (!el) return;
-    const timeZone = 'America/Sao_Paulo';
-    const calendar = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'short', day: 'numeric', month: 'long' });
-    const clock = new Intl.DateTimeFormat('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
-    let timer = 0;
-    function update() {
-        const now = new Date();
-        el.dateTime = now.toISOString();
-        el.querySelector('[data-header-calendar]').textContent = calendar.format(now);
-        el.querySelector('[data-header-clock]').textContent = clock.format(now);
-    }
-    function stop() { clearInterval(timer); timer = 0; }
-    function resume() {
-        update();
-        if (!document.hidden && !timer) timer = setInterval(update, 1000);
-    }
-    document.addEventListener('visibilitychange', () => document.hidden ? stop() : resume());
-    window.addEventListener('pagehide', stop);
-    window.addEventListener('pageshow', resume);
-    resume();
-})();
-</script>
 <script type="module" src="<?= asset('js/navigation.js') ?>"></script>
 <?php if (!$public): ?><script type="module" src="<?= asset('js/sidebar.js') ?>"></script><?php endif; ?>
 <script type="module" src="<?= asset('js/motion.js') ?>"></script>

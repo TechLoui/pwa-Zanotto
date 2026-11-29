@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-29",
+  "branch": "feat/casa-zanotto-php",
+  "scope": "Frontend PHP/JS local com Firebase/API simulados. Sem consultas a PMS, disparos de WhatsApp ou gravações de produção.",
+  "passed": 49,
+  "failed": 0,
+  "selector": {
+    "passed": 16,
+    "failed": 0,
+    "cases": [
+      {
+        "name": "Desktop actual brand logo, other properties and keyboard",
+        "passed": true
+      },
+      {
+        "name": "Context switching reloads with chosen property brand and tenant",
+        "passed": true
+      },
+      {
+        "name": "Mobile 390px logo, no title/property/time strip",
+        "passed": true
+      },
+      {
+        "name": "Mobile 320px logo, no title/property/time strip",
+        "passed": true
+      },
+      {
+        "name": "Collapsed desktop logo and dropdown fit at 1280x520",
+        "passed": true
+      },
+      {
+        "name": "Open dropdown reanchors across responsive layouts and Escape returns to visible logo",
+        "passed": true
+      },
+      {
+        "name": "Create shortcut opens existing empty registration wizard without writes",
+        "passed": true
+      },
+      {
+        "name": "Create shortcut from rooms reaches registration with active context preserved",
+        "passed": true
+      },
+      {
+        "name": "Single property keeps creation available; active selection causes no reads or reload",
+        "passed": true
+      },
+      {
+        "name": "Search stays local, handles accents and treats names as text",
+        "passed": true
+      },
+      {
+        "name": "gestor 1366px own logo without switch or create permission",
+        "passed": true
+      },
+      {
+        "name": "gestor 390px own logo without switch or create permission",
+        "passed": true
+      },
+      {
+        "name": "camareira 1366px own logo without switch or create permission",
+        "passed": true
+      },
+      {
+        "name": "camareira 390px own logo without switch or create permission",
+        "passed": true
+      },
+      {
+        "name": "No properties leaves registration available with no invalid tenant",
+        "passed": true
+      },
+      {
+        "name": "Missing switcher module preserves logo and accessible management fallback",
+        "passed": true
+      }
+    ]
+  },
+  "navigation": {
+    "passed": 33,
+    "failed": 0
+  },
+  "syntax": {
+    "phpFiles": 2,
+    "javascriptFiles": 3,
+    "renderedScripts": 16
+  },
+  "package": {
+    "name": "pwa-frontend-hostinger-logo-propriedades.zip",
+    "files": 115,
+    "manifestHashesVerified": 114,
+    "sourceFilesIdentical": 109,
+    "pwaCache": "v15"
+  }
+}
