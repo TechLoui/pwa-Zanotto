@@ -25,7 +25,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   const own = demand => demand.camareiraId === usuario.uid;
   const photoCount = demand => (demand.fotos || []).length;
   const field = (form, name) => form.elements.namedItem(name);
-  const value = (form, name) => field(form, name)?.value || '';
+  const value = (form, name) => { const input = field(form, name); return input?.type === 'radio' ? input.checked ? input.value : '' : input?.value || ''; };
   const selectedArea = () => areas.find(area => area.id === value(demandForm, 'areaId'));
   const selectedMaid = id => maids.find(maid => maid.uid === id);
   function feedback(message, error = false) {
@@ -67,7 +67,8 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     return `<label class="demand-choice"><input type="radio" name="${esc(name)}" value="${esc(id)}" ${checked ? 'checked' : ''}><span><strong>${esc(title)}</strong><small>${esc(subtitle)}</small></span></label>`;
   }
   function recipients(name, selected = '') {
-    return option(name, '', 'Disponível para a equipe', 'A primeira que assumir atende', selected === '') + maids.map(maid => option(name, maid.uid, maid.nome, 'Demanda direcionada', maid.uid === selected)).join('');
+    return maids.length ? maids.map(maid => option(name, maid.uid, maid.nome, 'Demanda direcionada', maid.uid === selected)).join('')
+      : '<p class="demands-field-note">Cadastre ou reative uma camareira em Equipe para direcionar esta demanda.</p>';
   }
   function setSection(next) {
     if (next === 'areas' && !manager) return;
@@ -81,8 +82,6 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   }
   function countsFor(record, key) {
     if (key === 'abertas') return active(record);
-    if (key === 'disponiveis') return record.status === 'pendente' && !record.camareiraId;
-    if (key === 'minhas') return own(record) && active(record);
     return record.status === key;
   }
   function renderDemands() {
@@ -91,13 +90,13 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     const visible = demands.filter(record => countsFor(record, filter) && (!query || normalize([record.areaNome, record.titulo, record.descricao, record.camareiraNome].join(' ')).includes(query)));
     $('demands-caption').textContent = `${visible.length} demanda${visible.length === 1 ? '' : 's'}${!manager && ['concluida', 'cancelada'].includes(filter) ? ' do seu histórico' : ''}`;
     list.innerHTML = visible.length ? visible.map(record => {
-      const mine = own(record), available = !record.camareiraId && record.status === 'pendente';
+      const mine = own(record), unassigned = !record.camareiraId && record.status === 'pendente';
       const canPhotos = manager || mine;
-      const status = available ? 'Disponível' : label[record.status] || record.status;
+      const status = unassigned ? 'Definir responsável' : label[record.status] || record.status;
       return `<article class="demand-card ${mine ? 'is-own' : ''}" data-demand-id="${esc(record.id)}" tabindex="-1">
         <div class="demand-card-top"><img src="/assets/img/icons-modern/${areaIcon(record.areaNome)}.webp" width="40" height="40" alt="" aria-hidden="true"><span class="demand-status demand-status-${esc(record.status)}">${esc(status)}</span></div>
         <p class="demand-area-label">${esc(record.areaNome || 'Área adicional')}</p><h2>${esc(record.titulo)}</h2><p class="demand-description">${esc(record.descricao || '')}</p>
-        <div class="demand-assignee"><span class="demand-avatar" aria-hidden="true">${esc((record.camareiraNome || 'E').slice(0, 1))}</span><div><strong>${mine ? 'Sob sua responsabilidade' : esc(record.camareiraNome || 'Aguardando a equipe')}</strong><span>${record.camareiraId ? mine ? esc(usuario.nome) : 'Responsável pela demanda' : 'Quem assumir primeiro atende'}</span></div></div>
+        <div class="demand-assignee"><span class="demand-avatar" aria-hidden="true">${esc((record.camareiraNome || '!').slice(0, 1))}</span><div><strong>${mine ? 'Sob sua responsabilidade' : esc(record.camareiraNome || 'Sem responsável')}</strong><span>${record.camareiraId ? mine ? esc(usuario.nome) : 'Responsável pela demanda' : 'A gestão precisa direcionar esta demanda'}</span></div></div>
         <div class="demand-card-details"><span>Sem adicional · R$ 0,00</span><span>${esc(dataHora(record.concluidoEm || record.solicitadoEm || record.criadoEm))}</span></div>
         ${manager && record.camareiraId ? `<p class="demand-notification ${record.notificacao?.enviado === true ? 'is-accepted' : ''}">${record.notificacao ? record.notificacao.enviado === true ? 'Aviso aceito pelo disparador' : `Aviso não enviado: ${esc(record.notificacao.motivo || 'Confira a conexão do WhatsApp')}` : 'Sem resultado de aviso registrado'}</p>` : ''}
         ${(manager || mine) && record.status === 'em_andamento' || record.status === 'concluida' ? timerMarkup(record, esc) : ''}
@@ -105,7 +104,6 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
         ${mine && record.status === 'em_andamento' ? `<div class="demand-photo-summary"><strong>Registro do cuidado</strong><span>${photoCount(record)} foto${photoCount(record) === 1 ? '' : 's'}${minPhotos ? ` · mínimo ${minPhotos}` : ' · opcional'}</span></div>` : ''}
         ${manager ? cancellationRequestMarkup(record, esc, { kind: 'demanda', review: true, formatTime: dataHora }) : ''}
         <div class="demand-card-actions">
-          ${!manager && available ? `<button type="button" class="btn btn-primary" data-demand-action="assumir" data-id="${esc(record.id)}">Assumir demanda</button>` : ''}
           ${!manager && mine && record.status === 'pendente' ? `<button type="button" class="btn btn-primary" data-work-select data-work-kind="demanda" data-work-id="${esc(record.id)}">Ver detalhes</button><button type="button" data-demand-action="iniciar" data-id="${esc(record.id)}" hidden>Iniciar demanda</button>` : ''}
           ${!manager && mine && record.status === 'em_andamento' ? `<button type="button" class="btn btn-secundario" data-demand-action="foto" data-id="${esc(record.id)}" ${photoCount(record) >= 10 ? 'disabled' : ''}>Tirar foto do cuidado</button><button type="button" class="btn btn-sucesso" data-demand-action="concluir" data-id="${esc(record.id)}" disabled>Finalizar demanda</button>${workHelpMarkup(record, esc, 'demanda')}` : ''}
           ${canPhotos && photoCount(record) ? `<button type="button" class="btn btn-link" data-demand-action="fotos" data-id="${esc(record.id)}">Ver fotos (${photoCount(record)})</button>` : ''}
@@ -113,7 +111,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
           ${manager && active(record) && record.pedidoCancelamento?.status !== 'pendente' ? `<button type="button" class="btn btn-link demand-cancel" data-demand-action="cancelar" data-id="${esc(record.id)}">Cancelar demanda</button>` : ''}
         </div>
       </article>`;
-    }).join('') : `<div class="demands-empty"><img src="/assets/img/icons-modern/${filter === 'concluida' ? 'clean' : 'demands'}.webp" width="62" height="62" alt="" aria-hidden="true"><h2>${query ? 'Nenhuma demanda encontrada' : filter === 'minhas' ? 'Você está sem demandas em aberto' : filter === 'concluida' ? 'Nenhuma demanda concluída' : 'Nenhuma demanda por aqui'}</h2><p>${query ? 'Tente buscar por outra área ou orientação.' : manager ? 'Solicite um cuidado para uma área da casa.' : 'As demandas da casa aparecem aqui. Você pode assumir as disponíveis.'}</p></div>`;
+    }).join('') : `<div class="demands-empty"><img src="/assets/img/icons-modern/${filter === 'concluida' ? 'clean' : 'demands'}.webp" width="62" height="62" alt="" aria-hidden="true"><h2>${query ? 'Nenhuma demanda encontrada' : filter === 'concluida' ? 'Nenhuma demanda concluída' : 'Nenhuma demanda por aqui'}</h2><p>${query ? 'Tente buscar por outra área ou orientação.' : manager ? 'Solicite um cuidado para uma área da casa.' : 'As demandas direcionadas para você aparecem aqui.'}</p></div>`;
     list.setAttribute('aria-busy', 'false'); timers.sync(demands); updateControls();
     window.dispatchEvent(new CustomEvent('zanotto:work-updated', { detail: { kind: 'demanda', records: demands } }));
   }
@@ -139,11 +137,11 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     loading = (async () => {
       refresh.setBusy(true); list.setAttribute('aria-busy', 'true');
       const jobs = [api.get('/demandas')];
-      if (catalog) jobs.push(api.get('/areas'), api.get('/limpezas/regras'), manager ? api.get('/usuarios') : Promise.resolve([]));
+      if (catalog) jobs.push(manager ? api.get('/areas') : Promise.resolve([]), api.get('/limpezas/regras'), manager ? api.get('/usuarios') : Promise.resolve([]));
       const result = await Promise.all(jobs);
       if (version !== generation || !sessionVerified || document.hidden) return;
-      demands = result[0];
-      if (catalog) { areas = result[1]; minPhotos = result[2].minFotosConclusao || 0; maids = result[3].filter(person => person.role === 'camareira' && person.ativo !== false); }
+      demands = manager ? result[0] : result[0].filter(record => own(record));
+      if (catalog) { areas = result[1]; minPhotos = result[2].minFotosConclusao || 0; maids = result[3].filter(person => person.role === 'camareira' && person.ativo === true); }
       verified = true;
       renderDemands(); renderAreas(); feedback('');
     })().catch(error => {
@@ -164,10 +162,10 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   const demandDialog = $('demand-create-dialog'), areaDialog = $('area-create-dialog');
   const demandWizard = createWizard(demandForm, { errorElement: $('demand-create-error'), validateStep(index) {
     if (index === 0 && !selectedArea()) return 'Escolha uma área para continuar.';
-    if (index === 2 && !field(demandForm, 'camareiraId')) return 'Escolha quem vai atender.';
+    if (index === 2 && !selectedMaid(value(demandForm, 'camareiraId'))) return 'Escolha a camareira responsável para continuar.';
     return true;
   }, onReview() {
-    const preview = { area: selectedArea()?.nome, titulo: value(demandForm, 'titulo').trim(), descricao: value(demandForm, 'descricao').trim(), camareira: selectedMaid(value(demandForm, 'camareiraId'))?.nome || 'Disponível para a equipe' };
+    const preview = { area: selectedArea()?.nome, titulo: value(demandForm, 'titulo').trim(), descricao: value(demandForm, 'descricao').trim(), camareira: selectedMaid(value(demandForm, 'camareiraId'))?.nome || 'Selecione a responsável' };
     Object.entries(preview).forEach(([key, content]) => demandDialog.querySelector(`[data-demand-review="${key}"]`).textContent = content || '—');
   } });
   function openDialog(dialog, trigger) { focusReturn = trigger || document.activeElement; dialog.showModal(); }
@@ -193,7 +191,8 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   });
   demandForm.addEventListener('submit', async event => {
     event.preventDefault(); if (busy || !verified || !manager || !demandWizard.isLast()) return;
-    const body = { areaId: value(demandForm, 'areaId'), titulo: value(demandForm, 'titulo').trim(), descricao: value(demandForm, 'descricao').trim(), camareiraId: value(demandForm, 'camareiraId') || null, chaveUnica: creationKey };
+    if (!selectedMaid(value(demandForm, 'camareiraId'))) { showError('demand-create-error', new Error('Escolha a camareira responsável.')); return; }
+    const body = { areaId: value(demandForm, 'areaId'), titulo: value(demandForm, 'titulo').trim(), descricao: value(demandForm, 'descricao').trim(), camareiraId: value(demandForm, 'camareiraId'), chaveUnica: creationKey };
     setBusy(true); dialogBusy(demandDialog, demandWizard, true); $('demand-create-error').hidden = true;
     try { await api.post('/demandas', body); demandDialog.close(); toast('Demanda solicitada'); await load({ catalog: false }).catch(() => toast('Demanda criada. Atualize para conferir.', true)); }
     catch (error) { showError('demand-create-error', error); }
@@ -246,8 +245,9 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   assignForm.addEventListener('submit', async event => {
     event.preventDefault(); if (busy || !verified || !manager || !assigning) return;
     const recipient = value(assignForm, 'camareiraId');
+    if (!selectedMaid(recipient)) { showError('demand-assign-error', new Error('Escolha uma camareira ativa para direcionar a demanda.')); return; }
     setBusy(true); dialogBusy($('demand-assign-dialog'), null, true); $('demand-assign-error').hidden = true;
-    try { await api.patch(`/demandas/${encodeURIComponent(assigning)}/atribuir`, { camareiraId: recipient || null }); $('demand-assign-dialog').close(); toast('Responsável atualizado'); await load({ catalog: false }).catch(() => {}); }
+    try { await api.patch(`/demandas/${encodeURIComponent(assigning)}/atribuir`, { camareiraId: recipient }); $('demand-assign-dialog').close(); toast('Responsável atualizado'); await load({ catalog: false }).catch(() => {}); }
     catch (error) { showError('demand-assign-error', error); }
     finally { setBusy(false); dialogBusy($('demand-assign-dialog'), null, false); }
   });
@@ -276,7 +276,6 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     if (action === 'atribuir' && manager && demand.status === 'pendente') { openAssign(demand, button); return; }
     if (action === 'cancelar' && manager && active(demand)) { ask({ title: 'Cancelar demanda', description: `Cancelar “${demand.titulo}” em ${demand.areaNome}? O registro ficará no histórico.`, action: () => api.post(path + '/cancelar', {}), success: 'Demanda cancelada', trigger: button }); return; }
     if (manager) return;
-    if (action === 'assumir' && demand.status === 'pendente' && !demand.camareiraId) { await mutate(() => api.post(path + '/assumir', {}), 'Demanda sob sua responsabilidade'); return; }
     if (!own(demand)) return;
     if (action === 'iniciar' && demand.status === 'pendente') { await mutate(() => api.post(path + '/iniciar', {}), null); return; }
     if (action === 'concluir' && demand.status === 'em_andamento') { const timing = timers.state(demand); if (!timing.synchronized || !timing.canConclude || photoCount(demand) < minPhotos) return; await mutate(() => api.post(path + '/concluir', {}), 'Demanda finalizada'); return; }
@@ -318,7 +317,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     generation++; sessionVerified = true; verified = false; setBusy(busy);
     if (!busy) load().then(() => setBusy(false)).catch(() => {});
   });
-  $('demands-tab-areas').hidden = !manager; $('demands-filter-mine').hidden = manager;
+  $('demands-tab-areas').hidden = !manager;
   if (!manager) document.querySelector('.more-trigger')?.classList.remove('is-current');
   page.hidden = false; setSection('tasks');
   load().finally(() => setBusy(false)).catch(() => {});

@@ -42,7 +42,7 @@ export function validarDemanda(input) {
     areaId: validarId(input.areaId, 'Área'),
     titulo: texto(input.titulo, 'Título da demanda', 120),
     descricao: texto(input.descricao, 'Descrição da demanda', 2000),
-    camareiraId: input.camareiraId == null || input.camareiraId === '' ? null : validarId(input.camareiraId, 'Camareira'),
+    camareiraId: validarId(input.camareiraId, 'Camareira responsável'),
     chaveUnica: input.chaveUnica == null ? null : validarId(input.chaveUnica, 'Chave da solicitação'),
   };
 }
