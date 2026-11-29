@@ -15,6 +15,7 @@ import marca from './marca.routes.js';
 import servicoQuarto from './servicoQuarto.routes.js';
 import areas from './areas.routes.js';
 import demandas from './demandas.routes.js';
+import relatorios from './relatorios.routes.js';
 
 const router = Router();
 
@@ -34,5 +35,6 @@ router.use('/marca', marca);
 router.use('/servico-quarto', servicoQuarto);
 router.use('/areas', areas);
 router.use('/demandas', demandas);
+router.use('/relatorios', relatorios);
 
 export default router;
