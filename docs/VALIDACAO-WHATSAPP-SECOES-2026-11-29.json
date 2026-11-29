@@ -1,0 +1,733 @@
+{
+  "date": "2026-11-29",
+  "branch": "feat/casa-zanotto-php",
+  "frontendRevision": "d90ff30",
+  "backendUnchanged": {
+    "revision": "2c4de2f",
+    "deployment": "76551f6d-0b78-4985-9cd8-a074604fd8ac",
+    "status": "SUCCESS",
+    "stagedChanges": 0
+  },
+  "qa": {
+    "scope": "Actual PHP and JavaScript in isolated Chrome; Firebase SDK and application API mocked entirely in memory. QR fixture is not a real WhatsApp session. No real credentials, external service requests, real WhatsApp connections, sent messages or production writes.",
+    "passed": 41,
+    "failed": 0,
+    "coverage": {
+      "layouts": 12,
+      "workflowAndLifecycle": 18,
+      "cooldownAndPendingRecipient": 3,
+      "additionalConnectionStates": 4,
+      "stalePresentationAndQrResume": 2,
+      "primaryActionPositionAndConnectedCopy": 2
+    },
+    "method": "Each scenario records its latest relevant pass. Compact final CSS replaced the original layout results; stale presentation cases were repeated after the final verified-state fix; two final action-position scenarios verify the moved controls and connected heading/guide. Superseded runs are not added to the count.",
+    "foldMetrics": [
+      {
+        "options": {
+          "width": 390,
+          "status": "desconectado",
+          "section": "conexao"
+        },
+        "metrics": {
+          "viewport": 844,
+          "tabs": {
+            "top": 346.96875,
+            "bottom": 437.34375,
+            "visible": true
+          },
+          "nextStep": {
+            "top": 0,
+            "bottom": 0,
+            "visible": false
+          },
+          "card": {
+            "top": 457.34375,
+            "bottom": 945.03125,
+            "visible": true
+          },
+          "connect": {
+            "top": 580.03125,
+            "bottom": 624.03125,
+            "visible": true
+          },
+          "bottomNav": {
+            "top": 757,
+            "bottom": 834,
+            "visible": true
+          }
+        }
+      },
+      {
+        "options": {
+          "width": 1366,
+          "status": "desconectado",
+          "section": "conexao"
+        },
+        "metrics": {
+          "viewport": 844,
+          "tabs": {
+            "top": 353.875,
+            "bottom": 421.875,
+            "visible": true
+          },
+          "nextStep": {
+            "top": 0,
+            "bottom": 0,
+            "visible": false
+          },
+          "card": {
+            "top": 487.21875,
+            "bottom": 995.15625,
+            "visible": true
+          },
+          "connect": {
+            "top": 591.15625,
+            "bottom": 635.15625,
+            "visible": true
+          },
+          "bottomNav": {
+            "top": 0,
+            "bottom": 0,
+            "visible": false
+          }
+        }
+      },
+      {
+        "options": {
+          "width": 390,
+          "status": "conectado",
+          "section": "avisos"
+        },
+        "metrics": {
+          "viewport": 844,
+          "tabs": {
+            "top": 346.96875,
+            "bottom": 437.34375,
+            "visible": true
+          },
+          "nextStep": {
+            "top": 0,
+            "bottom": 0,
+            "visible": false
+          },
+          "card": {
+            "top": 497.34375,
+            "bottom": 972.25,
+            "visible": true
+          },
+          "connect": {
+            "top": 0,
+            "bottom": 0,
+            "visible": false
+          },
+          "bottomNav": {
+            "top": 757,
+            "bottom": 834,
+            "visible": true
+          }
+        }
+      }
+    ],
+    "results": [
+      {
+        "name": "conexao organizado em 320 px",
+        "passed": true,
+        "details": {
+          "width": 320,
+          "scrollWidth": 320,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "conexao"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "avisos organizado em 320 px",
+        "passed": true,
+        "details": {
+          "width": 320,
+          "scrollWidth": 320,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "avisos"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "teste organizado em 320 px",
+        "passed": true,
+        "details": {
+          "width": 320,
+          "scrollWidth": 320,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "teste"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "conexao organizado em 390 px",
+        "passed": true,
+        "details": {
+          "width": 390,
+          "scrollWidth": 390,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "conexao"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "avisos organizado em 390 px",
+        "passed": true,
+        "details": {
+          "width": 390,
+          "scrollWidth": 390,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "avisos"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "teste organizado em 390 px",
+        "passed": true,
+        "details": {
+          "width": 390,
+          "scrollWidth": 390,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "teste"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "conexao organizado em 768 px",
+        "passed": true,
+        "details": {
+          "width": 768,
+          "scrollWidth": 768,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "conexao"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "avisos organizado em 768 px",
+        "passed": true,
+        "details": {
+          "width": 768,
+          "scrollWidth": 768,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "avisos"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "teste organizado em 768 px",
+        "passed": true,
+        "details": {
+          "width": 768,
+          "scrollWidth": 768,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "teste"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "conexao organizado em 1366 px",
+        "passed": true,
+        "details": {
+          "width": 1366,
+          "scrollWidth": 1366,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "conexao"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "avisos organizado em 1366 px",
+        "passed": true,
+        "details": {
+          "width": 1366,
+          "scrollWidth": 1366,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "avisos"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "teste organizado em 1366 px",
+        "passed": true,
+        "details": {
+          "width": 1366,
+          "scrollWidth": 1366,
+          "openDialogs": 0,
+          "visiblePanels": [
+            "teste"
+          ]
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-layout.json"
+      },
+      {
+        "name": "Abas acessíveis por teclado sem novas consultas",
+        "passed": true,
+        "details": {
+          "keyboardRovingTabs": true,
+          "localNavigation": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Desconectado orienta parear sem ação destrutiva",
+        "passed": true,
+        "details": {
+          "connectOnly": true,
+          "testBlocked": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Conectado com avisos pausados orienta configurar avisos",
+        "passed": true,
+        "details": {
+          "connectedQrHidden": true,
+          "nextActionNotifications": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Conectado com avisos ativos orienta teste",
+        "passed": true,
+        "details": {
+          "nextActionTest": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Preferência mantém rascunho ao trocar abas e atualizar",
+        "passed": true,
+        "details": {
+          "dirtyPreferencePreserved": true,
+          "noImplicitSave": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Salvar preferência envia somente flag da propriedade",
+        "passed": true,
+        "details": {
+          "exactPreferenceWrite": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [
+          {
+            "method": "PUT",
+            "path": "/whatsapp/config",
+            "body": {
+              "ativo": true
+            }
+          }
+        ],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Teste respeita condições, destinatário e intervalo de30seg",
+        "passed": true,
+        "details": {
+          "recipientExact": true,
+          "cooldown": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [
+          {
+            "method": "POST",
+            "path": "/whatsapp/teste",
+            "body": {
+              "telefone": "(62) 99999-1111"
+            }
+          }
+        ],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Desconectar exige confirmação e limpa estado visual",
+        "passed": true,
+        "details": {
+          "confirmation": true,
+          "disconnectScoped": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [
+          {
+            "method": "POST",
+            "path": "/whatsapp/desconectar",
+            "body": {}
+          }
+        ],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Pareamento explícito gera QR e acompanhamento limitado",
+        "passed": true,
+        "details": {
+          "onlyExplicitPair": true,
+          "pollWhilePending": true
+        },
+        "applicationApiReads": 4,
+        "mockWrites": [
+          {
+            "method": "POST",
+            "path": "/whatsapp/conectar",
+            "body": {}
+          }
+        ],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "QR expira, some e permite renovação automática",
+        "passed": true,
+        "details": {
+          "expiryHidesQr": true,
+          "newQrAppears": true
+        },
+        "applicationApiReads": 4,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Conexão confirmada remove QR e orienta avisos",
+        "passed": true,
+        "details": {
+          "qrRemoved": true
+        },
+        "applicationApiReads": 4,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Acompanhamento para após três falhas consecutivas",
+        "passed": true,
+        "details": {
+          "maxThreeFailures": true,
+          "noInfinitePolling": true
+        },
+        "applicationApiReads": 6,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Aba invisível pausa consultas e retoma validando",
+        "passed": true,
+        "details": {
+          "hiddenNoPolling": true,
+          "resumeReads": true
+        },
+        "applicationApiReads": 6,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Retomada de conectado reconsulta e bloqueia dados antigos",
+        "passed": true,
+        "details": {
+          "connectedResumeFresh": true,
+          "staleTestBlocked": true
+        },
+        "applicationApiReads": 4,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Resposta antiga de QR não substitui conexão nova",
+        "passed": true,
+        "details": {
+          "lateResponseIgnored": true
+        },
+        "applicationApiReads": 6,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Falha inicial tem recuperação sem encerrar sessão",
+        "passed": true,
+        "details": {
+          "retryRecovers": true,
+          "noSignOut": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "BFCache recupera conexão sem nova ação de pareamento",
+        "passed": true,
+        "details": {
+          "bfcacheRefreshes": true,
+          "noAutomaticPair": true
+        },
+        "applicationApiReads": 4,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Camareira não acessa configuração de WhatsApp",
+        "passed": true,
+        "details": {
+          "roleGuard": true
+        },
+        "applicationApiReads": 8,
+        "mockWrites": [],
+        "evidence": "results-functional.json"
+      },
+      {
+        "name": "Retorno BFCache preserva restante do intervalo e libera sozinho",
+        "passed": true,
+        "details": {
+          "bfcacheCooldownRescheduled": true,
+          "noSecondTestSend": true
+        },
+        "applicationApiReads": 4,
+        "mockWrites": [
+          {
+            "method": "POST",
+            "path": "/whatsapp/teste",
+            "body": {
+              "telefone": "(62) 99999-1111"
+            }
+          }
+        ],
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Durante envio o destinatário fica bloqueado",
+        "passed": true,
+        "details": {
+          "recipientLockedWhilePending": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [
+          {
+            "method": "POST",
+            "path": "/whatsapp/teste",
+            "body": {
+              "telefone": "(62) 99999-1111"
+            }
+          }
+        ],
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Atualização manual respeita três minutos",
+        "passed": true,
+        "details": {
+          "manualThreeMinutes": true,
+          "noDuplicateRead": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [],
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Estado conectando tem orientação e controles coerentes",
+        "passed": true,
+        "details": {
+          "statusLabel": true,
+          "pendingConnectLocked": true,
+          "testBlocked": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [],
+        "evidence": "results-states.json"
+      },
+      {
+        "name": "Estado reconectando tem orientação e controles coerentes",
+        "passed": true,
+        "details": {
+          "statusLabel": true,
+          "pendingConnectLocked": true,
+          "testBlocked": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [],
+        "evidence": "results-states.json"
+      },
+      {
+        "name": "Estado ocupado tem orientação e controles coerentes",
+        "passed": true,
+        "details": {
+          "statusLabel": true,
+          "pendingConnectLocked": true,
+          "testBlocked": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [],
+        "evidence": "results-states.json"
+      },
+      {
+        "name": "Estado erro tem orientação e controles coerentes",
+        "passed": true,
+        "details": {
+          "statusLabel": true,
+          "pendingConnectLocked": false,
+          "testBlocked": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [],
+        "evidence": "results-states.json"
+      },
+      {
+        "name": "Falha ao retomar não exibe confirmação verde antiga",
+        "passed": true,
+        "details": {
+          "staleGreenRemoved": true,
+          "testBlocked": true,
+          "verifiedStateRestored": true
+        },
+        "applicationApiReads": 6,
+        "mockWrites": [],
+        "evidence": "results-stale.json"
+      },
+      {
+        "name": "Suspensão de pareamento esconde QR até nova confirmação",
+        "passed": true,
+        "details": {
+          "hiddenQrRemoved": true,
+          "readOnlyResume": true
+        },
+        "applicationApiReads": 6,
+        "mockWrites": [],
+        "evidence": "results-stale.json"
+      },
+      {
+        "name": "Ação principal visível e conexão confirmada clara em 390 px",
+        "passed": true,
+        "details": {
+          "primaryActionAboveFold": {
+            "top": 580.03125,
+            "bottom": 624.03125,
+            "limit": 757
+          },
+          "connectedHeading": true,
+          "completedGuideHidden": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [],
+        "evidence": "results-position.json"
+      },
+      {
+        "name": "Ação principal visível e conexão confirmada clara em 1366 px",
+        "passed": true,
+        "details": {
+          "primaryActionAboveFold": {
+            "top": 591.15625,
+            "bottom": 635.15625,
+            "limit": 844
+          },
+          "connectedHeading": true,
+          "completedGuideHidden": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [],
+        "evidence": "results-position.json"
+      }
+    ],
+    "screenshots": [
+      "final-conexao-390.png",
+      "final-conexao-1366.png",
+      "final-conectado-390.png",
+      "compact-avisos-conectado-390.png",
+      "avisos-320.png",
+      "teste-390.png"
+    ],
+    "productionEffects": {
+      "apiRequests": 0,
+      "pmsRequests": 0,
+      "whatsappConnections": 0,
+      "messagesSent": 0,
+      "writes": 0
+    },
+    "limits": [
+      "QR pairing, disconnect and test-message writes were simulated; real pairing/delivery still requires the property phone.",
+      "Mobile browser layouts were tested in desktop Chrome contexts, not physical phones."
+    ]
+  },
+  "syntax": {
+    "php": "PASS",
+    "renderedInlineScripts": 4,
+    "inlineJavaScript": "PASS"
+  },
+  "hostingBundle": {
+    "file": "../output/pwa-frontend-hostinger-whatsapp-organizado.zip",
+    "files": 93,
+    "hashesVerified": 92,
+    "sourceFilesByteIdentical": 87,
+    "sha256": "2628095034653d9f296688b3a996bd336c6735cd0eb5a40c3385d624c8f7cdd6",
+    "frontendOrigin": "https://app.grupozanotto.com.br",
+    "apiUrl": "https://pwa-zanotto-production.up.railway.app/api",
+    "privateFilesExcluded": true,
+    "frontendUploaded": false
+  },
+  "productionActions": {
+    "whatsappConnections": 0,
+    "messagesSent": 0,
+    "applicationApiWrites": 0,
+    "pmsRequests": 0,
+    "keysRotated": false
+  },
+  "limits": [
+    "Workflow checks used actual PHP/JavaScript and fully mocked Firebase SDK/API, not a real paired phone.",
+    "No live WhatsApp connection or test message was sent.",
+    "The PHP frontend still requires upload to Hostinger for the public domain."
+  ]
+}

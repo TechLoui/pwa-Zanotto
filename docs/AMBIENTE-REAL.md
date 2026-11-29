@@ -246,3 +246,19 @@ A conta administrativa passou a exibir **Grupo Zanotto** e o perfil
 UID, e-mail, senha, permissões, escopo global e sessões foram preservados.
 A página já aberta precisa ser recarregada para atualizar o texto da conta.
 O pacote PHP mais recente é `../output/pwa-frontend-hostinger-grupo-zanotto.zip`.
+
+## WhatsApp organizado em seções
+
+Frontend `d90ff30`: Conexão, Avisos e Teste de envio separados por cards, com
+resumo persistente do número e do estado. Resumo/abas compactos deixam o botão
+Conectar visível antes da rolagem; conexão confirmada esconde as instruções já
+cumpridas. O rascunho dos avisos é preservado ao navegar e só é aplicado ao salvar.
+Atualização manual tem espera de três minutos; teste mantém intervalo de 30
+segundos. A retomada confirma o acesso e consulta o estado antes de liberar ações.
+
+**41/41 cenários de interface aprovados**, com SDK/API simulados e nenhuma
+conexão, mensagem ou escrita real. Backend permaneceu no deploy
+`76551f6d-0b78-4985-9cd8-a074604fd8ac` SUCCESS, sem alterações pendentes.
+Pacote PHP atual: `../output/pwa-frontend-hostinger-whatsapp-organizado.zip`,
+93 arquivos; envio à Hostinger continua pendente. Evidência:
+[seções do WhatsApp](VALIDACAO-WHATSAPP-SECOES-2026-11-29.json).

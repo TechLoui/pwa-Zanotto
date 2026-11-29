@@ -11,9 +11,9 @@ prevalece sobre as descrições das rodadas anteriores abaixo. Após o usuário
 concluir o Blaze, a suíte global foi executada novamente e os fluxos antes
 bloqueados por fotos foram testados no Firebase/Storage reais, em dados temporários.
 
-**Ambiente de 29/11/2026:** código `f85d406`, deploy Railway
-`59c013ae-1522-4254-91be-8188928d8ff6` SUCCESS, uma réplica.
-Frontend da mesma revisão enviado à branch de trabalho.
+**Ambiente de 29/11/2026:** backend `2c4de2f`, deploy Railway
+`76551f6d-0b78-4985-9cd8-a074604fd8ac` SUCCESS, uma réplica.
+Frontend revisado em `d90ff30`, enviado à branch de trabalho.
 O frontend PHP local
 usou essa API publicada para primeiro aceite, início sem turno, câmera, fotos,
 finalização e histórico. Nenhuma consulta PMS, alteração de
@@ -22,7 +22,7 @@ quarto da Casa ou mensagem foi feita para essa validação.
 O frontend PHP local usa o backend publicado no Railway e os dados reais da
 Casa Zanotto. O frontend em `app.grupozanotto.com.br`, na Hostinger, ainda não
 foi homologado. O pacote mais recente preparado é
-`output/pwa-frontend-hostinger-precos-suite.zip`, fora da pasta do repositório,
+`output/pwa-frontend-hostinger-whatsapp-organizado.zip`, fora da pasta do repositório,
 com 93 arquivos e sem credenciais privadas.
 
 ### Situação por fluxo
@@ -47,7 +47,7 @@ com 93 arquivos e sem credenciais privadas.
 | Agendamento | Hóspede escolhe serviço liberado, dia, horário e observação; agenda em Brasília; limites e proteção contra duplicação | Implementado e testado; configuração real estava desabilitada na última consulta; definir agenda e liberar os serviços para hóspedes |
 | Aceite da camareira | Pedido só aparece perto da hora, padrão 15 minutos configurável; primeira camareira ativa que aceita fica responsável, sem turno; iniciar a partir do horário | Agendar/aceitar não muda status Artax; iniciar gera a execução vinculada |
 | Lembretes | Aviso persistido no painel com resumo e tentativa de WhatsApp para a responsável; rotina própria a cada minuto, sem consulta PMS | Testado com transporte falso; entrega real depende do pareamento, telefone e avisos; rotina independente de JOBS_ENABLED |
-| WhatsApp | Disparador próprio por QR, sessão criptografada por propriedade, reconexão, avisos, teste e desconexão | QR real gerado e expirado normalmente; pareamento e recebimento real ainda não comprovados; não depende do Storage de fotos |
+| WhatsApp | Seções Conexão/Avisos/Teste de envio, resumo persistente e ação contextual; disparador próprio por QR e sessão por propriedade; atualização manual com espera de três minutos | 41/41 cenários isolados da organização e dos fluxos aprovados; QR real gerado em rodada anterior, pareamento e recebimento real ainda não comprovados |
 | Integração Artax | Somente status, última tentativa, métricas e logs sanitizados; consulta do monitor não chama PMS | Leitura real aprovada; sincronização PMS automática segue pausada; sem necessidade de webhook para o fluxo previsto |
 | Layout e navegação | Marca da Casa, logo oficial, ícones próprios, relógio com segundos, transições e contadores; camareira tem Início/Quartos/Histórico/Valores/Mais; pedidos com cards Para assumir/Meus pedidos | Conferência isolada em 320/390/768/1366 px; exclusão de fotos com X e alvo de toque de 44 px; testar câmera e experiência final em aparelhos físicos após HTTPS |
 
@@ -105,6 +105,13 @@ ou pagamentos fictícios na Casa.
 
 ### Resultado dos testes disponíveis
 
+- **Organização do WhatsApp: 41/41 cenários de interface aprovados**, incluindo
+  as três seções em 320/390/768/1366 px, teclado, rascunho de preferência, QR,
+  estados da conexão, intervalos, erros, suspensão e BFCache. Trocar de seção
+  não consulta a API nem envia mensagens. O botão Conectar ficou visível na
+  primeira tela em celular e desktop. A conferência usou SDK/API simulados,
+  sem conectar números, enviar mensagens ou alterar dados reais.
+
 - **Última suíte global backend: 252/252 aprovados**, 32 arquivos, zero falhas,
   ignorados ou cancelados; 64,0 segundos. Auth/Firestore/Storage emulados e tráfego
   externo bloqueado. Substitui as contagens históricas de 71/87/136/199/208/216/234/239.
@@ -145,7 +152,8 @@ ou pagamentos fictícios na Casa.
   eram reais. WhatsApp/serviço operacional com Artax não foram homologados nessa rodada.
 
 As contagens de rodadas históricas e regressões não são somadas entre si.
-Evidências: [produtividade por suíte](VALIDACAO-PRECOS-SUITE-2026-11-29.json),
+Evidências: [organização do WhatsApp](VALIDACAO-WHATSAPP-SECOES-2026-11-29.json),
+[produtividade por suíte](VALIDACAO-PRECOS-SUITE-2026-11-29.json),
 [painel e recebimentos da camareira](VALIDACAO-PAINEL-CAMAREIRA-2026-11-29.json),
 [sessão e mínimo](VALIDACAO-SESSAO-CONTADOR-2026-11-29.json),
 [primeiro aceite](VALIDACAO-PRIMEIRO-ACEITE-2026-11-29.json),
