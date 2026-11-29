@@ -5,7 +5,7 @@ import { badRequest, forbidden, notFound, HttpError } from '../utils/httpError.j
 import { docToJson, inicioDoDia, fimDoDia } from '../utils/serialize.js';
 import { resolverQr } from './quartos.service.js';
 import { listar as listarServicos, resolverSnapshot } from './servicos.service.js';
-import { iniciarPedidoQuarto, buscar as buscarLimpeza, cancelar as cancelarLimpeza } from './limpezas.service.js';
+import { prepararPedidoQuarto, iniciarPedidoQuarto, buscar as buscarLimpeza, cancelar as cancelarLimpeza } from './limpezas.service.js';
 import { configAtual, validarConfig, validarId, validarAgendamento, normalizarIdentificador, PEDIDO_STATUS as S, ATIVOS, FUSO } from './servicoQuarto.validation.js';
 
 const hash = value => createHash('sha256').update(String(value)).digest('hex');
@@ -204,41 +204,54 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
     });
     return decorate(await ref.get(), user, await disponibilidade(empresaId, user), await obterConfig(empresaId));
   }
-  async function iniciar(empresaId, id, user) {
+  async function validarAtendimento(empresaId, id, user) {
     validarId(id, 'Pedido');
     const doc = await pedidos(empresaId).doc(id).get();
     if (!doc.exists) throw notFound('Pedido não encontrado');
     const p = doc.data();
     if (user.role !== ROLES.CAMAREIRA || p.camareiraId !== user.uid) throw forbidden('Este pedido está atribuído a outra camareira');
-    if (p.status === S.EM_ATENDIMENTO && p.limpezaId) return { pedido: decorate(doc, user, true, await obterConfig(empresaId)), limpeza: await buscarLimpeza(empresaId, p.limpezaId) };
+    if (p.status === S.EM_ATENDIMENTO && p.limpezaId) return doc;
     if (p.status !== S.ACEITO) throw badRequest('O pedido precisa estar aceito antes de iniciar');
     if (toMillis(p.agendadoPara) > now()) throw badRequest('Aguarde o horário agendado para iniciar');
     if (toMillis(p.expiraEm) <= now()) throw badRequest('A hospedagem deste pedido não está mais válida');
     const quarto = await tenantCollection(empresaId, 'quartos').doc(p.quartoId).get();
     if (!quarto.exists) throw notFound('Quarto indisponível');
     await vinculo({ empresaId, quarto: { id: quarto.id, ...quarto.data() } }, p);
+    return doc;
+  }
+  async function preparar(empresaId, id, user) {
+    const doc = await validarAtendimento(empresaId, id, user);
+    const limpeza = doc.data().status === S.EM_ATENDIMENTO
+      ? await buscarLimpeza(empresaId, doc.data().limpezaId) : await prepararPedidoQuarto(empresaId, id, user);
+    return { pedido: decorate(await pedidos(empresaId).doc(id).get(), user, true, await obterConfig(empresaId)), limpeza };
+  }
+  async function iniciar(empresaId, id, user) {
+    const doc = await validarAtendimento(empresaId, id, user);
+    if (doc.data().status === S.EM_ATENDIMENTO) return { pedido: decorate(doc, user, true, await obterConfig(empresaId)), limpeza: await buscarLimpeza(empresaId, doc.data().limpezaId) };
     const limpeza = await iniciarPedidoQuarto(empresaId, id, user);
     return { pedido: decorate(await pedidos(empresaId).doc(id).get(), user, true, await obterConfig(empresaId)), limpeza };
   }
   async function cancelar(empresaId, id, user) {
     validarId(id, 'Pedido');
     if (![ROLES.SUPER_ADMIN, ROLES.GESTOR].includes(user.role)) throw forbidden();
-    const ref = pedidos(empresaId).doc(id), before = await ref.get();
-    if (!before.exists) throw notFound('Pedido não encontrado');
-    if (before.data().status === S.EM_ATENDIMENTO && before.data().limpezaId) {
-      await cancelarLimpeza(empresaId, before.data().limpezaId, user);
-    } else await db.runTransaction(async tx => {
+    const ref = pedidos(empresaId).doc(id);
+    const limpezaId = await db.runTransaction(async tx => {
       const doc = await tx.get(ref); if (!doc.exists) throw notFound('Pedido não encontrado');
-      if (doc.data().status === S.CANCELADO) return;
+      if (doc.data().status === S.CANCELADO) return null;
+      // Re-read the link in this transaction: preparation may have committed
+      // after management opened the request, so its pending work must close too.
+      if ([S.ACEITO, S.EM_ATENDIMENTO].includes(doc.data().status) && doc.data().limpezaId) return doc.data().limpezaId;
       if (![S.AGUARDANDO, S.ACEITO].includes(doc.data().status)) throw conflict('Este pedido não pode mais ser cancelado');
       tx.update(ref, { status: S.CANCELADO, canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid, proximoLembreteEm: null,
         proximaExpiracaoEm: null, filaAgendadoPara: null, filaCamareiraId: null,
         lembreteStatus: doc.data().lembreteStatus === 'enviado' ? 'enviado' : 'cancelado' });
+      return null;
     });
+    if (limpezaId) await cancelarLimpeza(empresaId, limpezaId, user);
     return decorate(await ref.get(), user, false, await obterConfig(empresaId));
   }
-  return { obterConfig, salvarConfig, dadosPublicos, validarHospedagem, listarPublico, solicitarPublico, listar, fila, aceitar, iniciar, cancelar };
+  return { obterConfig, salvarConfig, dadosPublicos, validarHospedagem, listarPublico, solicitarPublico, listar, fila, aceitar, preparar, iniciar, cancelar };
 }
 
 const service = createServicoQuartoService();
-export const { obterConfig, salvarConfig, dadosPublicos, validarHospedagem, listarPublico, solicitarPublico, listar, fila, aceitar, iniciar, cancelar } = service;
+export const { obterConfig, salvarConfig, dadosPublicos, validarHospedagem, listarPublico, solicitarPublico, listar, fila, aceitar, preparar, iniciar, cancelar } = service;

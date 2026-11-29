@@ -1,11 +1,17 @@
 import { Router } from 'express';
-import { authenticate } from '../middlewares/auth.js';
+import { authenticate, requireRole, resolveTenant } from '../middlewares/auth.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { buscarUsuario } from '../services/usuarios.service.js';
 import { db } from '../config/firebase.js';
 import { forbidden } from '../utils/httpError.js';
+import { ROLES } from '../config/roles.js';
+import { obterExecucaoAtiva } from '../services/execucaoAtiva.service.js';
 
 const router = Router();
+
+router.get('/execucao-ativa', authenticate, requireRole(ROLES.CAMAREIRA), resolveTenant, asyncHandler(async (req, res) => {
+  res.json(await obterExecucaoAtiva(req.empresaId, req.user.uid));
+}));
 
 // Dados do usuário logado + empresa (o front chama logo após o login)
 router.get(
@@ -21,7 +27,10 @@ router.get(
       empresa = doc.exists ? { id: doc.id, ...doc.data() } : null;
       if (!empresa || !empresa.ativo) throw forbidden('Empresa inativa');
     }
-    res.json({ usuario, empresa });
+    const atendimentoAtual = usuario.role === ROLES.CAMAREIRA && req.user.role === ROLES.CAMAREIRA
+      && usuario.empresaId === req.user.empresaId
+      ? await obterExecucaoAtiva(usuario.empresaId, req.user.uid) : undefined;
+    res.json({ usuario, empresa, ...(atendimentoAtual ? { atendimentoAtual } : {}) });
   })
 );
 

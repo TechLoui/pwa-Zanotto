@@ -1,3 +1,5 @@
+import { createWorkHelpController, workHelpMarkup, cancellationRequestMarkup } from './work-help.js';
+
 export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, toast, esc, dataHora, animateNumber, createWizard, createManualRefresh, createServiceTimerController, timerMarkup, formatDuration, tirarFoto }) {
   const page = document.getElementById('demands-page');
   const manager = ['gestor', 'super_admin'].includes(usuario.role);
@@ -7,7 +9,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   const label = { pendente: 'Aguardando início', em_andamento: 'Em execução', concluida: 'Concluída', cancelada: 'Cancelada' };
   let demands = [], areas = [], maids = [], minPhotos = 0, filter = 'abertas', section = 'tasks';
   let busy = false, loading = null, verified = false, sessionVerified = true, generation = 0, editingArea = null, assigning = null, confirmAction = null;
-  let creationKey = null, focusReturn = null;
+  let creationKey = null, focusReturn = null, focusedDemandId = null;
   const list = $('demands-list');
   const timers = createServiceTimerController({ root: list, getServerTimeAnchor, onChange: updateControls });
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -47,8 +49,8 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     }));
   }
   function updateControls() {
-    list.querySelectorAll('[data-demand-action]').forEach(button => {
-      const demand = demands.find(item => item.id === button.dataset.id);
+    list.querySelectorAll('[data-demand-action], [data-work-help], [data-work-review], [data-work-select]').forEach(button => {
+      const demand = demands.find(item => item.id === (button.dataset.id || button.dataset.workId));
       if (!demand) return;
       let disabled = busy || !verified || Boolean(loading);
       if (button.dataset.demandAction === 'foto') disabled ||= photoCount(demand) >= 10;
@@ -92,7 +94,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
       const mine = own(record), available = !record.camareiraId && record.status === 'pendente';
       const canPhotos = manager || mine;
       const status = available ? 'Disponível' : label[record.status] || record.status;
-      return `<article class="demand-card ${mine ? 'is-own' : ''}" data-demand-id="${esc(record.id)}">
+      return `<article class="demand-card ${mine ? 'is-own' : ''}" data-demand-id="${esc(record.id)}" tabindex="-1">
         <div class="demand-card-top"><img src="/assets/img/icons-modern/${areaIcon(record.areaNome)}.webp" width="40" height="40" alt="" aria-hidden="true"><span class="demand-status demand-status-${esc(record.status)}">${esc(status)}</span></div>
         <p class="demand-area-label">${esc(record.areaNome || 'Área adicional')}</p><h2>${esc(record.titulo)}</h2><p class="demand-description">${esc(record.descricao || '')}</p>
         <div class="demand-assignee"><span class="demand-avatar" aria-hidden="true">${esc((record.camareiraNome || 'E').slice(0, 1))}</span><div><strong>${mine ? 'Sob sua responsabilidade' : esc(record.camareiraNome || 'Aguardando a equipe')}</strong><span>${record.camareiraId ? mine ? esc(usuario.nome) : 'Responsável pela demanda' : 'Quem assumir primeiro atende'}</span></div></div>
@@ -101,18 +103,28 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
         ${(manager || mine) && record.status === 'em_andamento' || record.status === 'concluida' ? timerMarkup(record, esc) : ''}
         ${mine && record.status === 'pendente' ? '<p class="demand-task-hint">Inicie quando começar. O contador continua ao fechar o app.</p>' : ''}
         ${mine && record.status === 'em_andamento' ? `<div class="demand-photo-summary"><strong>Registro do cuidado</strong><span>${photoCount(record)} foto${photoCount(record) === 1 ? '' : 's'}${minPhotos ? ` · mínimo ${minPhotos}` : ' · opcional'}</span></div>` : ''}
+        ${manager ? cancellationRequestMarkup(record, esc, { kind: 'demanda', review: true, formatTime: dataHora }) : ''}
         <div class="demand-card-actions">
           ${!manager && available ? `<button type="button" class="btn btn-primary" data-demand-action="assumir" data-id="${esc(record.id)}">Assumir demanda</button>` : ''}
-          ${!manager && mine && record.status === 'pendente' ? `<button type="button" class="btn btn-primary" data-demand-action="iniciar" data-id="${esc(record.id)}">Iniciar demanda</button>` : ''}
-          ${!manager && mine && record.status === 'em_andamento' ? `<button type="button" class="btn btn-secundario" data-demand-action="foto" data-id="${esc(record.id)}" ${photoCount(record) >= 10 ? 'disabled' : ''}>Tirar foto do cuidado</button><button type="button" class="btn btn-sucesso" data-demand-action="concluir" data-id="${esc(record.id)}" disabled>Finalizar demanda</button>` : ''}
+          ${!manager && mine && record.status === 'pendente' ? `<button type="button" class="btn btn-primary" data-work-select data-work-kind="demanda" data-work-id="${esc(record.id)}">Ver detalhes</button><button type="button" data-demand-action="iniciar" data-id="${esc(record.id)}" hidden>Iniciar demanda</button>` : ''}
+          ${!manager && mine && record.status === 'em_andamento' ? `<button type="button" class="btn btn-secundario" data-demand-action="foto" data-id="${esc(record.id)}" ${photoCount(record) >= 10 ? 'disabled' : ''}>Tirar foto do cuidado</button><button type="button" class="btn btn-sucesso" data-demand-action="concluir" data-id="${esc(record.id)}" disabled>Finalizar demanda</button>${workHelpMarkup(record, esc, 'demanda')}` : ''}
           ${canPhotos && photoCount(record) ? `<button type="button" class="btn btn-link" data-demand-action="fotos" data-id="${esc(record.id)}">Ver fotos (${photoCount(record)})</button>` : ''}
           ${manager && record.status === 'pendente' ? `<button type="button" class="btn btn-secundario" data-demand-action="atribuir" data-id="${esc(record.id)}">${record.camareiraId ? 'Alterar responsável' : 'Direcionar demanda'}</button>` : ''}
-          ${manager && active(record) ? `<button type="button" class="btn btn-link demand-cancel" data-demand-action="cancelar" data-id="${esc(record.id)}">Cancelar demanda</button>` : ''}
+          ${manager && active(record) && record.pedidoCancelamento?.status !== 'pendente' ? `<button type="button" class="btn btn-link demand-cancel" data-demand-action="cancelar" data-id="${esc(record.id)}">Cancelar demanda</button>` : ''}
         </div>
       </article>`;
     }).join('') : `<div class="demands-empty"><img src="/assets/img/icons-modern/${filter === 'concluida' ? 'clean' : 'demands'}.webp" width="62" height="62" alt="" aria-hidden="true"><h2>${query ? 'Nenhuma demanda encontrada' : filter === 'minhas' ? 'Você está sem demandas em aberto' : filter === 'concluida' ? 'Nenhuma demanda concluída' : 'Nenhuma demanda por aqui'}</h2><p>${query ? 'Tente buscar por outra área ou orientação.' : manager ? 'Solicite um cuidado para uma área da casa.' : 'As demandas da casa aparecem aqui. Você pode assumir as disponíveis.'}</p></div>`;
     list.setAttribute('aria-busy', 'false'); timers.sync(demands); updateControls();
+    window.dispatchEvent(new CustomEvent('zanotto:work-updated', { detail: { kind: 'demanda', records: demands } }));
   }
+  createWorkHelpController({
+    api, toast,
+    getRecord: (kind, id) => kind === 'demanda' ? demands.find(record => record.id === id) : null,
+    isAvailable: record => verified && !busy && !loading && (manager || own(record)),
+    onBusy: setBusy,
+    onRequested: updated => { demands = demands.map(record => record.id === updated.id ? updated : record); renderDemands(); },
+    onReviewed: updated => { demands = demands.map(record => record.id === updated.id ? updated : record); renderDemands(); },
+  });
   function renderAreas() {
     $('areas-list').innerHTML = areas.length ? areas.map(area => `<article class="area-card ${area.ativo === false ? 'is-inactive' : ''}"><div class="area-card-heading"><img src="/assets/img/icons-modern/${areaIcon(area.nome)}.webp" width="40" height="40" alt="" aria-hidden="true"><span class="badge ${area.ativo === false ? 'st-neutro' : 'st-limpo'}">${area.ativo === false ? 'Inativa' : 'Ativa'}</span></div><h2>${esc(area.nome)}</h2><div class="area-card-facts"><span>Tempo mínimo <strong>${esc(String(area.tempoMinimoMin ?? 5))} min</strong></span><span>Valor adicional <strong>R$ 0,00</strong></span></div><div class="area-card-actions"><button type="button" class="btn btn-secundario" data-area-edit="${esc(area.id)}">Editar área</button><button type="button" class="btn btn-link" data-area-toggle="${esc(area.id)}">${area.ativo === false ? 'Reativar' : 'Desativar'}</button></div></article>`).join('') : '<div class="demands-empty"><h2>Cadastre os espaços da casa</h2><p>As áreas cadastradas ficam disponíveis para novas demandas.</p></div>';
   }
@@ -281,6 +293,18 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     renderDemands();
   }));
   $('demands-search').addEventListener('input', renderDemands);
+  window.addEventListener('zanotto:work-focus', event => {
+    if (manager) return;
+    const nextId = event.detail?.kind === 'demanda' ? event.detail.id : null;
+    const changed = focusedDemandId !== nextId;
+    focusedDemandId = nextId;
+    if (!nextId) return;
+    const needsRender = changed || filter !== 'abertas' || section !== 'tasks' || Boolean($('demands-search').value);
+    filter = 'abertas'; $('demands-search').value = '';
+    page.querySelectorAll('[data-demand-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.demandFilter === filter)));
+    setSection('tasks');
+    if (needsRender && verified && !loading) renderDemands();
+  });
   page.querySelectorAll('[data-demand-tab]').forEach(button => {
     button.addEventListener('click', () => setSection(button.dataset.demandTab));
     button.addEventListener('keydown', event => {

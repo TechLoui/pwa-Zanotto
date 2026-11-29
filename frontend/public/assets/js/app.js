@@ -1,5 +1,5 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
-const [{ currentUser, getToken, logout }, { api, setTenantContext }, { applyBrand }] = await Promise.all([
+const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext }, { applyBrand }] = await Promise.all([
   import(window.APP_CONFIG.authModuleUrl),
   import(window.APP_CONFIG.apiModuleUrl),
   import(window.APP_CONFIG.brandModuleUrl),
@@ -25,6 +25,7 @@ const page = window.APP_CONFIG.page;
 export const state = { usuario: null, empresa: null };
 let bootAttempt = null, booted = false, hadSession = false, needsResume = false, lastVerified = 0, tenantWatchAdded = false;
 let recovery = null, initializationFailed = false;
+let activeWork = null;
 const blockedSurfaces = new Map();
 function suspendSession() {
   needsResume = true;
@@ -168,14 +169,20 @@ async function escolherEmpresaSuperAdmin() {
 }
 
 async function boot(resuming = false) {
+  if (getLoginPending?.()) {
+    if (!page.public) { location.replace('/login'); return; }
+    return readyResolve();
+  }
   const user = await currentUser();
   hadSession = Boolean(user);
   if (resuming && user) await getToken(); // Firebase renews an expired token; no forced refresh per focus.
 
   if (page.public) {
+    if (getLoginPending?.()) return readyResolve();
     if (user && location.pathname === '/login') {
       try {
         const me = await api.get('/auth/me');
+        if (getLoginPending?.()) return readyResolve();
         location.replace(me.usuario.role === 'super_admin' ? '/empresas' : '/');
       } catch (error) { if (error.sessionCleared) return; if ([401, 403, 404].includes(error.status)) return logout(); throw error; }
     }
@@ -184,6 +191,7 @@ async function boot(resuming = false) {
   }
   if (!user) return (location.href = '/login');
 
+  let verifiedWork;
   try {
     const me = await api.get('/auth/me');
     if (booted && (me.usuario.uid !== state.usuario.uid || me.usuario.role !== state.usuario.role || me.usuario.empresaId !== state.usuario.empresaId)) {
@@ -191,13 +199,22 @@ async function boot(resuming = false) {
     }
     state.usuario = me.usuario;
     state.empresa = me.empresa;
+    verifiedWork = me.atendimentoAtual;
   } catch (e) {
     if (e.sessionCleared) return;
     if ([401, 403, 404].includes(e.status)) return logout();
     throw e;
   }
 
-  if (booted) { sessionVerified(false); return; }
+  async function verifyCurrentWork() {
+    if (state.usuario.role !== 'camareira') return true;
+    if (!activeWork) {
+      const module = await import(window.APP_CONFIG.activeWorkModuleUrl);
+      activeWork = module.createActiveWorkCoordinator({ api, usuarioId: state.usuario.uid, empresaId: state.usuario.empresaId, getServerTimeAnchor: (await import(window.APP_CONFIG.apiModuleUrl)).getServerTimeAnchor, toast });
+    }
+    return activeWork.verify(verifiedWork);
+  }
+  if (booted) { if (!await verifyCurrentWork()) return; sessionVerified(false); return; }
 
   const role = state.usuario.role;
   if (page.roles.length && !page.roles.includes(role)) return (location.href = '/');
@@ -226,6 +243,8 @@ async function boot(resuming = false) {
     applyBrand(state.empresa);
   }
 
+  if (!await verifyCurrentWork()) return;
+
   document.getElementById('conteudo')?.removeAttribute('inert');
   document.getElementById('conteudo')?.setAttribute('aria-busy', 'false');
   document.body.classList.remove('is-loading');
@@ -235,6 +254,7 @@ async function boot(resuming = false) {
 }
 
 function startBoot(resuming = false) {
+  if (page.public && getLoginPending?.()) return Promise.resolve();
   if (bootAttempt) return bootAttempt;
   if (resuming) { suspendSession(); if (hadSession || !page.public) recoverSession(); }
   bootAttempt = boot(resuming).catch(error => {
@@ -243,6 +263,14 @@ function startBoot(resuming = false) {
   }).finally(() => { bootAttempt = null; });
   return bootAttempt;
 }
+
+window.addEventListener('zanotto:login-restored', () => {
+  if (!page.public || location.pathname !== '/login') return;
+  queueMicrotask(() => { if (bootAttempt) bootAttempt.finally(() => startBoot()); else void startBoot(); });
+});
+window.addEventListener('zanotto:work-verification-failed', event => {
+  suspendSession(); recoverSession(new Error(event.detail?.message || 'Não foi possível conferir seu atendimento. Tente novamente.'));
+});
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) suspendSession();

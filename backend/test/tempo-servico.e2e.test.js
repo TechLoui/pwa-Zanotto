@@ -48,6 +48,7 @@ test('execução persiste duração e bloqueia encerramento antecipado para qual
   await t.test('legado exige início válido, enquanto ausência de início nunca libera',async()=>{
     for(const [id,iniciadoEm]of [['legacy',new Date(Date.now()-60000)],['broken',null]]){await room(id);await ref(id).set({quartoId:id,status:'em_andamento',camareiraId:maid.uid,iniciadoEm,fotos:[],valorAplicado:0});}
     assert.equal((await api(maid,'POST','/limpezas/legacy/concluir',{})).status,200);assert.equal((await api(manager,'POST','/limpezas/broken/concluir',{})).status,400);
+    assert.equal((await api(manager,'POST','/limpezas/broken/cancelar',{})).status,200,'encerra a execução inválida antes de iniciar outro serviço');
   });
   await t.test('pedido de hóspede fixa duração ao iniciar sem alterar o preço histórico',async()=>{
     await tenant.collection('servicos').doc('arrumacao').set({nome:'Arrumação',ativo:true,tempoMinimoMin:5,valorPadrao:99});await room('guest');const p=tenant.collection('pedidos_quarto').doc('guest');await p.set({quartoId:'guest',status:'aceito',camareiraId:maid.uid,servicoId:'arrumacao',servicoNome:'Arrumação antiga',valorAplicado:15,solicitadoEm:new Date(),agendadoPara:new Date(Date.now()-60000),expiraEm:new Date(Date.now()+60000)});

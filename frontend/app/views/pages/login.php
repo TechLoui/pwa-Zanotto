@@ -30,15 +30,61 @@
         </div>
     </div>
 </section>
+<dialog id="login-session-choice" class="login-session-choice" aria-labelledby="login-session-title" aria-describedby="login-session-description" closedby="none">
+    <div class="login-session-content">
+        <span class="eyebrow">ACESSO CONFIRMADO</span>
+        <h2 id="login-session-title" tabindex="-1">Manter conectado neste dispositivo?</h2>
+        <p id="login-session-description">Escolha “Sim” para continuar conectado mesmo depois de fechar o navegador.</p>
+        <div class="login-session-actions">
+            <button type="button" class="btn btn-primary" data-keep-connected="true">Sim, manter conectado</button>
+            <button type="button" class="btn btn-secundario" data-keep-connected="false">Não, só nesta sessão</button>
+        </div>
+        <p class="login-session-help">Se escolher não, você precisará entrar novamente ao encerrar esta sessão do navegador.</p>
+        <p class="erro login-session-error" data-session-error role="alert" hidden></p>
+    </div>
+</dialog>
 <script>
     document.getElementById('form-login').addEventListener('submit', ev => ev.preventDefault());
 </script>
 <script type="module">
-    import { login } from '<?= asset('js/auth.js') ?>';
+    import { login, confirmStayConnected, resumePendingLogin } from '<?= asset('js/auth.js') ?>';
     const form = document.getElementById('form-login');
     const erro = form.querySelector('[data-bind=erro]');
     const submit = form.querySelector('[type=submit]');
     const toggle = form.querySelector('.password-toggle');
+    const sessionChoice = document.getElementById('login-session-choice');
+    const choiceButtons = [...sessionChoice.querySelectorAll('[data-keep-connected]')];
+    const choiceError = sessionChoice.querySelector('[data-session-error]');
+    let submitting = false, savingChoice = false, resolveChoice;
+    sessionChoice.addEventListener('cancel', ev => ev.preventDefault());
+    function askStayConnected() {
+        choiceError.hidden = true;
+        sessionChoice.showModal();
+        sessionChoice.querySelector('h2').focus();
+        return new Promise(resolve => { resolveChoice = resolve; });
+    }
+    choiceButtons.forEach(button => button.addEventListener('click', async () => {
+        if (savingChoice || !resolveChoice) return;
+        savingChoice = true;
+        choiceError.hidden = true;
+        choiceButtons.forEach(choice => { choice.disabled = true; });
+        sessionChoice.setAttribute('aria-busy', 'true');
+        try {
+            await confirmStayConnected(button.dataset.keepConnected === 'true');
+            const resolve = resolveChoice;
+            resolveChoice = null;
+            sessionChoice.close();
+            resolve();
+        } catch (e) {
+            choiceError.textContent = e.message || 'Não foi possível aplicar sua escolha. Tente novamente.';
+            choiceError.hidden = false;
+        } finally {
+            savingChoice = false;
+            choiceButtons.forEach(choice => { choice.disabled = false; });
+            sessionChoice.removeAttribute('aria-busy');
+            if (sessionChoice.open) button.focus();
+        }
+    }));
     toggle.addEventListener('click', () => {
         const visible = form.senha.type === 'password';
         form.senha.type = visible ? 'text' : 'password';
@@ -49,22 +95,40 @@
     });
     form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
+        if (submitting) return;
+        submitting = true;
         erro.hidden = true;
         submit.disabled = true;
         submit.querySelector('span').textContent = 'Entrando…';
         form.setAttribute('aria-busy', 'true');
         try {
             const { destination } = await login(form.email.value.trim(), form.senha.value);
+            form.senha.value = '';
+            await askStayConnected();
             location.replace(destination);
         } catch (e) {
             erro.textContent = e.message || 'Não foi possível entrar. Tente novamente.';
             erro.hidden = false;
         } finally {
+            submitting = false;
             submit.disabled = false;
             submit.querySelector('span').textContent = 'Entrar na minha área';
             form.removeAttribute('aria-busy');
         }
     });
-    submit.disabled = false;
-    form.removeAttribute('aria-busy');
+    try {
+        const restored = await resumePendingLogin();
+        if (restored) {
+            submitting = true;
+            await askStayConnected();
+            location.replace(restored.destination);
+        }
+    } catch (e) {
+        erro.textContent = e.message || 'Não foi possível retomar seu acesso. Tente novamente.';
+        erro.hidden = false;
+    } finally {
+        submitting = false;
+        submit.disabled = false;
+        form.removeAttribute('aria-busy');
+    }
 </script>

@@ -5,7 +5,10 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import * as svc from '../services/limpezas.service.js';
 import * as fotos from '../services/fotos.service.js';
 import * as operacao from '../services/operacao.service.js';
+import * as servicoQuartoPadrao from '../services/servicoQuarto.service.js';
+import { badRequest } from '../utils/httpError.js';
 
+export function createLimpezasRouter(servicoQuarto = servicoQuartoPadrao) {
 const router = Router();
 const gestao = requireRole(ROLES.SUPER_ADMIN, ROLES.GESTOR);
 router.use(authenticate, resolveTenant);
@@ -60,6 +63,12 @@ router.post('/', gestao, asyncHandler(async (req, res) => {
 }));
 
 router.post('/:id/iniciar', asyncHandler(async (req, res) => {
+  const limpeza = await svc.buscar(req.empresaId, req.params.id);
+  if (limpeza.pedidoQuartoId) {
+    if (limpeza.id !== `pedido_${limpeza.pedidoQuartoId}`) throw badRequest('O vínculo deste pedido foi alterado. Atualize a tela.');
+    const result = await servicoQuarto.iniciar(req.empresaId, limpeza.pedidoQuartoId, req.user);
+    return res.json(result.limpeza);
+  }
   res.json(await svc.iniciar(req.empresaId, req.params.id, req.user));
 }));
 
@@ -69,6 +78,14 @@ router.post('/:id/concluir', asyncHandler(async (req, res) => {
 
 router.post('/:id/cancelar', gestao, asyncHandler(async (req, res) => {
   res.json(await svc.cancelar(req.empresaId, req.params.id, req.user));
+}));
+
+router.post('/:id/solicitar-cancelamento', requireRole(ROLES.CAMAREIRA), asyncHandler(async (req, res) => {
+  res.json(await svc.solicitarCancelamento(req.empresaId, req.params.id, req.user, req.body || {}));
+}));
+
+router.post('/:id/recusar-cancelamento', gestao, asyncHandler(async (req, res) => {
+  res.json(await svc.recusarCancelamento(req.empresaId, req.params.id, req.user));
 }));
 
 router.post('/:id/atribuir', gestao, asyncHandler(async (req, res) => {
@@ -84,4 +101,7 @@ router.post('/pagamento', gestao, asyncHandler(async (req, res) => {
   res.json(await svc.marcarPagamento(req.empresaId, req.body?.ids, req.body?.pago, req.user.uid));
 }));
 
-export default router;
+return router;
+}
+
+export default createLimpezasRouter();

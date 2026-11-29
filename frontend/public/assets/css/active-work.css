@@ -1,0 +1,12 @@
+.active-work-surface { min-width: 0; }
+.active-work-surface[hidden] { display: none; }
+.has-active-work .app-sidebar, .has-active-work .sidebar-toggle, .has-active-work .bottom-nav,
+.has-active-work .app-footer, .has-active-work .more-panel, .has-active-work .more-backdrop,
+.has-active-work #conteudo, .has-active-work .page-loading { display: none !important; }
+.page-private.has-active-work .app-workspace { margin: 0 auto; max-width: 760px; min-height: 100dvh; height: auto; padding: 8px 0 20px; }
+.page-private.has-active-work .app-header.brand-header { display: flex; border: 0; background: transparent; margin: 0; padding: 4px 22px 12px; min-height: 0; }
+.has-active-work .mobile-brand { display: block; pointer-events: none; border: 0; background: none; padding: 0; }
+.has-active-work .mobile-brand img { display: block; width: 154px; height: 51px; object-fit: contain; }
+.active-work-waiting { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 40px 24px; color: var(--muted); font-size: 14px; }
+.has-active-work .toast { top: calc(12px + env(safe-area-inset-top)); right: 12px; bottom: auto !important; left: auto !important; transform: none; max-width: min(80vw,340px); }
+@media (max-width:600px) { .page-private.has-active-work .app-workspace { padding: 4px 0 calc(16px + env(safe-area-inset-bottom)); }.page-private.has-active-work .app-header.brand-header { padding: calc(4px + env(safe-area-inset-top)) 18px 10px; } }

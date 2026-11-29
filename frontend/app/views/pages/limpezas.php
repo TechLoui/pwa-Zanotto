@@ -31,6 +31,7 @@
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
     import { createServiceTimerController, timerMarkup } from '<?= asset('js/service-timer.js') ?>';
+    import { createWorkHelpController, cancellationRequestMarkup } from '<?= asset('js/work-help.js') ?>';
     import { onReady, state, toast, esc, badge, STATUS_LIMPEZA, ORIGEM, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('filtros'), tbody = document.getElementById('lista');
     const moreFilters = form.querySelector('.filter-more'), moreFiltersCount = moreFilters.querySelector('.filter-more-count');
@@ -69,7 +70,7 @@
         cards.forEach(button => { button.disabled = !loaded || busy || actionBusy; button.setAttribute('aria-pressed', String(button.dataset.serviceStatus === form.status.value)); });
         exportButton.disabled = printButton.disabled = !loaded || busy || actionBusy || queriedKey !== serverKey();
         document.getElementById('limpar-filtro-quarto').disabled = busy || actionBusy;
-        tbody.querySelectorAll('[data-trocar],[data-cancelar]').forEach(el => el.disabled = busy || actionBusy);
+        tbody.querySelectorAll('[data-trocar],[data-cancelar],[data-work-review]').forEach(el => el.disabled = busy || actionBusy);
         document.querySelector('.report-status-cards').classList.toggle('is-pending', !loaded);
         form.setAttribute('aria-busy', String(busy));
         personalList.setAttribute('aria-busy', String(busy));
@@ -147,11 +148,11 @@
         const activeMaids = users.filter(user => user.role === 'camareira' && user.ativo);
         tbody.innerHTML = visibleRecords.length ? visibleRecords.map(record => `<tr>
             <td class="cell-title" data-label="Quarto e serviço"><strong>${esc(record.quartoNumero)}</strong><small class="service-label">${esc(serviceName(record))}</small></td>
-            <td data-label="Origem">${esc(ORIGEM[record.origem] || record.origem || '—')}</td><td data-label="Situação">${badge(STATUS_LIMPEZA, record.status)}${timerMarkup(record, esc)}</td>
+            <td data-label="Origem">${esc(ORIGEM[record.origem] || record.origem || '—')}</td><td data-label="Situação">${badge(STATUS_LIMPEZA, record.status)}${timerMarkup(record, esc)}${cancellationRequestMarkup(record, esc, { kind: 'limpeza', review: manager, formatTime: eventTime })}</td>
             <td class="cell-wide" data-label="Camareira">${manager && record.status === 'pendente' ? `<select class="report-no-print" data-trocar="${esc(record.id)}" aria-label="Camareira do quarto ${esc(record.quartoNumero)}"><option value="">Na fila (sem camareira)</option>${record.camareiraId && !activeMaids.some(user => user.uid === record.camareiraId) ? `<option value="${esc(record.camareiraId)}" selected disabled>${esc(record.camareiraNome || 'Conta anterior')}</option>` : ''}${activeMaids.map(user => `<option value="${esc(user.uid)}" ${record.camareiraId === user.uid ? 'selected' : ''}>${esc(user.nome)}</option>`).join('')}</select><span class="report-print-only">${esc(record.camareiraNome || 'Sem responsável')}</span>` : esc(record.camareiraNome || 'Sem responsável')}</td>
             <td data-label="Solicitado em">${eventTime(record.solicitadoEm)}</td><td data-label="Concluído em">${eventTime(record.concluidoEm)}</td>
             <td data-label="Fotos">${(record.fotos || []).length ? `<button type="button" class="btn btn-link report-no-print" data-ver-fotos="${esc(record.id)}">${record.fotos.length} foto(s)</button><span class="report-print-only">${record.fotos.length}</span>` : 'Sem fotos'}</td>
-            ${manager ? `<td class="cell-actions report-no-print" data-label="Ações">${['pendente', 'em_andamento'].includes(record.status) ? `<button type="button" class="btn btn-link" data-cancelar="${esc(record.id)}">Cancelar</button>` : '—'}</td>` : ''}
+            ${manager ? `<td class="cell-actions report-no-print" data-label="Ações">${['pendente', 'em_andamento'].includes(record.status) && record.pedidoCancelamento?.status !== 'pendente' ? `<button type="button" class="btn btn-link" data-cancelar="${esc(record.id)}">Cancelar</button>` : record.pedidoCancelamento?.status === 'pendente' ? 'Aguardando análise' : '—'}</td>` : ''}
         </tr>`).join('') : `<tr><td colspan="${manager ? 8 : 7}">Nenhum serviço para estes filtros.</td></tr>`;
         if (!manager) {
             tbody.innerHTML = '';
@@ -166,6 +167,13 @@
         controls();
         reportTimers.render();
     }
+    createWorkHelpController({
+        root: pageRoot, api, toast,
+        getRecord: (kind, id) => kind === 'limpeza' ? records.find(record => record.id === id) : null,
+        isAvailable: () => manager && loaded && !busy && !actionBusy,
+        onBusy: next => { actionBusy = next; controls(); },
+        onReviewed: updated => { records = records.map(record => record.id === updated.id ? updated : record); render(); },
+    });
     async function carregar() {
         if (!ready || busy) return;
         loaded = false; records = []; visibleRecords = []; roomLabel();

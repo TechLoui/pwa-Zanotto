@@ -90,6 +90,7 @@
     import { createServiceTimerController, timerMarkup, formatDuration } from '<?= asset('js/service-timer.js') ?>';
     import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     import { tirarFoto } from <?= json_encode(asset('js/camera.js'), JSON_UNESCAPED_SLASHES) ?>;
+    import { createWorkHelpController, workHelpMarkup, cancellationRequestMarkup } from '<?= asset('js/work-help.js') ?>';
 
     // =================== Camareira ===================
     let minFotos = 0;
@@ -97,10 +98,11 @@
     let roomServiceStaff = null;
     let maidRoomMap = null;
     let tarefasCamareira = new Map(), carregandoCamareira = null;
+    let versaoCamareira = 0, precisaSincronizarCamareira = false;
     const serviceTimers = createServiceTimerController({ root: document.getElementById('lista-tarefas'), getServerTimeAnchor, onChange: atualizarFinalizacao });
 
     function atualizarFinalizacao() {
-        document.querySelectorAll('#lista-tarefas [data-acao="iniciar"],#lista-tarefas [data-foto],#lista-tarefas [data-remover]').forEach(button => { button.disabled = ocupada; });
+        document.querySelectorAll('#lista-tarefas [data-acao="iniciar"],#lista-tarefas [data-foto],#lista-tarefas [data-remover],#lista-tarefas [data-work-help],#lista-tarefas [data-work-select]').forEach(button => { button.disabled = ocupada; });
         document.querySelectorAll('#lista-tarefas [data-acao="concluir"]').forEach(button => {
             const task = tarefasCamareira.get(button.dataset.id), clock = serviceTimers.state(task);
             const falta = Math.max(0, minFotos - (task?.fotos || []).length);
@@ -127,7 +129,7 @@
             </div>
             <button class="btn btn-sucesso btn-grande" data-acao="concluir" data-id="${esc(t.id)}" disabled>
                 ${falta ? 'Envie as fotos para finalizar' : 'Finalizar serviço'}
-            </button>`;
+            </button>${workHelpMarkup(t, esc, 'limpeza')}`;
     }
 
     async function carregarMiniaturas(t) {
@@ -141,8 +143,11 @@
     }
 
     async function carregarCamareira({ forcar = false } = {}) {
-        if (carregandoCamareira) return carregandoCamareira;
+        if (carregandoCamareira) return carregandoCamareira.then(() => {
+            if (precisaSincronizarCamareira && !document.hidden && (forcar || !ocupada)) return carregarCamareira({ forcar });
+        });
         if (ocupada && !forcar) return;
+        const versao = versaoCamareira;
         carregandoCamareira = (async () => {
         const [taskResponse, resumo, regras, quartos] = await Promise.all([
             api.get('/limpezas/ativas').then(records => ({ records, receivedAt: performance.now() })),
@@ -150,6 +155,8 @@
             api.get('/limpezas/regras'),
             api.get('/quartos'),
         ]);
+        if (versao !== versaoCamareira || document.hidden) { precisaSincronizarCamareira = true; return; }
+        precisaSincronizarCamareira = false;
         const tarefas = taskResponse.records;
         document.getElementById('maid-home-feedback').hidden = true;
         tarefasCamareira = new Map(tarefas.map(task => [task.id, task]));
@@ -167,19 +174,21 @@
                 <ol class="maid-task-steps" aria-label="Etapas do serviço"><li class="${t.status === 'pendente' ? 'is-current' : 'is-done'}"><span>1</span>Iniciar</li><li class="${t.status === 'em_andamento' ? 'is-current' : ''}"><span>2</span>Fotografar</li><li><span>3</span>Finalizar</li></ol>
                 ${t.observacao ? `<p class="obs">${esc(t.observacao)}</p>` : ''}
                 ${t.status === 'pendente'
-                    ? `<p class="maid-task-hint">O quarto está sob sua responsabilidade. Toque em Iniciar quando começar o serviço.</p><button type="button" class="btn btn-primary btn-grande" data-acao="iniciar" data-id="${esc(t.id)}">Iniciar serviço</button>`
+                    ? `<p class="maid-task-hint">O quarto está sob sua responsabilidade. Confira os detalhes antes de começar.</p><button type="button" class="btn btn-primary btn-grande" data-work-select data-work-kind="limpeza" data-work-id="${esc(t.id)}">Ver detalhes</button><button type="button" data-acao="iniciar" data-id="${esc(t.id)}" hidden>Iniciar serviço</button>`
                     : blocoFotos(t)}
             </article>`).join('')
             : '<div class="maid-task-empty"><img src="/assets/img/icons-modern/clean.webp" width="48" height="48" alt="" aria-hidden="true"><div><strong>Tudo em dia por aqui</strong><p>Assuma um quarto disponível ou um pedido dos hóspedes para começar.</p></div><a class="btn btn-secundario" href="#maid-map-title">Escolher quarto</a></div>';
         el.setAttribute('aria-busy', 'false');
         const serverEpochMs = tarefas.map(task => Date.parse(task.servidorAgora || '')).find(Number.isFinite);
         serviceTimers.sync(tarefas, { anchor: Number.isFinite(serverEpochMs) ? { serverEpochMs, performanceMs: taskResponse.receivedAt } : getServerTimeAnchor() });
+        window.dispatchEvent(new CustomEvent('zanotto:work-updated', { detail: { kind: 'limpeza', records: tarefas } }));
         tarefas.filter(t => t.status === 'em_andamento').forEach(t => carregarMiniaturas(t).catch(() => {}));
-        })().catch(error => { serviceTimers.suspend(); const feedback = document.getElementById('maid-home-feedback'); feedback.textContent = 'Não foi possível atualizar seus serviços. Confira a conexão; seus dados serão sincronizados ao reconectar.'; feedback.hidden = false; document.getElementById('lista-tarefas').setAttribute('aria-busy', 'false'); throw error; }).finally(() => { carregandoCamareira = null; });
+        })().catch(error => { if (versao !== versaoCamareira || document.hidden) { precisaSincronizarCamareira = true; return; } serviceTimers.suspend(); const feedback = document.getElementById('maid-home-feedback'); feedback.textContent = 'Não foi possível atualizar seus serviços. Confira a conexão; seus dados serão sincronizados ao reconectar.'; feedback.hidden = false; document.getElementById('lista-tarefas').setAttribute('aria-busy', 'false'); throw error; }).finally(() => { carregandoCamareira = null; });
         return carregandoCamareira;
     }
 
     const lista = document.getElementById('lista-tarefas');
+    window.addEventListener('zanotto:suspend', () => { versaoCamareira++; precisaSincronizarCamareira = true; serviceTimers.suspend(); });
     lista.addEventListener('click', async (ev) => {
         if (ocupada) return;
         const foto = ev.target.closest('[data-foto]');
@@ -221,7 +230,7 @@
             const task = tarefasCamareira.get(btn.dataset.id), clock = serviceTimers.state(task);
             if (!clock.synchronized || !clock.canConclude || (task?.fotos || []).length < minFotos) { atualizarFinalizacao(); return; }
         }
-        if (btn.dataset.acao === 'concluir' && !confirm('Confirmar que o serviço foi finalizado?')) return;
+        if (btn.dataset.acao === 'concluir' && !document.body.classList.contains('has-active-work') && !confirm('Confirmar que o serviço foi finalizado?')) return;
         ocupada = true; maidRoomMap?.setBusy(true);
         atualizarFinalizacao();
         btn.disabled = true;
@@ -236,6 +245,21 @@
     // =================== Gestor ===================
     let quartosAtuais = [];
     let limpezasAtuais = {};
+    let limpezasGestor = [];
+    createWorkHelpController({
+        api, toast,
+        getRecord: (kind, id) => kind === 'limpeza' ? tarefasCamareira.get(id) || limpezasGestor.find(record => record.id === id) : null,
+        isAvailable: record => !ocupada && (state.usuario?.role !== 'camareira' || record.camareiraId === state.usuario.uid),
+        onBusy: next => { ocupada = next; maidRoomMap?.setBusy(next); atualizarFinalizacao(); document.querySelectorAll('#dashboard-ativas [data-work-review]').forEach(button => { button.disabled = next; }); },
+        onRequested: updated => {
+            tarefasCamareira.set(updated.id, updated);
+            const card = lista.querySelector(`[data-my-cleaning-id="${CSS.escape(updated.id)}"]`);
+            const help = card?.querySelector('.work-help');
+            if (help) help.outerHTML = workHelpMarkup(updated, esc, 'limpeza');
+            window.dispatchEvent(new CustomEvent('zanotto:work-updated', { detail: { kind: 'limpeza', records: [...tarefasCamareira.values()] } }));
+        },
+        onReviewed: async () => { await carregarGestor().catch(() => toast('Pedido analisado. Atualize a página para conferir o serviço.', true)); },
+    });
     let filtroQuarto = '';
     let servicosRapidos = null, carregandoServicos = null, enviandoServico = false;
     let versaoDialogo = 0;
@@ -393,6 +417,7 @@
             api.get('/quartos'), api.get('/limpezas/ativas'),
         ]);
         quartosAtuais = quartos;
+        limpezasGestor = ativas;
         limpezasAtuais = Object.fromEntries(ativas.map(l => [l.quartoId, l]));
         animateNumber('kpi-total', quartos.length, { format: 'integer' });
         animateNumber('kpi-limpos', quartos.filter(q => q.statusLimpeza === 'limpo').length, { format: 'integer' });
@@ -401,9 +426,9 @@
         mostrarDistribuicao(quartos);
         animateNumber('dashboard-ativas-count', ativas.length, { format: 'integer' });
         document.getElementById('dashboard-ativas').innerHTML = ativas.length
-            ? ativas.slice(0, 4).map(l => {
+            ? [...ativas].sort((a, b) => Number(b.pedidoCancelamento?.status === 'pendente') - Number(a.pedidoCancelamento?.status === 'pendente')).filter((record, index) => index < 4 || record.pedidoCancelamento?.status === 'pendente').map(l => {
                 const nome = identidadeQuarto({ numero: l.quartoNumero });
-                return `<div class="active-cleaning"><div><strong title="${esc(nome.completo)}">${nome.numerico ? 'Quarto ' : ''}${esc(nome.titulo)}</strong><small>${esc(l.servicoNome || 'Limpeza')} · ${esc(l.camareiraNome || 'Aguardando equipe')}</small></div>${badge(STATUS_LIMPEZA, l.status)}</div>`;
+                return `<div class="active-cleaning"><div class="active-cleaning-heading"><div><strong title="${esc(nome.completo)}">${nome.numerico ? 'Quarto ' : ''}${esc(nome.titulo)}</strong><small>${esc(l.servicoNome || 'Limpeza')} · ${esc(l.camareiraNome || 'Aguardando equipe')}</small></div>${badge(STATUS_LIMPEZA, l.status)}</div>${cancellationRequestMarkup(l, esc, { kind: 'limpeza', review: true, formatTime: dataHora })}</div>`;
             }).join('')
             : '<p class="muted">Nenhuma limpeza em aberto no momento.</p>';
         const responsaveis = new Map();

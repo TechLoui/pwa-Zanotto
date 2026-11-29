@@ -12,6 +12,10 @@ $clientConfig = [
     'roomServiceModuleUrl' => asset('js/room-service.js'),
     'servicePickerModuleUrl' => asset('js/service-picker.js'),
     'refreshCooldownModuleUrl' => asset('js/refresh-cooldown.js'),
+    'activeWorkModuleUrl' => asset('js/active-work.js'),
+    'workScreenModuleUrl' => asset('js/work-screen.js'),
+    'serviceTimerModuleUrl' => asset('js/service-timer.js'),
+    'workHelpModuleUrl' => asset('js/work-help.js'),
     'page' => ['public' => $public, 'roles' => $roles],
 ];
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
@@ -71,6 +75,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <link rel="stylesheet" href="<?= asset('css/casa-ui.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/pages.css') ?>">
     <?php if (!$public || $currentPath === '/login'): ?><link rel="stylesheet" href="<?= asset('css/session.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/login'): ?><link rel="stylesheet" href="<?= asset('css/login-session-choice.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/sidebar.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/property-switcher.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/empresas', '/usuarios', '/configuracoes/servicos', '/demandas', '/servico-de-quarto', '/whatsapp'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
@@ -93,6 +98,9 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <link rel="stylesheet" href="<?= asset('css/motion.css') ?>">
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/icon-hierarchy.css') ?>"><?php endif; ?>
     <?php if (!$public || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/mobile-flow.css') ?>"><?php endif; ?>
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/work-help.css') ?>"><?php endif; ?>
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/active-work.css') ?>"><?php endif; ?>
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/work-screen.css') ?>"><?php endif; ?>
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
 <body class="<?= $public ? 'page-public' : 'page-private is-loading' ?> <?= $currentPath === '/login' ? 'page-login' : '' ?>">

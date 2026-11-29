@@ -1,0 +1,190 @@
+const { executionTiming, formatDuration } = await import(window.APP_CONFIG?.serviceTimerModuleUrl || new URL('./service-timer.js', import.meta.url).href);
+const { workHelpMarkup } = await import(window.APP_CONFIG?.workHelpModuleUrl || new URL('./work-help.js', import.meta.url).href);
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+const usableAnchor = value => value && Number.isFinite(value.serverEpochMs) && Number.isFinite(value.performanceMs);
+
+export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnchor = () => null, onAction = () => {}, onHelp = null, getActionState = () => ({}) }) {
+  let current = null, stage = 1, trusted = false, actionPending = false, interval = null, photosSignature = null, renderSignature = null, actionError = '', focusWithin = false;
+  root.classList.add('work-screen-root');
+  root.hidden = true;
+  const storageKey = item => `zanotto:work-stage:${[usuarioId, empresaId, item.kind, item.record.id].map(value => encodeURIComponent(String(value || ''))).join(':')}`;
+  function readStage(item) { try { const saved = Number(localStorage.getItem(storageKey(item))); return [1, 2, 3].includes(saved) ? saved : null; } catch { return null; } }
+  function saveStage() { if (current) try { localStorage.setItem(storageKey(current), String(stage)); } catch {} }
+  function sourceButton(action) {
+    if (!current?.source) return null;
+    const selectors = current.kind === 'demanda'
+      ? { start: '[data-demand-action="iniciar"]', photo: '[data-demand-action="foto"]', finish: '[data-demand-action="concluir"]', photos: '[data-demand-action="fotos"]' }
+      : { start: '[data-acao="iniciar"]', photo: '[data-foto]', finish: '[data-acao="concluir"]' };
+    return selectors[action] ? current.source.querySelector(selectors[action]) : null;
+  }
+  function actions() {
+    const supplied = getActionState(current?.kind, current?.record.id) || {};
+    return {
+      ...supplied,
+      busy: actionPending || supplied.busy === true,
+      startDisabled: supplied.startDisabled ?? Boolean(sourceButton('start')?.disabled),
+      photoDisabled: supplied.photoDisabled ?? Boolean(sourceButton('photo')?.disabled),
+      finishDisabled: supplied.finishDisabled ?? Boolean(sourceButton('finish')?.disabled),
+    };
+  }
+  function timing() {
+    const anchor = current?.anchor;
+    const synchronized = trusted && usableAnchor(anchor) && navigator.onLine !== false && !document.hidden;
+    const now = synchronized ? anchor.serverEpochMs + Math.max(0, performance.now() - anchor.performanceMs) : NaN;
+    return { ...executionTiming(current?.record, now), synchronized };
+  }
+  function minimumLabel() {
+    const record = current.record;
+    const minimum = record.tempoMinimoMinAplicado ?? record.tempoMinimoMin;
+    return Number.isInteger(minimum) && minimum >= 0 ? minimum ? `${minimum} minuto${minimum === 1 ? '' : 's'}` : 'Sem tempo mínimo' : 'Confirmado ao iniciar';
+  }
+  function identity() { return current.kind === 'demanda' ? { prefix: 'ÁREA DA CASA', place: current.record.areaNome || 'Área adicional', title: current.record.titulo || 'Demanda' } : { prefix: 'QUARTO', place: current.record.quartoNumero || 'Não informado', title: current.record.servicoNome || 'Limpeza' }; }
+  const artwork = name => new URL(`../img/icons-modern/${name}.webp`, import.meta.url).href;
+  function areaArtwork() {
+    const name = String(current.record.areaNome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    return /restaurante/.test(name) ? 'restaurant' : /recepcao/.test(name) ? 'reception' : /deck/.test(name) ? 'deck' : /moveis|mobiliario/.test(name) ? 'outdoor-furniture' : 'areas';
+  }
+  function setStage(next) {
+    if (!current || actions().busy) return;
+    stage = next; actionError = ''; saveStage(); render();
+    root.querySelector('[data-work-stage-heading]')?.focus({ preventScroll: true });
+    if (document.body.classList.contains('has-active-work')) window.scrollTo({ top: 0, behavior: 'instant' });
+    else root.scrollIntoView?.({ block: 'start', behavior: 'auto' });
+  }
+  function render() {
+    if (!current) return;
+    const restoreFocus = root.contains(document.activeElement) || (focusWithin && document.activeElement === document.body);
+    const { record } = current, place = identity();
+    const serviceArtwork = current.kind === 'demanda' ? 'demands' : record.servicoId === 'arrumacao' ? 'arrumacao' : 'housekeeping';
+    root.innerHTML = `<section class="work-screen" aria-labelledby="work-screen-title">
+      <header class="work-screen-header">
+        <div class="work-screen-identity">
+          <div><p>${current.kind === 'demanda' ? 'Área' : 'Quarto'} <strong class="work-screen-place">${esc(place.place)}</strong></p><h1 id="work-screen-title">${esc(place.title)}</h1></div>
+          <img class="work-screen-service-icon" src="${artwork(current.kind === 'demanda' ? areaArtwork() : serviceArtwork)}" alt="" width="60" height="60">
+        </div>
+        <ol class="work-screen-steps" aria-label="Etapas do atendimento">${['Detalhes', 'Execução', 'Conferência'].map((name, index) => `<li class="${stage === index + 1 ? 'is-current' : stage > index + 1 ? 'is-done' : ''}" ${stage === index + 1 ? 'aria-current="step"' : ''}><span>${index + 1}</span>${name}</li>`).join('')}</ol>
+      </header>
+      <div class="work-screen-body" data-work-stage="${stage}">
+        ${stage === 1 ? `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Detalhes do atendimento</h2>
+          <dl class="work-screen-details"><div><dt><img src="${artwork('history')}" alt="" width="28" height="28">Tempo mínimo</dt><dd>${esc(minimumLabel())}</dd></div></dl>
+          ${record.descricao || record.observacao ? `<div class="work-screen-note"><h3>Orientações</h3><p>${esc(record.descricao || record.observacao)}</p></div>` : ''}
+          <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="advance">Avançar</button>${workHelpMarkup(record, esc, current.kind)}</div>`
+        : stage === 2 ? `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Execução do atendimento</h2>
+          <div class="work-clock" data-work-clock><div class="work-clock-ring" aria-hidden="true"></div>${record.status === 'pendente' ? '<button type="button" class="work-clock-center work-start-button" data-work-screen-action="start"><strong>Iniciar</strong></button>' : '<div class="work-clock-center" role="timer" aria-label="Tempo de execução"><span class="work-clock-caption">TEMPO EM EXECUÇÃO</span><strong data-work-elapsed>—:—:—</strong><small data-work-clock-label>Conferindo horário…</small></div>'}</div>
+          <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="review" disabled>Finalizar</button>${workHelpMarkup(record, esc, current.kind)}</div>`
+        : `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Conferência</h2><div class="work-screen-photos" data-work-screen-photos></div>
+          <p class="work-screen-final-status" data-work-final-status role="status"></p>
+          <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="finish" disabled>Finalizar serviço</button>${workHelpMarkup(record, esc, current.kind)}<button type="button" class="btn work-screen-back" data-work-screen-action="back">Voltar à execução</button></div>`}
+      </div>
+    </section>`;
+    const error = document.createElement('p'); error.className = 'work-screen-error'; error.dataset.workScreenError = ''; error.setAttribute('role', 'alert'); error.hidden = true; root.querySelector('.work-screen-body').append(error);
+    renderSignature = signature(); photosSignature = null;
+    update();
+    if (restoreFocus) root.querySelector('[data-work-stage-heading]')?.focus({ preventScroll: true });
+  }
+  function renderPhotos(state) {
+    const target = root.querySelector('[data-work-screen-photos]');
+    if (!target) return;
+    let markup = state.photosHTML ?? current.source?.querySelector('.fotos')?.outerHTML;
+    if (!markup) {
+      const photos = current.record.fotos || [];
+      const required = Number.isInteger(state.minPhotos) && state.minPhotos > 0 ? state.minPhotos : 0;
+      const count = required ? `${photos.length} / ${required} obrigatória${required === 1 ? '' : 's'}` : `${photos.length} enviada${photos.length === 1 ? '' : 's'} · opcional`;
+      markup = `<div class="work-proof-heading"><strong>Fotos do serviço</strong><span>${esc(count)}</span></div>${photos.length ? `<div class="work-proof-grid">${photos.map((photo, index) => `<figure>${typeof photo.url === 'string' && /^(https?:|data:image\/)/.test(photo.url) ? `<img src="${esc(photo.url)}" alt="Foto ${index + 1} do serviço">` : `<div class="work-proof-placeholder">Foto ${index + 1}<span>Registro enviado</span></div>`}${current.kind !== 'demanda' ? `<button type="button" class="btn btn-link" data-work-screen-action="remove" data-photo-id="${esc(photo.id)}">Remover foto</button>` : ''}</figure>`).join('')}</div><button type="button" class="btn btn-secundario" data-work-screen-action="photos">Ver fotos enviadas</button>` : '<p class="work-proof-empty">Nenhuma foto enviada ainda.</p>'}<button type="button" class="btn btn-secundario" data-work-screen-action="photo">${photos.length ? 'Adicionar outra foto' : 'Tirar foto do serviço'}</button>`;
+    }
+    if (markup === photosSignature) return;
+    const activePhotoControl = target.contains(document.activeElement) ? document.activeElement.closest('[data-work-screen-action]')?.dataset.workScreenAction : null;
+    photosSignature = markup; target.innerHTML = markup;
+    target.querySelectorAll('[data-foto],[data-demand-action="foto"]').forEach(button => { button.dataset.workScreenAction = 'photo'; button.removeAttribute('data-foto'); button.removeAttribute('data-demand-action'); });
+    target.querySelectorAll('[data-remover],[data-demand-remove-photo]').forEach(button => { button.dataset.workScreenAction = 'remove'; button.dataset.photoId = button.dataset.remover || button.dataset.demandRemovePhoto; button.removeAttribute('data-remover'); button.removeAttribute('data-demand-remove-photo'); });
+    target.querySelectorAll('[data-demand-action="fotos"]').forEach(button => { button.dataset.workScreenAction = 'photos'; button.removeAttribute('data-demand-action'); });
+    target.querySelectorAll('[data-service-timer]').forEach(element => element.remove());
+    target.querySelectorAll('small.muted').forEach(element => element.remove());
+    target.querySelectorAll('[data-fotos]').forEach(element => element.removeAttribute('data-fotos'));
+    // The source owns photo mutations; copied controls are routed through the
+    // same callbacks rather than installing duplicate API handlers.
+    target.querySelectorAll('button').forEach(button => { button.type = 'button'; });
+    if (activePhotoControl) (target.querySelector(`[data-work-screen-action="${activePhotoControl}"]:not(:disabled)`) || root.querySelector('[data-work-stage-heading]'))?.focus({ preventScroll: true });
+  }
+  function update() {
+    if (!current || root.hidden) return;
+    const state = actions(), clock = timing(), running = current.record.status === 'em_andamento';
+    const clockElement = root.querySelector('[data-work-clock]');
+    if (clockElement) {
+      const duration = clock.minimumMinutes * 60000;
+      const progress = clock.valid && duration > 0 ? Math.min(1, clock.elapsedMs / duration) : clock.canConclude ? 1 : 0;
+      clockElement.style.setProperty('--work-progress', `${progress * 360}deg`);
+      clockElement.classList.toggle('is-running', running);
+      clockElement.classList.toggle('is-ready', clock.synchronized && clock.canConclude);
+      clockElement.classList.toggle('is-unsynced', running && (!clock.synchronized || !clock.valid));
+      const elapsed = clockElement.querySelector('[data-work-elapsed]'); if (elapsed) elapsed.textContent = clock.valid ? formatDuration(clock.elapsedMs) : '—:—:—';
+      const caption = clockElement.querySelector('[data-work-clock-label]'); if (caption) caption.textContent = clock.synchronized && clock.canConclude ? 'Tempo mínimo cumprido' : clock.valid ? `Mínimo: ${minimumLabel()}` : 'Horário não confirmado';
+    }
+    const timingLabel = !running ? `Tempo mínimo: ${minimumLabel()}` : !clock.synchronized ? 'Sincronizando horário com o servidor…' : !clock.valid ? 'Não foi possível confirmar o início. Atualize sua conexão para continuar.' : clock.remainingMs > 0 ? `Faltam ${formatDuration(Math.ceil(clock.remainingMs / 1000) * 1000)} para a conferência` : 'Tudo pronto para conferir e finalizar.';
+    if (stage === 3) renderPhotos(state);
+    root.querySelectorAll('[data-work-screen-action]').forEach(button => {
+      const action = button.dataset.workScreenAction;
+      let disabled = !trusted || state.busy;
+      if (action === 'start') disabled ||= running || current.record.status !== 'pendente' || state.startDisabled;
+      if (action === 'review') { disabled ||= !running || !clock.synchronized || !clock.canConclude; button.textContent = running && clock.valid && clock.remainingMs > 0 ? `Finalizar · ${formatDuration(Math.ceil(clock.remainingMs / 1000) * 1000)}` : 'Finalizar'; }
+      if (action === 'finish') disabled ||= !running || !clock.synchronized || !clock.canConclude || state.finishDisabled;
+      if (action === 'photo') disabled ||= !running || state.photoDisabled;
+      if (action === 'remove') disabled ||= !running || state.photoDisabled;
+      button.disabled = disabled;
+    });
+    root.querySelectorAll('[data-work-help]').forEach(button => { button.disabled = !trusted || state.busy; });
+    const finalStatus = root.querySelector('[data-work-final-status]');
+    if (finalStatus) { finalStatus.textContent = !clock.synchronized || !clock.valid ? timingLabel : ''; finalStatus.hidden = !finalStatus.textContent; }
+    root.setAttribute('aria-busy', String(state.busy));
+    const error = root.querySelector('[data-work-screen-error]'); if (error) { error.hidden = !actionError; error.textContent = actionError; }
+  }
+  async function handleClick(event) {
+    if (!current) return;
+    const help = event.target.closest('[data-work-help]');
+    if (help && onHelp && !help.disabled) { event.stopPropagation(); onHelp({ kind: current.kind, id: current.record.id, record: current.record }); return; }
+    const button = event.target.closest('[data-work-screen-action]');
+    if (!button || button.disabled || actions().busy || !trusted) return;
+    const action = button.dataset.workScreenAction, clock = timing();
+    if (action === 'advance') { setStage(2); return; }
+    if (action === 'back') { setStage(2); return; }
+    if (action === 'review') { if (clock.synchronized && clock.canConclude) setStage(3); return; }
+    if (action === 'start' && (current.record.status !== 'pendente' || actions().startDisabled)) return;
+    if (action === 'finish' && (!clock.synchronized || !clock.canConclude || actions().finishDisabled)) return;
+    if (['photo', 'remove'].includes(action) && (current.record.status !== 'em_andamento' || actions().photoDisabled)) return;
+    actionPending = true; actionError = ''; update();
+    try { await onAction(action, { kind: current.kind, id: current.record.id, photoId: button.dataset.photoId }); }
+    catch (error) { actionError = error.message || 'Não foi possível concluir a ação. Tente novamente.'; }
+    finally { actionPending = false; update(); }
+  }
+  root.addEventListener('click', handleClick);
+  const onFocusIn = () => { focusWithin = true; };
+  const onFocusOut = event => { if (event.relatedTarget && !root.contains(event.relatedTarget)) focusWithin = false; };
+  root.addEventListener('focusin', onFocusIn); root.addEventListener('focusout', onFocusOut);
+  const onHidden = () => { if (document.hidden) suspend(); };
+  const onOffline = () => suspend();
+  document.addEventListener('visibilitychange', onHidden); window.addEventListener('offline', onOffline);
+  function schedule() { if (interval) clearInterval(interval); interval = current && !root.hidden ? setInterval(update, 1000) : null; }
+  function suspend() { trusted = false; update(); }
+  function signature() {
+    const record = current?.record;
+    return record ? JSON.stringify([current.kind, record.id, record.status, stage, record.quartoNumero, record.areaNome, record.servicoNome, record.titulo, record.descricao, record.observacao, record.tempoMinimoMin, record.tempoMinimoMinAplicado, record.pedidoCancelamento]) : null;
+  }
+  function show({ kind, record, source = null, anchor = null, fresh = true }) {
+    if (!record || !['pendente', 'em_andamento'].includes(record.status)) return;
+    const same = current?.kind === kind && current?.record.id === record.id;
+    const candidate = anchor || getServerTimeAnchor();
+    const observed = Date.parse(record.servidorAgora || '');
+    const clockAnchor = usableAnchor(candidate) ? { ...candidate } : same && usableAnchor(current.anchor) ? current.anchor : Number.isFinite(observed) ? { serverEpochMs: observed, performanceMs: performance.now() } : null;
+    current = { kind, record, source, anchor: clockAnchor };
+    if (!same) { stage = readStage(current) || (record.status === 'em_andamento' ? 2 : 1); actionError = ''; }
+    stage = record.status === 'pendente' ? Math.min(stage, 2) : Math.max(stage, 2);
+    trusted = fresh;
+    root.hidden = false; saveStage(); if (renderSignature !== signature()) render(); else update(); schedule();
+  }
+  function hide({ completed = false } = {}) {
+    if (completed && current) try { localStorage.removeItem(storageKey(current)); } catch {}
+    if (interval) clearInterval(interval); interval = null; root.hidden = true; trusted = false; current = null; photosSignature = null; renderSignature = null; focusWithin = false; root.replaceChildren();
+  }
+  return { show, suspend, hide, update, destroy() { hide(); root.removeEventListener('click', handleClick); root.removeEventListener('focusin', onFocusIn); root.removeEventListener('focusout', onFocusOut); document.removeEventListener('visibilitychange', onHidden); window.removeEventListener('offline', onOffline); } };
+}

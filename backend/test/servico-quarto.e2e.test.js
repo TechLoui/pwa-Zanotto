@@ -20,7 +20,7 @@ const { auth, db } = await import('../src/config/firebase.js');
 const { createServicoQuartoService } = await import('../src/services/servicoQuarto.service.js');
 const { createServicoQuartoRouter } = await import('../src/routes/servicoQuarto.routes.js');
 const { createPublicoRouter } = await import('../src/routes/publico.routes.js');
-const { default: limpezasRouter } = await import('../src/routes/limpezas.routes.js');
+const { createLimpezasRouter } = await import('../src/routes/limpezas.routes.js');
 const { default: servicosRouter } = await import('../src/routes/servicos.routes.js');
 const { default: financeiroRouter } = await import('../src/routes/financeiro.routes.js');
 const { errorHandler } = await import('../src/middlewares/errorHandler.js');
@@ -69,7 +69,7 @@ test('guest scheduled services preserve occupancy, first acceptance and historic
   const qr = await room('101'), otherQr = await room('102');
   const app = express(); app.use(express.json());
   app.use('/api/publico', createPublicoRouter(service)); app.use('/api/servico-quarto', createServicoQuartoRouter(service));
-  app.use('/api/limpezas', limpezasRouter); app.use('/api/servicos', servicosRouter); app.use('/api/financeiro', financeiroRouter); app.use(errorHandler);
+  app.use('/api/limpezas', createLimpezasRouter(service)); app.use('/api/servicos', servicosRouter); app.use('/api/financeiro', financeiroRouter); app.use(errorHandler);
   server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
   const base = `http://127.0.0.1:${server.address().port}/api`;
   async function api(path, { method = 'GET', body, user: actor = gestor, bearer, headers = {} } = {}) {
@@ -156,6 +156,8 @@ test('guest scheduled services preserve occupancy, first acceptance and historic
     assert.equal((await api(`/servico-quarto/pedidos/${first.id}/cancelar`, { method: 'POST', user: foreign, headers: { 'X-Empresa-Id': empresaId } })).status, 404);
     assert.equal((await empresa.collection('limpezas').get()).size, 0);
     const beforeStart = checks; assert.equal((await api(`/servico-quarto/pedidos/${first.id}/iniciar`, { method: 'POST', user: owner })).status, 400); assert.equal(checks, beforeStart, 'early start must not consult occupancy');
+    assert.equal((await api(`/servico-quarto/pedidos/${first.id}/preparar`, { method: 'POST', user: owner })).status, 400);
+    assert.equal((await empresa.collection('limpezas').get()).size, 0, 'future accepted work is not selected or prepared');
   });
   await t.test('active profile and current occupancy are checked without any shift requirement', async () => {
     await api('/servico-quarto/config', { method: 'PUT', body: { aceiteAntecedenciaMin: 60 } });
@@ -174,11 +176,25 @@ test('guest scheduled services preserve occupancy, first acceptance and historic
   await t.test('at schedule start fixes accepted owner, one execution and historical snapshot', async () => {
     await api('/servicos/arrumacao', { method: 'PATCH', body: { nome: 'Novo nome', valorPadrao: 90, valoresPorTipo: { Suite: 99 } } });
     clock = new Date(`${day}T09:01:00-03:00`).getTime();
-    const started = await api(`/servico-quarto/pedidos/${first.id}/iniciar`, { method: 'POST', user: owner });
-    assert.equal(started.status, 200, JSON.stringify(started.body)); execution = started.body.limpeza;
+    const prepared = await api(`/servico-quarto/pedidos/${first.id}/preparar`, { method: 'POST', user: owner });
+    assert.equal(prepared.status, 200, JSON.stringify(prepared.body));
+    assert.equal(prepared.body.limpeza.status, 'pendente'); assert.equal(prepared.body.pedido.status, 'aceito');
+    assert.equal(prepared.body.limpeza.iniciadoEm, null); assert.equal(prepared.body.limpeza.artaxPendente, false);
+    assert.equal(prepared.body.limpeza.artaxVersao, 0);
+    const preparedAgain = await api(`/servico-quarto/pedidos/${first.id}/preparar`, { method: 'POST', user: owner });
+    assert.equal(preparedAgain.body.limpeza.id, prepared.body.limpeza.id);
+    assert.equal((await empresa.collection('quartos').doc('101').get()).data().statusLimpeza, 'limpo');
+    assert.equal((await api(`/limpezas/${prepared.body.limpeza.id}/atribuir`, { method: 'POST', body: { camareiraId: loser.uid } })).status, 400);
+    currentStay = false;
+    assert.equal((await api(`/limpezas/${prepared.body.limpeza.id}/iniciar`, { method: 'POST', user: owner })).status, 403, 'details do not bypass current occupancy validation');
+    assert.equal((await empresa.collection('limpezas').doc(prepared.body.limpeza.id).get()).data().status, 'pendente');
+    currentStay = true;
+    const started = await api(`/limpezas/${prepared.body.limpeza.id}/iniciar`, { method: 'POST', user: owner });
+    assert.equal(started.status, 200, JSON.stringify(started.body)); execution = started.body;
     assert.equal(execution.status, 'em_andamento'); assert.equal(execution.camareiraId, owner.uid); assert.equal(execution.valorAplicado, 15); assert.equal(execution.servicoNome, 'Arrumação');
-    assert.equal(started.body.pedido.proximoLembreteEm, null); assert.equal(started.body.pedido.proximaExpiracaoEm, null);
-    assert.equal(started.body.pedido.filaCamareiraId, null); assert.equal(started.body.pedido.filaAgendadoPara, null);
+    const executingRequest = (await empresa.collection('pedidos_quarto').doc(first.id).get()).data();
+    assert.equal(executingRequest.proximoLembreteEm, null); assert.equal(executingRequest.proximaExpiracaoEm, null);
+    assert.equal(executingRequest.filaCamareiraId, null); assert.equal(executingRequest.filaAgendadoPara, null);
     const again = await api(`/servico-quarto/pedidos/${first.id}/iniciar`, { method: 'POST', user: owner }); assert.equal(again.body.limpeza.id, execution.id);
     assert.equal((await empresa.collection('limpezas').get()).size, 1);
     assert.equal((await api(`/limpezas/${execution.id}/concluir`, { method: 'POST', user: owner })).status, 400, 'maid photo evidence remains mandatory');

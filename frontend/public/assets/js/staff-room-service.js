@@ -26,7 +26,7 @@ export function createStaffRoomService({ root, usuarioId, api, toast, esc, compa
   function card(item, owned) {
     const entry = ROOM_REQUEST_STATUS[item.status] || ROOM_REQUEST_STATUS.aguardando_aceite;
     const reminder = owned && item.lembreteAppEm ? `<div class="room-service-observation staff-room-service-reminder"><strong>Lembrete disponível</strong><p>Quarto ${esc(item.quartoNumero)} · ${esc(item.servicoNome || 'Serviço')} · ${esc(time(item.agendadoParaISO))}</p>${item.lembreteStatus === 'falha' ? '<small>Não houve confirmação do envio pelo WhatsApp. O resumo permanece aqui.</small>' : item.lembreteStatus === 'enviado' ? '<small>Aviso também enviado pelo WhatsApp.</small>' : ''}</div>` : '';
-    const action = !owned ? `<button type="button" class="btn btn-primary" data-staff-accept="${esc(item.id)}" ${item.podeAceitar === true ? '' : 'disabled'}>Aceitar pedido</button>${item.podeAceitar === true ? '' : `<small class="muted">O aceite é liberado perto do horário${item.aceiteLiberadoEmISO ? `, a partir de ${esc(time(item.aceiteLiberadoEmISO))}` : ''}.</small>`}` : item.status === 'aceito' ? `<button type="button" class="btn btn-primary" data-staff-start="${esc(item.id)}" ${item.podeIniciar === true ? '' : 'disabled'}>Iniciar atendimento</button><small class="muted">Disponível a partir do horário agendado.</small>` : '<a class="btn btn-secundario" href="/#meus-servicos">Continuar em Meus serviços</a>';
+    const action = !owned ? `<button type="button" class="btn btn-primary" data-staff-accept="${esc(item.id)}" ${item.podeAceitar === true ? '' : 'disabled'}>Aceitar pedido</button>${item.podeAceitar === true ? '' : `<small class="muted">O aceite é liberado perto do horário${item.aceiteLiberadoEmISO ? `, a partir de ${esc(time(item.aceiteLiberadoEmISO))}` : ''}.</small>`}` : item.status === 'aceito' ? `<button type="button" class="btn btn-primary" data-staff-start="${esc(item.id)}" ${item.podeIniciar === true ? '' : 'disabled'}>Ver detalhes</button><small class="muted">Disponível a partir do horário agendado.</small>` : '<a class="btn btn-secundario" href="/#meus-servicos">Continuar em Meus serviços</a>';
     return `<article class="room-service-request-card"><div class="room-service-request-heading"><img class="context-service-art" src="/assets/img/icons-modern/room-service.webp" width="46" height="46" alt="" aria-hidden="true"><div><small>QUARTO</small><h3>${esc(item.quartoNumero || 'Não informado')}</h3><strong>${esc(item.servicoNome || 'Serviço')}</strong></div><span class="room-service-badge ${entry.className}">${entry.label}</span></div><p class="staff-room-service-time"><span>HORÁRIO SOLICITADO</span>${esc(time(item.agendadoParaISO))}<small data-staff-countdown="${esc(item.id)}">${esc(remaining(item))}</small></p>${item.observacao ? `<p class="room-service-observation">${esc(item.observacao)}</p>` : ''}${reminder}<div class="form-actions">${action}</div></article>`;
   }
   function tick() {
@@ -62,12 +62,12 @@ export function createStaffRoomService({ root, usuarioId, api, toast, esc, compa
     if (!item || (accepting ? item.podeAceitar !== true : item.camareiraId !== usuarioId || item.podeIniciar !== true)) return;
     busy = true; controls(); status.classList.remove('is-error');
     try {
-      const response = await api.post(`/servico-quarto/pedidos/${encodeURIComponent(id)}/${accepting ? 'aceitar' : 'iniciar'}`, {}), updated = accepting ? response : response.pedido;
+      const response = await api.post(`/servico-quarto/pedidos/${encodeURIComponent(id)}/${accepting ? 'aceitar' : 'preparar'}`, {}), updated = accepting ? response : response.pedido;
       if (updated?.id) items = items.map(record => record.id === updated.id ? updated : record);
       if (accepting) { filter = 'mine'; root.querySelectorAll('[data-staff-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.staffFilter === filter))); }
       render();
-      toast(accepting ? 'Pedido aceito. Você é responsável por este atendimento.' : 'Atendimento iniciado. Continue em Meus serviços.');
-      if (!accepting) await Promise.resolve(onStarted?.(response)).catch(() => toast('Atendimento iniciado. Abra o Início para acompanhar.'));
+      toast(accepting ? 'Pedido aceito. Você é responsável por este atendimento.' : 'Confira os detalhes e toque em Iniciar para começar.');
+      if (!accepting) await Promise.resolve(onStarted?.(response)).catch(() => toast('Atendimento preparado. Abra o Início para continuar.'));
     } catch (error) { status.textContent = error.message; status.classList.add('is-error'); toast(error.message, true); }
     finally { busy = false; controls(); await refresh(); }
   });

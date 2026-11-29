@@ -13,6 +13,7 @@ export function createServicoQuartoRouter(service = defaultService) {
   router.get('/pedidos', gestao, asyncHandler(async (req, res) => res.json(await service.listar(req.empresaId, req.user, req.query))));
   router.get('/fila', camareira, asyncHandler(async (req, res) => res.json(await service.fila(req.empresaId, req.user))));
   router.post('/pedidos/:id/aceitar', camareira, asyncHandler(async (req, res) => res.json(await service.aceitar(req.empresaId, req.params.id, req.user))));
+  router.post('/pedidos/:id/preparar', camareira, asyncHandler(async (req, res) => res.json(await service.preparar(req.empresaId, req.params.id, req.user))));
   router.post('/pedidos/:id/iniciar', camareira, asyncHandler(async (req, res) => res.json(await service.iniciar(req.empresaId, req.params.id, req.user))));
   router.post('/pedidos/:id/cancelar', gestao, asyncHandler(async (req, res) => res.json(await service.cancelar(req.empresaId, req.params.id, req.user))));
   return router;
