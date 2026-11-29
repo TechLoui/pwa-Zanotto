@@ -1,0 +1,483 @@
+{
+  "date": "2026-11-29",
+  "branch": "feat/casa-zanotto-php",
+  "revision": "f85d406",
+  "railway": {
+    "deploymentId": "59c013ae-1522-4254-91be-8188928d8ff6",
+    "status": "SUCCESS",
+    "replicas": 1,
+    "stagedChanges": 0
+  },
+  "scope": "Per-service staff productivity remuneration by suite family. Source amounts supplied by the user; not guest charges.",
+  "backend": {
+    "mode": "full",
+    "project": "demo-camareira",
+    "files": [
+      "artax-auth.e2e.test.js",
+      "artax-client-monitoring.unit.test.js",
+      "artax-monitoring.e2e.test.js",
+      "artax-monitoring.unit.test.js",
+      "artax-reconciliation.e2e.test.js",
+      "artax-reconciliation.unit.test.js",
+      "artax.unit.test.js",
+      "auth-resilience.unit.test.js",
+      "branding.e2e.test.js",
+      "branding.unit.test.js",
+      "demo-config.unit.test.js",
+      "financial-audit.e2e.test.js",
+      "fluxo.e2e.test.js",
+      "fotos-concorrencia.e2e.test.js",
+      "limpezas-listagem.e2e.test.js",
+      "precificacao-suite.unit.test.js",
+      "primeiro-aceite.e2e.test.js",
+      "servico-quarto-reminders.e2e.test.js",
+      "servico-quarto-reminders.unit.test.js",
+      "servico-quarto.e2e.test.js",
+      "servico-quarto.unit.test.js",
+      "servicoQuarto-identity.e2e.test.js",
+      "servicoQuarto-identity.unit.test.js",
+      "servicos.e2e.test.js",
+      "servicos.unit.test.js",
+      "setupCasa.unit.test.js",
+      "tempo-servico.e2e.test.js",
+      "tempo-servico.unit.test.js",
+      "whatsapp-auth-store.unit.test.js",
+      "whatsapp-lease.unit.test.js",
+      "whatsapp-session.unit.test.js",
+      "whatsapp.e2e.test.js"
+    ],
+    "started": "2026-11-29T12:03:27.323Z",
+    "finished": "2026-11-29T12:04:31.370Z",
+    "elapsedMs": 64047,
+    "exitCode": 0,
+    "tests": 252,
+    "pass": 252,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "isolation": {
+      "firestore": "127.0.0.1:18085",
+      "auth": "127.0.0.1:19099",
+      "storage": "127.0.0.1:19199",
+      "jobs": false,
+      "productionCredentialsLoaded": false,
+      "externalFetchBlocked": true
+    },
+    "fakePolicyOverrides": null
+  },
+  "focusedSuite": {
+    "mode": "full",
+    "project": "demo-camareira",
+    "files": [
+      "precificacao-suite.unit.test.js",
+      "servicos.unit.test.js",
+      "servicos.e2e.test.js",
+      "servico-quarto.e2e.test.js"
+    ],
+    "started": "2026-11-29T12:02:36.900Z",
+    "finished": "2026-11-29T12:02:54.091Z",
+    "elapsedMs": 17191,
+    "exitCode": 0,
+    "tests": 40,
+    "pass": 40,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "isolation": {
+      "firestore": "127.0.0.1:18085",
+      "auth": "127.0.0.1:19099",
+      "storage": "127.0.0.1:19199",
+      "jobs": false,
+      "productionCredentialsLoaded": false,
+      "externalFetchBlocked": true
+    },
+    "fakePolicyOverrides": null,
+    "note": "Included in full backend test counts; do not sum."
+  },
+  "ui": {
+    "scope": "Actual PHP and JavaScript in isolated Chrome; Firebase SDK/API mocked in memory. No credentials, real API/PMS calls, or production writes.",
+    "method": "Nine base scenarios plus two independent no-injected-defaults and camareira route-guard checks; no superseded failures.",
+    "passed": 11,
+    "failed": 0,
+    "results": [
+      {
+        "name": "Catálogo e modal por suíte em 320 px",
+        "passed": true,
+        "details": {
+          "width": 320,
+          "cards": 3,
+          "suiteRates": 8,
+          "noEarlyWrites": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": []
+      },
+      {
+        "name": "Catálogo e modal por suíte em 390 px",
+        "passed": true,
+        "details": {
+          "width": 390,
+          "cards": 3,
+          "suiteRates": 8,
+          "noEarlyWrites": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": []
+      },
+      {
+        "name": "Catálogo e modal por suíte em 1366 px",
+        "passed": true,
+        "details": {
+          "width": 1366,
+          "cards": 3,
+          "suiteRates": 8,
+          "noEarlyWrites": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": []
+      },
+      {
+        "name": "Valores da tabela e revisão guiada preservam flags mínimo e legado",
+        "passed": true,
+        "details": {
+          "singleWrite": true,
+          "fourRates": true,
+          "preservedLegacy": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [
+          {
+            "method": "PATCH",
+            "path": "/servicos/limpeza",
+            "body": {
+              "nome": "Limpeza",
+              "descricao": "Produtividade por limpeza no check-out",
+              "tempoMinimoMin": 5,
+              "precificacao": "tipo_suite",
+              "valorPadrao": 0,
+              "valoresPorTipo": {
+                "Categoria legada": 22
+              },
+              "ativo": true,
+              "liberadoHospede": false,
+              "valoresPorSuite": {
+                "standard_gold": 6,
+                "gold_master": 10.25,
+                "presidencial": 12,
+                "bangalo_colonial": 18
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Tarifa ausente ou negativa impede avançar e não envia",
+        "passed": true,
+        "details": {
+          "missingRejected": true,
+          "negativeRejected": true,
+          "explicitZeroAllowed": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": []
+      },
+      {
+        "name": "Arrumação mantém decimais e tabela independente da Limpeza",
+        "passed": true,
+        "details": {
+          "decimalPreserved": true,
+          "cancelNoWrites": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": []
+      },
+      {
+        "name": "Trocar modos no modal conserva as tarifas e as categorias existentes",
+        "passed": true,
+        "details": {
+          "localModeSwitch": true,
+          "keptBothSchedules": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [
+          {
+            "method": "PATCH",
+            "path": "/servicos/limpeza",
+            "body": {
+              "nome": "Limpeza",
+              "descricao": "Produtividade por limpeza no check-out",
+              "tempoMinimoMin": 5,
+              "precificacao": "tipo_suite",
+              "valorPadrao": 0,
+              "valoresPorTipo": {
+                "Categoria legada": 22
+              },
+              "ativo": true,
+              "liberadoHospede": false,
+              "valoresPorSuite": {
+                "standard_gold": 6,
+                "gold_master": 9,
+                "presidencial": 12,
+                "bangalo_colonial": 18
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Serviço personalizado mantém valor padrão e categoria exata",
+        "passed": true,
+        "details": {
+          "legacyStillWorks": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [
+          {
+            "method": "PATCH",
+            "path": "/servicos/extra",
+            "body": {
+              "nome": "Serviço personalizado",
+              "descricao": "Outro cuidado da propriedade",
+              "tempoMinimoMin": 7,
+              "precificacao": "padrao",
+              "valorPadrao": 8,
+              "valoresPorTipo": {
+                "Categoria especial": 12
+              },
+              "ativo": true,
+              "liberadoHospede": true
+            }
+          }
+        ]
+      },
+      {
+        "name": "Novo serviço começa com modo padrão mínimo5 e só grava na revisão",
+        "passed": true,
+        "details": {
+          "createSingleFinalWrite": true
+        },
+        "applicationApiReads": 3,
+        "mockWrites": [
+          {
+            "method": "POST",
+            "path": "/servicos",
+            "body": {
+              "nome": "Cuidado QA",
+              "descricao": "",
+              "tempoMinimoMin": 5,
+              "precificacao": "padrao",
+              "valorPadrao": 11,
+              "valoresPorTipo": {},
+              "ativo": true,
+              "liberadoHospede": false
+            }
+          }
+        ]
+      },
+      {
+        "name": "Nova tabela não recebe valores da Casa em outra configuração",
+        "passed": true,
+        "details": {
+          "noCasaDefaultsInjected": true,
+          "customRatesPersisted": true
+        },
+        "applicationApiReads": 2,
+        "mockWrites": [
+          {
+            "method": "POST",
+            "path": "/servicos",
+            "body": {
+              "nome": "Tabela de outra propriedade",
+              "descricao": "",
+              "tempoMinimoMin": 5,
+              "precificacao": "tipo_suite",
+              "valorPadrao": 0,
+              "valoresPorTipo": {},
+              "ativo": true,
+              "liberadoHospede": false,
+              "valoresPorSuite": {
+                "standard_gold": 1.25,
+                "gold_master": 2.5,
+                "presidencial": 3.75,
+                "bangalo_colonial": 5
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Camareira não abre edição da produtividade",
+        "passed": true,
+        "details": {
+          "routeGuard": true,
+          "noCatalogRead": true
+        },
+        "applicationApiReads": 8,
+        "mockWrites": []
+      }
+    ]
+  },
+  "pure": {
+    "scope": "Pure pricing modules only, sanitized room metadata from prior read-only preflight. No Firebase initialization, credentials, API/PMS calls or writes.",
+    "passed": 7,
+    "failed": 0,
+    "results": [
+      {
+        "name": "All26 actual room categories map to the four supplied suite families",
+        "passed": true,
+        "details": {
+          "rooms": 26,
+          "snapshots": 52,
+          "counts": {
+            "standard_gold": 21,
+            "gold_master": 3,
+            "presidencial": 1,
+            "bangalo_colonial": 1
+          }
+        }
+      },
+      {
+        "name": "Case, accents, spacing and occupancy suffix do not change suite family",
+        "passed": true,
+        "details": {
+          "variations": 6
+        }
+      },
+      {
+        "name": "Unknown category never falls back to a plausible room name or defaultzero",
+        "passed": true,
+        "details": {
+          "rejected": 7
+        }
+      },
+      {
+        "name": "Missing category can use strong named identity, conflicting families are denied",
+        "passed": true,
+        "details": {
+          "cases": 4
+        }
+      },
+      {
+        "name": "Changing catalog cannot change saved execution or old financial amount",
+        "passed": true,
+        "details": {
+          "savedAmount": 12,
+          "currentCatalog": 90
+        }
+      },
+      {
+        "name": "Uniform and raw exactcategory legacy pricing remains compatible",
+        "passed": true,
+        "details": {
+          "cases": 3
+        }
+      },
+      {
+        "name": "Four explicit rates required; invalid mode and mapkeys rejected; configuredzero remains valid",
+        "passed": true,
+        "details": {
+          "invalidRejected": 3,
+          "explicitZeroAllowed": true
+        }
+      }
+    ]
+  },
+  "pwa": {
+    "scope": "Local Chrome persistent profile with mocked Auth/API. No real credentials or remote API calls.",
+    "passed": true,
+    "manifestErrors": [],
+    "installabilityErrors": [],
+    "state": {
+      "controller": true,
+      "registrations": 1,
+      "cacheNames": [
+        "zanotto-static-v10"
+      ]
+    },
+    "pageErrors": [],
+    "blocked": [],
+    "external": [],
+    "profileRemoved": true
+  },
+  "configuration": {
+    "configuredAt": "2026-11-29T12:05:53.139Z",
+    "project": "cutroom-9104a",
+    "property": "casa-zanotto",
+    "rates": {
+      "limpeza": {
+        "standard_gold": 6,
+        "gold_master": 9,
+        "presidencial": 12,
+        "bangalo_colonial": 18
+      },
+      "arrumacao": {
+        "standard_gold": 3,
+        "gold_master": 4.5,
+        "presidencial": 6,
+        "bangalo_colonial": 9
+      }
+    },
+    "serviceChanges": [
+      "limpeza",
+      "arrumacao"
+    ],
+    "writes": 2,
+    "applicationApiReads": 7,
+    "pmsRequests": 0,
+    "roomsValidated": 26,
+    "categoriesValidated": 8,
+    "groups": [
+      {
+        "family": "standard_gold",
+        "rooms": 21,
+        "limpeza": 6,
+        "arrumacao": 3
+      },
+      {
+        "family": "gold_master",
+        "rooms": 3,
+        "limpeza": 9,
+        "arrumacao": 4.5
+      },
+      {
+        "family": "presidencial",
+        "rooms": 1,
+        "limpeza": 12,
+        "arrumacao": 6
+      },
+      {
+        "family": "bangalo_colonial",
+        "rooms": 1,
+        "limpeza": 18,
+        "arrumacao": 9
+      }
+    ],
+    "otherCatalogFieldsPreserved": true,
+    "minimumMinutesPreserved": true,
+    "roomStatePreserved": true,
+    "historicalFinancialStatePreserved": true,
+    "roomHash": "e5e4c026f1e52d446d6b3884b1914e0f3d828feabe7cfb74e58c903b100ee261",
+    "historyHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "historyCount": 0
+  },
+  "hostingBundle": {
+    "file": "../output/pwa-frontend-hostinger-precos-suite.zip",
+    "files": 93,
+    "hashedFilesVerified": 92,
+    "sourceFilesByteIdentical": 87,
+    "sha256": "f19783c6d642e261862d37f0d72a60a7cacc44f2abdcc876904d5591e398a1db",
+    "frontendOrigin": "https://app.grupozanotto.com.br",
+    "apiUrl": "https://pwa-zanotto-production.up.railway.app/api",
+    "privateFilesExcluded": true,
+    "frontendUploaded": false
+  },
+  "limits": [
+    "UI used actual PHP/JavaScript with mocked Firebase SDK/API.",
+    "The live configuration used exactly two service-catalog PATCH requests and seven passive application reads.",
+    "No actual cleaning or guest request was created to validate the table; 52 expected rate snapshots were checked against the 26 current room categories using the published pricing code.",
+    "Existing room status and financial history hashes match before/after configuration.",
+    "Historical request/scheduling snapshots remain unchanged after editing the catalogue.",
+    "Leisure area productivity was mentioned without a rate; no amount was inferred.",
+    "PHP publishing on Hostinger and physical-device validation on the final HTTPS domain remain pending."
+  ]
+}

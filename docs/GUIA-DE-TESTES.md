@@ -253,6 +253,17 @@ concorrência: esse caso deve usar emuladores ou propriedade temporária sem PMS
 
 ### Financeiro e reversão
 
+Conferir a tabela da Casa em Configurações → Catálogo de serviços, nos dois
+cards Limpeza/Arrumação: Standard/Gold R$ 6/R$ 3; Gold Master R$ 9/R$ 4,50;
+Presidencial R$ 12/R$ 6; Bangalô Colonial R$ 18/R$ 9. **Por tipo de suíte** deve
+estar selecionado; mínimo de cinco minutos e liberação de hóspedes permanecem
+como antes. Ver a tabela não cria serviços nem chama Artax.
+
+Testar nos emuladores: suíte com categoria completa, inclusive Gold Master
+com ocupação/sufixo da propriedade; desconhecida deve ser recusada sem assumir
+valor zero. Criar um serviço temporário, mudar o catálogo e conferir que a
+remuneração gravada continua igual. Não alterar quartos reais para esse teste.
+
 1. Em **Configurações → Catálogo de serviços**, conferir Limpeza e Arrumação e seus valores por serviço ou
    categoria de quarto, sem alterar a tabela real apenas para testar.
 2. Em **Financeiro**, consultar um período de conclusões e conferir os cards

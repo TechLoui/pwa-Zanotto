@@ -16,8 +16,10 @@ documentos nem cria propriedades de demonstração. Limpeza mantém os preços d
 configuração financeira anterior; Arrumação começa sem preço definido pelo
 cliente (valor zero), até a gestão configurar sua tabela.
 
-Cada serviço possui nome, descrição, valor padrão e valores opcionais por
-categoria de quarto. Uma categoria substitui o valor padrão apenas desse serviço.
+Cada serviço possui nome e descrição. No modo Valor padrão, possui um valor
+base e valores opcionais por categoria de quarto; a categoria substitui o
+padrão somente nesse serviço. No modo Por tipo de suíte, usa as quatro tarifas
+da tabela por família descrita abaixo.
 Desativar impede novas solicitações pela gestão ou QR, preservando o histórico.
 O serviço padrão continua atendendo entradas automáticas de checkout/Artax para
 não descartar eventos operacionais existentes.
@@ -26,6 +28,43 @@ Ao solicitar um serviço, o sistema registra seu identificador, nome e preço
 aplicado. Editar o catálogo não muda registros anteriores. Registros antigos sem
 tipo explícito continuam identificados como Limpeza, preservando os valores.
 Quartos, solicitação por QR, tarefas da equipe e histórico mostram o serviço.
+
+## Produtividade por tipo de suíte
+
+A Casa usa **Por tipo de suíte** para remunerar a equipe em Limpeza e Arrumação,
+conforme a tabela fornecida pelo usuário. Não é uma cobrança ao hóspede.
+
+| Acomodação | Limpeza no check-out | Arrumação durante a estadia |
+|---|---:|---:|
+| Suítes Standard e Gold | R$ 6,00 | R$ 3,00 |
+| Suítes Gold Master | R$ 9,00 | R$ 4,50 |
+| Suíte Presidencial | R$ 12,00 | R$ 6,00 |
+| Bangalô Colonial | R$ 18,00 | R$ 9,00 |
+
+A leitura das 26 acomodações encontrou 21 Standard/Gold, três Gold Master, uma
+Presidencial e um Bangalô, distribuídos em oito categorias Artax. O cálculo usa
+o nome da família antes do primeiro `|`; ocupação (casal/triplo/quádruplo),
+acentuação e maiúsculas não alteram a tarifa. Gold Master é uma família distinta
+de Gold. Uma categoria preenchida mas desconhecida não é substituída pelo nome
+do quarto nem pelo valor padrão: a abertura deve ser conferida antes de seguir.
+
+No catálogo, **Configurar serviço → Remuneração** permite escolher entre Por
+tipo de suíte e Valor padrão. O primeiro modo exige as quatro tarifas e mostra
+a tabela diretamente no card. Valor padrão conserva o cálculo anterior e os
+valores por categoria específica, para serviços e propriedades que usam essa
+configuração. Não há aplicação automática da tabela da Casa a outras propriedades.
+
+O valor continua fixado na solicitação/aceite inicial ou no agendamento do
+hóspede; editar a tabela não recalcula execuções ou pagamentos já registrados.
+O mínimo de cinco minutos e as permissões do hóspede são configurações separadas.
+O texto recebido menciona área de lazer, mas não fornece tarifa: nenhum valor
+para esse serviço foi inventado ou cadastrado.
+
+Na API, o modo optativo é `precificacao: "tipo_suite"`, com as quatro chaves
+`standard_gold`, `gold_master`, `presidencial` e `bangalo_colonial` em
+`valoresPorSuite`. O modo anterior é `padrao` (também usado quando o campo não
+existe). A edição parcial valida o registro após mesclar os campos e rejeita
+uma tabela incompleta. As tabelas legadas ficam preservadas ao alternar o modo.
 
 ## Tempo mínimo e contador
 

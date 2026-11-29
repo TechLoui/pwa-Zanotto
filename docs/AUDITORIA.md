@@ -129,7 +129,7 @@ para produção.
 | Referência | Situação real | Trabalho que ainda falta |
 |---|---|---|
 | Limpeza e arrumação como serviços distintos | Implementado catálogo por propriedade e seleção na gestão/QR; tipo preservado nas tarefas, notificações e relatórios | Homologar os serviços reais com a operação; [guia](SERVICOS-FINANCEIRO.md) |
-| Preço de cada tipo de serviço | Implementado valor padrão por serviço e por categoria de quarto; nome/preço ficam registrados na solicitação | A gestão deve definir os valores reais antes do uso operacional |
+| Preço de cada tipo de serviço | Casa configurada com quatro famílias de suíte para Limpeza/Arrumação; oito tarifas, 26 quartos cobertos; nome/preço ficam registrados na solicitação | Tabela fornecida pelo usuário aplicada; categorias desconhecidas exigem conferência e registros anteriores preservam o valor |
 | Camareira escolhe e assume quarto | Mapa compartilhado por propriedade, responsável visível e aceite atômico pela primeira camareira; vale para limpezas internas e pedidos agendados, sem turno/rodízio | Assumir não inicia a execução nem altera o PMS; início continua separado |
 | Amarelo assim que a limpeza é assumida | A pendente atribuída continua com quarto `sujo`; amarelo (`em_limpeza`) aparece quando inicia | Definir se "atribuída/assumida" terá estado e cor próprios, separados da execução |
 | Cronômetro visível na execução | HH:mm:ss baseado no início persistido, referência do servidor e relógio monotônico entre sincronizações; retoma após fechar/reabrir; histórico usa início/fim | Mínimo por serviço é fixado ao iniciar e validado no backend; Casa usa cinco minutos para Limpeza/Arrumação |

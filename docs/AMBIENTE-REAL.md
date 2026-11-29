@@ -209,3 +209,32 @@ O pacote atual é `../output/pwa-frontend-hostinger-painel-camareira.zip`, com
 92 arquivos. Substitui o pacote anterior de sessão/contador. Frontend público
 na Hostinger e câmera/instalação em aparelho físico ainda precisam de conferência.
 Detalhes: [painel da camareira](VALIDACAO-PAINEL-CAMAREIRA-2026-11-29.json).
+
+## Tabela de produtividade da Casa por suíte
+
+Revisão `f85d406` publicada no deploy
+`59c013ae-1522-4254-91be-8188928d8ff6` SUCCESS, uma réplica. Em 29/11/2026 às
+09:05 de Brasília, as configurações de Limpeza e Arrumação foram atualizadas
+pelo acesso administrativo existente e conferidas por nova leitura da API.
+
+| Família | Quartos | Limpeza | Arrumação |
+|---|---:|---:|---:|
+| Standard e Gold | 21 | R$ 6,00 | R$ 3,00 |
+| Gold Master | 3 | R$ 9,00 | R$ 4,50 |
+| Presidencial | 1 | R$ 12,00 | R$ 6,00 |
+| Bangalô Colonial | 1 | R$ 18,00 | R$ 9,00 |
+
+As 26 acomodações, em oito categorias importadas, estão cobertas pela tabela.
+Foram dois PATCH de catálogo e sete consultas à API do PWA, sem chamar o PMS,
+criar execuções ou alterar status. Hashes dos quartos e do histórico financeiro
+conferem antes/depois; mínimo de cinco minutos, flags e campos anteriores dos
+serviços foram preservados. O modo por suíte exige uma família reconhecida e
+não usa padrão zero para categorias desconhecidas. Os valores fixados nas
+execuções anteriores continuam iguais.
+
+**252/252 testes backend**, **11/11 cenários de interface**, sete verificações
+puras independentes (52 preços nas 26 acomodações) e PWA v10 aprovados.
+Pacote atual: `../output/pwa-frontend-hostinger-precos-suite.zip`, 93 arquivos;
+substitui o pacote anterior do painel. Publicação PHP na Hostinger e conferência
+física no domínio HTTPS seguem pendentes. Evidência:
+[preços por suíte](VALIDACAO-PRECOS-SUITE-2026-11-29.json).

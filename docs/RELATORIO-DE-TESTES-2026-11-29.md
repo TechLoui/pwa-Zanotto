@@ -11,9 +11,9 @@ prevalece sobre as descrições das rodadas anteriores abaixo. Após o usuário
 concluir o Blaze, a suíte global foi executada novamente e os fluxos antes
 bloqueados por fotos foram testados no Firebase/Storage reais, em dados temporários.
 
-**Ambiente de 29/11/2026:** backend `b297741`, deploy Railway
-`cfa4d913-4947-45e7-a78b-0c8bb05daab0` SUCCESS, uma réplica.
-Frontend revisado em `1008c8d`, enviado à branch de trabalho.
+**Ambiente de 29/11/2026:** código `f85d406`, deploy Railway
+`59c013ae-1522-4254-91be-8188928d8ff6` SUCCESS, uma réplica.
+Frontend da mesma revisão enviado à branch de trabalho.
 O frontend PHP local
 usou essa API publicada para primeiro aceite, início sem turno, câmera, fotos,
 finalização e histórico. Nenhuma consulta PMS, alteração de
@@ -22,8 +22,8 @@ quarto da Casa ou mensagem foi feita para essa validação.
 O frontend PHP local usa o backend publicado no Railway e os dados reais da
 Casa Zanotto. O frontend em `app.grupozanotto.com.br`, na Hostinger, ainda não
 foi homologado. O pacote mais recente preparado é
-`output/pwa-frontend-hostinger-painel-camareira.zip`, fora da pasta do repositório,
-com 92 arquivos e sem credenciais privadas.
+`output/pwa-frontend-hostinger-precos-suite.zip`, fora da pasta do repositório,
+com 93 arquivos e sem credenciais privadas.
 
 ### Situação por fluxo
 
@@ -37,7 +37,7 @@ com 92 arquivos e sem credenciais privadas.
 | Limpeza interna | Mapa compartilhado; primeira camareira que assume fica responsável; início separado; uma execução ativa por quarto; reatribuir enquanto pendente | Outra camareira vê responsável/estado, sem acessar fotos ou executar a tarefa alheia; ciclo com governança Artax real ainda separado |
 | Fotos e conferência | Câmera, prévia, carimbo, redução, envio privado e URLs temporárias; mínimo geral configurável em Configurações | Upload real, leitura assinada, exclusão e finalização pela camareira aprovados em propriedade temporária; câmera Chrome simulada; aparelho físico no HTTPS final ainda a conferir |
 | Serviços e relatórios | Período, camareira, serviço e situação; gráficos, CSV e impressão; gestão operacional separada dos pagamentos | Interface e leitura real aprovadas; limite de 1000 registros com aviso de resultado parcial, inclusive na exportação |
-| Catálogo | Limpeza/Arrumação; cadastro/edição em etapas; preços, liberação para hóspedes e tempo mínimo | Casa: cinco minutos em ambos; duração mínima é fixada ao iniciar, preços históricos preservados |
+| Catálogo | Limpeza/Arrumação; edição guiada; produtividade por quatro tipos de suíte; liberação para hóspedes e tempo mínimo separados | Tabela do usuário para 26 acomodações; Standard/Gold 6/3, Gold Master 9/4,50, Presidencial 12/6, Bangalô 18/9; mínimo cinco minutos e valores históricos preservados |
 | Contador e retomada | Começa em Iniciar, usa o início persistido e o relógio do servidor; a conclusão exige o mínimo e as fotos; não consulta a API por segundo | Navegador real fechado por 4 min 37,7 s; retomou de 00:00:22 para 00:05:05 sem senha e concluiu; falhas temporárias preservam sessão e bloqueiam ações até sincronizar |
 | Financeiro | A pagar/Pagos/Total, valores por camareira, filtros, registrar/reverter até 200 concluídos por lote; histórico com autor e data | Consultas reais aprovadas; pagamentos/reversões testados isoladamente e em propriedade temporária; não efetua transferência bancária |
 | Valores da camareira | A receber/Recebido e serviços correspondentes; começa em todo o período, com mês/sete dias/datas; somente leitura e somente da pessoa autenticada | UID e propriedade forçados no backend; totais completos mesmo com lista limitada a 1000; filtros de pagamento locais, datas de conclusão e pagamento identificadas |
@@ -59,7 +59,8 @@ com 92 arquivos e sem credenciais privadas.
    confirmar o recebimento de uma mensagem real.
 3. **Frontend público:** publicar o pacote PHP na Hostinger e conferir DNS,
    HTTPS, login, links QR e câmera em `app.grupozanotto.com.br`.
-4. **Configuração operacional:** definir valores, equipe real, horários e janela
+4. **Configuração operacional:** conferir a tabela de produtividade configurada,
+   equipe real, horários e janela
    de aceite; habilitar pedidos e liberar os serviços disponíveis ao hóspede.
 5. **Automação Artax:** homologar um ciclo operacional real com a recepção e
    habilitar a rotina de sincronização depois dessa conferência. Enquanto
@@ -104,9 +105,19 @@ ou pagamentos fictícios na Casa.
 
 ### Resultado dos testes disponíveis
 
-- **Última suíte global backend: 239/239 aprovados**, 31 arquivos, zero falhas,
-  ignorados ou cancelados; 64,3 segundos. Auth/Firestore/Storage emulados e tráfego
-  externo bloqueado. Substitui as contagens históricas de 71/87/136/199/208/216/234.
+- **Última suíte global backend: 252/252 aprovados**, 32 arquivos, zero falhas,
+  ignorados ou cancelados; 64,0 segundos. Auth/Firestore/Storage emulados e tráfego
+  externo bloqueado. Substitui as contagens históricas de 71/87/136/199/208/216/234/239.
+- **Produtividade por suíte:** 11/11 cenários de interface, sete verificações
+  puras independentes e PWA v10 aprovados. Conferidos 52 preços (dois serviços
+  nas 26 acomodações), quatro famílias e oito categorias Artax, além de tabela
+  incompleta/desconhecida, decimais, legado, modalidades e isolamento. A suíte
+  global inclui pedidos de hóspedes, primeiro aceite e manutenção do preço
+  anterior após editar o catálogo. Sem novas chamadas de PMS nesses testes.
+  A configuração real foi aplicada às duas tabelas da Casa e lida novamente:
+  26 acomodações cobertas, sete leituras da API do PWA e dois PATCH de catálogo,
+  zero PMS. Mínimos, permissões, campos anteriores, status dos quartos e registros
+  financeiros preservados. Não foram criados serviços reais para validar preços.
 - **Sessão e contador:** 10/10 testes da API cliente e 5/5 cenários de interface
   isolados aprovados, incluindo rede indisponível, retomada, relógio do aparelho
   alterado, contexto da propriedade e tempo mínimo combinado com fotos.
@@ -134,7 +145,8 @@ ou pagamentos fictícios na Casa.
   eram reais. WhatsApp/serviço operacional com Artax não foram homologados nessa rodada.
 
 As contagens de rodadas históricas e regressões não são somadas entre si.
-Evidências: [painel e recebimentos da camareira](VALIDACAO-PAINEL-CAMAREIRA-2026-11-29.json),
+Evidências: [produtividade por suíte](VALIDACAO-PRECOS-SUITE-2026-11-29.json),
+[painel e recebimentos da camareira](VALIDACAO-PAINEL-CAMAREIRA-2026-11-29.json),
 [sessão e mínimo](VALIDACAO-SESSAO-CONTADOR-2026-11-29.json),
 [primeiro aceite](VALIDACAO-PRIMEIRO-ACEITE-2026-11-29.json),
 [Storage real da rodada anterior](VALIDACAO-FOTOS-STORAGE-2026-11-29.json),

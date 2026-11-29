@@ -105,6 +105,12 @@ reversão de pagamento com histórico de autor/data. A plataforma registra o que
 foi pago; não efetua transferência bancária. Preços ficam no catálogo, e uma
 mudança de tabela não reescreve o valor histórico das demandas existentes.
 
+Na Casa, a produtividade de Limpeza/Arrumação usa o tipo da suíte: Standard e
+Gold R$ 6/R$ 3; Gold Master R$ 9/R$ 4,50; Presidencial R$ 12/R$ 6;
+Bangalô Colonial R$ 18/R$ 9. A ocupação da suíte não muda a tarifa. O valor é
+fixado ao abrir o registro e depois aparece em Valores da responsável quando
+concluído. Alterar preços não modifica atendimentos já registrados.
+
 ## Integrações e instalação
 
 A tela Artax é de monitoramento: status, logs e métricas, sem editor de chaves
