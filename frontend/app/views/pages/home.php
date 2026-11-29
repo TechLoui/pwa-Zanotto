@@ -22,9 +22,9 @@
 
     <div class="operation-kpis casa-summary" aria-label="Resumo dos quartos">
         <div class="kpi kpi-featured"><span class="kpi-label">Quartos da casa<span class="kpi-icon"><?= icon('rooms') ?></span></span><strong id="kpi-total">—</strong><small>Na propriedade</small></div>
-        <div class="kpi kpi-clean"><span class="kpi-label">Limpos<span class="kpi-icon"><?= icon('clean') ?></span></span><strong id="kpi-limpos">—</strong><small>Prontos para receber</small></div>
-        <div class="kpi kpi-progress"><span class="kpi-label">Em limpeza<span class="kpi-icon"><?= icon('progress') ?></span></span><strong id="kpi-andamento">—</strong><small>Cuidados em andamento</small></div>
-        <div class="kpi kpi-dirty"><span class="kpi-label">A limpar<span class="kpi-icon"><?= icon('pending') ?></span></span><strong id="kpi-sujos">—</strong><small>Aguardando cuidado</small></div>
+        <div class="kpi kpi-clean"><span class="kpi-label">Limpo<span class="kpi-icon"><?= icon('clean') ?></span></span><strong id="kpi-limpos">—</strong><small>Prontos para receber</small></div>
+        <div class="kpi kpi-progress"><span class="kpi-label">Limpando<span class="kpi-icon"><?= icon('progress') ?></span></span><strong id="kpi-andamento">—</strong><small>Cuidados em andamento</small></div>
+        <div class="kpi kpi-dirty"><span class="kpi-label">Sujo<span class="kpi-icon"><?= icon('pending') ?></span></span><strong id="kpi-sujos">—</strong><small>Aguardando cuidado</small></div>
     </div>
 
     <div class="dashboard-layout">
@@ -32,7 +32,7 @@
     <section class="dashboard-panel room-map-panel" aria-labelledby="titulo-mapa">
     <div class="section-heading rooms-heading"><div><h2 id="titulo-mapa">Mapa de quartos</h2></div><a class="text-link" href="/quartos">Gerenciar</a></div>
     <div class="rooms-toolbar">
-        <div class="room-filters" role="group" aria-label="Filtrar quartos por situação"><button type="button" data-room-filter="" aria-pressed="true">Todos</button><button type="button" data-room-filter="limpo" aria-pressed="false"><span class="status-dot st-limpo"></span>Limpos</button><button type="button" data-room-filter="em_limpeza" aria-pressed="false"><span class="status-dot st-andamento"></span>Em limpeza</button><button type="button" data-room-filter="sujo" aria-pressed="false"><span class="status-dot st-sujo"></span>Sujos</button></div>
+        <div class="room-filters" role="group" aria-label="Filtrar quartos por situação"><button type="button" data-room-filter="" aria-pressed="true">Todos</button><button type="button" data-room-filter="limpo" aria-pressed="false"><span class="status-dot st-limpo"></span>Limpo</button><button type="button" data-room-filter="em_limpeza" aria-pressed="false"><span class="status-dot st-andamento"></span>Limpando</button><button type="button" data-room-filter="sujo" aria-pressed="false"><span class="status-dot st-sujo"></span>Sujo</button></div>
         <label class="room-search"><span class="sr-only">Buscar quarto ou categoria</span><input type="search" id="buscar-quarto" placeholder="Buscar quarto ou categoria" autocomplete="off"></label>
     </div>
     <div id="grade-quartos" class="grade-quartos"><p class="muted">Carregando…</p></div>
@@ -44,12 +44,12 @@
     <section class="dashboard-panel distribution-panel" aria-labelledby="titulo-distribuicao">
         <div class="section-heading"><h2 id="titulo-distribuicao">Situação dos quartos</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/overview.png') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
         <div class="room-distribution" id="room-distribution" role="img" aria-label="Aguardando dados da distribuição dos quartos">
-            <div class="distribution-ring" aria-hidden="true"><div class="distribution-center"><strong id="distribution-percent">—</strong><span>limpos</span></div></div>
+            <div class="distribution-ring" aria-hidden="true"><div class="distribution-center"><strong id="distribution-percent">—</strong><span>limpo</span></div></div>
         </div>
         <dl class="distribution-key">
-            <div><dt><span class="status-dot st-limpo"></span>Limpos</dt><dd id="distribution-clean">—</dd></div>
-            <div><dt><span class="status-dot st-andamento"></span>Em limpeza</dt><dd id="distribution-progress">—</dd></div>
-            <div><dt><span class="status-dot st-sujo"></span>A limpar</dt><dd id="distribution-dirty">—</dd></div>
+            <div class="st-limpo"><dt><span class="status-dot st-limpo"></span>Limpo</dt><dd id="distribution-clean">—</dd></div>
+            <div class="st-andamento"><dt><span class="status-dot st-andamento"></span>Limpando</dt><dd id="distribution-progress">—</dd></div>
+            <div class="st-sujo"><dt><span class="status-dot st-sujo"></span>Sujo</dt><dd id="distribution-dirty">—</dd></div>
         </dl>
     </section>
 
@@ -252,7 +252,7 @@
         chart.style.setProperty('--clean-end', `${percentual(limpos)}%`);
         chart.style.setProperty('--progress-end', `${percentual(limpos + andamento)}%`);
         chart.style.setProperty('--dirty-end', `${percentual(limpos + andamento + sujos)}%`);
-        chart.setAttribute('aria-label', `${total} quartos: ${limpos} limpos, ${andamento} em limpeza, ${sujos} a limpar${desconhecidos ? `, ${desconhecidos} sem situação informada` : ''}.`);
+        chart.setAttribute('aria-label', `${total} quartos: ${limpos} limpos, ${andamento} limpando, ${sujos} sujos${desconhecidos ? `, ${desconhecidos} sem situação informada` : ''}.`);
         document.getElementById('distribution-percent').textContent = `${Math.round(percentual(limpos))}%`;
         document.getElementById('distribution-clean').textContent = limpos;
         document.getElementById('distribution-progress').textContent = andamento;

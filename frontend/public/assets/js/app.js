@@ -30,7 +30,7 @@ export function toast(msg, erro = false) {
 
 export const STATUS_QUARTO = {
   sujo: { label: 'Sujo', classe: 'st-sujo' },
-  em_limpeza: { label: 'Em limpeza', classe: 'st-andamento' },
+  em_limpeza: { label: 'Limpando', classe: 'st-andamento' },
   limpo: { label: 'Limpo', classe: 'st-limpo' },
 };
 export const STATUS_LIMPEZA = {

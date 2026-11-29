@@ -34,15 +34,22 @@
 .casa-page .kpi-icon { display: grid; place-items: center; flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: #f5f3f0; color: #756b5e; }
 .casa-page .kpi-icon .ui-icon { width: 21px; height: 21px; }
 .casa-page .kpi-featured .kpi-icon { background: #fff; color: var(--cor); }
+.casa-page .casa-summary .kpi-clean strong, .casa-page .casa-summary .kpi-progress strong, .casa-page .casa-summary .kpi-dirty strong { color: var(--st); }
+.casa-page .casa-summary .kpi-clean, .casa-page .casa-summary .kpi-progress, .casa-page .casa-summary .kpi-dirty { border-color: var(--st-border); }
+.casa-page .casa-summary .kpi-clean .kpi-icon, .casa-page .casa-summary .kpi-progress .kpi-icon, .casa-page .casa-summary .kpi-dirty .kpi-icon { background: var(--st-bg); color: var(--st); }
 .casa-page .rooms-toolbar { gap: 16px; margin-bottom: 18px; }
 .casa-page .room-filters { gap: 4px; }
 .casa-page .room-filters button { min-height: 42px; padding: 9px 12px; font-size: 13px; border-radius: 999px; border: 0; }
 .casa-page .room-filters button[aria-pressed=true] { background: var(--cor-suave); color: var(--cor); box-shadow: none; }
 .casa-page .room-filters button:hover { background: var(--cor-suave); }
+.casa-page .room-filters button[data-room-filter]:not([data-room-filter=""]) { color: var(--st); }
+.casa-page .room-filters button[data-room-filter]:not([data-room-filter=""]):is([aria-pressed=true], :hover) { background: var(--st-bg); color: var(--st); }
 .casa-page .room-search { width: 260px; max-width: none; padding: 0 12px; border-radius: 14px; background: #f7f6f3; border-color: transparent; }
 .casa-page .room-search input { padding-block: 9px; min-height: 44px; font-size: 14px; }
 .casa-page .grade-quartos { grid-template-columns: repeat(auto-fill,minmax(170px,1fr)); gap: 16px; }
 .casa-page .quarto { gap: 6px; padding: 17px; border: 1px solid #eeeae5; border-radius: 18px; background: #f9f8f5; box-shadow: none; }
+.casa-page .quarto.st-limpo, .casa-page .quarto.st-andamento, .casa-page .quarto.st-sujo { border-color: var(--st-border); box-shadow: inset 0 3px 0 var(--st-fill); }
+.casa-page .quarto.st-limpo > strong, .casa-page .quarto.st-andamento > strong, .casa-page .quarto.st-sujo > strong { color: var(--st); }
 .casa-page .room-prefix { font-size: 12px; line-height: 1.5; color: var(--muted); letter-spacing: .08em; }
 .casa-page .quarto > strong { font: 700 30px/1.15 "Manrope", system-ui, sans-serif; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .casa-page .quarto > strong.room-title-number { white-space: nowrap; overflow-wrap: normal; }
@@ -296,14 +303,14 @@
 .casa-page .room-map-panel .quarto { padding: 15px; }
 .casa-page .room-map-panel .room-prefix { color: #958a7e; font-size: 12px; }
 .casa-page .room-distribution { --clean-end: 0%; --progress-end: 0%; --dirty-end: 0%; display: flex; justify-content: center; padding: 8px 0 22px; }
-.casa-page .distribution-ring { display: grid; place-items: center; width: 166px; height: 166px; border-radius: 50%; background: conic-gradient(#6e967b 0 var(--clean-end),#d2ad70 var(--clean-end) var(--progress-end),#c27b66 var(--progress-end) var(--dirty-end),#eae7e2 var(--dirty-end) 100%); }
+.casa-page .distribution-ring { display: grid; place-items: center; width: 166px; height: 166px; border-radius: 50%; background: conic-gradient(var(--status-clean-fill) 0 var(--clean-end),var(--status-progress-fill) var(--clean-end) var(--progress-end),var(--status-dirty-fill) var(--progress-end) var(--dirty-end),var(--status-unknown-fill) var(--dirty-end) 100%); }
 .casa-page .distribution-center { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 124px; height: 124px; border-radius: 50%; background: #fff; }
-.casa-page .distribution-center strong { color: var(--texto); font: 700 32px/1.15 "Manrope",system-ui,sans-serif; letter-spacing: -.04em; }
+.casa-page .distribution-center strong { color: var(--status-clean); font: 700 32px/1.15 "Manrope",system-ui,sans-serif; letter-spacing: -.04em; }
 .casa-page .distribution-center span { color: var(--muted); font-size: 13px; margin-top: 4px; }
 .casa-page .distribution-key { margin: 0; display: grid; gap: 11px; }
 .casa-page .distribution-key > div { display: flex; justify-content: space-between; gap: 14px; }
-.casa-page .distribution-key dt { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
-.casa-page .distribution-key dd { margin: 0; color: var(--texto); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.casa-page .distribution-key dt { display: flex; align-items: center; gap: 9px; color: var(--st, var(--muted)); font-size: 13px; }
+.casa-page .distribution-key dd { margin: 0; color: var(--st, var(--texto)); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .casa-page .count-pill { display: inline-flex; justify-content: center; align-items: center; min-width: 31px; min-height: 31px; padding: 4px 9px; border-radius: 999px; background: var(--cor-suave); color: var(--cor); font-size: 13px; font-weight: 700; }
 .casa-page .active-cleanings-list { display: grid; gap: 0; }
 .casa-page .active-cleaning { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #f0ece7; }

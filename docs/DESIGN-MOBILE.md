@@ -20,6 +20,10 @@ financeiro, propriedades, identidade, integração, Mais e os estados de limpeza
 Não há biblioteca de ícones ou emojis nas telas. Os [prompts e arquivos](ICONES-MODERNOS.md) estão
 documentados. Os PNGs são apresentados com sua transparência e cores originais.
 Ações, seleções e demais cores da interface acompanham a marca da propriedade.
+Os estados dos quartos mantêm significado fixo: **Limpo em verde, Sujo em
+vermelho e Limpando em amarelo**, incluindo ícones, badges, indicadores e gráfico.
+Os três PNGs de estado foram gerados novamente com ImageGen; arquivos e prompts
+atuais em [ICONES-ESTADOS.md](ICONES-ESTADOS.md).
 
 ## Navegação e organização
 

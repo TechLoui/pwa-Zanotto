@@ -8,6 +8,19 @@
   --cor: #b9470b;
   --cor-escura: #933807;
   --cor-suave: #f6e9dd;
+  --status-clean: #17603a;
+  --status-clean-fill: #25824d;
+  --status-clean-bg: #e8f6ed;
+  --status-clean-border: #b9dfc7;
+  --status-dirty: #a92525;
+  --status-dirty-fill: #c93636;
+  --status-dirty-bg: #fdecec;
+  --status-dirty-border: #efbcbc;
+  --status-progress: #745000;
+  --status-progress-fill: #ad8100;
+  --status-progress-bg: #fff4c7;
+  --status-progress-border: #e8cb63;
+  --status-unknown-fill: #d8dbe1;
   --raio: 22px;
   --font-heading: 'Manrope', 'Segoe UI', sans-serif;
   --font-body: 'Manrope', 'Segoe UI', sans-serif;
@@ -31,6 +44,11 @@ h3 { font-size: 18px; }
 label { font-size: 13px; color: #594c43; }
 input, select, textarea { font-size: 15px; min-height: 46px; border-radius: 14px; border-color: var(--borda); background: #fff; }
 .badge { font-size: 11px; line-height: 1.5; padding: 4px 9px; font-weight: 650; }
+/* Status meanings remain stable when a property changes its brand color. */
+.st-limpo, .kpi-clean, [data-room-filter="limpo"] { --st: var(--status-clean); --st-fill: var(--status-clean-fill); --st-bg: var(--status-clean-bg); --st-border: var(--status-clean-border); }
+.st-sujo, .kpi-dirty, [data-room-filter="sujo"] { --st: var(--status-dirty); --st-fill: var(--status-dirty-fill); --st-bg: var(--status-dirty-bg); --st-border: var(--status-dirty-border); }
+.st-andamento, .kpi-progress, [data-room-filter="em_limpeza"] { --st: var(--status-progress); --st-fill: var(--status-progress-fill); --st-bg: var(--status-progress-bg); --st-border: var(--status-progress-border); }
+.status-dot { background: var(--st-fill, var(--st, var(--status-unknown-fill))); }
 .text-link { font-size: 12px; }
 .app-sidebar { position: fixed; inset: 12px auto 12px 12px; z-index: 40; width: 224px; display: flex; flex-direction: column; background: #fffdfa; border: 1px solid #ede6dd; border-radius: 24px; padding: 25px 14px 0; overflow-y: auto; }
 .app-brand { display: block; margin-inline: 10px; }

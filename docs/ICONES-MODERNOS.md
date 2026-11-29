@@ -1,12 +1,17 @@
 # Ícones modernos — Casa Zanotto
 
+Registro da família original. Os três ícones de estado (`pending`, `progress` e
+`clean`) foram posteriormente substituídos por sujeira vermelha, vassoura amarela
+e toalha limpa verde; arquivos atuais, originais e prompts em
+[ICONES-ESTADOS.md](ICONES-ESTADOS.md). As medições abaixo são da versão inicial.
+
 Criados em 29/11/2026 com a ferramenta integrada `image_gen.imagegen`: **12 chamadas independentes**, uma por asset, sempre com `transparent_background: true`. Não foram usadas bibliotecas de ícones, SVGs, CLI ou desenho manual.
 
 Referência visual fornecida pelo usuário: [dashboard Fernly](design-reference.png). A imagem foi inspecionada e enviada como referência de estilo nas gerações. A paleta foi especificada nos prompts: cobre `#B9470B`, terracota `#E98246` e creme `#F6E4D1`.
 
 ## Arquivos finais e QA
 
-Pasta: `frontend/public/assets/img/icons-modern/`. Os doze arquivos são os PNGs nativos copiados byte a byte do gerador. **Todos têm 1254 × 1254 px, modo RGBA, alpha 0–255 e quatro cantos com alpha 0.** Foram inspecionados visualmente; as medidas abaixo foram lidas sem qualquer edição das imagens.
+Pasta: `frontend/public/assets/img/icons-modern/`. Na versão inicial, os doze arquivos eram os PNGs nativos copiados byte a byte do gerador. **Todos tinham 1254 × 1254 px, modo RGBA, alpha 0–255 e quatro cantos com alpha 0.** Foram inspecionados visualmente; as medidas abaixo foram lidas sem qualquer edição das imagens.
 
 | Arquivo | Bytes | Bounds alpha > 20 (L,T,R,B) | Largura × altura visíveis | Alpha 0 | Alpha 1–10 |
 |---|---:|---|---:|---:|---:|
@@ -23,7 +28,7 @@ Pasta: `frontend/public/assets/img/icons-modern/`. Os doze arquivos são os PNGs
 | `rooms.png` | 687952 | 257, 134, 981, 1142 | 57.7% × 80.4% | 57.21% | 0.28% |
 | `team.png` | 691150 | 126, 213, 1128, 1082 | 79.9% × 69.3% | 61.39% | 1.15% |
 
-Total dos PNGs nativos: **8.119.045 bytes**. Não foi aplicada compactação adicional, recodificação, redução, recorte, limpeza de alpha ou recoloração.
+Total original dos PNGs nativos: **8.119.045 bytes**. Não foi aplicada compactação adicional, recodificação, redução, recorte, limpeza de alpha ou recoloração.
 
 Os bounds usam alpha > 20/255, ignorando pixels quase transparentes. Não há fundo opaco ou cartão no canvas; pequenos resíduos de matting/antialias podem existir nas bordas e regiões quase transparentes, documentados na última coluna. Os preenchimentos são suaves e os símbolos têm formas mais amplas que a família editorial anterior.
 

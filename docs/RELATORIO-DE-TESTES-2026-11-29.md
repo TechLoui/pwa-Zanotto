@@ -171,3 +171,18 @@ novo com o editor antigo no cache do PWA. Houve exatamente **uma consulta de
 perfil por navegação**, sem duplicação do bootstrap. Os **cinco testes unitários
 de marca** passaram. Nenhuma chamada real ao Firebase ou Artax foi feita nessa
 regressão; a marca e os status da Casa Zanotto foram preservados.
+
+## Ajuste posterior — ícones e cores dos estados
+
+Os quartos passaram a usar **Limpo (verde), Sujo (vermelho) e Limpando
+(amarelo)** nos indicadores, filtros, badges e gráfico. Três PNGs transparentes
+gerados com ImageGen substituem os anteriores: toalha com brilhos, pegadas com
+sujeira e vassoura varrendo. Originais e prompts em
+[ICONES-ESTADOS.md](ICONES-ESTADOS.md).
+
+**4/4 casos aprovados:** painel e cadastro de quartos em 1366 × 600 e
+390 × 844, com três quartos simulados e uma marca azul para comprovar que os
+estados não herdam a cor da propriedade. Contagens, gráfico e ícones conferidos;
+**12 filtros por estado** retornaram o quarto correto sem requisições adicionais.
+Sem overflow, erros JavaScript, imagens ausentes ou alterações reais. Os valores
+internos da API e os status Artax foram preservados.

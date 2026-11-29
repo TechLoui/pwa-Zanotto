@@ -3,7 +3,7 @@
 
     <div class="list-toolbar">
         <label class="list-search"><span class="sr-only">Buscar quarto ou categoria</span><input id="quartos-busca" type="search" placeholder="Buscar quarto ou categoria" autocomplete="off"></label>
-        <label class="list-status"><span class="sr-only">Filtrar situação dos quartos</span><select id="quartos-status"><option value="">Todas as situações</option><option value="limpo">Limpos</option><option value="em_limpeza">Em limpeza</option><option value="sujo">A limpar</option></select></label>
+        <label class="list-status"><span class="sr-only">Filtrar situação dos quartos</span><select id="quartos-status"><option value="">Todas as situações</option><option value="limpo">Limpo</option><option value="em_limpeza">Limpando</option><option value="sujo">Sujo</option></select></label>
     </div>
     <details class="settings-disclosure">
         <summary>Cadastro e regras dos quartos</summary>
