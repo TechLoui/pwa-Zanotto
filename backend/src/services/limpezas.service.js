@@ -255,8 +255,20 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
     const quartoRef = quartos(empresaId).doc(l.quartoId);
     const quartoDoc = await tx.get(quartoRef);
     const quarto = quartoDoc.exists ? { id: quartoDoc.id, ...quartoDoc.data() } : null;
+    const pedidoRef = l.pedidoQuartoId ? tenantCollection(empresaId, 'pedidos_quarto').doc(l.pedidoQuartoId) : null;
+    const pedidoDoc = pedidoRef ? await tx.get(pedidoRef) : null;
     const patch = { status: para, ...(await extra?.(l, quarto)) };
     tx.update(ref, patch);
+    if (pedidoDoc?.exists && pedidoDoc.data().limpezaId === id && [STATUS.CONCLUIDA, STATUS.CANCELADA].includes(para)) {
+      tx.update(pedidoRef, {
+        status: para === STATUS.CONCLUIDA ? 'concluido' : 'cancelado',
+        [para === STATUS.CONCLUIDA ? 'concluidoEm' : 'canceladoEm']: FieldValue.serverTimestamp(),
+        proximoLembreteEm: null,
+        proximaExpiracaoEm: null,
+        filaAgendadoPara: null, filaCamareiraId: null,
+        lembreteStatus: pedidoDoc.data().lembreteStatus === 'enviado' ? 'enviado' : 'cancelado',
+      });
+    }
     aoGravar?.(tx, l);
     if (quarto) {
       tx.update(quartoRef, {
@@ -269,6 +281,55 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
     }
     return { limpeza: l, quarto };
   });
+}
+
+/** At the scheduled time only: accepted guest work bypasses the random rotation. */
+export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
+  if (user.role !== ROLES.CAMAREIRA) throw forbidden('Somente a camareira responsável pode iniciar este pedido');
+  const pedidoRef = tenantCollection(empresaId, 'pedidos_quarto').doc(pedidoId);
+  const limpezaRef = limpezas(empresaId).doc(`pedido_${pedidoId}`);
+  const result = await db.runTransaction(async tx => {
+    const pedidoDoc = await tx.get(pedidoRef);
+    if (!pedidoDoc.exists) throw notFound('Pedido não encontrado');
+    const pedido = pedidoDoc.data();
+    if (pedido.camareiraId !== user.uid) throw forbidden('Este pedido está atribuído a outra camareira');
+    const existente = await tx.get(limpezaRef);
+    if (pedido.status === 'em_atendimento' && existente.exists && pedido.limpezaId === limpezaRef.id) return { criada: false, quartoId: pedido.quartoId };
+    if (pedido.status !== 'aceito') throw badRequest('O pedido precisa estar aceito antes de iniciar');
+    const now = Date.now();
+    if (!pedido.agendadoPara?.toMillis || pedido.agendadoPara.toMillis() > now) throw badRequest('Aguarde o horário agendado para iniciar');
+    if (!pedido.expiraEm?.toMillis || pedido.expiraEm.toMillis() <= now) throw badRequest('A hospedagem deste pedido não está mais válida');
+    const quartoRef = quartos(empresaId).doc(pedido.quartoId);
+    const [quartoDoc, usuarioDoc, presenca] = await Promise.all([
+      tx.get(quartoRef), tx.get(db.collection('usuarios').doc(user.uid)), tx.get(presencaCol(empresaId).doc(user.uid)),
+    ]);
+    const q = quartoDoc.data(), u = usuarioDoc.data();
+    if (!quartoDoc.exists || q.ativo === false) throw notFound('Quarto indisponível');
+    if (!usuarioDoc.exists || u.empresaId !== empresaId || u.role !== ROLES.CAMAREIRA || u.ativo === false) throw forbidden('Camareira indisponível');
+    if (!presenca.exists || !presenca.data().disponivel) throw badRequest('Faça o check-in do turno para começar');
+    if (q.limpezaAtivaId) throw badRequest('O quarto já tem outro serviço em execução');
+    if (existente.exists) throw badRequest('Este pedido já possui uma execução registrada');
+    const dia = diaAtual();
+    tx.create(limpezaRef, {
+      quartoId: pedido.quartoId, quartoNumero: q.numero, quartoTipo: q.tipo || null,
+      servicoId: pedido.servicoId, servicoNome: pedido.servicoNome, valorAplicado: pedido.valorAplicado,
+      ...camposAtribuicao({ uid: user.uid, nome: u.nome }, dia, 'aceite_hospede'),
+      pedidoQuartoId: pedidoId, agendadoPara: pedido.agendadoPara,
+      origem: 'hospede', observacao: pedido.observacao || null, status: STATUS.EM_ANDAMENTO,
+      solicitadoPor: 'hospede', solicitadoEm: pedido.solicitadoEm, iniciadoEm: FieldValue.serverTimestamp(),
+      concluidoEm: null, valor: null, pago: false, artaxOrdemData: null,
+      artaxPendente: Boolean(q.artaxId), artaxVersao: 1, artaxTentativas: 0,
+    });
+    ajustarContagem(tx, empresaId, dia, user.uid, 1);
+    tx.update(quartoRef, { statusLimpeza: STATUS_APP.EM_LIMPEZA, limpezaAtivaId: limpezaRef.id,
+      limpezaRevisao: FieldValue.increment(1), artaxPendenteLimpezaId: q.artaxId ? limpezaRef.id : null });
+    tx.update(pedidoRef, { status: 'em_atendimento', limpezaId: limpezaRef.id, iniciadoEm: FieldValue.serverTimestamp(),
+      filaAgendadoPara: null, filaCamareiraId: null,
+      proximoLembreteEm: null, proximaExpiracaoEm: null, lembreteStatus: pedido.lembreteStatus === 'enviado' ? 'enviado' : 'cancelado' });
+    return { criada: true, quartoId: pedido.quartoId };
+  });
+  if (result.criada) await sincronizarLimpezaArtax(empresaId, limpezaRef.id, result.quartoId);
+  return buscar(empresaId, limpezaRef.id);
 }
 
 async function exigirTurno(empresaId, user) {

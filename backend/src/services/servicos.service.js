@@ -14,7 +14,8 @@ export async function listar(empresaId, { publico = false } = {}) {
     if (!itens.some(item => item.id === id)) itens.push(servicoSintetico(id, financeiro.data() || {}));
   }
   itens.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
-  return publico ? itens.filter(item => item.ativo !== false).map(({ id, nome, descricao }) => ({ id, nome, descricao })) : itens;
+  return publico ? itens.filter(item => item.ativo !== false && item.liberadoHospede === true).map(({ id, nome, descricao }) => ({ id, nome, descricao }))
+    : itens.map(item => ({ ...item, liberadoHospede: item.liberadoHospede === true }));
 }
 
 export async function criar(empresaId, dados) {
@@ -47,7 +48,7 @@ export async function atualizar(empresaId, id, dados) {
 }
 
 /** Leia dentro da transação da execução para fixar um preço coerente ao abrir. */
-export async function resolverSnapshot(empresaId, id = SERVICO_PADRAO, quarto, tx, { permitirInativo = false } = {}) {
+export async function resolverSnapshot(empresaId, id = SERVICO_PADRAO, quarto, tx, { permitirInativo = false, exigirLiberadoHospede = false } = {}) {
   validarServicoId(id);
   const ref = colecao(empresaId).doc(id);
   const ler = ref => tx ? tx.get(ref) : ref.get();
@@ -59,5 +60,6 @@ export async function resolverSnapshot(empresaId, id = SERVICO_PADRAO, quarto, t
     servico = servicoSintetico(id, financeiro?.data() || {});
   } else throw notFound('Serviço não encontrado');
   if (servico.ativo === false && !permitirInativo) throw badRequest('Serviço inativo');
+  if (exigirLiberadoHospede && servico.liberadoHospede !== true) throw badRequest('Serviço indisponível para hóspedes');
   return snapshotServico(servico, quarto);
 }

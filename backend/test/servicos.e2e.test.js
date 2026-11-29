@@ -94,7 +94,8 @@ test('catálogo por propriedade, snapshots de execução e financeiro coerente',
     assert.equal((await empresa.collection('servicos').get()).size, 0);
     const publico = await api(`/publico/quarto/${qr}`, { user: null });
     assert.equal(publico.status, 200);
-    assert.deepEqual(Object.keys(publico.body.servicos[0]).sort(), ['descricao', 'id', 'nome']);
+    assert.equal(publico.body.servicos, undefined, 'catálogo exige hospedagem validada');
+    assert.equal(publico.body.servicoQuarto.habilitado, false);
     assert.equal((await empresa.collection('servicos').get()).size, 0);
   });
 
@@ -115,7 +116,7 @@ test('catálogo por propriedade, snapshots de execução e financeiro coerente',
     assert.equal(criada.status, 201, JSON.stringify(criada.body)); extraId = criada.body.id;
     const editada = await api(`/servicos/${extraId}`, { method: 'PATCH', body: { valoresPorTipo: {}, ativo: false } });
     assert.deepEqual(editada.body.valoresPorTipo, {});
-    assert.equal((await api(`/publico/quarto/${qr}`, { user: null })).body.servicos.some(s => s.id === extraId), false);
+    assert.equal((await api(`/publico/quarto/${qr}`, { user: null })).body.servicos, undefined);
     assert.equal((await api('/limpezas', { method: 'POST', body: { quartoId: '101', servicoId: extraId } })).status, 400);
     assert.equal((await empresa.collection('limpezas').get()).size, 0);
   });
@@ -168,12 +169,12 @@ test('catálogo por propriedade, snapshots de execução e financeiro coerente',
     assert.equal((await empresa.collection('limpezas').doc('antiga').get()).data().valor, 40);
   });
 
-  await t.test('QR seleciona serviço ativo sem credenciais e não produz chamadas PMS', async () => {
+  await t.test('QR antigo não contorna hospedagem e não produz chamadas PMS', async () => {
     const token = await quarto('104');
     const resposta = await api(`/publico/quarto/${token}/solicitar-limpeza`, { user: null, method: 'POST', body: { servicoId: 'arrumacao' } });
-    assert.equal(resposta.status, 201, JSON.stringify(resposta.body));
+    assert.equal(resposta.status, 410, JSON.stringify(resposta.body));
     const q = (await empresa.collection('quartos').doc('104').get()).data();
-    assert.equal((await empresa.collection('limpezas').doc(q.limpezaAtivaId).get()).data().servicoId, 'arrumacao');
+    assert.equal(q.limpezaAtivaId, null);
     assert.equal(chamadasExternas, 0);
   });
 

@@ -253,11 +253,11 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     artax.checkouts = [7];
     assert.equal((await ctx.gestor.post('/integracoes/artax/sincronizar')).body.limpezasCheckout, 0, 'rotina não duplica');
 
-    // hóspede pede pelo QR (103) e gestor pede 104, 201, 203
+    // QR antigo exige validação; pedidos manuais mantêm a cobertura do rodízio.
     const qr = await ctx.gestor.get(`/quartos/${ctx.q['103'].id}/qr`);
     ctx.token103 = qr.body.url.split('/q/')[1];
-    assert.equal((await cliente(null).post(`/publico/quarto/${ctx.token103}/solicitar-limpeza`, { observacao: 'trocar toalhas' })).status, 201);
-    for (const n of ['104', '201', '203']) {
+    assert.equal((await cliente(null).post(`/publico/quarto/${ctx.token103}/solicitar-limpeza`, { observacao: 'trocar toalhas' })).status, 410);
+    for (const n of ['103', '104', '201', '203']) {
       assert.equal((await ctx.gestor.post('/limpezas', { quartoId: ctx.q[n].id })).status, 201);
     }
 
@@ -371,12 +371,12 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     assert.equal(l.quartoNumero, '204');
   });
 
-  await t.test('hóspede: QR, anti-spam e QR novo', async () => {
+  await t.test('hóspede: QR, bloqueio anônimo e QR novo', async () => {
     const publico = cliente(null);
     const info = await publico.get(`/publico/quarto/${ctx.token103}`);
     assert.equal(info.body.empresa, 'Hotel Teste');
     assert.deepEqual(info.body.quarto, { numero: '103', nome: null });
-    assert.equal((await publico.post(`/publico/quarto/${ctx.token103}/solicitar-limpeza`, {})).status, 429, 'anti-spam');
+    assert.equal((await publico.post(`/publico/quarto/${ctx.token103}/solicitar-limpeza`, {})).status, 410, 'sem desvio da validação da hospedagem');
     assert.equal((await publico.get('/publico/quarto/token-invalido-123')).status, 404);
     const regen = await ctx.gestor.post(`/quartos/${ctx.q['103'].id}/qr/regenerar`);
     assert.notEqual(regen.body.qrToken, ctx.token103);

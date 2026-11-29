@@ -42,13 +42,17 @@ export function validarServico(dados, { parcial = false } = {}) {
     if (dados.ativo !== undefined && typeof dados.ativo !== 'boolean') throw badRequest('Ativo deve ser verdadeiro ou falso');
     out.ativo = dados.ativo ?? true;
   }
+  if (!parcial || dados.liberadoHospede !== undefined) {
+    if (dados.liberadoHospede !== undefined && typeof dados.liberadoHospede !== 'boolean') throw badRequest('Liberação para hóspedes deve ser verdadeira ou falsa');
+    out.liberadoHospede = dados.liberadoHospede ?? false;
+  }
   if (parcial && !Object.keys(out).length) throw badRequest('Informe os campos do serviço');
   return out;
 }
 
 export function servicoSintetico(id, financeiro = {}) {
   return {
-    id, nome: NOMES_PADRAO[id], descricao: '', ativo: true, sintetico: true,
+    id, nome: NOMES_PADRAO[id], descricao: '', ativo: true, liberadoHospede: false, sintetico: true,
     valorPadrao: id === SERVICO_PADRAO ? financeiro.valorPadrao ?? 0 : 0,
     valoresPorTipo: id === SERVICO_PADRAO ? financeiro.valoresPorTipo ?? {} : {},
   };

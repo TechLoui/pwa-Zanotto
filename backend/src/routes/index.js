@@ -12,6 +12,7 @@ import integracoes from './integracoes.routes.js';
 import publico from './publico.routes.js';
 import presenca from './presenca.routes.js';
 import marca from './marca.routes.js';
+import servicoQuarto from './servicoQuarto.routes.js';
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use('/integracoes', integracoes);
 router.use('/publico', publico);
 router.use('/presenca', presenca);
 router.use('/marca', marca);
+router.use('/servico-quarto', servicoQuarto);
 
 export default router;
