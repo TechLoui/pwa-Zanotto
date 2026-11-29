@@ -38,9 +38,9 @@ router.get('/ativas', asyncHandler(async (req, res) => {
   res.json(await svc.listarAtivas(req.empresaId, { camareiraId }));
 }));
 
-// Histórico: ?de=YYYY-MM-DD&ate=YYYY-MM-DD&status=&camareiraId=&quartoId=
+// Histórico: ?de=YYYY-MM-DD&ate=YYYY-MM-DD&status=&camareiraId=&quartoId=&meta=1
 router.get('/', asyncHandler(async (req, res) => {
-  const filtros = { ...req.query };
+  const filtros = { ...req.query, meta: req.query.meta === '1' };
   if (ehCamareira(req)) filtros.camareiraId = req.user.uid;
   res.json(await svc.listar(req.empresaId, filtros));
 }));

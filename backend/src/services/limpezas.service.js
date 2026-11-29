@@ -429,16 +429,22 @@ export async function listarAtivas(empresaId, { camareiraId } = {}) {
 }
 
 /** Histórico por período de solicitação (filtros extras em memória). */
-export async function listar(empresaId, { de, ate, status, camareiraId, quartoId } = {}) {
+export async function listar(empresaId, { de, ate, status, camareiraId, quartoId, meta = false } = {}) {
+  const limite = 1000;
+  const comMetadados = meta === true || meta === '1';
   let q = limpezas(empresaId);
   if (de) q = q.where('solicitadoEm', '>=', inicioDoDia(de));
   if (ate) q = q.where('solicitadoEm', '<=', fimDoDia(ate));
-  const snap = await q.orderBy('solicitadoEm', 'desc').limit(1000).get();
-  return snap.docs
+  const snap = await q.orderBy('solicitadoEm', 'desc').limit(limite + (comMetadados ? 1 : 0)).get();
+  // Detecte o corte antes dos filtros em memória: mesmo poucos itens de uma
+  // camareira podem ser apenas parte do período consultado.
+  const parcial = snap.size > limite;
+  const itens = snap.docs.slice(0, limite)
     .map(doc => normalizarServicoLimpeza(docToJson(doc)))
     .filter((l) => (!status || l.status === status)
       && (!camareiraId || l.camareiraId === camareiraId)
       && (!quartoId || l.quartoId === quartoId));
+  return comMetadados ? { itens, parcial, limite } : itens;
 }
 
 export async function listarPagamentos(empresaId, id) {
