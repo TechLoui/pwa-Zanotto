@@ -155,7 +155,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   async function mutate(action, success, { catalog = false } = {}) {
     if (busy || !verified) return;
     setBusy(true);
-    try { await action(); toast(success); await load({ catalog }); }
+    try { await action(); if (success) toast(success); await load({ catalog }); }
     catch (error) { toast(error.message, true); if ([403, 404, 409].includes(error.status)) await load({ catalog: false }).catch(() => {}); }
     finally { setBusy(false); }
   }
@@ -278,7 +278,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     if (manager) return;
     if (action === 'assumir' && demand.status === 'pendente' && !demand.camareiraId) { await mutate(() => api.post(path + '/assumir', {}), 'Demanda sob sua responsabilidade'); return; }
     if (!own(demand)) return;
-    if (action === 'iniciar' && demand.status === 'pendente') { await mutate(() => api.post(path + '/iniciar', {}), 'Demanda iniciada'); return; }
+    if (action === 'iniciar' && demand.status === 'pendente') { await mutate(() => api.post(path + '/iniciar', {}), null); return; }
     if (action === 'concluir' && demand.status === 'em_andamento') { const timing = timers.state(demand); if (!timing.synchronized || !timing.canConclude || photoCount(demand) < minPhotos) return; await mutate(() => api.post(path + '/concluir', {}), 'Demanda finalizada'); return; }
     if (action === 'foto' && demand.status === 'em_andamento' && photoCount(demand) < 10) {
       setBusy(true);

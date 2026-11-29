@@ -237,7 +237,7 @@
         btn.disabled = true;
         try {
             await api.post(`/limpezas/${btn.dataset.id}/${btn.dataset.acao}`, {});
-            toast(btn.dataset.acao === 'iniciar' ? 'Serviço iniciado' : 'Serviço finalizado!');
+            if (btn.dataset.acao === 'concluir') toast('Serviço finalizado!');
             await carregarCamareira({ forcar: true });
         } catch (e) { toast(e.message, true); await carregarCamareira({ forcar: true }).catch(() => {}); }
         finally { ocupada = false; maidRoomMap?.setBusy(false); atualizarFinalizacao(); }
