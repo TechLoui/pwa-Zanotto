@@ -2,6 +2,129 @@
 
 29/11/2026, horário de Brasília. Branch `feat/casa-zanotto-php`.
 
+## Estado consolidado dos fluxos
+
+Revisão do código até `ac73897`, incluindo o menu lateral retrátil e o fechamento
+circular do menu Mais. Esta consolidação prevalece sobre as descrições das
+rodadas anteriores abaixo. A suíte completa não foi executada novamente para
+produzir este relatório: os resultados são os das evidências registradas, com
+revisão atual do código e conferência somente de leitura do ambiente.
+
+**Ambiente conferido às 07:05 de 29/11/2026:** localhost `/login` HTTP 200;
+Railway `/api/health` HTTP 200, `status: ok`. O Railway confirmou o deploy
+`19f6022f-c84b-4405-b8ac-8f706064b6f9` em SUCCESS, uma réplica rodando, nenhuma
+em crash e nenhuma alteração pendente. Os dois deploys com falha no histórico
+são anteriores ao deploy ativo. Backend publicado: `bd72779`. Nenhuma consulta
+PMS, alteração de dados ou mensagem foi feita para elaborar esta consolidação.
+
+O frontend PHP local usa o backend publicado no Railway e os dados reais da
+Casa Zanotto. O frontend em `app.grupozanotto.com.br`, na Hostinger, ainda não
+foi homologado. O pacote mais recente preparado é
+`output/pwa-frontend-hostinger-menu-compacto.zip`, fora da pasta do repositório,
+com 78 arquivos e sem credenciais privadas.
+
+### Situação por fluxo
+
+| Fluxo | Como funciona agora | Validação e condição restante |
+|---|---|---|
+| Login e permissões | Login único; administrador abre Propriedades, gestor e camareira entram na própria operação; sessão, saída e permissões no backend | Login real e perfis temporários já aprovados; contas temporárias removidas |
+| Propriedades e marca | Cadastro em etapas; seleção com logo; perfil para anexar/remover logo; cores automáticas e laranja sem logo; contexto da propriedade fixado por página | Troca, recarga, isolamento entre abas, erros e marca aprovados em testes isolados; Casa real consultada |
+| Início | Indicadores, mapa e filtros de quartos, atalhos para solicitar serviço/ver serviço ativo; camareira vê suas tarefas, turno e pedidos disponíveis | Interface/erros/duplicidade aprovados; atualizar manualmente tem espera de 3 minutos com contador |
+| Quartos | Importação Artax; busca e filtros em cards; Limpo verde, Sujo vermelho, Limpando amarelo | 26 acomodações reais consultadas; filtros locais; sem cadastro manual nem QR nesta aba |
+| Equipe e turnos | Cadastro guiado, telefone, perfis e ativação; entrada/saída de turno; rodízio e fila quando ninguém está disponível | Fluxos isolados e propriedade temporária Firebase aprovados; saída durante execução é bloqueada |
+| Limpeza interna | Solicitar, atribuir por rodízio, iniciar, concluir/cancelar; uma execução ativa por quarto; reatribuir enquanto pendente | Concorrência, acesso e persistência aprovados; ciclo completo Casa + Artax + fotos reais ainda pendente |
+| Fotos e conferência | Câmera, prévia, carimbo, redução, envio privado e URLs temporárias; mínimo geral configurável em Configurações | Câmera e Storage emulado aprovados; upload real bloqueado por Storage sem bucket/Blaze incompleto |
+| Serviços e relatórios | Período, camareira, serviço e situação; gráficos, CSV e impressão; gestão operacional separada dos pagamentos | Interface e leitura real aprovadas; limite de 1000 registros com aviso de resultado parcial, inclusive na exportação |
+| Catálogo | Limpeza/Arrumação; cadastro/edição em etapas; ativação, preços por serviço/categoria e opção de liberar para hóspede | Preço histórico preservado; definir valores reais, especialmente Arrumação, cujo padrão inicial é zero |
+| Financeiro | A pagar/Pagos/Total, valores por camareira, filtros, registrar/reverter até 200 concluídos por lote; histórico com autor e data | Consultas reais aprovadas; pagamentos/reversões testados isoladamente e em propriedade temporária; não efetua transferência bancária |
+| QR do quarto | Aba Serviço de quarto reúne pedidos, 26 QR Codes existentes e configuração; impressão sem regenerar token | Consultas reais e impressão aprovadas; QR retirado do Início e de Quartos |
+| Acesso do hóspede | Confirma telefone ou e-mail do titular, hospedagem atual, datas e quarto antes de liberar catálogo/pedidos; sessão de até 15 minutos em memória e revalidação das ações | Vínculo real correto aprovado e quarto errado recusado; CPF não é retornado pela API disponível; observação do PMS pode ter até cerca de 40 segundos de cache |
+| Agendamento | Hóspede escolhe serviço liberado, dia, horário e observação; agenda em Brasília; limites e proteção contra duplicação | Implementado e testado; configuração real estava desabilitada na última consulta; definir agenda e liberar os serviços para hóspedes |
+| Aceite da camareira | Pedido só aparece perto da hora, padrão 15 minutos configurável; primeira camareira em turno que aceita fica responsável; iniciar a partir do horário | Concorrência e aceite antecipado aprovados em emuladores; agendar/aceitar não muda status Artax; iniciar gera a execução vinculada |
+| Lembretes | Aviso persistido no painel com resumo e tentativa de WhatsApp para a responsável; rotina própria a cada minuto, sem consulta PMS | Testado com transporte falso; entrega real depende do pareamento, telefone e avisos; rotina independente de JOBS_ENABLED |
+| WhatsApp | Disparador próprio por QR, sessão criptografada por propriedade, reconexão, avisos, teste e desconexão | QR real gerado e expirado normalmente; pareamento e recebimento real ainda não comprovados; não depende do Storage de fotos |
+| Integração Artax | Somente status, última tentativa, métricas e logs sanitizados; consulta do monitor não chama PMS | Leitura real aprovada; sincronização PMS automática segue pausada; sem necessidade de webhook para o fluxo previsto |
+| Layout e navegação | Marca da Casa, logo central no login, ícones próprios, relógio com segundos, transições e contadores; mobile com Mais e X vermelho; desktop retrátil com brasão, ícones e rótulos animados | Desktop/mobile e movimento reduzido aprovados em contextos isolados; testar câmera e experiência final em aparelhos físicos após HTTPS |
+
+### O que falta para usar a operação completa
+
+1. **Fotos:** concluir Blaze, provisionar bucket, conferir regras/permissões e
+   homologar upload, visualização privada e conclusão real pela camareira.
+2. **WhatsApp:** parear o celular da propriedade, conferir telefones/avisos e
+   confirmar o recebimento de uma mensagem real.
+3. **Frontend público:** publicar o pacote PHP na Hostinger e conferir DNS,
+   HTTPS, login, links QR e câmera em `app.grupozanotto.com.br`.
+4. **Configuração operacional:** definir valores, equipe real, horários e janela
+   de aceite; habilitar pedidos e liberar os serviços disponíveis ao hóspede.
+5. **Automação Artax:** homologar um ciclo operacional real com a recepção e
+   habilitar a rotina de sincronização depois dessa conferência. Enquanto
+   JOBS_ENABLED=false, não há detecção periódica automática de check-outs/sujeira.
+
+### Diferenças funcionais ainda abertas
+
+- Cronômetro visível da execução e médias de duração por camareira/serviço.
+- Histórico do tempo e das faixas horárias em que o quarto ficou sujo.
+- Máximo atual de 10 fotos; a referência em áudio solicita até 3. O mínimo é
+  configurável por propriedade, padrão 1.
+- Limpezas internas usam rodízio; a camareira não escolhe livremente qualquer
+  quarto. Criação interna já direcionada a uma pessoa também não existe:
+  atualmente a gestão reatribui a tarefa pendente depois da abertura.
+- A conclusão interna ainda aceita tarefa pendente ou em andamento no backend;
+  o gestor tem permissão própria para concluir sem fotos. Não há exigência
+  universal de início prévio para todas as conclusões.
+- CPF não disponível no PMS acessível. A alternativa implementada é o telefone
+  ou e-mail do titular, validado contra a hospedagem atual e a unidade.
+
+### Economia de requisições e preservação da operação
+
+O cliente Artax centraliza o tráfego no backend, com orçamento padrão de
+30 chamadas/minuto por credencial **neste processo**, cache de GET, reaproveitamento
+de consultas simultâneas, fila e tratamento de Retry-After/429. Esse orçamento
+não contabiliza os outros motores que usam a mesma credencial. Uma réplica está
+ativa no Railway. A sincronização prevista é de cinco minutos quando habilitada;
+o monitor e seus filtros não disparam consultas ao PMS. A validação da hospedagem
+consulta o PMS quando necessário e reaproveita resultados por um prazo curto.
+
+O intervalo de três minutos dos botões de atualização manual é um controle da
+interface; não significa que todas as consultas automáticas do app tenham esse
+intervalo. O Início mantém sua leitura periódica da API do aplicativo, enquanto
+o monitor Artax faz uma carga inicial e atualização manual. Os filtros operam
+nos dados já carregados.
+
+Nenhuma chave Artax foi girada ou configuração do motor alterada. A rodada
+controlada anterior restaurou **26/26 status ao snapshot inicial**, com zero
+diferenças: naquele momento eram 18 sujos e 8 limpos. Isso é evidência da
+restauração, não uma nova leitura do estado atual dos quartos. Testes temporários
+foram removidos; não foram deixados pedidos, contas de equipe, serviços executados
+ou pagamentos fictícios na Casa.
+
+### Resultado dos testes disponíveis
+
+- **Última suíte global backend: 199/199 aprovados**, 26 arquivos, zero falhas,
+  ignorados ou cancelados; 59,7 segundos. Auth/Firestore/Storage emulados e tráfego
+  externo bloqueado. Substitui as contagens históricas de 71/87/136.
+- **Serviço de quarto:** 3/3 fluxos de UI isolados (gestão, hóspede e camareira),
+  2/2 verificações focais, consultas reais e vínculo real da hospedagem aprovados.
+- **Menu lateral retrátil:** 8/8 cenários aprovados; o último ajuste do menu Mais
+  foi conferido em 320/390 px, com fechamento, foco, Escape e toque externo,
+  sem consultas adicionais.
+- **Rodadas reais anteriores:** login, consultas administrativas e persistência
+  em propriedade temporária aprovados; upload real foi bloqueado por Storage.
+  Aprovação em emulador não equivale a aprovação de fotos/entrega WhatsApp reais.
+
+As contagens de rodadas históricas e regressões não são somadas entre si.
+Evidências: [suíte final](VALIDACAO-SERVICO-QUARTO-TESTES-2026-11-29.json),
+[serviço de quarto real](VALIDACAO-SERVICO-QUARTO-REAL-2026-11-29.json),
+[vínculo de hospedagem](VALIDACAO-HOSPEDAGEM-REAL-2026-11-29.json) e
+[menu retrátil](VALIDACAO-MENU-RETRATIL-2026-11-29.json).
+O [guia de testes](GUIA-DE-TESTES.md) separa consultas das ações operacionais.
+
+## Registro histórico das rodadas
+
+As seções seguintes preservam a evolução dos testes. Descrições de QR anônimo,
+agenda ausente, QR no Início, telas antigas ou contagens anteriores foram
+substituídas pelas implementações e pela consolidação acima.
+
 O administrador foi atualizado para **zanotto@admin.com**, com a senha solicitada.
 O mesmo UID, perfil e permissões foram preservados. A senha não faz parte deste
 relatório nem do repositório.

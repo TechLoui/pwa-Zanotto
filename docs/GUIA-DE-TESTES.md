@@ -308,7 +308,8 @@ alterar as credenciais existentes nem a rota de webhook do motor de reservas.
 - Conexão WhatsApp por QR implementada; entrega efetiva depende do pareamento e
   conferência no telefone. O aviso de nova limpeza interna abre o início; o
   lembrete de serviço de quarto aponta para a aba específica.
-- Limite de três fotos e painel da sequência de eventos financeiros.
+- Limite de três fotos: o máximo atual é dez. O histórico de pagamentos e
+  reversões com autor/data já está disponível em Ver histórico no Financeiro.
 
 Essas são pendências funcionais descritas em [AUDITORIA.md](AUDITORIA.md).
 Armazenamento, publicação e habilitação das rotinas devem ser confirmados com o

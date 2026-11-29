@@ -53,9 +53,11 @@ pelo usuário no Console. Depois disso:
 3. Validar o fluxo de fotos e habilitar `JOBS_ENABLED=true`, com intervalo de
    cinco minutos e orçamento padrão de 30 chamadas/minuto.
 
-As rotinas automáticas estão temporariamente pausadas durante essa configuração;
-os módulos administrativos e consultas reais já estão acessíveis. O provedor
-WhatsApp continua pendente de configuração, conforme a auditoria funcional.
+A sincronização automática Artax está temporariamente pausada durante essa
+configuração; os módulos administrativos e consultas reais já estão acessíveis.
+O disparador próprio WhatsApp por QR está implementado e já gerou um QR real;
+o pareamento e o recebimento no celular continuam pendentes. A rotina de
+lembretes de serviço de quarto é independente da sincronização PMS.
 
 ## Regras e índices
 

@@ -1,5 +1,11 @@
 # Auditoria funcional e preparação para produção
 
+**Leitura do estado atual:** o inventário e o diagnóstico inicial abaixo são
+históricos. Login/Firebase, backend Railway, catálogo/financeiro, WhatsApp próprio
+e QR com hospedagem validada/agenda foram implementados nas rodadas posteriores.
+A [consolidação dos fluxos](RELATORIO-DE-TESTES-2026-11-29.md#estado-consolidado-dos-fluxos)
+registra o estado atual e as pendências que continuam abertas.
+
 **Atualização do ambiente real:** o localhost foi conectado ao projeto
 `cutroom-9104a`, com uma única Casa Zanotto, administrador real e 26 acomodações
 da Artax. O usuário autorizou uma nova credencial Firebase; as credenciais Artax
