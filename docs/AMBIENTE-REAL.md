@@ -60,3 +60,24 @@ criados no Console e estão prontos no projeto real.
 O Firebase Admin funciona com a conta de serviço. A conta tem acesso aos dados e
 regras, mas não ao Service Usage e à criação de índices; essas configurações
 foram realizadas no Console pela conta já autorizada, sem ampliar permissões.
+
+## Backend Railway preparado
+
+O usuário criou o projeto `4536dfa8-cde8-42de-a8b4-26a59d22890a`, serviço
+`pwa-Zanotto`, ambiente `production`. A implantação inicial estava apontando
+para `main`, sem raiz Node definida, e falhou na detecção do projeto.
+
+Foram preparadas alterações pendentes: branch `feat/casa-zanotto-php`, root
+`/backend`, Railpack com Node 24, healthcheck `/api/health`, uma réplica e
+as credenciais Firebase/chave de criptografia já existentes. Nenhuma chave
+Artax foi gerada ou alterada; não é necessário usuário root.
+
+Endereço reservado da API: `https://pwa-zanotto-production.up.railway.app`.
+As alterações ainda aguardam confirmação final de publicação; a reserva do
+endereço não significa que a API esteja online. `JOBS_ENABLED=false` mantém
+as rotinas pausadas; sincronização manual e ações de limpeza continuam
+podendo alterar a operação Artax. O frontend local segue apontando para
+`localhost:3000`. Domínio e hospedagem PHP definitivos aguardam confirmação.
+
+O [guia de testes](GUIA-DE-TESTES.md) separa consultas das ações que alteram
+dados ou a operação real.

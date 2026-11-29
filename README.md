@@ -151,9 +151,10 @@ php -S localhost:8080 -t public public/router.php
 ```
 
 ## Deploy no Railway
-- **Backend**: serviço com root `backend/`. Variáveis: `FIREBASE_SERVICE_ACCOUNT`, `CORS_ORIGINS` (URL do front), `NODE_ENV=production`.
-- **Front**: serviço com root `frontend/` (usa o `Dockerfile`). Variáveis: `API_URL` (URL do backend + `/api`), `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`.
+- **Backend**: serviço separado, branch `feat/casa-zanotto-php`, root `/backend`, builder `RAILPACK`, start `npm start`, healthcheck `/api/health` e uma réplica. Configurações e variáveis em [docs/DEPLOY.md](docs/DEPLOY.md).
+- **Front PHP**: hospedagem com document root `frontend/public/`, mantendo `app/` fora da raiz pública. Pacote e orientações em [docs/FRONTEND-HOSTING.md](docs/FRONTEND-HOSTING.md). A hospedagem e o domínio final ainda serão confirmados.
 - Adicione o domínio do front em Firebase Auth > Configurações > Domínios autorizados.
+- Roteiro de homologação em [docs/GUIA-DE-TESTES.md](docs/GUIA-DE-TESTES.md).
 
 ## Adicionando um módulo novo (ex.: quartos)
 1. `backend/src/routes/quartos.routes.js` com `authenticate` + `resolveTenant`.

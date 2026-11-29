@@ -216,7 +216,9 @@ criptografadas; sua troca impediria a leitura dos segredos já armazenados.
 
 O PWA deve utilizar um **projeto/serviço próprio**, separado do backend de checkout
 da Casa Zanotto. O backend deste repositório usa root `backend/`, `npm start` e
-healthcheck `/api/health`, conforme `backend/railway.json`.
+healthcheck `/api/health`, configurados diretamente no novo serviço Railway
+com builder `RAILPACK`. O arquivo legado `backend/railway.json` foi removido;
+os parâmetros atuais estão em `docs/DEPLOY.md`.
 
 Preparar variáveis privadas Firebase/criptografia e URLs públicas
 (`CORS_ORIGINS`, `PUBLIC_APP_URL`, `API_PUBLIC_URL`), manter uma réplica e conectar

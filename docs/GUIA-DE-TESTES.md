@@ -1,0 +1,211 @@
+# Guia de testes após configurar o backend no Railway
+
+Atualizado em 29/11/2026. Este roteiro será executado depois de publicar o
+novo backend. A preparação deste documento não executou operações nos serviços
+reais.
+
+## Ambiente e condições de início
+
+| Item | Referência |
+|---|---|
+| Frontend previsto | `https://app-grupozanotto.com.br` — confirmar publicação e HTTPS |
+| Backend | `https://pwa-zanotto-production.up.railway.app` — endereço reservado; publicação pendente |
+| API do frontend | `https://pwa-zanotto-production.up.railway.app/api` |
+| Healthcheck | `https://pwa-zanotto-production.up.railway.app/api/health` |
+| Firebase | Projeto `cutroom-9104a` |
+| Propriedade real | Casa Zanotto, com 26 acomodações importadas da Artax |
+| Artax | ClientID/ClientSecret existentes, preservados; sem webhook no PWA |
+
+Antes de começar, o responsável pelo deploy deve confirmar que o frontend aponta
+para o **novo backend do PWA**, separado do checkout, e que o domínio está
+autorizado no Firebase Auth. Não registrar senhas, chaves, tokens ou JSON de
+credenciais nos resultados.
+
+Pendências que condicionam o roteiro:
+
+- **Fotos:** o Firebase Storage aguarda a conclusão da vinculação de cobrança
+  Blaze pelo usuário e a configuração do bucket. O envio real e a finalização
+  pela camareira ficam pendentes até o armazenamento estar funcional.
+- **Automação Artax:** as rotinas foram pausadas durante a configuração inicial.
+  Confirmar com o responsável quando forem habilitadas, com intervalo de cinco
+  minutos e orçamento padrão de 30 chamadas/minuto.
+- **Equipe:** usar contas reais com os perfis correspondentes. Se gestor ou
+  camareira ainda não estiverem cadastrados, registrar essa etapa como pendente;
+  não criar pessoas ou propriedades fictícias para preencher o roteiro.
+- **WhatsApp:** o driver atual é console; não esperar mensagem no telefone.
+
+## Etapa A — somente leitura
+
+Esta etapa não solicita limpeza, sincronização manual, pagamento ou alteração de
+quarto. Rotinas automáticas, se já habilitadas, continuam agindo em segundo plano;
+registrar essa condição ao avaliar mudanças observadas.
+
+### Login geral e permissões por perfil
+
+Usar uma sessão de navegador separada para cada perfil, ou sair antes de trocar
+de conta. A mesma página `/login` deve atender a todos.
+
+| Perfil | Verificação | Resultado esperado |
+|---|---|---|
+| Administrador da plataforma (`super_admin`) | Entrar pelo login geral | Abre Propriedades; permite abrir a Casa Zanotto e acessar sua operação |
+| Gestor (`gestor`) | Entrar pelo mesmo login | Abre o painel da propriedade vinculada, com Quartos, Limpezas, Equipe, Financeiro e Integração |
+| Camareira (`camareira`) | Entrar pelo mesmo login | Abre sua operação, com turno, tarefas próprias e ganhos; não apresenta administração de propriedades |
+| Todos os perfis autenticados | Recarregar a página e depois sair | Sessão válida mantém o contexto; após sair, páginas protegidas voltam ao login |
+| Visitante sem sessão | Abrir `/quartos` ou `/financeiro` | Não obtém dados administrativos; é encaminhado ao login |
+
+Com a camareira, abrir diretamente `/usuarios`, `/financeiro` e `/empresas`.
+O frontend deve encaminhar ao painel permitido; a API também deve negar acesso
+administrativo. Esconder o menu, isoladamente, não comprova autorização no servidor.
+
+### Administrador e gestor: Casa Zanotto, marca e integração
+
+1. Abrir a Casa Zanotto e conferir nome, logo oficial e cores. Recarregar para
+   confirmar que a marca permanece correta.
+2. Conferir **26 acomodações** no cadastro/painel e comparar números e categorias
+   com a recepção. Os totais de sujos/limpos podem mudar com a operação; não devem
+   ser comparados a uma fotografia antiga como se fossem fixos.
+3. Usar busca e filtros dos quartos. A soma de limpos, sujos e em limpeza deve
+   corresponder ao total exibido, sem duplicar acomodações.
+4. Na Integração Artax, conferir modo Client ID/Client Secret, conexão cadastrada,
+   última sincronização e eventual erro. Os campos devem preservar as credenciais
+   salvas sem exibir seus valores. **Não salvar nem mudar o modo de autenticação.**
+5. Abrir Equipe, Limpezas e Financeiro apenas para consulta. Conferir que os dados
+   pertencem à Casa Zanotto e que valores/períodos exibidos fazem sentido.
+6. Em Identidade visual, é possível selecionar a logo real para conferir prévia,
+   compactação e cor sugerida **sem salvar**. Sair da página descarta essa prévia.
+
+O administrador possui troca rápida de propriedade. Como o ambiente real tem
+somente uma propriedade cadastrada, confirmar seleção da Casa e manutenção do
+contexto. A troca entre duas marcas e o isolamento entre propriedades só podem
+ser repetidos quando houver outra propriedade real autorizada ou em homologação
+separada; não criar uma segunda propriedade fictícia na produção.
+
+### Camareira: consulta da operação
+
+- Conferir propriedade, identidade e identificação do próprio perfil.
+- A lista deve conter somente tarefas atribuídas à conta. Tarefas de outras
+  camareiras não devem aparecer como disponíveis para execução.
+- Conferir quantidade de tarefas e ganhos do mês. Se não houver dados, o estado
+  vazio deve aparecer normalmente; não criar execuções para preencher a tela.
+- Abrir o histórico próprio e verificar que não expõe dados de outra camareira.
+
+### Hóspede: leitura do QR
+
+Abrir o QR existente de uma acomodação com autorização da recepção, sem enviar o
+formulário. A página deve mostrar propriedade, número correto do quarto e a
+solicitação já existente, quando houver. Não deve expor dados administrativos ou
+credenciais.
+
+O QR atual é público e **não valida CPF nem ocupação atual**. Não tratar essa
+página como um acesso autenticado do hóspede. Gerar ou renovar QR altera dados e
+não faz parte desta etapa.
+
+### Celular e saúde do serviço
+
+Conferir login, painel, navegação e tabelas em celular, incluindo viewport de
+390 × 844. Botões devem permanecer acessíveis e o conteúdo legível. O frontend
+deve abrir em HTTPS; a câmera depende de HTTPS e da permissão do aparelho.
+
+O healthcheck deve responder `status: "ok"`. Esse resultado comprova que a API
+responde, mas não valida sozinho Artax, Storage ou o ciclo de limpeza.
+
+## Etapa B — alterações apenas no sistema
+
+Executar somente mudanças necessárias e autorizadas à operação. Elas gravam
+dados reais no Firebase, embora não representem uma alteração direta de quarto
+na Artax.
+
+| Perfil | Ação | Conferência |
+|---|---|---|
+| Administrador/gestor | Cadastrar ou ajustar integrante real da equipe | Perfil e propriedade corretos; conta consegue entrar pelo login geral |
+| Administrador/gestor | Salvar uma atualização real de marca | Logo/cor persistem após recarga e se aplicam apenas à propriedade escolhida |
+| Camareira | Iniciar seu turno real | Aparece em turno no painel do gestor; tarefas pendentes podem ser distribuídas |
+| Gestor | Reatribuir uma tarefa pendente real | Apenas uma camareira fica responsável; a anterior deixa de vê-la como sua |
+| Camareira | Encerrar turno real sem execução em andamento | Pendentes são repassadas ou voltam à fila; execução iniciada impede a saída |
+
+O rodízio atual favorece quem recebeu menos tarefas no dia e sorteia em caso de
+empate. Não há escolha livre de quarto pela camareira. Com uma única camareira
+disponível não é possível comprovar a divisão entre pessoas; essa comparação
+fica para uma operação real com mais de uma integrante ou para os emuladores.
+
+Check-in de turno pode distribuir tarefas existentes. Não iniciar/encerrar
+turnos de pessoas ausentes apenas para testar o rodízio.
+
+### Financeiro e reversão
+
+1. Consultar um período com execuções reais concluídas. Conferir total, pago e a
+   pagar por camareira; o valor vem do padrão ou da categoria do quarto e é
+   registrado quando a execução termina.
+2. **Marcar como pago** somente quando um pagamento real já tiver sido realizado
+   e precisar ser registrado. O botão registra a situação; não faz transferência
+   bancária.
+3. **Marcar como não pago** somente para uma correção real autorizada. Conferir
+   que o saldo a pagar volta a incluir a execução corrigida.
+4. Uma repetição do mesmo estado não deve duplicar o evento financeiro. A API
+   aceita somente concluídas, booleano válido e até 200 itens por lote.
+
+Não marcar uma conta real como paga apenas para experimentar a reversão. Esse
+ciclo artificial, a concorrência e a atomicidade já possuem testes nos emuladores
+em `backend/test/financial-audit.e2e.test.js`.
+
+Os eventos com autor, data e estados anterior/novo ficam preservados no backend.
+A tela mostra o estado atual e o histórico de execuções; a visualização da
+sequência de eventos financeiros ainda não foi implementada.
+
+## Etapa C — ações que alteram a operação real na Artax
+
+Esta etapa só ocorre durante serviços reais, combinados com a recepção e a
+equipe. **Não criar reservas, check-outs ou limpezas fictícias nem alterar quartos
+reais apenas para homologação.** Não usar Cancelar como uma simples forma de
+desfazer teste: essa ação pode marcar a acomodação limpa na Artax.
+
+| Gatilho real | O que verificar | Efeito possível na Artax |
+|---|---|---|
+| Check-out já realizado pela recepção | Após habilitar a rotina, aguardar um ciclo de aproximadamente cinco minutos; deve nascer uma única tarefa para cada quarto elegível | Criação de ordem de governança |
+| Quarto marcado sujo pela operação no PMS | Aguardar a rotina; deve aparecer pendente sem gerar uma segunda limpeza ativa | Criação de ordem de governança |
+| Gestor pede uma limpeza realmente necessária | Uma tarefa é criada ou a existente é reaproveitada | Quarto sujo e abertura de ordem |
+| Hóspede solicita limpeza realmente necessária pelo QR | Confirmação do pedido; repetir não deve abrir duas tarefas ativas para o mesmo quarto | Quarto sujo e abertura de ordem |
+| Camareira inicia sua tarefa real | Estado em andamento no app e responsabilidade preservada | A execução começa no app; esse estado intermediário é local |
+| Camareira conclui serviço real com fotos | Tarefa concluída, valor registrado e acomodação limpa nos dois sistemas | Encerramento de ordem ou atualização para limpo |
+
+Antes da conclusão com fotos, o Storage precisa estar funcional. Conferir abertura
+da câmera, foto com carimbo, envio e visualização privada. O mínimo padrão é uma
+foto; o limite atual é dez, embora o áudio tenha solicitado até três. Não reduzir
+a exigência de fotos ou usar conclusão de gestor para contornar a pendência do
+Storage durante a homologação.
+
+Outra camareira não deve conseguir iniciar/concluir a tarefa de quem a recebeu.
+A criação repetida deve manter uma única tarefa ativa por quarto. Conferir essas
+restrições nos emuladores se não houver uma situação real adequada na operação.
+
+**Sincronizar agora não é uma consulta inocente:** pode abrir tarefas e ordens
+para quartos sujos/check-outs detectados. Não usar repetidamente nem na etapa de
+somente leitura. O painel consulta a API do PWA; não é necessário pressionar esse
+botão para atualizar a visualização.
+
+A atualização da interface acontece aproximadamente a cada minuto; a detecção
+periódica Artax usa cinco minutos e depende de `JOBS_ENABLED=true`. Se houver
+falha, registrar o erro e a pendência de integração antes de repetir ações. Não
+alterar as credenciais existentes nem a rota de webhook do motor de reservas.
+
+## Itens que ainda não podem ser aprovados como disponíveis
+
+- CPF ligado ao hóspede/ocupação atual e autorização expirada no check-out.
+- Escolha de data/horário dentro de uma agenda configurada pelo gestor.
+- Limpeza e arrumação como serviços distintos, com preços próprios.
+- Cronômetro visível, médias por camareira/serviço e tempo em que o quarto ficou
+  sujo com histórico de faixas horárias.
+- Conexão WhatsApp por QR, entrega efetiva no telefone e link direto da tarefa.
+- Limite de três fotos e painel da sequência de eventos financeiros.
+
+Essas são pendências funcionais descritas em [AUDITORIA.md](AUDITORIA.md).
+Armazenamento, publicação e habilitação das rotinas devem ser confirmados com o
+estado atualizado de [AMBIENTE-REAL.md](AMBIENTE-REAL.md).
+
+## Registro do resultado
+
+Para cada item executado, registrar data/hora, perfil, propriedade, resultado
+**aprovado / falhou / pendente / não aplicável** e uma observação objetiva. Nos
+itens da etapa C, registrar também a ação operacional real que justificou a
+mudança e a conferência da recepção. Não preencher como aprovado o que depende de
+conta, Storage, outra propriedade ou recurso ainda indisponível.

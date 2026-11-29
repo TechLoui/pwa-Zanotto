@@ -6,10 +6,23 @@ não são o backend deste sistema. A branch de trabalho é `feat/casa-zanotto-ph
 
 ## Backend separado no Railway
 
-Conectar `TechLoui/pwa-Zanotto`, escolher a branch de homologação e root
-`backend/`. O arquivo `backend/railway.json` define `npm start` e healthcheck
-`/api/health`. Manter **uma réplica**: o controle de quota e concorrência Artax
+Conectar `TechLoui/pwa-Zanotto`, escolher a branch `feat/casa-zanotto-php` e root
+`/backend`. Configurar diretamente no serviço: builder `RAILPACK`, start
+`npm start`, healthcheck `/api/health`, timeout de 120 segundos e reinício
+`ON_FAILURE` com cinco tentativas. Manter **uma réplica**: o controle de quota e concorrência Artax
 é compartilhado dentro do processo, sem coordenação entre réplicas.
+
+O serviço criado pelo usuário é `pwa-Zanotto`, no projeto
+`4536dfa8-cde8-42de-a8b4-26a59d22890a`, ambiente `production`. Seu endereço reservado
+é `https://pwa-zanotto-production.up.railway.app`. A configuração inicial foi
+preparada como alterações pendentes, sem publicação, para revisão final.
+
+O antigo `backend/railway.json` foi removido: novos serviços não aceitam esse
+formato de configuração, segundo a [documentação Railway](https://docs.railway.com/config-as-code).
+As configurações de build e deploy desta instalação ficam no próprio serviço.
+Usar `RAILPACK_NODE_VERSION=24`, `RAILPACK_NODE_NPM_INSTALL=npm ci --omit=dev`
+e `RAILPACK_PRUNE_DEPS=true`. O watch path `/backend/**` evita builds quando
+somente documentação ou frontend mudarem.
 
 Configurar no novo serviço, sem versionar valores privados:
 
@@ -18,7 +31,7 @@ Configurar no novo serviço, sem versionar valores privados:
 | `NODE_ENV` | `production` |
 | `FIREBASE_SERVICE_ACCOUNT` | JSON privado da conta de serviço Firebase `cutroom-9104a`; a geração feita nesta sessão teve autorização explícita do usuário |
 | `FIREBASE_STORAGE_BUCKET` | Bucket real das fotos; conferir no Console |
-| `ENCRYPTION_KEY` | Segredo aleatório persistente, pelo menos 32 bytes; manter cópia segura |
+| `ENCRYPTION_KEY` | Copiar exatamente a chave interna já existente em `backend/.env.real`, para ler as credenciais Artax criptografadas; não gerar outra |
 | `CORS_ORIGINS` | Origem HTTPS exata do frontend PHP; múltiplas separadas por vírgula |
 | `PUBLIC_APP_URL` | URL HTTPS do frontend, sem barra final |
 | `API_PUBLIC_URL` | URL HTTPS deste backend, sem `/api` |
@@ -40,11 +53,11 @@ processo; manter margem e acompanhar o consumo total da propriedade.
 ## Firebase existente
 
 Projeto identificado: `cutroom-9104a` (PWA Zanotto). `.firebaserc` apenas associa o
-CLI ao projeto. Ainda é necessário configurar e verificar o ambiente real:
+CLI ao projeto. Estado e conferências do ambiente real:
 
-1. Habilitar login por e-mail/senha e conferir os domínios autorizados do frontend.
-2. Confirmar Firestore, Storage, bucket e permissões da conta de serviço.
-3. Publicar regras e índices: `firebase deploy --only firestore,storage`.
+1. Login por e-mail/senha já habilitado; incluir o domínio final do frontend entre os autorizados.
+2. Firestore e conta de serviço funcionais; Storage aguarda a vinculação de cobrança e criação do bucket.
+3. Regras privadas Firestore e índices já publicados. Publicar/verificar as regras Storage após criar o bucket. A conta de serviço atual não possui permissão de Service Usage nem de criação de índices; não ampliar acesso para repetir passos já concluídos.
 4. O primeiro administrador e a Casa já foram criados no projeto real pelo
    bootstrap idempotente `setupCasa.js`. Para revisar/reaplicar, usar
    `CASA_ADMIN_EMAIL` e `CASA_ADMIN_PASSWORD` privados e `npm run setup:casa`;
