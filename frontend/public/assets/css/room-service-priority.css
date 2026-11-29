@@ -63,7 +63,7 @@
   .quarters-page .room-status-cards > .room-service-filter { grid-column: 1 / -1; min-height: 68px; }
   .quarters-page .room-status-cards > .room-service-filter .room-status-copy { flex-direction: row; align-items: center; gap: 12px; }
   .maid-room-filters, .maid-room-board-compact .maid-room-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .maid-room-filters > [data-maid-room-filter="servico_quarto"] { grid-column: 1 / -1; justify-content: center; min-height: 44px; }
+  .maid-room-board .maid-room-filters > [data-maid-room-filter="servico_quarto"] { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; }
   .maid-room-filters > [data-maid-room-filter="servico_quarto"] > span { display: flex; align-items: center; gap: 10px; }
   .maid-room-filters > [data-maid-room-filter="servico_quarto"] > img { display: block; }
 }

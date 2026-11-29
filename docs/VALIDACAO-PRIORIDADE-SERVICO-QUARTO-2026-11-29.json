@@ -32,11 +32,16 @@
       "escopo": "Gestão/Camareira no Início/Quartos, busca, filtros, ordem, texto escapado, movimento reduzido, remoção do destaque e uma leitura inicial do feed compartilhado.",
       "evidencia": "../tmp/room-priority-qa/result.json"
     },
+    "revisaoMobileFinal": {"aprovados": 5, "falhas": 0, "escopo": "Quatro cenários Camareira móveis e movimento reduzido repetidos após compactar o filtro", "evidencia": "../tmp/room-priority-qa/mobile-final-result.json"},
     "isolamento": "SDK/API simulados no navegador e Auth/Firestore emuladas no E2E. Sem alterações no Artax, escrita real ou disparo WhatsApp."
   },
   "frontend": {
     "cache": "zanotto-static-v26",
     "pacote": "../output/pwa-frontend-hostinger-room-priority-v26.zip",
+    "sha256": "16629c94cc66756207c6823889d3c24155c7798f7c6c81bf9bdfbae1cef9c546",
+    "arquivos": 141,
+    "auditoriaAprovada": true,
     "hostinger": "Pacote preparado; envio à hospedagem não realizado nesta revisão."
-  }
+  },
+  "railway": {"status": "SUCCESS", "deployment": "efe4f00c-8e12-4736-80ee-421872b780e2", "commitBackend": "57ac5e67b5e9230f128fdbb5bdfd55f9705ff9a6"}
 }
