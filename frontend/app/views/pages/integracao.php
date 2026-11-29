@@ -44,7 +44,7 @@
 </section>
 <script type="module">
     import { api } from '/assets/js/api.js';
-    import { onReady, toast, esc, dataHora } from '/assets/js/app.js';
+    import { onReady, toast, esc, dataHora } from '<?= asset('js/app.js') ?>';
 
     const form = document.getElementById('form-artax');
     const status = document.getElementById('status-integracao');

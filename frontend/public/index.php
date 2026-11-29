@@ -6,6 +6,10 @@ require __DIR__ . '/../app/includes/helpers.php';
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = '/' . trim($path, '/');
+if ($path === '/identidade') {
+    header('Location: /propriedade', true, 302);
+    exit;
+}
 
 /**
  * Rotas: caminho => [página, meta]
@@ -24,7 +28,7 @@ $routes = [
     '/financeiro' => ['financeiro', ['title' => 'Financeiro', 'roles' => $gestao]],
     '/integracao' => ['integracao', ['title' => 'Integração Artax', 'roles' => $gestao]],
     '/empresas'   => ['empresas',   ['title' => 'Empresas', 'roles' => ['super_admin']]],
-    '/identidade' => ['identidade', ['title' => 'Identidade visual', 'roles' => $gestao]],
+    '/propriedade' => ['propriedade', ['title' => 'Perfil da propriedade', 'roles' => $gestao]],
 ];
 
 if (isset($routes[$path])) {

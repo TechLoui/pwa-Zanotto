@@ -123,6 +123,7 @@
 .casa-page .linha-tipo .btn { margin: 0; }
 .casa-page .editorial-form, .casa-page.integration-page .card { border: 1px solid #eeeae5; border-radius: 24px; background: #fff; box-shadow: 0 5px 22px rgba(70,54,35,.035); }
 .casa-page .brand-editor label { font-size: 14px; }
+.casa-page .brand-editor { grid-template-columns: 190px minmax(0,1fr); }
 .casa-page .brand-editor [data-brand-status] { font-size: 13px; }
 .casa-page .brand-preview { border-radius: 18px; border-color: #e4ddd5; background: #f8f6f2; }
 .casa-page .brand-preview .badge { font-size: 12px; }

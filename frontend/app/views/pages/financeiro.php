@@ -30,7 +30,7 @@
 </section>
 <script type="module">
     import { api } from '/assets/js/api.js';
-    import { onReady, toast, esc, moeda, inicioDoMesISO, hojeISO } from '/assets/js/app.js';
+    import { onReady, toast, esc, moeda, inicioDoMesISO, hojeISO } from '<?= asset('js/app.js') ?>';
 
     const formCfg = document.getElementById('form-config');
     const porTipo = document.getElementById('por-tipo');

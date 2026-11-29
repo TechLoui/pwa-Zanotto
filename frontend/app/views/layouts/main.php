@@ -4,6 +4,7 @@ $clientConfig = [
     'apiUrl' => $config['api_url'], 'firebase' => $config['firebase'],
     'sdkVersion' => $config['firebase_sdk_version'],
     'authEmulatorUrl' => $config['auth_emulator_url'] ?: null,
+    'brandModuleUrl' => asset('js/brand.js'),
     'page' => ['public' => $public, 'roles' => $roles],
 ];
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
@@ -18,7 +19,6 @@ $primary = [
 $secondary = [
     ['/financeiro', 'Financeiro', 'finance', $management, 'Valores e pagamentos'],
     ['/empresas', 'Propriedades', 'properties', 'super_admin', 'As casas do grupo'],
-    ['/identidade', 'Identidade visual', 'brand', $management, 'Logo e cores da propriedade'],
     ['/integracao', 'Integração Artax', 'integration', $management, 'Conexão com a recepção'],
 ];
 $secondaryActive = in_array($currentPath, array_column($secondary, 0), true);
@@ -72,7 +72,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <header class="app-header">
         <a class="mobile-brand brand-lockup" data-brand-lockup href="/" aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="148" height="49"><span class="brand-wordmark" data-brand-name aria-hidden="true">Casa Zanotto</span></a>
         <div class="header-section"><span class="eyebrow">ESPAÇO DA EQUIPE</span><span><?= e($title) ?></span></div>
-        <div class="header-property"><span class="field-caption">SUA PROPRIEDADE</span><span class="empresa" data-bind="empresa">Carregando…</span></div>
+        <div class="header-property"><a class="field-caption property-profile-link" href="/propriedade" data-roles="<?= e($management) ?>" hidden>PERFIL DA PROPRIEDADE</a><span class="field-caption" data-roles="camareira" hidden>SUA PROPRIEDADE</span><span class="empresa" data-bind="empresa">Carregando…</span></div>
         <time class="header-date" data-header-date></time>
     </header>
 <?php endif; ?>
@@ -105,6 +105,6 @@ document.querySelectorAll('[data-header-date]').forEach(el => {
 });
 </script>
 <script type="module" src="<?= asset('js/navigation.js') ?>"></script>
-<script type="module" src="/assets/js/app.js"></script>
+<script type="module" src="<?= asset('js/app.js') ?>"></script>
 </body>
 </html>

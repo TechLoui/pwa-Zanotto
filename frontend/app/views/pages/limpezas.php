@@ -46,7 +46,7 @@
 </dialog>
 <script type="module">
     import { api } from '/assets/js/api.js';
-    import { onReady, toast, esc, badge, moeda, dataHora, STATUS_LIMPEZA, ORIGEM, hojeISO } from '/assets/js/app.js';
+    import { onReady, toast, esc, badge, moeda, dataHora, STATUS_LIMPEZA, ORIGEM, hojeISO } from '<?= asset('js/app.js') ?>';
 
     const form = document.getElementById('filtros');
     const tbody = document.getElementById('lista');

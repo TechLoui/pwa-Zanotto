@@ -17,7 +17,7 @@
     <div id="h-msg" class="card" hidden></div>
 </section>
 <script type="module">
-    import { applyBrand } from '/assets/js/brand.js';
+    import { applyBrand } from '<?= asset('js/brand.js') ?>';
     const API = window.APP_CONFIG.apiUrl;
     const token = <?= json_encode($qrToken) ?>;
     const msg = document.getElementById('h-msg');

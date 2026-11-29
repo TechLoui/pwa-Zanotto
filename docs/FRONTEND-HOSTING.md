@@ -38,7 +38,7 @@ Não coloque `app/` dentro de `public/` ou de `public_html`. `INSTALACAO.md` e `
 2. A configuração Web pública do Firebase já pertence a `cutroom-9104a`. A service account Firebase, credenciais Artax, senhas de usuários e qualquer arquivo do backend ficam fora deste pacote. Não altere o `config.local.php` usado pelo localhost para publicar.
 3. O backend já permite `https://app.grupozanotto.com.br` e as origens locais de teste no CORS; `PUBLIC_APP_URL` já usa o domínio final. `API_PUBLIC_URL` aponta para o serviço Railway, sem `/api`.
 4. `app.grupozanotto.com.br` já está nos domínios autorizados do Firebase Authentication. Concluir DNS e habilitar HTTPS na hospedagem. HTTPS é necessário para a câmera e instalação do PWA.
-5. Depois de definir o document root, confira `/login`, `/quartos`, `/identidade`, um caminho `/q/...` existente, os assets e o login de um perfil autorizado. As consultas do painel passam pela API Railway; o frontend não grava diretamente no Firestore.
+5. Depois de definir o document root, confira `/login`, `/quartos`, `/propriedade`, um caminho `/q/...` existente, os assets e o login de um perfil autorizado. `/identidade` redireciona para o perfil da propriedade. As consultas do painel passam pela API Railway; o frontend não grava diretamente no Firestore.
 
 ## Gerar um novo pacote
 

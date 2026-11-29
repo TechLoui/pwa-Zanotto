@@ -46,7 +46,7 @@
 
 <script type="module">
     import { api } from '/assets/js/api.js';
-    import { onReady, toast, esc, badge, STATUS_QUARTO } from '/assets/js/app.js';
+    import { onReady, toast, esc, badge, STATUS_QUARTO } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-quartos');
     const form = document.getElementById('form-quarto');

@@ -6,7 +6,22 @@ import { accessibleColor, contrastOnWhite } from '../../frontend/public/assets/j
 const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jN1EAAAAASUVORK5CYII=';
 test('marca aceita logo compacta e normaliza a cor', () => {
   assert.deepEqual(validarMarca({ primaryColor: '#B9470B', logoDataUrl: png }), { primaryColor: '#b9470b', logoDataUrl: png });
-  assert.equal(validarMarca({ primaryColor: '#123456', logoDataUrl: null }).logoDataUrl, null);
+  assert.deepEqual(validarMarca({ primaryColor: '#234567', logoDataUrl: png }), { primaryColor: '#234567', logoDataUrl: png });
+});
+
+test('sem logo descarta a cor anterior e aceita ausência de cor usando laranja padrão', () => {
+  for (const logoDataUrl of [null, undefined]) {
+    assert.deepEqual(validarMarca({ primaryColor: '#234567', logoDataUrl }), { primaryColor: '#b9470b', logoDataUrl: null });
+    assert.deepEqual(validarMarca({ logoDataUrl }), { primaryColor: '#b9470b', logoDataUrl: null });
+  }
+  assert.deepEqual(validarMarca({}), { primaryColor: '#b9470b', logoDataUrl: null });
+});
+
+test('cor inválida fornecida continua rejeitada sem logo e cor é obrigatória com logo', () => {
+  for (const primaryColor of [null, '', 123, 'blue', '#123']) {
+    assert.throws(() => validarMarca({ primaryColor, logoDataUrl: null }), error => error.status === 400);
+  }
+  assert.throws(() => validarMarca({ logoDataUrl: png }), error => error.status === 400);
 });
 test('marca rejeita SVG, conteúdo falso, cor inválida e payload excessivo', () => {
   for (const value of [null, [], { primaryColor: 'red' }, { primaryColor: '#123456', logoDataUrl: 'data:image/svg+xml;base64,PHN2Zz4=' }, { primaryColor: '#123456', logoDataUrl: 'data:image/png;base64,YWJjZA==' }, { primaryColor: '#123456', logoDataUrl: 'data:image/png;base64,' + Buffer.alloc(MAX_LOGO_BYTES + 1).toString('base64') }]) {

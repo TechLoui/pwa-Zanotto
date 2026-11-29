@@ -15,7 +15,7 @@ function mix(hex, target, amount) {
     return '#' + hex.match(/[\da-f]{2}/gi).map(n => Math.round(parseInt(n, 16) * (1 - amount) + target * amount).toString(16).padStart(2, '0')).join('');
 }
 export function applyBrand(empresa = null) {
-    const color = accessibleColor(empresa?.branding?.primaryColor);
+    const color = empresa?.branding?.logoDataUrl ? accessibleColor(empresa.branding.primaryColor) : CASA_COLOR;
     const root = document.documentElement;
     root.style.setProperty('--cor', color);
     root.style.setProperty('--cor-escura', mix(color, 0, .2));
@@ -75,27 +75,37 @@ export async function prepareLogo(file) {
     } finally { URL.revokeObjectURL(url); }
 }
 export function createBrandEditor(root, initial = null) {
-    const file = root.querySelector('[data-brand-file]'), color = root.querySelector('[data-brand-color]');
+    const file = root.querySelector('[data-brand-file]');
     const preview = root.querySelector('[data-brand-preview]'), status = root.querySelector('[data-brand-status]');
+    const sample = root.querySelector('[data-brand-sample]'), remove = root.querySelector('[data-brand-remove]');
     let logo = initial?.logoDataUrl || null, busy = false;
-    color.value = initial?.primaryColor || CASA_COLOR;
-    function update() { preview.src = logo || '/assets/img/icons-modern/properties.png'; root.querySelector('[data-brand-sample]').style.background = accessibleColor(color.value); }
+    let primaryColor = logo ? accessibleColor(initial?.primaryColor) : CASA_COLOR;
+    function update() {
+        preview.src = logo || '/assets/img/icons-modern/properties.png';
+        sample.style.background = primaryColor;
+        sample.textContent = logo ? 'Cor da logo' : 'Laranja padrão';
+        remove.disabled = busy || !logo;
+    }
+    function setBusy(value) {
+        busy = value; file.disabled = value;
+        root.setAttribute('aria-busy', String(value));
+        remove.disabled = value || !logo;
+    }
     file.addEventListener('change', async () => {
         if (!file.files[0]) return;
-        busy = true; file.disabled = true; color.disabled = true;
-        root.querySelector('[data-brand-remove]').disabled = true;
+        setBusy(true);
         status.textContent = 'Preparando logo e identificando as cores…';
         try {
-            const result = await prepareLogo(file.files[0]); logo = result.logoDataUrl; color.value = result.primaryColor;
-            status.textContent = 'Cor identificada. Você pode ajustá-la antes de salvar.'; update();
+            const result = await prepareLogo(file.files[0]); logo = result.logoDataUrl; primaryColor = result.primaryColor;
+            status.textContent = 'As cores da logo serão aplicadas ao salvar.'; update();
         } catch (e) { status.textContent = e.message; file.value = ''; }
-        finally { busy = false; file.disabled = false; color.disabled = false; root.querySelector('[data-brand-remove]').disabled = false; }
+        finally { setBusy(false); }
     });
-    color.addEventListener('input', update);
-    root.querySelector('[data-brand-remove]').addEventListener('click', () => {
+    remove.addEventListener('click', () => {
         if (busy) return;
-        logo = null; file.value = ''; status.textContent = 'Logo removida da prévia. Salve para confirmar.'; update();
+        logo = null; primaryColor = CASA_COLOR; file.value = '';
+        status.textContent = 'Ao salvar, a logo será removida e o sistema voltará ao laranja padrão.'; update();
     });
     update();
-    return { value() { if (busy) throw new Error('Aguarde a preparação da logo.'); return { logoDataUrl: logo, primaryColor: accessibleColor(color.value) }; } };
+    return { value() { if (busy) throw new Error('Aguarde a preparação da logo.'); return { logoDataUrl: logo, primaryColor }; } };
 }

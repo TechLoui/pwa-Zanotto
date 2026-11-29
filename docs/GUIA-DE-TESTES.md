@@ -71,8 +71,16 @@ administrativo. Esconder o menu, isoladamente, não comprova autorização no se
    salvas sem exibir seus valores. **Não salvar nem mudar o modo de autenticação.**
 5. Abrir Equipe, Limpezas e Financeiro apenas para consulta. Conferir que os dados
    pertencem à Casa Zanotto e que valores/períodos exibidos fazem sentido.
-6. Em Identidade visual, é possível selecionar a logo real para conferir prévia,
-   compactação e cor sugerida **sem salvar**. Sair da página descarta essa prévia.
+6. Abrir **Perfil da propriedade** pelo cabeçalho; o administrador também pode
+   usar **Editar perfil** na lista de Propriedades. A logo define a cor
+   automaticamente, sem seletor manual. É possível conferir prévia e compactação
+   **sem salvar**; sair da página descarta a prévia. Sem logo, o tema é laranja.
+
+Em homologação isolada, anexar uma logo de outra cor, salvar, recarregar e trocar
+de propriedade para conferir a persistência e o isolamento. Remover a logo e
+salvar deve restaurar o laranja, inclusive se havia uma cor antiga armazenada.
+A extração acontece no navegador; somente **Salvar perfil** envia a alteração,
+sem chamadas ao Artax nem leituras adicionais no Storage.
 
 O administrador possui troca rápida de propriedade. Como o ambiente real tem
 somente uma propriedade cadastrada, confirmar seleção da Casa e manutenção do

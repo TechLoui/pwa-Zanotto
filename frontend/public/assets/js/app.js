@@ -1,7 +1,7 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
 import { currentUser, logout } from './auth.js';
 import { api } from './api.js';
-import { applyBrand } from './brand.js';
+const { applyBrand } = await import(window.APP_CONFIG.brandModuleUrl);
 
 const page = window.APP_CONFIG.page;
 

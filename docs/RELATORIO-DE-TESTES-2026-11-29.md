@@ -152,3 +152,22 @@ de eventos ainda não possui tela própria. Essas lacunas estão em
 
 Não foi aprovada a conclusão real pela camareira com fotos enquanto o Storage
 estiver ausente. Sucesso em emuladores não substitui essa validação.
+
+## Ajuste posterior — cores automáticas pela logo
+
+O envio da logo passou para **Perfil da propriedade** (`/propriedade`), acessível
+pelo cabeçalho e por **Editar perfil** em Propriedades. O item Identidade visual
+e o seletor manual de cores foram removidos; o endereço antigo redireciona para
+o perfil. Sem logo, inclusive com cor antiga armazenada, o tema usa `#b9470b`.
+
+O fluxo foi verificado em **1366 × 600** e **390 × 844**, com autenticação e API
+simuladas somente em memória: upload de PNG azul, extração automática, envio
+otimizado, salvamento, recarga, troca de propriedade, remoção e retorno ao
+laranja. O cadastro inicial com logo também foi exercitado. A cor extraída
+`#2456a6` apresentou contraste **7,10:1** com texto branco.
+
+Os módulos foram versionados de forma consistente para evitar misturar o HTML
+novo com o editor antigo no cache do PWA. Houve exatamente **uma consulta de
+perfil por navegação**, sem duplicação do bootstrap. Os **cinco testes unitários
+de marca** passaram. Nenhuma chamada real ao Firebase ou Artax foi feita nessa
+regressão; a marca e os status da Casa Zanotto foram preservados.

@@ -22,7 +22,7 @@
 </section>
 <script type="module">
     import { api } from '/assets/js/api.js';
-    import { onReady, toast, esc } from '/assets/js/app.js';
+    import { onReady, toast, esc } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-usuarios');
     const form = document.getElementById('form-usuario');
