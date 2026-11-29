@@ -6,7 +6,7 @@ const invalido = fn => assert.throws(fn, error => error.status === 400);
 
 test('serviços validam nomes, campos monetários e boolean sem coerções perigosas', () => {
   assert.deepEqual(validarServico({ nome: '  Serviço extra  ', valorPadrao: '15.278' }), {
-    nome: 'Serviço extra', descricao: '', valorPadrao: 15.28, valoresPorTipo: {}, ativo: true, liberadoHospede: false,
+    nome: 'Serviço extra', descricao: '', valorPadrao: 15.28, valoresPorTipo: {}, tempoMinimoMin: 0, ativo: true, liberadoHospede: false,
   });
   for (const valor of [true, false, {}, [], '', Infinity, -1, 10_000_001]) invalido(() => validarValor(valor));
   for (const dados of [{}, { nome: '' }, { nome: 'a', ativo: 'false' }, { nome: 'a', valoresPorTipo: [] }, { nome: 'a', descricao: 'x'.repeat(501) }]) {

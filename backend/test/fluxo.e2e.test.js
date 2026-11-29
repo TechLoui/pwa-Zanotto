@@ -338,6 +338,8 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     assert.equal(canc.body.status, 'cancelada');
 
     const [outra] = (await ctx.bia.get('/limpezas/ativas')).body;
+    assert.equal((await ctx.gestor.post(`/limpezas/${outra.id}/concluir`)).status, 400, 'gestor também precisa iniciar');
+    assert.equal((await ctx.gestor.post(`/limpezas/${outra.id}/iniciar`)).status, 200);
     const fim = await ctx.gestor.post(`/limpezas/${outra.id}/concluir`);
     assert.equal(fim.body.status, 'concluida', 'gestor finaliza sem foto');
     ctx.limpezaBia = fim.body;

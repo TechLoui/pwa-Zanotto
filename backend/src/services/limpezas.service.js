@@ -21,8 +21,9 @@ import { enviarWhatsApp, mensagemNovaLimpeza } from './notificacao.service.js';
 import { valorDaLimpeza } from './financeiro.service.js';
 import { obterConfig as obterConfigOperacao } from './operacao.service.js';
 import { createRoomQueue, reconciliationAction } from './artax/reconciliation.js';
-import { resolverSnapshot } from './servicos.service.js';
+import { resolverSnapshot, resolverTempoMinimo } from './servicos.service.js';
 import { normalizarServicoLimpeza } from './servicos.validation.js';
+import { camposInicioComTempo, comRelogioExecucao, exigirTempoParaConcluir } from './tempoExecucao.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -238,7 +239,7 @@ export async function liberarPendentesDaCamareira(empresaId, uid) {
 export async function buscar(empresaId, id) {
   const doc = await limpezas(empresaId).doc(id).get();
   if (!doc.exists) throw notFound('Limpeza não encontrada');
-  return normalizarServicoLimpeza(docToJson(doc));
+  return comRelogioExecucao(normalizarServicoLimpeza(docToJson(doc)));
 }
 
 function garantirAcesso(user, limpeza) {
@@ -262,7 +263,7 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
     const quarto = quartoDoc.exists ? { id: quartoDoc.id, ...quartoDoc.data() } : null;
     const pedidoRef = l.pedidoQuartoId ? tenantCollection(empresaId, 'pedidos_quarto').doc(l.pedidoQuartoId) : null;
     const pedidoDoc = pedidoRef ? await tx.get(pedidoRef) : null;
-    const patch = { status: para, ...(await extra?.(l, quarto)) };
+    const patch = { status: para, ...(await extra?.(l, quarto, tx)) };
     tx.update(ref, patch);
     if (pedidoDoc?.exists && pedidoDoc.data().limpezaId === id && [STATUS.CONCLUIDA, STATUS.CANCELADA].includes(para)) {
       tx.update(pedidoRef, {
@@ -314,19 +315,20 @@ export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
     if (!usuarioDoc.exists || u.empresaId !== empresaId || u.role !== ROLES.CAMAREIRA || u.ativo === false) throw forbidden('Camareira indisponível');
     if (q.limpezaAtivaId) throw badRequest('O quarto já tem outro serviço em execução');
     if (existente.exists) throw badRequest('Este pedido já possui uma execução registrada');
+    const timing = camposInicioComTempo(await resolverTempoMinimo(empresaId, pedido.servicoId || 'limpeza', tx));
     tx.create(limpezaRef, {
       quartoId: pedido.quartoId, quartoNumero: q.numero, quartoTipo: q.tipo || null,
       servicoId: pedido.servicoId, servicoNome: pedido.servicoNome, valorAplicado: pedido.valorAplicado,
       ...camposAtribuicao({ uid: user.uid, nome: u.nome }, 'aceite_hospede'),
       pedidoQuartoId: pedidoId, agendadoPara: pedido.agendadoPara,
       origem: 'hospede', observacao: pedido.observacao || null, status: STATUS.EM_ANDAMENTO,
-      solicitadoPor: 'hospede', solicitadoEm: pedido.solicitadoEm, iniciadoEm: FieldValue.serverTimestamp(),
+      solicitadoPor: 'hospede', solicitadoEm: pedido.solicitadoEm, ...timing,
       concluidoEm: null, valor: null, pago: false, artaxOrdemData: null,
       artaxPendente: Boolean(q.artaxId), artaxVersao: 1, artaxTentativas: 0,
     });
     tx.update(quartoRef, { statusLimpeza: STATUS_APP.EM_LIMPEZA, limpezaAtivaId: limpezaRef.id,
       limpezaRevisao: FieldValue.increment(1), artaxPendenteLimpezaId: q.artaxId ? limpezaRef.id : null });
-    tx.update(pedidoRef, { status: 'em_atendimento', limpezaId: limpezaRef.id, iniciadoEm: FieldValue.serverTimestamp(),
+    tx.update(pedidoRef, { status: 'em_atendimento', limpezaId: limpezaRef.id, iniciadoEm: timing.iniciadoEm,
       filaAgendadoPara: null, filaCamareiraId: null,
       proximoLembreteEm: null, proximaExpiracaoEm: null, lembreteStatus: pedido.lembreteStatus === 'enviado' ? 'enviado' : 'cancelado' });
     return { criada: true, quartoId: pedido.quartoId };
@@ -341,7 +343,7 @@ export async function iniciar(empresaId, id, user) {
     de: [STATUS.PENDENTE],
     para: STATUS.EM_ANDAMENTO,
     statusQuarto: STATUS_APP.EM_LIMPEZA,
-    extra: (l, q) => ({ iniciadoEm: FieldValue.serverTimestamp(), ...(l.artaxVersao === 0 ? { artaxPendente: Boolean(q?.artaxId), artaxVersao: 1 } : {}) }),
+    extra: async (l, q, tx) => ({ ...camposInicioComTempo(await resolverTempoMinimo(empresaId, l.servicoId || 'limpeza', tx)), ...(l.artaxVersao === 0 ? { artaxPendente: Boolean(q?.artaxId), artaxVersao: 1 } : {}) }),
   });
   if (limpeza.artaxVersao === 0 && quarto?.artaxId) await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
   return buscar(empresaId, id);
@@ -354,12 +356,13 @@ export async function concluir(empresaId, id, user, { observacao } = {}) {
 
   const { limpeza } = await transicionar(empresaId, id, user, {
     validar: (l) => {
+      exigirTempoParaConcluir(l);
       const qtd = (l.fotos || []).length;
       if (exigirFotos && qtd < minFotosConclusao) {
         throw badRequest(`Tire pelo menos ${minFotosConclusao} foto(s) do quarto limpo antes de finalizar (tiradas: ${qtd})`);
       }
     },
-    de: [STATUS.PENDENTE, STATUS.EM_ANDAMENTO],
+    de: [STATUS.EM_ANDAMENTO],
     para: STATUS.CONCLUIDA,
     statusQuarto: STATUS_APP.LIMPO,
     extra: async (l, q) => ({
@@ -478,7 +481,8 @@ export async function listarAtivas(empresaId, { camareiraId } = {}) {
   let q = limpezas(empresaId).where('status', 'in', [STATUS.PENDENTE, STATUS.EM_ANDAMENTO]);
   if (camareiraId) q = q.where('camareiraId', '==', camareiraId);
   const snap = await q.get();
-  return snap.docs.map(doc => normalizarServicoLimpeza(docToJson(doc))).sort((a, b) => String(a.solicitadoEm).localeCompare(String(b.solicitadoEm)));
+  const now = Date.now();
+  return snap.docs.map(doc => comRelogioExecucao(normalizarServicoLimpeza(docToJson(doc)), now)).sort((a, b) => String(a.solicitadoEm).localeCompare(String(b.solicitadoEm)));
 }
 
 /** Histórico por período de solicitação (filtros extras em memória). */
@@ -493,7 +497,7 @@ export async function listar(empresaId, { de, ate, status, camareiraId, quartoId
   // camareira podem ser apenas parte do período consultado.
   const parcial = snap.size > limite;
   const itens = snap.docs.slice(0, limite)
-    .map(doc => normalizarServicoLimpeza(docToJson(doc)))
+    .map(doc => comRelogioExecucao(normalizarServicoLimpeza(docToJson(doc))))
     .filter((l) => (!status || l.status === status)
       && (!camareiraId || l.camareiraId === camareiraId)
       && (!quartoId || l.quartoId === quartoId));

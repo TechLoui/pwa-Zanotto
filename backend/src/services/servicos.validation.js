@@ -25,6 +25,14 @@ export function validarValoresPorTipo(valores) {
   }));
 }
 
+/** Minutes are an operational rule; reject booleans, blank text and fractions. */
+export function validarTempoMinimo(value) {
+  if (!['number', 'string'].includes(typeof value) || String(value).trim() === '') throw badRequest('Tempo mínimo deve ser um número inteiro de 0 a 1440 minutos');
+  const minutes = Number(value);
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 1440) throw badRequest('Tempo mínimo deve ser um número inteiro de 0 a 1440 minutos');
+  return minutes;
+}
+
 export function validarServico(dados, { parcial = false } = {}) {
   if (!dados || typeof dados !== 'object' || Array.isArray(dados)) throw badRequest('Serviço inválido');
   const out = {};
@@ -38,6 +46,7 @@ export function validarServico(dados, { parcial = false } = {}) {
   }
   if (!parcial || dados.valorPadrao !== undefined) out.valorPadrao = validarValor(dados.valorPadrao ?? 0);
   if (!parcial || dados.valoresPorTipo !== undefined) out.valoresPorTipo = validarValoresPorTipo(dados.valoresPorTipo ?? {});
+  if (!parcial || dados.tempoMinimoMin !== undefined) out.tempoMinimoMin = validarTempoMinimo(dados.tempoMinimoMin === undefined ? 0 : dados.tempoMinimoMin);
   if (!parcial || dados.ativo !== undefined) {
     if (dados.ativo !== undefined && typeof dados.ativo !== 'boolean') throw badRequest('Ativo deve ser verdadeiro ou falso');
     out.ativo = dados.ativo ?? true;
@@ -52,7 +61,7 @@ export function validarServico(dados, { parcial = false } = {}) {
 
 export function servicoSintetico(id, financeiro = {}) {
   return {
-    id, nome: NOMES_PADRAO[id], descricao: '', ativo: true, liberadoHospede: false, sintetico: true,
+    id, nome: NOMES_PADRAO[id], descricao: '', ativo: true, liberadoHospede: false, sintetico: true, tempoMinimoMin: 0,
     valorPadrao: id === SERVICO_PADRAO ? financeiro.valorPadrao ?? 0 : 0,
     valoresPorTipo: id === SERVICO_PADRAO ? financeiro.valoresPorTipo ?? {} : {},
   };

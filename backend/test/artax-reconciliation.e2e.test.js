@@ -72,7 +72,7 @@ test('outbox Artax recupera falhas sem duplicar limpezas', { skip: !emulatorRead
     const id = await company();
     await seedRoom(id, 'original');
     await col(id, 'limpezas').doc('original').set({ quartoId: 'artax_501', quartoNumero: '101',
-      status: 'em_andamento', artaxOrdemData: '2026-11-28', artaxVersao: 1, origem: 'manual' });
+      status: 'em_andamento', iniciadoEm: new Date(Date.now() - 60_000), artaxOrdemData: '2026-11-28', artaxVersao: 1, origem: 'manual' });
     remote.failClose = true;
     const result = await cleanings.concluir(id, 'original', { role: 'gestor', uid: 'test' });
     assert.equal(result.status, 'concluida');
@@ -128,7 +128,7 @@ test('outbox Artax recupera falhas sem duplicar limpezas', { skip: !emulatorRead
     const id = await company();
     await seedRoom(id, 'original');
     const cleaningRef = col(id, 'limpezas').doc('original');
-    await cleaningRef.set({ quartoId: 'artax_501', quartoNumero: '101', status: 'em_andamento',
+    await cleaningRef.set({ quartoId: 'artax_501', quartoNumero: '101', status: 'em_andamento', iniciadoEm: new Date(Date.now() - 60_000),
       artaxOrdemData: '2026-11-28', artaxVersao: 1, artaxPendente: false, origem: 'manual' });
     let releaseBookings;
     let reachedBookings;

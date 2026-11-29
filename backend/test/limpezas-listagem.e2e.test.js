@@ -110,6 +110,15 @@ test('histórico informa truncamento sem alterar resposta legada ou escopo do us
     await empresa.collection('limpezas').doc('registro-1000').delete();
     const [legado, meta] = await Promise.all([api(periodo), api(`${periodo}&meta=1`)]);
     assert.equal(meta.body.parcial, false); assert.equal(meta.body.itens.length, 1000);
-    assert.deepEqual(meta.body.itens, legado.body);
+    const withoutReadClock = items => items.map(({ servidorAgora, ...persisted }) => {
+      assert.equal(typeof servidorAgora, 'string');
+      const clock = Date.parse(servidorAgora);
+      assert.ok(Number.isFinite(clock), 'cada resposta inclui um relógio de servidor válido');
+      assert.equal(new Date(clock).toISOString(), servidorAgora);
+      return persisted;
+    });
+    // Separate reads have separate clock samples; every persisted/timing field
+    // must still be identical between the compatibility array and the envelope.
+    assert.deepEqual(withoutReadClock(meta.body.itens), withoutReadClock(legado.body));
   });
 });

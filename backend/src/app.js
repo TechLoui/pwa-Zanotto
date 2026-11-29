@@ -16,6 +16,7 @@ export function createApp() {
     cors({
       origin: env.corsOrigins.length ? env.corsOrigins : false,
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Empresa-Id'],
+      exposedHeaders: ['Date'],
     })
   );
   app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));

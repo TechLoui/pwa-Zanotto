@@ -1,7 +1,7 @@
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { docToJson } from '../utils/serialize.js';
 import { badRequest, notFound } from '../utils/httpError.js';
-import { NOMES_PADRAO, SERVICO_PADRAO, validarServicoId, validarServico, servicoSintetico, snapshotServico } from './servicos.validation.js';
+import { NOMES_PADRAO, SERVICO_PADRAO, validarServicoId, validarServico, validarTempoMinimo, servicoSintetico, snapshotServico } from './servicos.validation.js';
 
 const colecao = empresaId => tenantCollection(empresaId, 'servicos');
 const financeiroRef = empresaId => tenantCollection(empresaId, 'config').doc('financeiro');
@@ -15,7 +15,7 @@ export async function listar(empresaId, { publico = false } = {}) {
   }
   itens.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
   return publico ? itens.filter(item => item.ativo !== false && item.liberadoHospede === true).map(({ id, nome, descricao }) => ({ id, nome, descricao }))
-    : itens.map(item => ({ ...item, liberadoHospede: item.liberadoHospede === true }));
+    : itens.map(item => ({ ...item, liberadoHospede: item.liberadoHospede === true, tempoMinimoMin: item.tempoMinimoMin === undefined ? 0 : validarTempoMinimo(item.tempoMinimoMin) }));
 }
 
 export async function criar(empresaId, dados) {
@@ -62,4 +62,13 @@ export async function resolverSnapshot(empresaId, id = SERVICO_PADRAO, quarto, t
   if (servico.ativo === false && !permitirInativo) throw badRequest('Serviço inativo');
   if (exigirLiberadoHospede && servico.liberadoHospede !== true) throw badRequest('Serviço indisponível para hóspedes');
   return snapshotServico(servico, quarto);
+}
+
+/** Freeze the current duration rule only when execution actually starts. */
+export async function resolverTempoMinimo(empresaId, id = SERVICO_PADRAO, tx) {
+  validarServicoId(id);
+  const ref = colecao(empresaId).doc(id), doc = await (tx ? tx.get(ref) : ref.get());
+  if (!doc.exists && !Object.hasOwn(NOMES_PADRAO, id)) throw notFound('Serviço não encontrado');
+  const value = doc.data()?.tempoMinimoMin;
+  return value === undefined ? 0 : validarTempoMinimo(value);
 }

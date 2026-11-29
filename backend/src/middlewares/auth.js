@@ -1,6 +1,15 @@
 import { auth, db } from '../config/firebase.js';
 import { ROLES } from '../config/roles.js';
-import { unauthorized, forbidden, badRequest } from '../utils/httpError.js';
+import { unauthorized, forbidden, badRequest, HttpError } from '../utils/httpError.js';
+
+const REJECTED_TOKEN_CODES = new Set([
+  'auth/id-token-expired', 'auth/id-token-revoked', 'auth/invalid-id-token',
+  'auth/argument-error', 'auth/invalid-argument', 'auth/user-disabled', 'auth/user-not-found',
+]);
+// The installed Admin SDK can wrap a public-key fetch failure as argument-error.
+// Match only its infrastructure prefixes, never return the provider's body.
+const keyFetchFailure = error => error?.code === 'auth/argument-error'
+  && /^(?:Error fetching (?:public keys|Json Web Keys)|Error while making request|Failed to (?:fetch|retrieve) (?:public keys|certificates)|Network request failed|getaddrinfo\b|Client network socket disconnected|socket hang up|ETIMEDOUT\b)/i.test(error.message || '');
 
 /**
  * Valida o ID token do Firebase (Authorization: Bearer <token>)
@@ -8,6 +17,7 @@ import { unauthorized, forbidden, badRequest } from '../utils/httpError.js';
  * role e empresaId vêm de custom claims, definidas pelo backend.
  */
 export async function authenticate(req, _res, next) {
+  delete req.user;
   try {
     const header = req.headers.authorization || '';
     const [scheme, token] = header.split(' ');
@@ -23,8 +33,11 @@ export async function authenticate(req, _res, next) {
     if (!req.user.role) throw forbidden('Usuário sem perfil definido');
     next();
   } catch (err) {
-    if (err.status) return next(err);
-    next(unauthorized('Token inválido ou expirado'));
+    if (err instanceof HttpError) return next(err);
+    if (REJECTED_TOKEN_CODES.has(err?.code) && !keyFetchFailure(err)) return next(unauthorized('Token inválido ou expirado'));
+    // Fail closed without falsely revoking a persistent client session when
+    // Firebase's certificate/user lookup or the network is temporarily down.
+    next(new HttpError(503, 'Não foi possível validar seu acesso agora. Tente novamente em instantes.'));
   }
 }
 

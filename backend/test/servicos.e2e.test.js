@@ -136,6 +136,7 @@ test('catálogo por propriedade, snapshots de execução e financeiro coerente',
     assert.equal(atribuida.body.servicoNome, 'Arrumação');
     const noop = await api(`/limpezas/${limpezaId}/atribuir`, { method: 'POST', body: { servicoId: 'arrumacao', camareiraId: camareira.uid } });
     assert.equal(noop.body.atribuidaEm, atribuida.body.atribuidaEm);
+    assert.equal((await api(`/limpezas/${limpezaId}/iniciar`, { method: 'POST' })).status, 200);
     const concluida = await api(`/limpezas/${limpezaId}/concluir`, { method: 'POST', body: {} });
     assert.equal(concluida.status, 200, JSON.stringify(concluida.body));
     assert.equal(concluida.body.valor, 12.5);
@@ -157,6 +158,7 @@ test('catálogo por propriedade, snapshots de execução e financeiro coerente',
   await t.test('execução antiga mantém cálculo legado; config financeira espelha catálogo Limpeza', async () => {
     await quarto('103');
     await empresa.collection('limpezas').doc('antiga').set({ quartoId: '103', quartoNumero: '103', status: 'pendente', pago: false, camareiraId: null });
+    assert.equal((await api('/limpezas/antiga/iniciar', { method: 'POST' })).status, 200);
     const concluida = await api('/limpezas/antiga/concluir', { method: 'POST' });
     assert.equal(concluida.status, 200, JSON.stringify(concluida.body));
     assert.equal(concluida.body.valor, 40); assert.equal(concluida.body.servicoId, 'limpeza');
