@@ -264,3 +264,32 @@ fica em cache ao reabrir o modal, sem regeneração do token.
 Sem erros JavaScript, imagens ausentes ou overflow horizontal. A camareira não
 recebe ações ou consultas de gestão. Lint PHP e compilação dos scripts passaram.
 Esses testes não fizeram requisições reais à API nem alteraram status no Artax.
+
+## Transições e contadores da interface
+
+Transições curtas entre documentos PHP, entrada escalonada de títulos, painéis
+e listas, modais e preenchimento do gráfico de quartos. Quinze indicadores de
+Início, Quartos e Financeiro contam a partir de zero na abertura, com formatação
+de quantidades, percentuais e reais. Atualizações partem do valor atual; valores
+iguais não reiniciam a contagem. Leitores de tela recebem o valor final.
+
+**4/4 contextos aprovados:** 1366×600 e 390×844, cada um com movimento normal e
+reduzido. Conferidos navegação PHP Início → Quartos → Financeiro → Início,
+conteúdo inserido depois da API, contagem inicial, atualizações, filtros, modal
+de solicitação, dropup e links com Ctrl/clique e nova aba. As listas não repetem
+a entrada a cada atualização. Movimento reduzido exibe os valores imediatamente
+e não executa entradas WAAPI.
+
+**1/1 caso adicional aprovado:** com o arquivo de animações indisponível, o
+painel e o login continuam funcionando e os indicadores mostram valores finais.
+Não foram encontrados erros JavaScript inesperados ou overflow horizontal.
+Todas as respostas de API foram simuladas; nenhuma chamada real ou alteração
+de status no Artax foi feita. A navegação mantém uma autenticação por documento,
+sem requisições extras para executar as animações.
+
+**2/2 verificações focais aprovadas:** o evento `pagereveal` confirmou uma
+transição nativa entre Início e Quartos com movimento normal e nenhuma com
+movimento reduzido. Trocar a preferência para reduzir durante uma contagem
+exibiu imediatamente R$ 9.876.543,21, sem quadro ou animação pendente.
+
+Detalhes e referências: [Movimento da interface](MOVIMENTO-INTERFACE.md).

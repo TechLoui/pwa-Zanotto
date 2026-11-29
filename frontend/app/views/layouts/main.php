@@ -5,6 +5,7 @@ $clientConfig = [
     'sdkVersion' => $config['firebase_sdk_version'],
     'authEmulatorUrl' => $config['auth_emulator_url'] ?: null,
     'brandModuleUrl' => asset('js/brand.js'),
+    'motionModuleUrl' => asset('js/motion.js'),
     'page' => ['public' => $public, 'roles' => $roles],
 ];
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
@@ -51,6 +52,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <link rel="stylesheet" href="<?= asset('css/casa-ui.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/pages.css') ?>">
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
+    <link rel="stylesheet" href="<?= asset('css/motion.css') ?>">
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
 <body class="<?= $public ? 'page-public' : 'page-private is-loading' ?> <?= $currentPath === '/login' ? 'page-login' : '' ?>">
@@ -108,6 +110,7 @@ document.querySelectorAll('[data-header-date]').forEach(el => {
 });
 </script>
 <script type="module" src="<?= asset('js/navigation.js') ?>"></script>
+<script type="module" src="<?= asset('js/motion.js') ?>"></script>
 <script type="module" src="<?= asset('js/app.js') ?>"></script>
 </body>
 </html>

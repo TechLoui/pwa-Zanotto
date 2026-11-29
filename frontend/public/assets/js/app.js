@@ -2,6 +2,17 @@
 import { currentUser, logout } from './auth.js';
 import { api } from './api.js';
 const { applyBrand } = await import(window.APP_CONFIG.brandModuleUrl);
+// Cosmetic assets must never delay authentication or prevent reading the data.
+export let animateNumber = (elementOrId, value, options = {}) => {
+  const element = typeof elementOrId === 'string' ? document.getElementById(elementOrId) : elementOrId;
+  if (!element) return;
+  const decimals = options.decimals ?? (options.format === 'currency' ? 2 : 0);
+  element.textContent = new Intl.NumberFormat('pt-BR', {
+    ...(options.format === 'currency' ? { style: 'currency', currency: 'BRL' } : {}),
+    minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+  }).format(Number(value) || 0) + (options.suffix ?? (options.format === 'percent' ? '%' : ''));
+};
+import(window.APP_CONFIG.motionModuleUrl).then(motion => { animateNumber = motion.animateNumber; }).catch(() => {});
 
 const page = window.APP_CONFIG.page;
 

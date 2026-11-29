@@ -1,0 +1,45 @@
+/* Native PHP page transitions. The page is always usable without motion/JS. */
+:root { --ease-zanotto: cubic-bezier(.2,.75,.25,1); }
+[data-motion-number] { font-variant-numeric: tabular-nums; }
+@property --clean-end { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+@property --progress-end { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+@property --dirty-end { syntax: '<percentage>'; inherits: true; initial-value: 0%; }
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .page-private #conteudo { view-transition-name: zanotto-content; }
+  .app-sidebar { view-transition-name: zanotto-sidebar; }
+  .app-header { view-transition-name: zanotto-header; }
+  .bottom-nav { view-transition-name: zanotto-navigation; }
+  ::view-transition-group(*) { animation-duration: 240ms; animation-timing-function: var(--ease-zanotto); }
+  ::view-transition-old(root) { animation: zanotto-fade-out 150ms ease-out both; }
+  ::view-transition-new(root) { animation: zanotto-fade-in 220ms ease-out both; }
+  ::view-transition-old(zanotto-content) { animation: zanotto-page-out 150ms ease-out both; }
+  ::view-transition-new(zanotto-content) { animation: zanotto-page-in 260ms var(--ease-zanotto) both; }
+  ::view-transition-group(zanotto-sidebar), ::view-transition-group(zanotto-header), ::view-transition-group(zanotto-navigation) { animation-duration: 180ms; }
+  ::view-transition { pointer-events: none; }
+  .btn, .room-quick-actions button, .account-logout, .more-close {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, translate 160ms var(--ease-zanotto);
+  }
+  .btn:not(:disabled):active, .room-quick-actions button:not(:disabled):active { translate: 0 1px; }
+  .desktop-nav a, .bottom-nav-item, .more-links a, .room-filters button {
+    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+  }
+  .room-distribution { transition: --clean-end 760ms var(--ease-zanotto), --progress-end 760ms var(--ease-zanotto), --dirty-end 760ms var(--ease-zanotto); }
+  .dialog[open] { animation: zanotto-dialog-in 240ms var(--ease-zanotto) both; }
+  .dialog[open]::backdrop { animation: zanotto-fade-in 180ms ease-out both; }
+  .more-panel:not([hidden]) { animation: zanotto-dialog-in 240ms var(--ease-zanotto) both; }
+  .more-backdrop:not([hidden]) { animation: zanotto-fade-in 180ms ease-out both; }
+}
+@keyframes zanotto-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes zanotto-fade-out { to { opacity: 0; } }
+@keyframes zanotto-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes zanotto-page-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes zanotto-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+@media print {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

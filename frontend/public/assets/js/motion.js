@@ -1,0 +1,153 @@
+// Progressive enhancement: navigation stays native; motion never requests data.
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const counters = new Map();
+const entrances = new Set();
+let counterBatchAt = 0, counterBatchIndex = 0;
+
+/** First render counts from zero; subsequent changes start at the current value. */
+export function animateNumber(elementOrId, value, options = {}) {
+  const element = typeof elementOrId === 'string' ? document.getElementById(elementOrId) : elementOrId;
+  if (!element) return;
+  const target = Number.isFinite(Number(value)) ? Number(value) : 0;
+  const previous = counters.get(element);
+  const decimals = Math.max(0, Math.min(4, options.decimals ?? (options.format === 'currency' ? 2 : 0)));
+  const numberFormat = new Intl.NumberFormat('pt-BR', {
+    ...(options.format === 'currency' ? { style: 'currency', currency: 'BRL' } : {}),
+    minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+  });
+  const format = n => numberFormat.format(n) + (options.suffix ?? (options.format === 'percent' ? '%' : ''));
+  const finalText = format(target);
+  if (previous?.target === target && previous.finalText === finalText) return;
+  const from = previous?.current ?? 0;
+  previous?.finish(false);
+  element.dataset.motionNumber = String(target);
+  const record = { target, current: from, finalText, frame: 0, finish: null };
+  record.finish = (complete = true) => {
+    cancelAnimationFrame(record.frame);
+    if (complete) record.current = target;
+    element.textContent = complete ? finalText : format(record.current);
+  };
+  counters.set(element, record);
+  if (reducedMotion.matches || document.hidden || from === target || !window.requestAnimationFrame) {
+    record.finish(); return;
+  }
+  // Assistive technology reads the final value, without announcing each frame.
+  const digits = document.createElement('span');
+  digits.setAttribute('aria-hidden', 'true'); digits.textContent = format(from);
+  const accessible = document.createElement('span');
+  accessible.className = 'sr-only'; accessible.textContent = finalText;
+  element.replaceChildren(digits, accessible);
+  const now = performance.now();
+  if (now - counterBatchAt > 40) counterBatchIndex = 0;
+  counterBatchAt = now;
+  const start = now + Math.min(counterBatchIndex++, 4) * 45;
+  const duration = previous ? 420 : 760;
+  const tick = time => {
+    if (!element.isConnected || reducedMotion.matches || document.hidden) { record.finish(); return; }
+    const progress = Math.max(0, Math.min(1, (time - start) / duration));
+    record.current = from + (target - from) * (1 - Math.pow(1 - progress, 3));
+    digits.textContent = format(record.current);
+    if (progress < 1) record.frame = requestAnimationFrame(tick);
+    else record.finish();
+  };
+  record.frame = requestAnimationFrame(tick);
+}
+
+const blocks = [
+  '.casa-page > .page-heading', '.casa-page > .section-heading',
+  '.casa-page > .settings-disclosure', '.casa-page > .section-links',
+  '.casa-page > .filter-form', '.casa-page > .barra-acoes',
+  '.casa-page > .financial-overview', '.casa-page > .duty-strip',
+  '.casa-page > .table', '.casa-page > .table-scroll', '.casa-page > .cleaning-table-wrap',
+  '.casa-page > .card', '.casa-summary > .kpi', '.cards-resumo > .resumo',
+  '.dashboard-panel', '.finance-page > #pagamentos',
+  '.whatsapp-grid > .card', '.whatsapp-side > .card',
+  '.login-box', '.login-story-logo', '.login-message', '.hospede > h1', '.hospede > .card',
+].join(',');
+const items = '#grade-quartos > .quarto, .service-catalog > .service-card, .lista-tarefas > .tarefa, .active-cleanings-list > .active-cleaning, .table tbody > tr';
+const selector = `${blocks}, ${items}`;
+const played = new WeakSet();
+const watched = new WeakSet(), enteredLists = new WeakSet();
+let main, intersection, mutationFrame = 0;
+const pendingRoots = new Set();
+
+function reveal(elements) {
+  elements.filter(el => el.isConnected && !played.has(el)).forEach((element, index) => {
+    played.add(element);
+    if (reducedMotion.matches || document.hidden || !element.animate) return;
+    const row = element.matches(items);
+    const animation = element.animate([
+      { opacity: 0, transform: `translateY(${row ? 8 : 12}px)` },
+      { opacity: 1, transform: 'translateY(0)' },
+    ], { duration: row ? 360 : 460, delay: Math.min(index * 45, 225), easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' });
+    entrances.add(animation);
+    animation.finished.catch(() => {}).finally(() => entrances.delete(animation));
+  });
+}
+
+function scan(root) {
+  if (document.body.classList.contains('is-loading')) return;
+  const candidates = [...(root.matches?.(selector) ? [root] : []), ...root.querySelectorAll(selector)];
+  const newLists = new Set();
+  const visible = [];
+  for (const element of candidates) {
+    if (played.has(element) || watched.has(element) || !element.getClientRects().length || element.closest('[hidden], dialog:not([open])')) continue;
+    if (element.matches(items)) {
+      if (element.tagName === 'TR' && !element.querySelector('td[data-label]')) continue;
+      // Polling replaces entire lists. Only the first data batch enters per page.
+      if (enteredLists.has(element.parentElement)) { played.add(element); continue; }
+      newLists.add(element.parentElement);
+    }
+    if (reducedMotion.matches) { played.add(element); continue; }
+    const rect = element.getBoundingClientRect();
+    if (rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth) visible.push(element);
+    else if (intersection) { watched.add(element); intersection.observe(element); }
+  }
+  newLists.forEach(list => enteredLists.add(list));
+  reveal(visible);
+}
+
+function schedule(root) {
+  if (!root || root.nodeType !== 1 || root.closest('[data-motion-number]')) return;
+  pendingRoots.add(root);
+  if (mutationFrame) return;
+  mutationFrame = requestAnimationFrame(() => {
+    mutationFrame = 0;
+    if (document.body.classList.contains('is-loading')) return;
+    // One scan keeps a data batch in document order, with a bounded stagger.
+    pendingRoots.clear(); scan(main);
+  });
+}
+
+function settle() {
+  entrances.forEach(animation => animation.cancel()); entrances.clear();
+  counters.forEach(record => record.finish());
+}
+
+function startMotion() {
+  main = document.getElementById('conteudo');
+  if (!main) return;
+  if ('IntersectionObserver' in window) intersection = new IntersectionObserver(entries => {
+    const visible = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
+    visible.forEach(element => intersection.unobserve(element)); reveal(visible);
+  }, { threshold: .08 });
+  new MutationObserver(records => {
+    for (const record of records) {
+      if (record.type === 'attributes') schedule(record.target);
+      else record.addedNodes.forEach(node => schedule(node));
+    }
+  }).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+  new MutationObserver(() => {
+    if (!document.body.classList.contains('is-loading')) schedule(main);
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  scan(main);
+  // Return from history with native scroll/focus and no extra bootstrap/API calls.
+  window.addEventListener('pageshow', event => { if (event.persisted) { settle(); scan(main); } });
+}
+
+reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) settle(); });
+window.addEventListener('pagehide', settle);
+window.addEventListener('beforeprint', settle);
+document.addEventListener('visibilitychange', () => { if (document.hidden) settle(); });
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startMotion, { once: true });
+else startMotion();

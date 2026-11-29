@@ -97,7 +97,7 @@
 
 <script type="module">
     import { api } from '/assets/js/api.js';
-    import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO } from '<?= asset('js/app.js') ?>';
+    import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     import { tirarFoto } from <?= json_encode(asset('js/camera.js'), JSON_UNESCAPED_SLASHES) ?>;
 
     // =================== Camareira ===================
@@ -152,8 +152,8 @@
         ]);
         mostrarTurno(presenca);
         minFotos = regras.minFotosConclusao || 0;
-        document.getElementById('qtd-pendentes').textContent = tarefas.length;
-        document.getElementById('ganhos-mes').textContent = moeda(resumo.totais.total);
+        animateNumber('qtd-pendentes', tarefas.length, { format: 'integer' });
+        animateNumber('ganhos-mes', resumo.totais.total, { format: 'currency', decimals: 2 });
 
         const el = document.getElementById('lista-tarefas');
         if (!emTurno && !tarefas.length) {
@@ -288,10 +288,10 @@
         chart.style.setProperty('--progress-end', `${percentual(limpos + andamento)}%`);
         chart.style.setProperty('--dirty-end', `${percentual(limpos + andamento + sujos)}%`);
         chart.setAttribute('aria-label', `${total} quartos: ${limpos} limpos, ${andamento} limpando, ${sujos} sujos${desconhecidos ? `, ${desconhecidos} sem situação informada` : ''}.`);
-        document.getElementById('distribution-percent').textContent = `${Math.round(percentual(limpos))}%`;
-        document.getElementById('distribution-clean').textContent = limpos;
-        document.getElementById('distribution-progress').textContent = andamento;
-        document.getElementById('distribution-dirty').textContent = sujos;
+        animateNumber('distribution-percent', Math.round(percentual(limpos)), { format: 'percent' });
+        animateNumber('distribution-clean', limpos, { format: 'integer' });
+        animateNumber('distribution-progress', andamento, { format: 'integer' });
+        animateNumber('distribution-dirty', sujos, { format: 'integer' });
     }
     document.getElementById('buscar-quarto').addEventListener('input', renderQuartos);
     document.querySelectorAll('[data-room-filter]').forEach(btn => btn.addEventListener('click', () => {
@@ -410,12 +410,12 @@
         ]);
         quartosAtuais = quartos;
         limpezasAtuais = Object.fromEntries(ativas.map(l => [l.quartoId, l]));
-        document.getElementById('kpi-total').textContent = quartos.length;
-        document.getElementById('kpi-limpos').textContent = quartos.filter(q => q.statusLimpeza === 'limpo').length;
-        document.getElementById('kpi-andamento').textContent = quartos.filter(q => q.statusLimpeza === 'em_limpeza').length;
-        document.getElementById('kpi-sujos').textContent = quartos.filter(q => q.statusLimpeza === 'sujo').length;
+        animateNumber('kpi-total', quartos.length, { format: 'integer' });
+        animateNumber('kpi-limpos', quartos.filter(q => q.statusLimpeza === 'limpo').length, { format: 'integer' });
+        animateNumber('kpi-andamento', quartos.filter(q => q.statusLimpeza === 'em_limpeza').length, { format: 'integer' });
+        animateNumber('kpi-sujos', quartos.filter(q => q.statusLimpeza === 'sujo').length, { format: 'integer' });
         mostrarDistribuicao(quartos);
-        document.getElementById('dashboard-ativas-count').textContent = ativas.length;
+        animateNumber('dashboard-ativas-count', ativas.length, { format: 'integer' });
         document.getElementById('dashboard-ativas').innerHTML = ativas.length
             ? ativas.slice(0, 4).map(l => {
                 const nome = identidadeQuarto({ numero: l.quartoNumero });

@@ -56,7 +56,7 @@
 
 <script type="module">
     import { api } from '/assets/js/api.js';
-    import { onReady, toast, esc, badge, STATUS_QUARTO } from '<?= asset('js/app.js') ?>';
+    import { onReady, toast, esc, badge, STATUS_QUARTO, animateNumber } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-quartos');
     const form = document.getElementById('form-quarto');
@@ -81,7 +81,7 @@
 
     async function carregar() {
         quartosAtuais = await api.get('/quartos');
-        document.getElementById('quartos-total').textContent = quartosAtuais.length;
+        animateNumber('quartos-total', quartosAtuais.length, { format: 'integer' });
         renderQuartos();
     }
 

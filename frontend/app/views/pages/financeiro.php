@@ -39,7 +39,7 @@
 </dialog>
 <script type="module">
     import { api } from '/assets/js/api.js';
-    import { onReady, toast, esc, moeda, dataHora, inicioDoMesISO, hojeISO } from '<?= asset('js/app.js') ?>';
+    import { onReady, toast, esc, moeda, dataHora, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('form-periodo'), tbody = document.getElementById('finance-lancamentos');
     const master = document.getElementById('finance-selecionar-todas'), dialog = document.getElementById('dlg-pagamentos');
     let lancamentos = [], ocupado = false, historicoVersao = 0;
@@ -54,9 +54,9 @@
     }
     function ocupadoEm(value) { ocupado = value; form.querySelectorAll('input,select,button').forEach(el => el.disabled = value); selecao(); }
     function renderResumo(r) {
-        document.getElementById('finance-apagar').textContent = moeda(r.totais.aPagar);
-        document.getElementById('finance-quantidade').textContent = r.totais.quantidade;
-        document.getElementById('finance-pago').textContent = moeda(r.totais.pago);
+        animateNumber('finance-apagar', r.totais.aPagar, { format: 'currency', decimals: 2 });
+        animateNumber('finance-quantidade', r.totais.quantidade, { format: 'integer' });
+        animateNumber('finance-pago', r.totais.pago, { format: 'currency', decimals: 2 });
         document.getElementById('resumo').innerHTML = r.itens.length ? r.itens.map(i => `<tr><td class="cell-title" data-label="Camareira">${esc(i.camareiraNome)}</td><td data-label="Serviços">${i.quantidade}</td><td data-label="Total">${moeda(i.total)}</td><td data-label="Pago">${moeda(i.pago)}</td><td data-label="A pagar"><strong>${moeda(i.aPagar)}</strong></td></tr>`).join('') : '<tr><td colspan="5">Nenhum serviço concluído no período</td></tr>';
         document.getElementById('resumo-total').innerHTML = `<tr><th scope="row">Total</th><td data-label="Serviços">${r.totais.quantidade}</td><td data-label="Total">${moeda(r.totais.total)}</td><td data-label="Pago">${moeda(r.totais.pago)}</td><td data-label="A pagar">${moeda(r.totais.aPagar)}</td></tr>`;
     }
