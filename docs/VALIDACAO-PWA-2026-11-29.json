@@ -1,0 +1,111 @@
+{
+  "checkedAt": "2026-11-29T10:52:00.522Z",
+  "sourceLogo": "frontend/public/assets/img/logo.webp",
+  "crestSourceRectangle": {
+    "x": 8,
+    "y": 93,
+    "width": 431,
+    "height": 299
+  },
+  "method": "Native Canvas export of official crest; original source pixels untouched; no logo redrawing.",
+  "assets": [
+    {
+      "name": "icon-192.png",
+      "bytes": 35654,
+      "sha256": "f6aa5d347b431139a05c94a53a3137acf82889cba9f6c603ad8fba2bab4b39e7"
+    },
+    {
+      "name": "icon-512.png",
+      "bytes": 175854,
+      "sha256": "2c83b03db70c310dcf09acf2077f2a34ba83c04cdcdaa5b0be69af9d2cec4ab0"
+    },
+    {
+      "name": "icon-maskable-512.png",
+      "bytes": 101134,
+      "sha256": "1003409adbbb4a42d1a5f8ec5df9e90994bb3baba7dc9e7e1a9bee52d67923ae"
+    },
+    {
+      "name": "apple-touch-icon.png",
+      "bytes": 29461,
+      "sha256": "b7acb00fdf5ffa2a92abed88b266e9bf147333df6992912e0668df958df07e64"
+    }
+  ],
+  "registration": {
+    "scope": "Local browser, auth stubbed; all external requests blocked",
+    "before": {
+      "normalRegistrations": 0,
+      "delayedImportRegistrations": 0
+    },
+    "after": [
+      {
+        "scenario": "module before delayed load",
+        "load": 1158.2999999523163,
+        "calls": [
+          {
+            "time": 1158.7999999523163,
+            "readyState": "complete"
+          }
+        ],
+        "registrations": 1,
+        "errors": [],
+        "passed": true
+      },
+      {
+        "scenario": "module resumes after load",
+        "load": 133.5,
+        "calls": [
+          {
+            "time": 845.3999999761581,
+            "readyState": "complete"
+          }
+        ],
+        "registrations": 1,
+        "errors": [],
+        "passed": true
+      }
+    ]
+  },
+  "installability": {
+    "scope": "Local persistent Chrome, auth mocked, remote requests blocked, no real API calls.",
+    "passed": true,
+    "manifestErrors": [],
+    "installabilityErrors": [],
+    "state": {
+      "controller": true,
+      "registrations": 1,
+      "cacheNames": [
+        "zanotto-static-v7"
+      ]
+    },
+    "icons": [
+      {
+        "src": "/assets/img/pwa/icon-192.png",
+        "width": 192,
+        "height": 192,
+        "sizes": "192x192",
+        "purpose": "any"
+      },
+      {
+        "src": "/assets/img/pwa/icon-512.png",
+        "width": 512,
+        "height": 512,
+        "sizes": "512x512",
+        "purpose": "any"
+      },
+      {
+        "src": "/assets/img/pwa/icon-maskable-512.png",
+        "width": 512,
+        "height": 512,
+        "sizes": "512x512",
+        "purpose": "maskable"
+      }
+    ],
+    "pageErrors": []
+  },
+  "publicDomain": {
+    "hostname": "app.grupozanotto.com.br",
+    "dns": "ENOTFOUND",
+    "installationOnPhysicalDeviceVerified": false
+  },
+  "offlineOperations": false
+}

@@ -1,7 +1,7 @@
 // Service worker básico: cache dos assets estáticos.
 // Chamadas à API e páginas sempre vão para a rede (dados mudam o tempo todo).
-const CACHE = 'zanotto-static-v6';
-const PRECACHE = ['/manifest.webmanifest', '/assets/img/logo.webp'];
+const CACHE = 'zanotto-static-v7';
+const PRECACHE = ['/manifest.webmanifest', '/assets/img/logo.webp', '/assets/img/pwa/icon-192.png', '/assets/img/pwa/icon-512.png', '/assets/img/pwa/icon-maskable-512.png', '/assets/img/pwa/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));

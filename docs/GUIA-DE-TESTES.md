@@ -52,7 +52,7 @@ de conta. A mesma página `/login` deve atender a todos.
 |---|---|---|
 | Administrador da plataforma (`super_admin`) | Entrar pelo login geral | Abre Propriedades; permite abrir a Casa Zanotto e acessar sua operação |
 | Gestor (`gestor`) | Entrar pelo mesmo login | Abre o painel da propriedade vinculada, com Quartos, Serviços, Equipe, Financeiro, Configurações e Integração |
-| Camareira (`camareira`) | Entrar pelo mesmo login | Abre sua operação, com turno, tarefas próprias e ganhos; não apresenta administração de propriedades |
+| Camareira (`camareira`) | Entrar pelo mesmo login | Abre o mapa de quartos, estados e responsáveis, com filtros, demandas próprias, serviço de quarto e ganhos; sem ponto/turno |
 | Todos os perfis autenticados | Recarregar a página e depois sair | Sessão válida mantém o contexto; após sair, páginas protegidas voltam ao login |
 | Visitante sem sessão | Abrir `/quartos` ou `/financeiro` | Não obtém dados administrativos; é encaminhado ao login |
 
@@ -146,7 +146,7 @@ Gerar ou renovar QR altera dados e não faz parte desta etapa.
    situação do quarto ou cria ordem Artax.
 5. Antes da janela de aceite, o pedido aparece somente para a gestão; um POST de
    aceite antecipado também deve ser negado no servidor. Na janela configurada,
-   com duas camareiras em turno, simular aceite simultâneo: uma fica responsável;
+   com duas camareiras ativas, simular aceite simultâneo: uma fica responsável;
    a outra recebe conflito. Só a responsável pode iniciar, a partir do horário.
 6. Conferir o lembrete no painel e o resumo de quarto/serviço/horário. WhatsApp
    depende de pareamento, telefone e avisos ativos; não marcar entrega real como
@@ -164,7 +164,8 @@ deve abrir em HTTPS; a câmera depende de HTTPS e da permissão do aparelho.
 
 A navegação no celular fica na barra inferior. Início, Quartos, Serviços e
 Equipe aparecem diretamente para gestão; os demais acessos ficam em Mais,
-que abre para cima. Camareiras veem somente Início, Histórico e Mais.
+que abre para cima. Camareiras veem Início, Quartos, Histórico e Mais, com o
+serviço de quarto também acessível pela operação e pelo menu.
 
 No computador, a seta na borda do menu lateral permite recolher ou expandir a
 navegação. Recolhido, ficam o brasão, os ícones e os controles da conta; os nomes
@@ -189,9 +190,9 @@ na Artax.
 |---|---|---|
 | Administrador/gestor | Cadastrar ou ajustar integrante real da equipe | Perfil e propriedade corretos; conta consegue entrar pelo login geral |
 | Administrador/gestor | Salvar uma atualização real de marca | Logo/cor persistem após recarga e se aplicam apenas à propriedade escolhida |
-| Camareira | Iniciar seu turno real | Aparece em turno no painel do gestor; tarefas pendentes podem ser distribuídas |
+| Camareira | Assumir um quarto sujo realmente disponível | A primeira confirmação vence; o nome aparece como responsável, ainda aguardando início |
 | Gestor | Reatribuir uma tarefa pendente real | Apenas uma camareira fica responsável; a anterior deixa de vê-la como sua |
-| Camareira | Encerrar turno real sem execução em andamento | Pendentes são repassadas ou voltam à fila; execução iniciada impede a saída |
+| Camareira | Iniciar sua demanda assumida | O quarto passa a Limpando; outra camareira acompanha o estado sem poder executar a tarefa |
 
 O cadastro da equipe abre pelo botão **Cadastrar camareira**. Propriedades e
 serviços também usam modais fechados por padrão; Cancelar ou Escape retorna à
@@ -217,13 +218,14 @@ controles impedem ações simultâneas; em caso de erro, a mensagem fica visíve
 os dados são preservados para corrigir ou tentar novamente. Não concluir um
 cadastro fictício no ambiente real para testar esse fluxo.
 
-O rodízio atual favorece quem recebeu menos tarefas no dia e sorteia em caso de
-empate. Não há escolha livre de quarto pela camareira. Com uma única camareira
-disponível não é possível comprovar a divisão entre pessoas; essa comparação
-fica para uma operação real com mais de uma integrante ou para os emuladores.
+Não há turno nem rodízio. A camareira escolhe um quarto sujo disponível e a
+transação reserva a demanda para a primeira responsável. Se já existir serviço
+pendente sem responsável, ele é preservado; caso contrário o quarto sujo gera
+sua Limpeza no ato de assumir. Uma segunda camareira recebe conflito e vê a
+responsável atual. Repetir o próprio aceite não duplica a demanda.
 
-Check-in de turno pode distribuir tarefas existentes. Não iniciar/encerrar
-turnos de pessoas ausentes apenas para testar o rodízio.
+Assumir não chama o Artax. Não reservar quartos reais apenas para comprovar
+concorrência: esse caso deve usar emuladores ou propriedade temporária sem PMS.
 
 ### Financeiro e reversão
 
@@ -278,7 +280,7 @@ desfazer teste: essa ação pode marcar a acomodação limpa na Artax.
 | Quarto marcado sujo pela operação no PMS | Aguardar a rotina; deve aparecer pendente sem gerar uma segunda limpeza ativa | Criação de ordem de governança |
 | Gestor pede uma limpeza realmente necessária | Uma tarefa é criada ou a existente é reaproveitada | Quarto sujo e abertura de ordem |
 | Hóspede agenda um serviço realmente necessário pelo QR | Hospedagem validada, serviço liberado e horário permitido; envio repetido não duplica | Nenhum: cria somente pedido agendado no app |
-| Camareira aceita o pedido agendado | Uma única responsável, em turno | Nenhum: ainda não cria execução ou muda o quarto |
+| Camareira aceita o pedido agendado | Uma única responsável ativa, sem exigência de turno | Nenhum: ainda não cria execução ou muda o quarto |
 | Responsável inicia serviço de quarto no horário | Revalida hospedagem, responsável e disponibilidade; cria execução vinculada | Abre governança pelo fluxo existente; amarelo é o estado local de execução |
 | Camareira inicia sua tarefa real | Estado em andamento no app e responsabilidade preservada | A execução começa no app; esse estado intermediário é local |
 | Camareira conclui serviço real com fotos | Tarefa concluída, valor registrado e acomodação limpa nos dois sistemas | Encerramento de ordem ou atualização para limpo |

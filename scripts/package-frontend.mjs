@@ -99,6 +99,10 @@ await fs.writeFile(path.join(destination, 'app/config.local.php'), '<?php\n// Ge
 await fs.writeFile(path.join(destination, 'app/.htaccess'), 'Require all denied\n');
 await fs.writeFile(path.join(destination, 'public/.htaccess'), `DirectoryIndex index.php
 
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
 RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

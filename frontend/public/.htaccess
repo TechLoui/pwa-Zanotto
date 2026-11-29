@@ -1,5 +1,9 @@
 RewriteEngine On
 
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
 # Arquivos e pastas reais (assets, sw.js, manifest) são servidos direto
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

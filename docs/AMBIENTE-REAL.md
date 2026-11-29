@@ -125,11 +125,36 @@ e recusou outro quarto, sem guardar dados pessoais, criar pedidos ou mudar statu
 Na conferência real, pedidos pelo QR estavam **desabilitados** e a agenda usava
 os padrões iniciais. A gestão deve habilitar a operação e liberar cada serviço
 para hóspedes no catálogo quando horários e valores estiverem definidos.
-Camareiras só veem a fila quando o pedido entra na janela de aceite (padrão:
-15 minutos antes). A primeira que aceita fica responsável.
+Camareiras só veem a fila agendada quando o pedido entra na janela de aceite
+(padrão: 15 minutos antes). A primeira que aceita fica responsável, sem iniciar
+turno. Nas limpezas internas, a camareira vê o mapa de quartos e escolhe a demanda
+disponível; não existe distribuição por rodízio.
 
 Lembretes usam uma rotina própria, sem consultas ao PMS; `JOBS_ENABLED=false`
 continua preservado. O aviso fica no painel e tenta o WhatsApp da responsável,
 dependendo do pareamento. Armazenamento de fotos, publicação do PHP e configuração
 operacional seguem as condições já registradas acima. Detalhes e limites em
 [Serviço de quarto](SERVICO-DE-QUARTO.md).
+
+## Operação sem turno, com primeiro aceite
+
+Conforme a correção do usuário, camareiras não iniciam turno e não há rodízio.
+O backend `3a34810`, deploy `7d408af7-211c-477e-bf20-30cb81756841` SUCCESS,
+oferece mapa com estado/responsável e reserva atômica pela primeira camareira.
+Uma demanda pendente sem responsável pode ser assumida; um quarto sujo sem
+demanda cria sua Limpeza no mesmo ato, sem chamar Artax. Início é uma etapa
+separada e preserva os efeitos de governança. A fila agendada mantém a janela
+de aceite, sem exigir presença/turno. Endpoints antigos de presença são passivos.
+
+**216/216 testes emulados e 5/5 contextos de interface aprovados.** O novo fluxo
+passou também em 13 verificações reais, com propriedade/quarto temporários sem
+Artax: primeiro aceite, repetição idempotente, conflito da segunda camareira,
+mapa com responsável, início sem turno, fotos, conclusão e Financeiro. Foram
+56 requisições à API do PWA, nenhuma chamada de turno e zero PMS/mensagens.
+Dados temporários removidos; hashes/contagens originais preservados. Evidência:
+[primeiro aceite](VALIDACAO-PRIMEIRO-ACEITE-2026-11-29.json).
+
+PWA validado no Chrome local, incluindo ícones oficiais 192/512, maskable e
+registro do service worker após carregamento tardio. A publicação pública e a
+instalação no aparelho ainda dependem de DNS/HTTPS/Hostinger. A última consulta
+de `app.grupozanotto.com.br` retornou ENOTFOUND.

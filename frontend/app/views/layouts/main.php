@@ -17,7 +17,7 @@ $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: 
 $management = 'super_admin,gestor';
 $primary = [
     ['/', 'Início', 'overview', ''],
-    ['/quartos', 'Quartos', 'rooms', $management],
+    ['/quartos', 'Quartos', 'rooms', ''],
     ['/servicos', 'Serviços', 'services', $management],
     ['/servicos', 'Histórico', 'housekeeping', 'camareira'],
     ['/usuarios', 'Equipe', 'team', $management],
@@ -51,7 +51,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (!$public): ?><script>(() => { try { if (localStorage.getItem('zanotto:sidebar:collapsed') === 'true') document.documentElement.dataset.sidebarCollapsed = 'true'; } catch {} })();</script><?php endif; ?>
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/assets/img/logo.webp" type="image/webp">
-    <link rel="apple-touch-icon" href="/assets/img/logo.webp">
+    <link rel="apple-touch-icon" href="/assets/img/pwa/apple-touch-icon.png" sizes="180x180">
     <link rel="preload" href="/assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/assets/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="<?= asset('css/fonts.css') ?>">
@@ -63,6 +63,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (in_array($currentPath, ['/empresas', '/usuarios', '/configuracoes/servicos'], true)): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/quartos'): ?><link rel="stylesheet" href="<?= asset('css/room-filters.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/maid-rooms.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos', '/servico-de-quarto'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/room-service.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/service-picker.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-reports.css') ?>"><?php endif; ?>

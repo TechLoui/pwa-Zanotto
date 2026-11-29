@@ -57,13 +57,13 @@ o atendimento revalidam o vínculo com a hospedagem atual.
    em aberto por quarto e somente um em cada horário.
 2. A solicitação entra como **Aguardando aceite** e a gestão já acompanha o
    agendamento. Ela só aparece para a camareira quando entra na janela de aceite
-   configurada (padrão: 15 minutos antes). Uma camareira ativa e em turno pode
+   configurada (padrão: 15 minutos antes). Uma camareira ativa pode
    aceitar; a transação garante uma única responsável. Outra tentativa recebe
    conflito. Repetir o aceite da mesma responsável é idempotente.
-3. Agendar e aceitar não marcam o quarto sujo, criam ordem Artax ou alteram o
-   rodízio das limpezas internas. O atendimento fica reservado para quem aceitou.
+3. Agendar e aceitar não marcam o quarto sujo nem criam ordem Artax. O atendimento
+   fica reservado para quem aceitou, sem turno ou rodízio.
 4. A partir do horário agendado, a responsável pode iniciar. O servidor revalida
-   hospedagem, turno, responsável e disponibilidade do quarto. Nesse momento
+   hospedagem, perfil ativo, responsável e disponibilidade do quarto. Nesse momento
    cria uma execução vinculada, com o valor histórico do pedido, e integra a
    governança Artax pelo fluxo existente.
 5. Fotos, conclusão, relatórios e Financeiro seguem o fluxo das execuções.

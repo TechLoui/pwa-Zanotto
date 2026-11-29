@@ -1,4 +1,4 @@
-<section class="casa-page quarters-page">
+<section class="casa-page quarters-page" id="quartos-gestao" hidden>
     <div class="page-heading casa-heading"><div><span class="eyebrow">ACOMODAÇÕES</span><h1>Quartos da casa</h1><p class="muted"><span id="quartos-total">—</span> acomodações, cada uma com seu cuidado.</p></div></div>
 
     <div class="room-status-cards" role="group" aria-label="Filtrar quartos por situação">
@@ -19,6 +19,12 @@
     </table>
 </section>
 
+<section class="casa-page quarters-page maid-quarters-page" id="quartos-camareira" hidden>
+    <div class="page-heading casa-heading"><div><span class="eyebrow">ACOMODAÇÕES</span><h1>Quartos da casa</h1><p class="muted">Veja quem assumiu e escolha uma demanda.</p></div></div>
+    <div class="maid-quarters-tools"><a class="text-link maid-room-service-shortcut" href="/servico-de-quarto">Serviço de quarto</a><div id="maid-quartos-refresh"></div></div>
+    <div id="maid-quartos-map"></div>
+</section>
+
 <dialog id="dlg-servico" class="dialog service-request-dialog" aria-labelledby="titulo-pedido-servico">
     <h2 id="titulo-pedido-servico">Solicitar serviço</h2><p class="muted">Quarto <strong id="pedido-quarto-nome"></strong></p>
     <form id="form-pedido-servico">
@@ -32,6 +38,7 @@
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
+    import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
     import { onReady, toast, esc, badge, STATUS_QUARTO, animateNumber } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-quartos');
@@ -123,5 +130,17 @@
         } catch (e) { toast(e.message, true); }
     });
 
-    onReady(() => Promise.all([carregar(), carregarServicos()]).catch(e => { if (!catalogoCarregado) document.getElementById('pedido-servico-status').textContent = 'Não foi possível carregar os serviços. Atualize a página para tentar novamente.'; toast(e.message, true); }));
+    onReady(({ usuario }) => {
+        if (usuario.role === 'camareira') {
+            document.getElementById('quartos-camareira').hidden = false;
+            const map = createMaidRoomMap({ root: document.getElementById('maid-quartos-map'), usuarioId: usuario.uid, api, esc, toast, animateNumber, compact: true, refreshHost: document.getElementById('maid-quartos-refresh'),
+                onChanged: async ({ action }) => { await map.refresh({ forcar: true }); if (action === 'start') location.href = '/#meus-servicos'; },
+                onOpenOwn: () => { location.href = '/#meus-servicos'; },
+            });
+            map.refresh(); setInterval(() => { if (!document.hidden && !map.busy) map.refresh(); }, 60_000);
+            return;
+        }
+        document.getElementById('quartos-gestao').hidden = false;
+        return Promise.all([carregar(), carregarServicos()]).catch(e => { if (!catalogoCarregado) document.getElementById('pedido-servico-status').textContent = 'Não foi possível carregar os serviços. Atualize a página para tentar novamente.'; toast(e.message, true); });
+    });
 </script>

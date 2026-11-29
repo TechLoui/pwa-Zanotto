@@ -4,23 +4,23 @@
 
 ## Estado consolidado dos fluxos
 
-Consolidação após o menu lateral retrátil, fechamento circular do menu Mais,
-escolha de serviços em cards e liberação do Storage real. Esta consolidação
+Consolidação após a operação sem turno/rodízio, o mapa compartilhado com primeiro
+aceite, seleção por cards, Storage real e correções de instalação do PWA. Esta consolidação
 prevalece sobre as descrições das rodadas anteriores abaixo. Após o usuário
 concluir o Blaze, a suíte global foi executada novamente e os fluxos antes
 bloqueados por fotos foram testados no Firebase/Storage reais, em dados temporários.
 
-**Ambiente de 29/11/2026:** backend `1556015`, deploy Railway
-`7036c650-851f-46fb-b0cf-05c240d41936` SUCCESS, uma réplica. O frontend PHP local
-usou essa API publicada para câmera, fotos, finalização e histórico. A rodada
-real terminou às 07:40, horário de Brasília. Nenhuma consulta PMS, alteração de
+**Ambiente de 29/11/2026:** backend `3a34810`, deploy Railway
+`7d408af7-211c-477e-bf20-30cb81756841` SUCCESS, uma réplica. O frontend PHP local
+usou essa API publicada para primeiro aceite, início sem turno, câmera, fotos,
+finalização e histórico. Nenhuma consulta PMS, alteração de
 quarto da Casa ou mensagem foi feita para essa validação.
 
 O frontend PHP local usa o backend publicado no Railway e os dados reais da
 Casa Zanotto. O frontend em `app.grupozanotto.com.br`, na Hostinger, ainda não
 foi homologado. O pacote mais recente preparado é
-`output/pwa-frontend-hostinger-servicos-cards.zip`, fora da pasta do repositório,
-com 80 arquivos e sem credenciais privadas.
+`output/pwa-frontend-hostinger-publicacao-primeiro-aceite.zip`, fora da pasta do repositório,
+com 86 arquivos e sem credenciais privadas.
 
 ### Situação por fluxo
 
@@ -28,10 +28,10 @@ com 80 arquivos e sem credenciais privadas.
 |---|---|---|
 | Login e permissões | Login único; administrador abre Propriedades, gestor e camareira entram na própria operação; sessão, saída e permissões no backend | Login real e perfis temporários já aprovados; contas temporárias removidas |
 | Propriedades e marca | Cadastro em etapas; seleção com logo; perfil para anexar/remover logo; cores automáticas e laranja sem logo; contexto da propriedade fixado por página | Troca, recarga, isolamento entre abas, erros e marca aprovados em testes isolados; Casa real consultada |
-| Início | Indicadores, mapa e filtros de quartos, atalhos para solicitar serviço/ver serviço ativo; camareira vê suas tarefas, turno e pedidos disponíveis | Interface/erros/duplicidade aprovados; atualizar manualmente tem espera de 3 minutos com contador |
+| Início | Indicadores e mapa de quartos; camareira vê estados, demandas assumidas, responsáveis, próprias execuções e serviço de quarto, sem turno | Atualização manual tem espera de 3 minutos; filtros locais |
 | Quartos | Importação Artax; busca e filtros em cards; Limpo verde, Sujo vermelho, Limpando amarelo | 26 acomodações reais consultadas; filtros locais; sem cadastro manual nem QR nesta aba |
-| Equipe e turnos | Cadastro guiado, telefone, perfis e ativação; entrada/saída de turno; rodízio e fila quando ninguém está disponível | Fluxos isolados e propriedade temporária Firebase aprovados; saída durante execução é bloqueada |
-| Limpeza interna | Solicitar, atribuir por rodízio, iniciar, concluir/cancelar; uma execução ativa por quarto; reatribuir enquanto pendente | Concorrência, acesso e persistência aprovados; ciclo completo Casa + Artax + fotos reais ainda pendente |
+| Equipe e responsáveis | Cadastro guiado, telefone, perfis e ativação; não há entrada/saída de turno nem rodízio | Camareira ativa escolhe a demanda disponível; gestão acompanha responsáveis |
+| Limpeza interna | Mapa compartilhado; primeira camareira que assume fica responsável; início separado; uma execução ativa por quarto; reatribuir enquanto pendente | Outra camareira vê responsável/estado, sem acessar fotos ou executar a tarefa alheia; ciclo com governança Artax real ainda separado |
 | Fotos e conferência | Câmera, prévia, carimbo, redução, envio privado e URLs temporárias; mínimo geral configurável em Configurações | Upload real, leitura assinada, exclusão e finalização pela camareira aprovados em propriedade temporária; câmera Chrome simulada; aparelho físico no HTTPS final ainda a conferir |
 | Serviços e relatórios | Período, camareira, serviço e situação; gráficos, CSV e impressão; gestão operacional separada dos pagamentos | Interface e leitura real aprovadas; limite de 1000 registros com aviso de resultado parcial, inclusive na exportação |
 | Catálogo | Limpeza/Arrumação; cadastro/edição em etapas; ativação, preços por serviço/categoria e opção de liberar para hóspede | Preço histórico preservado; definir valores reais, especialmente Arrumação, cujo padrão inicial é zero |
@@ -39,7 +39,7 @@ com 80 arquivos e sem credenciais privadas.
 | QR do quarto | Aba Serviço de quarto reúne pedidos, 26 QR Codes existentes e configuração; impressão sem regenerar token | Consultas reais e impressão aprovadas; QR retirado do Início e de Quartos |
 | Acesso do hóspede | Confirma telefone ou e-mail do titular, hospedagem atual, datas e quarto antes de liberar catálogo/pedidos; sessão de até 15 minutos em memória e revalidação das ações | Vínculo real correto aprovado e quarto errado recusado; CPF não é retornado pela API disponível; observação do PMS pode ter até cerca de 40 segundos de cache |
 | Agendamento | Hóspede escolhe serviço liberado, dia, horário e observação; agenda em Brasília; limites e proteção contra duplicação | Implementado e testado; configuração real estava desabilitada na última consulta; definir agenda e liberar os serviços para hóspedes |
-| Aceite da camareira | Pedido só aparece perto da hora, padrão 15 minutos configurável; primeira camareira em turno que aceita fica responsável; iniciar a partir do horário | Concorrência e aceite antecipado aprovados em emuladores; agendar/aceitar não muda status Artax; iniciar gera a execução vinculada |
+| Aceite da camareira | Pedido só aparece perto da hora, padrão 15 minutos configurável; primeira camareira ativa que aceita fica responsável, sem turno; iniciar a partir do horário | Agendar/aceitar não muda status Artax; iniciar gera a execução vinculada |
 | Lembretes | Aviso persistido no painel com resumo e tentativa de WhatsApp para a responsável; rotina própria a cada minuto, sem consulta PMS | Testado com transporte falso; entrega real depende do pareamento, telefone e avisos; rotina independente de JOBS_ENABLED |
 | WhatsApp | Disparador próprio por QR, sessão criptografada por propriedade, reconexão, avisos, teste e desconexão | QR real gerado e expirado normalmente; pareamento e recebimento real ainda não comprovados; não depende do Storage de fotos |
 | Integração Artax | Somente status, última tentativa, métricas e logs sanitizados; consulta do monitor não chama PMS | Leitura real aprovada; sincronização PMS automática segue pausada; sem necessidade de webhook para o fluxo previsto |
@@ -65,9 +65,9 @@ com 80 arquivos e sem credenciais privadas.
 - Histórico do tempo e das faixas horárias em que o quarto ficou sujo.
 - Máximo atual de 10 fotos; a referência em áudio solicita até 3. O mínimo é
   configurável por propriedade, padrão 1.
-- Limpezas internas usam rodízio; a camareira não escolhe livremente qualquer
-  quarto. Criação interna já direcionada a uma pessoa também não existe:
-  atualmente a gestão reatribui a tarefa pendente depois da abertura.
+- A camareira escolhe um quarto sujo disponível; não há turno/rodízio. A criação
+  administrativa já direcionada a uma pessoa continua separada: gestão pode
+  corrigir a atribuição pendente depois da abertura.
 - A conclusão interna ainda aceita tarefa pendente ou em andamento no backend;
   o gestor tem permissão própria para concluir sem fotos. Não há exigência
   universal de início prévio para todas as conclusões.
@@ -99,9 +99,9 @@ ou pagamentos fictícios na Casa.
 
 ### Resultado dos testes disponíveis
 
-- **Última suíte global backend: 208/208 aprovados**, 27 arquivos, zero falhas,
-  ignorados ou cancelados; 62,7 segundos. Auth/Firestore/Storage emulados e tráfego
-  externo bloqueado. Substitui as contagens históricas de 71/87/136/199.
+- **Última suíte global backend: 216/216 aprovados**, 28 arquivos, zero falhas,
+  ignorados ou cancelados; 60,7 segundos. Auth/Firestore/Storage emulados e tráfego
+  externo bloqueado. Substitui as contagens históricas de 71/87/136/199/208.
 - **Serviço de quarto:** 3/3 fluxos de UI isolados (gestão, hóspede e camareira),
   2/2 verificações focais, consultas reais e vínculo real da hospedagem aprovados.
 - **Menu lateral retrátil:** 8/8 cenários aprovados; o último ajuste do menu Mais
@@ -113,7 +113,8 @@ ou pagamentos fictícios na Casa.
   eram reais. WhatsApp/serviço operacional com Artax não foram homologados nessa rodada.
 
 As contagens de rodadas históricas e regressões não são somadas entre si.
-Evidências: [suíte atual e Storage real](VALIDACAO-FOTOS-STORAGE-2026-11-29.json),
+Evidências: [operação atual e suíte global](VALIDACAO-PRIMEIRO-ACEITE-2026-11-29.json),
+[Storage real da rodada anterior](VALIDACAO-FOTOS-STORAGE-2026-11-29.json),
 [suíte anterior de serviço de quarto](VALIDACAO-SERVICO-QUARTO-TESTES-2026-11-29.json),
 [serviço de quarto real](VALIDACAO-SERVICO-QUARTO-REAL-2026-11-29.json),
 [vínculo de hospedagem](VALIDACAO-HOSPEDAGEM-REAL-2026-11-29.json) e
@@ -123,7 +124,7 @@ O [guia de testes](GUIA-DE-TESTES.md) separa consultas das ações operacionais.
 ## Registro histórico das rodadas
 
 As seções seguintes preservam a evolução dos testes. Descrições de QR anônimo,
-agenda ausente, QR no Início, Storage bloqueado, telas antigas ou contagens anteriores foram
+agenda ausente, QR no Início, Storage bloqueado, turno/rodízio, telas antigas ou contagens anteriores foram
 substituídas pelas implementações e pela consolidação acima.
 
 O administrador foi atualizado para **zanotto@admin.com**, com a senha solicitada.
@@ -824,3 +825,56 @@ governança Artax continuam separados. Falha do serviço Storage após remover o
 metadados ainda não possui retentativa persistida de exclusão de objeto; o caminho
 normal foi comprovado, mas não foi implementada uma fila de recuperação nessa
 rodada. Evidência sanitizada: [fotos e Storage](VALIDACAO-FOTOS-STORAGE-2026-11-29.json).
+
+## Operação corrigida: a primeira camareira assume
+
+O pedido do usuário substitui o fluxo antigo de turno e rodízio. Camareiras
+consultam todos os quartos da propriedade, filtram estados e veem responsáveis.
+Assumida aguardando início é uma fase distinta de Limpando. A primeira camareira
+ativa que confirma Assumir fica responsável; outra recebe 409. Repetição própria
+é idempotente. Não há check-in/out, presença exigida ou distribuição automática.
+Fotos, execução e financeiro alheios permanecem protegidos.
+
+Demandas manuais/sincronizadas ficam disponíveis. Um quarto sujo sem demanda
+cria sua Limpeza ao ser assumido, no mesmo commit da reserva do quarto. Essa
+reserva não chama PMS; a governança inicia no botão Iniciar. Pedidos de hóspedes
+mantêm a janela configurável antes do horário e o primeiro aceite, sem turno.
+Desativação devolve pendentes à disponibilidade, sem escolher outra camareira.
+
+**216/216 testes globais aprovados**, 28 arquivos, zero falhas/skips/cancelados,
+em 60,7 segundos. A expectativa de um teste novo de perfil inativo foi corrigida
+de 401 para o 403 do serviço; a suíte completa final passou sobre o código
+congelado. Backend `3a34810`, Railway `7d408af7-211c-477e-bf20-30cb81756841` SUCCESS.
+
+**5/5 fluxos de interface aprovados:** mapa desktop, conflito no celular, Quartos
+da camareira, serviço de quarto e gestão. Filtros/busca não consultam novamente;
+cliques concorrentes geram um único envio; sem chamadas de presença, erros ou
+acessos administrativos da camareira. **3/3 primeiras telas** também aprovadas:
+Home 320/390 e Quartos 320 mostram o primeiro quarto e o botão Assumir inteiros
+acima da barra inferior. Resumos pessoais ficam abaixo do mapa.
+
+**13/13 verificações reais**, com propriedade temporária sem Artax. A camareira
+assumiu um quarto sujo sem demanda, repetiu sem duplicar, uma segunda recebeu
+conflito e consultou o mapa com a responsável sem acesso a QR/campos privados.
+Início, câmera simulada com upload real, remoção, conclusão, histórico e
+Financeiro passaram sem turno. **56 chamadas à API do PWA, zero PMS/mensagens**.
+Todos os dados temporários foram removidos e hashes/contagens originais ficaram
+iguais. [Evidência completa](VALIDACAO-PRIMEIRO-ACEITE-2026-11-29.json).
+
+## Prontidão de instalação e publicação
+
+O PWA tinha dois bloqueios encontrados nesta revisão: o registro após o evento
+load podia não acontecer e o ícone genérico 1254 px não era aceito pelo Chrome.
+O registro agora funciona antes/depois do load; dois cenários locais passaram.
+Ícones de instalação 192/512 e maskable usam o brasão oficial; Apple touch tem
+180 px. Chrome persistente aprovou manifest, service worker e instalação sem
+erros. Assets usam cache v7; operações e páginas dependem de rede.
+
+O pacote PHP final tem 86 arquivos, API Railway e domínio confirmado configurados.
+Backend health 200, CORS do domínio 200/204 e proteção sem token 401 conferidos.
+Repositório de trabalho permanece em feat/casa-zanotto-php, separado de main.
+Faltam upload na Hostinger, DNS e HTTPS: a consulta de app.grupozanotto.com.br
+retornou ENOTFOUND. Instalação em aparelho físico ainda depende dessa publicação.
+Depois disso, definir equipe/valores/agenda/liberação dos serviços, parear WhatsApp
+e homologar a ativação da sincronização PMS, ainda pausada. Evidência PWA:
+[instalação local](VALIDACAO-PWA-2026-11-29.json).

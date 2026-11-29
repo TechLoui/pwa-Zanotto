@@ -6,6 +6,13 @@ e QR com hospedagem validada/agenda foram implementados nas rodadas posteriores.
 A [consolidação dos fluxos](RELATORIO-DE-TESTES-2026-11-29.md#estado-consolidado-dos-fluxos)
 registra o estado atual e as pendências que continuam abertas.
 
+**Correção operacional do usuário:** não há turno nem rodízio. A camareira entra,
+consulta todos os quartos da propriedade com estados/responsáveis e assume uma
+demanda disponível. A primeira confirmação no servidor vence. A pendente assumida
+e a execução em andamento aparecem separadamente; fotos e execução continuam
+restritas à responsável. O [processo atual](PROCESSO.md) substitui as descrições
+iniciais de check-in/rodízio abaixo.
+
 **Atualização do ambiente real:** o localhost foi conectado ao projeto
 `cutroom-9104a`, com uma única Casa Zanotto, administrador real e 26 acomodações
 da Artax. O usuário autorizou uma nova credencial Firebase; as credenciais Artax
@@ -117,13 +124,13 @@ para produção.
 |---|---|---|
 | Limpeza e arrumação como serviços distintos | Implementado catálogo por propriedade e seleção na gestão/QR; tipo preservado nas tarefas, notificações e relatórios | Homologar os serviços reais com a operação; [guia](SERVICOS-FINANCEIRO.md) |
 | Preço de cada tipo de serviço | Implementado valor padrão por serviço e por categoria de quarto; nome/preço ficam registrados na solicitação | A gestão deve definir os valores reais antes do uso operacional |
-| Camareira escolhe e assume quarto | Pedidos agendados dos hóspedes usam fila com aceite atômico pela primeira camareira; limpezas internas mantêm rodízio | Homologar a operação em turno; o aceite não inicia execução nem altera o PMS |
+| Camareira escolhe e assume quarto | Mapa compartilhado por propriedade, responsável visível e aceite atômico pela primeira camareira; vale para limpezas internas e pedidos agendados, sem turno/rodízio | Assumir não inicia a execução nem altera o PMS; início continua separado |
 | Amarelo assim que a limpeza é assumida | A pendente atribuída continua com quarto `sujo`; amarelo (`em_limpeza`) aparece quando inicia | Definir se "atribuída/assumida" terá estado e cor próprios, separados da execução |
 | Cronômetro visível na execução | Backend grava `iniciadoEm` e `concluidoEm`; a tela atual não apresenta contador | Exibir tempo decorrido com base no horário persistido e tratar recarga/reabertura; definir regra para conclusão sem início, hoje aceita pelo backend |
 | Tempo médio por camareira/serviço | Não há cálculo ou relatório de duração; há apenas timestamps e contagens | Calcular duração de execuções válidas e médias por pessoa, período e serviço; separar espera até início de tempo efetivo de execução |
 | Tempo e faixa horária em que o quarto ficou sujo | Não há histórico de transições do quarto nem intervalos persistidos de sujeira | Registrar entrada/saída de cada estado e origem da mudança; definir como representar atrasos de detecção quando a mudança vem de consulta periódica ao Artax |
 | Até três fotos | Upload funciona, mas `MAX_FOTOS` é **10** e o mínimo padrão é **1** | Alinhar a regra de máximo com o limite de três descrito no áudio; manter mínimo e exceção do gestor explícitos |
-| Admin solicita serviço a pessoa específica | É possível abrir limpeza mesmo com quarto limpo e trocar a camareira enquanto pendente; a abertura primeiro usa rodízio | Permitir uma única operação de criação já com pessoa e tipo escolhidos, evitando atribuição/notificação inicial para outra camareira; incluir descrição na mensagem |
+| Admin solicita serviço a pessoa específica | A abertura fica sem responsável; gestão pode corrigir a atribuição pendente, sem rodízio | A escolha inicial direta de uma pessoa continua separada da demanda disponível assumida pela camareira |
 | Pagamento reversível | **Implementado e reforçado nesta branch**: pago/não pago, apenas concluídas, booleano estrito, limite de 200 itens e transação atômica; chamadas repetidas não duplicam eventos | A interface já permite reversão; motivo/comprovante podem ser acrescentados se necessários à operação |
 | Histórico permanente de recebimentos e reversões | Gravado em subcoleção por execução e apresentado na gestão financeira, com autor, data e estados anterior/novo | Homologar o uso com os responsáveis financeiros; pagamentos bancários não são efetuados pela plataforma |
 | Identificação do titular da hospedagem atual | Implementada confirmação de telefone/e-mail do titular, status hospedado, datas e unit_id no PMS; grant curto, identificadores opacos e revalidação para ações | CPF não é retornado pela API atual; confirmação tem até aproximadamente 40 segundos de observação em cache |

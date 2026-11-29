@@ -2,6 +2,11 @@
 
 Domínio confirmado: **app.grupozanotto.com.br**, na Hostinger. O backend independente já está publicado em `https://pwa-zanotto-production.up.railway.app`. Health, login, consultas da Casa e CORS foram validados em 29/11/2026; as rotinas Artax seguem pausadas. Este pacote foi preparado localmente; nada foi enviado à Hostinger.
 
+O frontend atual usa o fluxo confirmado da operação: camareira consulta os quartos,
+estados e responsáveis e assume a demanda disponível. Não há turno nem rodízio;
+o backend confirma a primeira responsável. Fotos e execução alheias continuam
+protegidas. Usar o pacote mais recente, com esse mapa e os ajustes de instalação PWA.
+
 ## Estrutura de publicação
 
 Use PHP 8.3 ou superior com Apache/LiteSpeed e rewrite habilitado. A raiz pública deve apontar para `public/`:
@@ -59,3 +64,26 @@ PHP continuam sem cache. Credenciais administrativas permanecem fora do pacote.
 O campo `backendReachabilityVerified: false` do manifesto descreve apenas o
 empacotador, que não faz chamadas de rede. A verificação separada do backend
 publicado está registrada em [VALIDACAO.md](VALIDACAO.md).
+
+## Instalação do PWA
+
+O manifest usa início/escopo `/`, modo standalone, ícones PNG reais em 192×192 e
+512×512 e uma versão maskable. Os ícones de instalação usam o brasão oficial,
+com recorte e escala técnicos da imagem existente, sem redesenhar a marca. O
+apple-touch-icon tem 180×180. O service worker é registrado mesmo quando o
+carregamento dos módulos termina depois do evento load e usa `zanotto-static-v7`.
+
+O Chrome local, com perfil persistente e autenticação simulada, aprovou o
+manifest, o controle pelo service worker e a elegibilidade de instalação sem
+erros. Isso ainda não comprova instalação no domínio público: publicar o PHP,
+concluir DNS/HTTPS e conferir no aparelho. O domínio confirmado continua sendo
+`app.grupozanotto.com.br`; na última consulta de DNS, ele ainda não resolvia.
+
+No Android/Chrome ou Edge, usar a opção de instalar do navegador quando
+disponível. No iPhone, abrir no Safari e adicionar à Tela de Início. Não há APK
+ou publicação em loja. As operações continuam dependendo de internet: somente
+assets estáticos entram no cache, sem fotos privadas, páginas ou respostas API.
+
+Evidência local: [instalação PWA](VALIDACAO-PWA-2026-11-29.json). Referências:
+[critérios de instalação do Chrome](https://web.dev/articles/install-criteria) e
+[instalação pelo Safari](https://support.apple.com/en-az/guide/iphone/iphea86e5236/26/ios/26).

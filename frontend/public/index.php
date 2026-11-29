@@ -27,7 +27,7 @@ $gestao = ['super_admin', 'gestor'];
 $routes = [
     '/'           => ['home',       ['title' => 'Início']],
     '/login'      => ['login',      ['title' => 'Entrar', 'public' => true]],
-    '/quartos'    => ['quartos',    ['title' => 'Quartos', 'roles' => $gestao]],
+    '/quartos'    => ['quartos',    ['title' => 'Quartos']],
     '/usuarios'   => ['usuarios',   ['title' => 'Usuários', 'roles' => $gestao]],
     '/financeiro' => ['financeiro', ['title' => 'Financeiro', 'roles' => $gestao]],
     '/servicos'   => ['limpezas',   ['title' => 'Serviços']],

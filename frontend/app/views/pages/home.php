@@ -1,20 +1,15 @@
 <!-- Visão da camareira -->
 <section id="view-camareira" class="casa-page casa-dashboard" hidden>
-    <div class="page-heading casa-heading"><div><span class="eyebrow">A ROTINA DA CASA</span><h1>Olá, <span data-bind="usuario"></span>.</h1><p class="muted">Seu cuidado faz a casa acontecer.</p></div></div>
-
-    <div class="turno duty-strip">
-        <div class="turno-status"><span class="ponto" id="ponto-turno"></span><span id="texto-turno">…</span></div>
-        <button class="btn" id="btn-turno" disabled>…</button>
-    </div>
-
-    <div class="cards-resumo">
-        <div class="resumo"><small>Para limpar</small><strong id="qtd-pendentes">—</strong></div>
+    <div class="page-heading casa-heading maid-page-heading"><div><span class="eyebrow">A ROTINA DA CASA</span><h1>Quartos e serviços</h1><p class="muted">Escolha uma demanda disponível para assumir.</p></div><div id="home-maid-refresh"></div></div>
+    <section class="maid-map-section" aria-label="Quartos e demandas disponíveis"><div id="maid-room-map"></div></section>
+    <div class="cards-resumo maid-own-summary">
+        <div class="resumo"><small>Meus serviços em aberto</small><strong id="qtd-pendentes">—</strong></div>
         <div class="resumo"><small>Ganhos no mês</small><strong id="ganhos-mes">—</strong></div>
     </div>
-
     <section class="room-service-staff-section" id="home-room-service-requests" aria-labelledby="home-room-service-title"><div class="section-heading"><h2 id="home-room-service-title">Pedidos dos hóspedes</h2></div><div id="home-room-service-root"></div></section>
-    <div class="section-heading"><h2>Meus serviços</h2><span class="muted">Atendimentos atribuídos à sua conta</span></div>
+    <section id="meus-servicos" class="maid-own-services" aria-labelledby="titulo-meus-servicos"><div class="section-heading"><h2 id="titulo-meus-servicos">Meus serviços</h2><span class="muted">Demandas que você assumiu</span></div>
     <div id="lista-tarefas" class="lista-tarefas"><p class="muted">Carregando…</p></div>
+    </section>
 </section>
 
 <!-- Visão do gestor -->
@@ -54,12 +49,12 @@
         </dl>
     </section>
 
-    <section class="operation-team dashboard-panel" id="equipe-em-turno" aria-labelledby="titulo-equipe-turno">
-        <div class="section-heading"><h2 id="titulo-equipe-turno">Equipe em turno</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/team.png') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
-        <p class="muted" id="resumo-turno">Carregando equipe…</p>
+    <section class="operation-team dashboard-panel" id="equipe-responsavel" aria-labelledby="titulo-equipe-responsavel">
+        <div class="section-heading"><h2 id="titulo-equipe-responsavel">Responsáveis pelas demandas</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/team.png') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
+        <p class="muted" id="resumo-responsaveis">Carregando demandas…</p>
         <div class="table-scroll"><table class="table responsive-table team-table">
-            <thead><tr><th scope="col">Camareira</th><th scope="col">Início do turno</th><th scope="col">Limpezas hoje</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
-            <tbody id="lista-turno"><tr><td colspan="4">Carregando…</td></tr></tbody>
+            <thead><tr><th scope="col">Camareira</th><th scope="col">Aguardando início</th><th scope="col">Limpando</th></tr></thead>
+            <tbody id="lista-responsaveis"><tr><td colspan="3">Carregando…</td></tr></tbody>
         </table></div>
         <a class="text-link panel-link" href="/usuarios">Ver equipe</a>
     </section>
@@ -91,14 +86,15 @@
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
+    import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
     import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     import { tirarFoto } from <?= json_encode(asset('js/camera.js'), JSON_UNESCAPED_SLASHES) ?>;
 
     // =================== Camareira ===================
     let minFotos = 0;
-    let emTurno = false;
     let ocupada = false; // não recarrega a lista enquanto a câmera/envio está em uso
     let roomServiceStaff = null;
+    let maidRoomMap = null;
 
     function blocoFotos(t) {
         const qtd = (t.fotos || []).length;
@@ -126,37 +122,22 @@
             <button type="button" class="thumb-remover" data-remover="${esc(f.id)}" data-limpeza="${esc(t.id)}" aria-label="Apagar foto">Remover</button></div>`).join('');
     }
 
-    function mostrarTurno(p) {
-        emTurno = Boolean(p.disponivel);
-        document.getElementById('ponto-turno').classList.toggle('on', emTurno);
-        document.getElementById('texto-turno').textContent = emTurno
-            ? `Em turno desde ${dataHora(p.desde)}` : 'Fora do turno';
-        const btn = document.getElementById('btn-turno');
-        btn.disabled = false;
-        btn.className = `btn ${emTurno ? 'btn-perigo' : 'btn-primary'}`;
-        btn.textContent = emTurno ? 'Encerrar turno' : 'Iniciar turno';
-    }
-
     async function carregarCamareira({ forcar = false } = {}) {
         if (ocupada && !forcar) return;
-        const [presenca, tarefas, resumo, regras] = await Promise.all([
-            api.get('/presenca/eu'),
+        const [tarefas, resumo, regras, quartos] = await Promise.all([
             api.get('/limpezas/ativas'),
             api.get(`/financeiro/resumo?de=${inicioDoMesISO()}&ate=${hojeISO()}`),
             api.get('/limpezas/regras'),
+            api.get('/quartos'),
         ]);
-        mostrarTurno(presenca);
+        maidRoomMap?.setRooms(quartos);
         minFotos = regras.minFotosConclusao || 0;
         animateNumber('qtd-pendentes', tarefas.length, { format: 'integer' });
         animateNumber('ganhos-mes', resumo.totais.total, { format: 'currency', decimals: 2 });
 
         const el = document.getElementById('lista-tarefas');
-        if (!emTurno && !tarefas.length) {
-            el.innerHTML = '<div class="card fora-turno"><p>Toque em <strong>Iniciar turno</strong> quando chegar.<br>As limpezas são divididas por rodízio entre quem está em turno.</p></div>';
-            return;
-        }
         el.innerHTML = tarefas.length ? tarefas.map(t => `
-            <div class="card tarefa">
+            <div class="card tarefa" data-my-cleaning-id="${esc(t.id)}" tabindex="-1">
                 <div class="tarefa-topo">
                     <strong>Quarto ${esc(t.quartoNumero)}</strong>
                     ${badge(STATUS_LIMPEZA, t.status)}
@@ -168,29 +149,17 @@
                     ? `<button class="btn btn-primary btn-grande" data-acao="iniciar" data-id="${esc(t.id)}">Iniciar limpeza</button>`
                     : blocoFotos(t)}
             </div>`).join('')
-            : '<p class="muted">Tudo em dia por aqui. As próximas limpezas aparecem nesta tela.</p>';
+            : '<p class="muted">Você ainda não tem serviços em aberto. Escolha uma demanda disponível no mapa de quartos ou nos pedidos dos hóspedes.</p>';
         tarefas.filter(t => t.status === 'em_andamento').forEach(t => carregarMiniaturas(t).catch(() => {}));
     }
 
-    document.getElementById('btn-turno').addEventListener('click', async (ev) => {
-        const sair = emTurno;
-        if (sair && !confirm('Encerrar o turno? As limpezas que você ainda não começou vão para outra camareira.')) return;
-        ev.target.disabled = true;
-        try {
-            const r = await api.post(sair ? '/presenca/checkout' : '/presenca/checkin', {});
-            toast(sair
-                ? `Turno encerrado${r.repassadas ? ` · ${r.repassadas} limpeza(s) repassada(s)` : ''}`
-                : `Turno iniciado${r.recebidasDaFila ? ` · você recebeu ${r.recebidasDaFila} limpeza(s)` : ''}`);
-        } catch (e) { toast(e.message, true); }
-        carregarCamareira({ forcar: true });
-        roomServiceStaff?.refresh();
-    });
-
     const lista = document.getElementById('lista-tarefas');
     lista.addEventListener('click', async (ev) => {
+        if (ocupada) return;
         const foto = ev.target.closest('[data-foto]');
         if (foto) {
             ocupada = true;
+            maidRoomMap?.setBusy(true);
             try {
                 const blob = await tirarFoto({ legenda: `${state.empresa?.nome || ''} · Quarto ${foto.dataset.quarto}` });
                 if (blob) {
@@ -200,28 +169,33 @@
                 }
             } catch (e) { toast(e.message, true); }
             ocupada = false;
+            maidRoomMap?.setBusy(false);
             return carregarCamareira({ forcar: true });
         }
 
         const rem = ev.target.closest('[data-remover]');
         if (rem) {
             if (!confirm('Apagar esta foto?')) return;
+            ocupada = true; maidRoomMap?.setBusy(true);
             try {
                 await api.del(`/limpezas/${rem.dataset.limpeza}/fotos/${rem.dataset.remover}`);
                 await carregarCamareira({ forcar: true });
             } catch (e) { toast(e.message, true); }
+            finally { ocupada = false; maidRoomMap?.setBusy(false); }
             return;
         }
 
         const btn = ev.target.closest('[data-acao]');
         if (!btn) return;
         if (btn.dataset.acao === 'concluir' && !confirm('Confirmar que a limpeza foi finalizada?')) return;
+        ocupada = true; maidRoomMap?.setBusy(true);
         btn.disabled = true;
         try {
             await api.post(`/limpezas/${btn.dataset.id}/${btn.dataset.acao}`, {});
             toast(btn.dataset.acao === 'iniciar' ? 'Limpeza iniciada' : 'Limpeza finalizada!');
-            carregarCamareira({ forcar: true });
+            await carregarCamareira({ forcar: true });
         } catch (e) { toast(e.message, true); btn.disabled = false; }
+        finally { ocupada = false; maidRoomMap?.setBusy(false); }
     });
 
     // =================== Gestor ===================
@@ -380,8 +354,8 @@
     });
 
     async function carregarGestor() {
-        const [quartos, ativas, painel] = await Promise.all([
-            api.get('/quartos'), api.get('/limpezas/ativas'), api.get('/presenca'),
+        const [quartos, ativas] = await Promise.all([
+            api.get('/quartos'), api.get('/limpezas/ativas'),
         ]);
         quartosAtuais = quartos;
         limpezasAtuais = Object.fromEntries(ativas.map(l => [l.quartoId, l]));
@@ -397,26 +371,20 @@
                 return `<div class="active-cleaning"><div><strong title="${esc(nome.completo)}">${nome.numerico ? 'Quarto ' : ''}${esc(nome.titulo)}</strong><small>${esc(l.servicoNome || 'Limpeza')} · ${esc(l.camareiraNome || 'Aguardando equipe')}</small></div>${badge(STATUS_LIMPEZA, l.status)}</div>`;
             }).join('')
             : '<p class="muted">Nenhuma limpeza em aberto no momento.</p>';
-        document.getElementById('resumo-turno').textContent =
-            `${painel.emTurno.length} em turno · ${painel.naFila} limpeza(s) aguardando camareira`;
-        document.getElementById('lista-turno').innerHTML = painel.emTurno.length
-            ? painel.emTurno.map(p => `<tr><td class="cell-title" data-label="Camareira"><strong>${esc(p.nome)}</strong></td><td data-label="Início do turno">${dataHora(p.desde)}</td><td data-label="Limpezas hoje">${p.recebidasHoje}</td>
-                <td class="cell-actions"><button class="btn btn-link" data-encerrar="${esc(p.id)}" data-nome="${esc(p.nome)}">Encerrar turno</button></td></tr>`).join('')
-            : '<tr><td colspan="4">Ninguém em turno agora. As novas limpezas ficam na fila.</td></tr>';
+        const responsaveis = new Map();
+        ativas.filter(l => l.camareiraId).forEach(l => {
+            if (!responsaveis.has(l.camareiraId)) responsaveis.set(l.camareiraId, { nome: l.camareiraNome || 'Camareira', pendentes: 0, andamento: 0 });
+            const pessoa = responsaveis.get(l.camareiraId); if (l.status === 'em_andamento') pessoa.andamento++; else pessoa.pendentes++;
+        });
+        document.getElementById('resumo-responsaveis').textContent = `${ativas.filter(l => !l.camareiraId).length} demanda(s) disponíveis · ${responsaveis.size} camareira(s) com serviços assumidos`;
+        document.getElementById('lista-responsaveis').innerHTML = responsaveis.size
+            ? [...responsaveis.values()].map(p => `<tr><td class="cell-title" data-label="Camareira"><strong>${esc(p.nome)}</strong></td><td data-label="Aguardando início">${p.pendentes}</td><td data-label="Limpando">${p.andamento}</td></tr>`).join('')
+            : '<tr><td colspan="3">As demandas ficam disponíveis até uma camareira assumir.</td></tr>';
 
         renderQuartos();
         document.getElementById('painel-atualizado').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · atualização automática a cada minuto`;
     }
 
-    document.getElementById('lista-turno').addEventListener('click', async (ev) => {
-        const b = ev.target.closest('[data-encerrar]');
-        if (!b || !confirm(`Encerrar o turno de ${b.dataset.nome}? As limpezas não iniciadas vão para outra camareira.`)) return;
-        try {
-            const r = await api.post(`/presenca/${b.dataset.encerrar}/checkout`, {});
-            toast(`Turno encerrado · ${r.repassadas} limpeza(s) repassada(s)`);
-            carregarGestor().catch(e => toast(e.message, true));
-        } catch (e) { toast(e.message, true); }
-    });
     const atualizarButton = document.getElementById('btn-atualizar');
     const MANUAL_REFRESH_INTERVAL = 180_000;
     let manualRefreshKey = null, nextManualRefresh = 0, monotonicRefreshEnd = 0;
@@ -474,11 +442,15 @@
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {
             document.getElementById('view-camareira').hidden = false;
+            maidRoomMap = createMaidRoomMap({ root: document.getElementById('maid-room-map'), usuarioId: usuario.uid, api, esc, toast, animateNumber, compact: true, refreshHost: document.getElementById('home-maid-refresh'),
+                onBusy: value => { ocupada = value; }, onChanged: () => carregarCamareira({ forcar: true }),
+                onOpenOwn: id => { const target = document.querySelector(`[data-my-cleaning-id="${CSS.escape(id)}"]`) || document.getElementById('meus-servicos'); target.scrollIntoView({ block: 'start', behavior: 'auto' }); target.focus?.({ preventScroll: true }); },
+            });
             import('<?= asset('js/staff-room-service.js') ?>').then(({ createStaffRoomService }) => {
                 roomServiceStaff = createStaffRoomService({ root: document.getElementById('home-room-service-root'), usuarioId: usuario.uid, api, toast, esc, compact: true, onStarted: () => carregarCamareira({ forcar: true }) });
                 roomServiceStaff.refresh();
             }).catch(() => { document.getElementById('home-room-service-root').textContent = 'Não foi possível carregar os pedidos de quarto. Atualize a página para tentar novamente.'; });
-            carregarCamareira().catch(e => toast(e.message, true));
+            carregarCamareira().then(() => { if (location.hash === '#meus-servicos') document.getElementById('meus-servicos').scrollIntoView({ block: 'start', behavior: 'auto' }); }).catch(e => { toast(e.message, true); maidRoomMap.refresh(); });
             setInterval(() => { if (!document.hidden && !ocupada) { carregarCamareira().catch(() => {}); roomServiceStaff?.refresh(); } }, 60_000);
         } else {
             if (usuario.uid && state.empresa?.id) manualRefreshKey = `zanotto:manual-refresh:${usuario.uid}:${state.empresa.id}`;

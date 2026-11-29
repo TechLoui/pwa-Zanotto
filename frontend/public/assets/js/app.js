@@ -172,7 +172,9 @@ async function boot() {
 }
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(console.warn));
+  const registerServiceWorker = () => navigator.serviceWorker.register('/sw.js').catch(console.warn);
+  if (document.readyState === 'complete') registerServiceWorker();
+  else window.addEventListener('load', registerServiceWorker, { once: true });
 }
 
 boot().catch(e => {
