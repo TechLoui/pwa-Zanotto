@@ -8,8 +8,11 @@ const rejectedCodes = new Set(['auth/user-disabled', 'auth/user-token-expired', 
 export let auth = null;
 try {
   if (!fbConfig.apiKey || !fbConfig.projectId) throw new Error('O acesso ainda não foi configurado. Fale com o administrador.');
-  const { initializeApp } = await import(`${base}/firebase-app.js`);
-  sdk = await import(`${base}/firebase-auth.js`);
+  const [{ initializeApp }, authSdk] = await Promise.all([
+    import(`${base}/firebase-app.js`),
+    import(`${base}/firebase-auth.js`),
+  ]);
+  sdk = authSdk;
   auth = sdk.getAuth(initializeApp(fbConfig));
   if (authEmulatorUrl) sdk.connectAuthEmulator(auth, authEmulatorUrl, { disableWarnings: true });
   await sdk.setPersistence(auth, sdk.browserLocalPersistence);

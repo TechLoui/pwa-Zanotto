@@ -1,4 +1,27 @@
 .session-recovery { position: fixed; inset: 0; z-index: 2200; display: grid; place-items: center; padding: 20px; background: #f3f0ebeb; backdrop-filter: blur(4px); }
+/* Keep a neutral structure painted while the real session is verified. No cached records. */
+.page-loading { display: none; }
+.page-private.is-loading .app-workspace { position: relative; }
+.page-private.is-loading .page-loading { display: flex; position: absolute; inset: 26px 24px 76px; flex-direction: column; gap: 18px; pointer-events: none; overflow: hidden; }
+.page-loading > p { margin: 0; color: var(--muted); font-size: 12px; }
+.page-loading-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
+.page-loading-stats > span { display: block; height: 112px; border: 1px solid var(--borda); border-radius: 22px; background: linear-gradient(#ede8e1,#ede8e1) 18px 22px / 42% 9px no-repeat,linear-gradient(#e8e1d8,#e8e1d8) 18px 48px / 28% 23px no-repeat,#fffdfa; }
+.page-loading-panel { display: grid; align-content: start; gap: 15px; min-height: 220px; padding: 24px; border: 1px solid var(--borda); border-radius: 24px; background: #fffdfa; }
+.page-loading-panel > span { display: block; height: 20px; border-radius: 6px; background: #f0ebe5; }
+.page-loading-panel > span:first-child { width: 30%; height: 12px; margin-bottom: 8px; }
+.page-loading-panel > span:last-child { width: 76%; }
+.navigation-progress { position: fixed; inset: 0 0 auto; height: 2px; z-index: 1900; pointer-events: none; overflow: hidden; opacity: 0; }
+.navigation-progress > span { display: block; width: 38%; height: 100%; background: var(--cor); }
+.is-navigating .navigation-progress { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .is-navigating .navigation-progress > span { animation: navigation-start 800ms cubic-bezier(.2,.7,.2,1) both; } }
+@keyframes navigation-start { from { transform: translateX(-100%); } to { transform: translateX(180%); } }
+@media (max-width:960px) {
+  .page-private.is-loading .page-loading { inset: calc(84px + env(safe-area-inset-top)) 18px calc(var(--bottom-nav-height) + 32px); gap: 14px; }
+  .page-loading-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .page-loading-stats > span { height: 104px; border-radius: 20px; }
+  .page-loading-stats > span:last-child { display: none; }
+  .page-loading-panel { padding: 20px; border-radius: 22px; }
+}
 .session-recovery[hidden] { display: none; }
 .session-recovery-card { width: min(100%, 420px); padding: 30px; border: 1px solid var(--borda); border-radius: 26px; background: #fffdfa; box-shadow: 0 14px 50px #38241115; }
 .session-recovery-card h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.25; letter-spacing: -.04em; }

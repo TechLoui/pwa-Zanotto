@@ -50,8 +50,8 @@ export function animateNumber(elementOrId, value, options = {}) {
   const now = performance.now();
   if (now - counterBatchAt > 40) counterBatchIndex = 0;
   counterBatchAt = now;
-  const start = now + Math.min(counterBatchIndex++, 4) * 45;
-  const duration = previous ? 420 : 760;
+  const start = now + Math.min(counterBatchIndex++, 3) * 24;
+  const duration = previous ? 260 : 420;
   const tick = time => {
     if (!element.isConnected || reducedMotion.matches || document.hidden) { record.finish(); return; }
     const progress = Math.max(0, Math.min(1, (time - start) / duration));
@@ -89,14 +89,15 @@ const pendingRoots = new Set();
 function reveal(elements) {
   elements.filter(el => el.isConnected && !played.has(el)).forEach((element, index) => {
     played.add(element);
-    if (reducedMotion.matches || document.hidden || !element.animate) return;
+    if (reducedMotion.matches || document.hidden || !element.animate || element.parentElement?.closest('[data-motion-entering]')) return;
     const row = element.matches(items);
+    element.setAttribute('data-motion-entering', '');
     const animation = element.animate([
-      { opacity: 0, transform: `translateY(${row ? 8 : 12}px)` },
+      { opacity: .94, transform: 'translateY(3px)' },
       { opacity: 1, transform: 'translateY(0)' },
-    ], { duration: row ? 360 : 460, delay: Math.min(index * 45, 225), easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' });
+    ], { duration: row ? 150 : 180, delay: Math.min(index * 12, 48), easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'backwards' });
     entrances.add(animation);
-    animation.finished.catch(() => {}).finally(() => entrances.delete(animation));
+    animation.finished.catch(() => {}).finally(() => { entrances.delete(animation); element.removeAttribute('data-motion-entering'); });
   });
 }
 

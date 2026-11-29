@@ -3,7 +3,7 @@ const nameOf = property => String(property?.nome || '').trim() || 'Propriedade';
 const normalized = value => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
 
 function logoOf(property) {
-  if (/^(?:pousada\s+)?casa\s+zanotto$/i.test(nameOf(property))) return '/assets/img/logo-horizontal.png';
+  if (/^(?:pousada\s+)?casa\s+zanotto$/i.test(nameOf(property))) return '/assets/img/logo-horizontal.webp';
   const logo = property?.branding?.logoDataUrl;
   if (typeof logo === 'string' && logo.length <= 260000 && /^data:image\/(?:png|jpeg|webp);base64,[a-z\d+/]+={0,2}$/i.test(logo)) return logo;
   return null;

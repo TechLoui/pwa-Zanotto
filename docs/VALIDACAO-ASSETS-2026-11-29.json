@@ -1,0 +1,620 @@
+{
+  "date": "2026-11-29",
+  "method": "Technical delivery derivatives: Lanczos aspect-preserving max192x192 icons, logo max640px wide; exact lossless WebP; original PNG files retained unchanged.",
+  "summary": {
+    "files": 32,
+    "sourceBytes": 26713184,
+    "deliveryBytes": 596248,
+    "reductionPercent": 97.77
+  },
+  "assets": [
+    {
+      "source": "frontend/public/assets/img/icons-modern/areas.png",
+      "delivery": "frontend/public/assets/img/icons-modern/areas.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 607379,
+      "deliveryBytes": 14278,
+      "sourceSha256Unchanged": "e6348f7c61986489648a39fcb188ac4b01a814c92061f81328755ceb4163a120",
+      "expectedResizedRgbaSha256": "16e24ee09b6760ae676b5b9b62f640cc1d7605c44f98ccad542e7be5198db3a3",
+      "decodedDeliveryRgbaSha256": "16e24ee09b6760ae676b5b9b62f640cc1d7605c44f98ccad542e7be5198db3a3",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/arrumacao.png",
+      "delivery": "frontend/public/assets/img/icons-modern/arrumacao.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 1204760,
+      "deliveryBytes": 22622,
+      "sourceSha256Unchanged": "1bc6bdafbb9cd2abb60aa21447973d95c9e4a8336bdbace13b59cc703ab16be0",
+      "expectedResizedRgbaSha256": "ea32929b6832d843d49766c51adc9f6ccef236678fe1c0e0e47a408330f3a6bc",
+      "decodedDeliveryRgbaSha256": "ea32929b6832d843d49766c51adc9f6ccef236678fe1c0e0e47a408330f3a6bc",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/brand.png",
+      "delivery": "frontend/public/assets/img/icons-modern/brand.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 650130,
+      "deliveryBytes": 16914,
+      "sourceSha256Unchanged": "8d4e97dc0f39f66dd4a8840e9912e03e29251d9a41bb7a5a1bdd82a4a4665de3",
+      "expectedResizedRgbaSha256": "ebf46aac019b8f762e6f9bdf2180e81984f2b736fc4317c4c3c3e589db5b5c81",
+      "decodedDeliveryRgbaSha256": "ebf46aac019b8f762e6f9bdf2180e81984f2b736fc4317c4c3c3e589db5b5c81",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/camera-proof.png",
+      "delivery": "frontend/public/assets/img/icons-modern/camera-proof.webp",
+      "sourceDimensions": [
+        1266,
+        1242
+      ],
+      "deliveryDimensions": [
+        192,
+        188
+      ],
+      "sourceBytes": 1196225,
+      "deliveryBytes": 21202,
+      "sourceSha256Unchanged": "6309a451826381940bf6af7e2ebff97d1db1846a675383ba45adf966a63dd1c7",
+      "expectedResizedRgbaSha256": "d7b7c2ac7faa1f7e456ed7281fd6ed03d34949cd15c6b4afcb47752602e57e47",
+      "decodedDeliveryRgbaSha256": "d7b7c2ac7faa1f7e456ed7281fd6ed03d34949cd15c6b4afcb47752602e57e47",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/clean.png",
+      "delivery": "frontend/public/assets/img/icons-modern/clean.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 904823,
+      "deliveryBytes": 18976,
+      "sourceSha256Unchanged": "f40aa524c306c37f2cb7c0052fe4dae50beb48ebb64dcced73d231f62510ac46",
+      "expectedResizedRgbaSha256": "76c04437c936d1264540b2f93377eb8ce76c5b0247187f39af8587ad11c4dec6",
+      "decodedDeliveryRgbaSha256": "76c04437c936d1264540b2f93377eb8ce76c5b0247187f39af8587ad11c4dec6",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/deck.png",
+      "delivery": "frontend/public/assets/img/icons-modern/deck.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 731545,
+      "deliveryBytes": 16412,
+      "sourceSha256Unchanged": "cc549b97687c71e9685ab6e9dda814cddc6e7b7c10669711771f1060a844fa4e",
+      "expectedResizedRgbaSha256": "b628b324889436872dc704e9dd1241037df88dd57ce1f29df64db766f6a2bfb1",
+      "decodedDeliveryRgbaSha256": "b628b324889436872dc704e9dd1241037df88dd57ce1f29df64db766f6a2bfb1",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/demands.png",
+      "delivery": "frontend/public/assets/img/icons-modern/demands.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 846210,
+      "deliveryBytes": 17552,
+      "sourceSha256Unchanged": "3b789c8ce80cc5f2df535d724615d6400146a3a612008bf566074cc2f621ce33",
+      "expectedResizedRgbaSha256": "83c27c03fdd80bd71404e9fe860e9e5d32f45efc3a350aafc2e5c5522affc6dd",
+      "decodedDeliveryRgbaSha256": "83c27c03fdd80bd71404e9fe860e9e5d32f45efc3a350aafc2e5c5522affc6dd",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/finance.png",
+      "delivery": "frontend/public/assets/img/icons-modern/finance.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 828937,
+      "deliveryBytes": 16882,
+      "sourceSha256Unchanged": "4721a8b6bf9c791d5c4a34f3065a8c7ec0dc9672d56fb22ba4705775b3d630ce",
+      "expectedResizedRgbaSha256": "11077c94bcc461c7f7977d072b06bab63599b1640849d8598172f030c44e10d7",
+      "decodedDeliveryRgbaSha256": "11077c94bcc461c7f7977d072b06bab63599b1640849d8598172f030c44e10d7",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/history.png",
+      "delivery": "frontend/public/assets/img/icons-modern/history.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 1025738,
+      "deliveryBytes": 21292,
+      "sourceSha256Unchanged": "8b06807b33364e8e64b9c224bf7a2dbe435aae4e57c807e802571767fae96423",
+      "expectedResizedRgbaSha256": "23cd6a39de789c072a5d469763c9baac40c59584471eebf36bbbe93ff573587b",
+      "decodedDeliveryRgbaSha256": "23cd6a39de789c072a5d469763c9baac40c59584471eebf36bbbe93ff573587b",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/housekeeping.png",
+      "delivery": "frontend/public/assets/img/icons-modern/housekeeping.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 593348,
+      "deliveryBytes": 13984,
+      "sourceSha256Unchanged": "baf818a71c49e8ea2f17696762a421fd921ac76c5d2190541ea7711201d9f9ce",
+      "expectedResizedRgbaSha256": "9294981762f8e5c8233b022dcaad8ee2edd5d23dcb7d8a89ffa99efc7ca932c7",
+      "decodedDeliveryRgbaSha256": "9294981762f8e5c8233b022dcaad8ee2edd5d23dcb7d8a89ffa99efc7ca932c7",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/integration.png",
+      "delivery": "frontend/public/assets/img/icons-modern/integration.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 604014,
+      "deliveryBytes": 13288,
+      "sourceSha256Unchanged": "ee9d3848f38af4f5f10919d833054d1e6e9d98e0549fff9db1df82ba925a9958",
+      "expectedResizedRgbaSha256": "0f3b55afb91035e6e32642e4cd576739b7437ab6e76bcd5212f0065b508db258",
+      "decodedDeliveryRgbaSha256": "0f3b55afb91035e6e32642e4cd576739b7437ab6e76bcd5212f0065b508db258",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/logout.png",
+      "delivery": "frontend/public/assets/img/icons-modern/logout.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 556061,
+      "deliveryBytes": 11910,
+      "sourceSha256Unchanged": "a0a5d9eaf7bb84c59d2e990576af24c240cefc7115c81430e3bbb21a2b56a596",
+      "expectedResizedRgbaSha256": "4b4fa12a69dd563bcc7e4d13926a00b91fc2a46f82540b27061aefab95b018e6",
+      "decodedDeliveryRgbaSha256": "4b4fa12a69dd563bcc7e4d13926a00b91fc2a46f82540b27061aefab95b018e6",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/message-templates.png",
+      "delivery": "frontend/public/assets/img/icons-modern/message-templates.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 1092573,
+      "deliveryBytes": 21136,
+      "sourceSha256Unchanged": "297e1dc74d103dc671a1a72661ac8dc508a17759c2aeeeaaa9d2a9369c832d35",
+      "expectedResizedRgbaSha256": "a831f519dbe39bc930c10821569022425b3e22f7a06c7f930b359ff74942ef4d",
+      "decodedDeliveryRgbaSha256": "a831f519dbe39bc930c10821569022425b3e22f7a06c7f930b359ff74942ef4d",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/more.png",
+      "delivery": "frontend/public/assets/img/icons-modern/more.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 938335,
+      "deliveryBytes": 20240,
+      "sourceSha256Unchanged": "f53b90ad975ae77ea2b577f6faf4664d8b535bce10be1832763942e38d9247fe",
+      "expectedResizedRgbaSha256": "2cbb3b8724a1e55391e0f58bdd502927dae72cdcaf6853d8481231db7957957c",
+      "decodedDeliveryRgbaSha256": "2cbb3b8724a1e55391e0f58bdd502927dae72cdcaf6853d8481231db7957957c",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/notifications.png",
+      "delivery": "frontend/public/assets/img/icons-modern/notifications.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 888423,
+      "deliveryBytes": 18172,
+      "sourceSha256Unchanged": "fd732300d26163a49d3326ffea6b6e8b7bfb0467e4d128c582980356b104168e",
+      "expectedResizedRgbaSha256": "0cbf2d6afb8c28bbf509342d2177b5b5909fbe8f2d2ab30fd543d2945693e8b5",
+      "decodedDeliveryRgbaSha256": "0cbf2d6afb8c28bbf509342d2177b5b5909fbe8f2d2ab30fd543d2945693e8b5",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/outdoor-furniture.png",
+      "delivery": "frontend/public/assets/img/icons-modern/outdoor-furniture.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 971292,
+      "deliveryBytes": 24126,
+      "sourceSha256Unchanged": "d336d786077652bf719bb1495942ccc5edea653b1bd14a82c7d165d1922f5d3c",
+      "expectedResizedRgbaSha256": "b10a4522bf12f5afc8c4ebb1e9e9eac39741da624e90a9793026ed082a112828",
+      "decodedDeliveryRgbaSha256": "b10a4522bf12f5afc8c4ebb1e9e9eac39741da624e90a9793026ed082a112828",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/overview.png",
+      "delivery": "frontend/public/assets/img/icons-modern/overview.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 649128,
+      "deliveryBytes": 12598,
+      "sourceSha256Unchanged": "4a109e8015ee8e65711856ef9adec74117057786f5d82482d20c6f8a9d21e529",
+      "expectedResizedRgbaSha256": "d7987c5551b6f6d22ecbe30a88e3fad315ee747db549664d60ab3eb92f07cd75",
+      "decodedDeliveryRgbaSha256": "d7987c5551b6f6d22ecbe30a88e3fad315ee747db549664d60ab3eb92f07cd75",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/payment-received.png",
+      "delivery": "frontend/public/assets/img/icons-modern/payment-received.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 1242739,
+      "deliveryBytes": 23206,
+      "sourceSha256Unchanged": "206799e9241a23e68900712cbb206831664384ecad6bf06658a621108f26892b",
+      "expectedResizedRgbaSha256": "e273bb51af0e68e81ea3d1d63ed236f84ce745e3b5145ded72f0e5ee9c1f5623",
+      "decodedDeliveryRgbaSha256": "e273bb51af0e68e81ea3d1d63ed236f84ce745e3b5145ded72f0e5ee9c1f5623",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/pending.png",
+      "delivery": "frontend/public/assets/img/icons-modern/pending.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 601333,
+      "deliveryBytes": 14902,
+      "sourceSha256Unchanged": "c893ed80bdf8b948d9e10b9441997a6ce5aef8e741486e278b1c90a2459becdb",
+      "expectedResizedRgbaSha256": "fd6109d4d4801868012562b8bd29912a7542f7916508ba8cb31c38146f28a51f",
+      "decodedDeliveryRgbaSha256": "fd6109d4d4801868012562b8bd29912a7542f7916508ba8cb31c38146f28a51f",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/progress.png",
+      "delivery": "frontend/public/assets/img/icons-modern/progress.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 454056,
+      "deliveryBytes": 12608,
+      "sourceSha256Unchanged": "83372e394c87dcbad9653034539e8f47763b620c1f22081fc6506f17cf4bc3ca",
+      "expectedResizedRgbaSha256": "a221ab86714e6227612ec8d8bb478d2fb60f352d50a05f0ed195c6e71fdb765f",
+      "decodedDeliveryRgbaSha256": "a221ab86714e6227612ec8d8bb478d2fb60f352d50a05f0ed195c6e71fdb765f",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/properties.png",
+      "delivery": "frontend/public/assets/img/icons-modern/properties.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 684106,
+      "deliveryBytes": 13068,
+      "sourceSha256Unchanged": "6cd93cf1b14cdd06952cc0b20b155a57832957543bd2c3040d99b4ab9a843577",
+      "expectedResizedRgbaSha256": "3613b0a52364747d67a16569585ecfade2d3f434e0a70051d4d8d5b7441ca679",
+      "decodedDeliveryRgbaSha256": "3613b0a52364747d67a16569585ecfade2d3f434e0a70051d4d8d5b7441ca679",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/reception.png",
+      "delivery": "frontend/public/assets/img/icons-modern/reception.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 1006339,
+      "deliveryBytes": 20696,
+      "sourceSha256Unchanged": "7c5cea3c8a3eacf1d2d0b2e2d4c8d2c90c8bc7319d24c2341c99026db74d00b4",
+      "expectedResizedRgbaSha256": "8d7c31bd2c9dc96faf948e7ad40ad6e2f39666d592eb1fe7c239d7ee075cbff6",
+      "decodedDeliveryRgbaSha256": "8d7c31bd2c9dc96faf948e7ad40ad6e2f39666d592eb1fe7c239d7ee075cbff6",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/restaurant.png",
+      "delivery": "frontend/public/assets/img/icons-modern/restaurant.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 1056968,
+      "deliveryBytes": 23094,
+      "sourceSha256Unchanged": "0d366fc87edbeb5d32ec0b8a587c82be366c19de2da185e38c60af9d563a97b3",
+      "expectedResizedRgbaSha256": "2311101d313c9a91c6dd0b7926b2c8bdce44ef5e5c1a43098070f52699af9b5c",
+      "decodedDeliveryRgbaSha256": "2311101d313c9a91c6dd0b7926b2c8bdce44ef5e5c1a43098070f52699af9b5c",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/room-service.png",
+      "delivery": "frontend/public/assets/img/icons-modern/room-service.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 757537,
+      "deliveryBytes": 15036,
+      "sourceSha256Unchanged": "b63ede461566937674b514d8791f7a7727fe7ab96277a924dea50c7fc9d41a09",
+      "expectedResizedRgbaSha256": "bba64ffccf0d4827f46d3e6289053b4e388d9dc5b1fff0170b874a7379faaaeb",
+      "decodedDeliveryRgbaSha256": "bba64ffccf0d4827f46d3e6289053b4e388d9dc5b1fff0170b874a7379faaaeb",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/rooms.png",
+      "delivery": "frontend/public/assets/img/icons-modern/rooms.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 687952,
+      "deliveryBytes": 12670,
+      "sourceSha256Unchanged": "758cf54f3d5090806cfb9dff0c42161dffbfa32e2a9c1237148c11525d5ff810",
+      "expectedResizedRgbaSha256": "26bc77eb71c2abb3d600987c6cf273903a7354c96d9df2c6f40052581f359bb6",
+      "decodedDeliveryRgbaSha256": "26bc77eb71c2abb3d600987c6cf273903a7354c96d9df2c6f40052581f359bb6",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/schedule.png",
+      "delivery": "frontend/public/assets/img/icons-modern/schedule.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 1220737,
+      "deliveryBytes": 22964,
+      "sourceSha256Unchanged": "ece9908370da5ad1013c0d451bed56fe9e3cc59357a8db5f9f7ed6469f2ca226",
+      "expectedResizedRgbaSha256": "6850c046db8e71f0dcc29c40df5a8a1b40eb58c96eb9939737adc0e29c25719b",
+      "decodedDeliveryRgbaSha256": "6850c046db8e71f0dcc29c40df5a8a1b40eb58c96eb9939737adc0e29c25719b",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/send-test.png",
+      "delivery": "frontend/public/assets/img/icons-modern/send-test.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 873210,
+      "deliveryBytes": 19070,
+      "sourceSha256Unchanged": "3963c496de3348b4acb5985b4b43b5b892bf29185da5b7d47d41cd7c42683cb5",
+      "expectedResizedRgbaSha256": "4d22823953deed133233cfc11c9834b2c2499666d54d2838b28184a2ac070633",
+      "decodedDeliveryRgbaSha256": "4d22823953deed133233cfc11c9834b2c2499666d54d2838b28184a2ac070633",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/services.png",
+      "delivery": "frontend/public/assets/img/icons-modern/services.webp",
+      "sourceDimensions": [
+        1241,
+        1267
+      ],
+      "deliveryDimensions": [
+        188,
+        192
+      ],
+      "sourceBytes": 996694,
+      "deliveryBytes": 19548,
+      "sourceSha256Unchanged": "31c4b666b5acaac1643ab3c5cceb3008926fc9643a6a6b8dffd5cbfa6389af4f",
+      "expectedResizedRgbaSha256": "a5e27de7b13df913815c3915f92d09385572036dcb3b88a540152c450b39efec",
+      "decodedDeliveryRgbaSha256": "a5e27de7b13df913815c3915f92d09385572036dcb3b88a540152c450b39efec",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/settings.png",
+      "delivery": "frontend/public/assets/img/icons-modern/settings.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 856752,
+      "deliveryBytes": 18326,
+      "sourceSha256Unchanged": "80d87a8d2133e382dd3b8685d50a3540a7e9d603e4a2f87b9ee6381fdd0773ab",
+      "expectedResizedRgbaSha256": "a235f6b9279285fc88324c601664b42f908fc21b8c913191ee8ac73151fb17cd",
+      "decodedDeliveryRgbaSha256": "a235f6b9279285fc88324c601664b42f908fc21b8c913191ee8ac73151fb17cd",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/team.png",
+      "delivery": "frontend/public/assets/img/icons-modern/team.webp",
+      "sourceDimensions": [
+        1254,
+        1254
+      ],
+      "deliveryDimensions": [
+        192,
+        192
+      ],
+      "sourceBytes": 691150,
+      "deliveryBytes": 15368,
+      "sourceSha256Unchanged": "0a51836d9d1e2dda355ad45c642c9561edb73a31ab3d3b06fe0d2d6d4c04ce60",
+      "expectedResizedRgbaSha256": "f19724a4872dff62f2ccef20c092f4e3948e003a4f25343759322a1a456b0e27",
+      "decodedDeliveryRgbaSha256": "f19724a4872dff62f2ccef20c092f4e3948e003a4f25343759322a1a456b0e27",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/icons-modern/whatsapp.png",
+      "delivery": "frontend/public/assets/img/icons-modern/whatsapp.webp",
+      "sourceDimensions": [
+        1312,
+        1199
+      ],
+      "deliveryDimensions": [
+        192,
+        175
+      ],
+      "sourceBytes": 644672,
+      "deliveryBytes": 12718,
+      "sourceSha256Unchanged": "4ea8dbe2dd500591be2a934cb644bb48fe48895cc90c3f117ffad38a7d3b64fb",
+      "expectedResizedRgbaSha256": "9e5eed7dc33c04fae5815b79f5228a719c670d9a022d7547ed5d56ca64af3c2a",
+      "decodedDeliveryRgbaSha256": "9e5eed7dc33c04fae5815b79f5228a719c670d9a022d7547ed5d56ca64af3c2a",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    },
+    {
+      "source": "frontend/public/assets/img/logo-horizontal.png",
+      "delivery": "frontend/public/assets/img/logo-horizontal.webp",
+      "sourceDimensions": [
+        2172,
+        724
+      ],
+      "deliveryDimensions": [
+        640,
+        213
+      ],
+      "sourceBytes": 650018,
+      "deliveryBytes": 51390,
+      "sourceSha256Unchanged": "f38f8e5584dad3aa44257f2bd5a812a1a92c6cb0e907813fad2f0b0dd0ab90b3",
+      "expectedResizedRgbaSha256": "2238ea664c8328f772b2c1d890c1d0444dfbb03e0cb662db07c58c1961274062",
+      "decodedDeliveryRgbaSha256": "2238ea664c8328f772b2c1d890c1d0444dfbb03e0cb662db07c58c1961274062",
+      "losslessDecodedPixelsMatch": true,
+      "originalUnchanged": true
+    }
+  ]
+}

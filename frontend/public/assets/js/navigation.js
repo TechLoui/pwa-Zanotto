@@ -1,4 +1,18 @@
 // Navegação móvel independente dos dados da operação.
+// Keep native navigation, downloads, history and modified clicks intact.
+document.addEventListener('click', event => {
+  const link = event.target.closest?.('.desktop-nav a,.bottom-nav a,.more-links a');
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+  const target = new URL(link.href, location.href);
+  if (target.origin !== location.origin) return;
+  if (target.pathname === location.pathname && target.search === location.search) {
+    if (!target.hash || target.hash === location.hash) event.preventDefault();
+    return;
+  }
+  queueMicrotask(() => { if (!event.defaultPrevented) document.body.classList.add('is-navigating'); });
+});
+window.addEventListener('pageshow', () => document.body.classList.remove('is-navigating'));
+
 const panel = document.getElementById('more-panel');
 const trigger = document.querySelector('[data-toggle-more]');
 const backdrop = document.querySelector('.more-backdrop');

@@ -22,8 +22,8 @@ export function applyBrand(empresa = null) {
     root.style.setProperty('--cor-suave', mix(color, 255, .92));
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
     const casa = !empresa || /casa\s+zanotto/i.test(empresa.nome || '');
-    const logo = empresa?.branding?.logoDataUrl || (casa ? '/assets/img/logo-horizontal.png' : '/assets/img/icons-modern/properties.png');
-    const headerLogo = casa ? '/assets/img/logo-horizontal.png' : logo;
+    const logo = empresa?.branding?.logoDataUrl || (casa ? '/assets/img/logo-horizontal.webp' : '/assets/img/icons-modern/properties.webp');
+    const headerLogo = casa ? '/assets/img/logo-horizontal.webp' : logo;
     const name = empresa?.nome || 'Casa Zanotto';
     if (empresa) document.title = document.title.split(' · ')[0] + ' · ' + name;
     document.querySelectorAll('[data-brand-logo]').forEach(el => {
@@ -37,7 +37,7 @@ export function applyBrand(empresa = null) {
         const image = frame.querySelector('img');
         if (!image) return;
         const uploaded = empresa?.branding?.logoDataUrl;
-        image.src = emblemCasa ? '/assets/img/logo.webp' : typeof uploaded === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(uploaded) ? uploaded : '/assets/img/icons-modern/properties.png';
+        image.src = emblemCasa ? '/assets/img/logo.webp' : typeof uploaded === 'string' && /^data:image\/(png|jpeg|webp);base64,/i.test(uploaded) ? uploaded : '/assets/img/icons-modern/properties.webp';
         image.alt = name;
     });
 }
@@ -88,7 +88,7 @@ export function createBrandEditor(root, initial = null) {
     let logo = initial?.logoDataUrl || null, busy = false;
     let primaryColor = logo ? accessibleColor(initial?.primaryColor) : CASA_COLOR;
     function update() {
-        preview.src = logo || '/assets/img/icons-modern/properties.png';
+        preview.src = logo || '/assets/img/icons-modern/properties.webp';
         sample.style.background = primaryColor;
         sample.textContent = logo ? 'Cor da logo' : 'Laranja padrão';
         remove.disabled = busy || !logo;

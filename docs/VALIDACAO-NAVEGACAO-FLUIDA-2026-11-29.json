@@ -1,0 +1,180 @@
+{
+  "date": "2026-11-29",
+  "branch": "feat/casa-zanotto-php",
+  "scope": "Local PHP and JavaScript; auth/API mocked; no production writes, WhatsApp sends or Artax requests.",
+  "assets": {
+    "files": 32,
+    "sourceBytes": 26713184,
+    "deliveryBytes": 596248,
+    "reductionPercent": 97.77
+  },
+  "measurement": {
+    "conditions": {
+      "authDelayMs": 800,
+      "pageReadDelayMs": 300,
+      "motion": "no-preference",
+      "viewportWidths": [
+        1366,
+        390
+      ]
+    },
+    "rows": [
+      {
+        "width": 1366,
+        "path": "/",
+        "native": false,
+        "beforeMain": 1198,
+        "loaderPaint": 444,
+        "afterMain": 1142,
+        "beforeData": 1538,
+        "afterData": 1471,
+        "beforeEntranceMax": 685,
+        "afterEntranceMax": 228,
+        "requests": 3,
+        "outgoingOpaque": null
+      },
+      {
+        "width": 1366,
+        "path": "/quartos",
+        "native": true,
+        "beforeMain": 1236,
+        "loaderPaint": 264,
+        "afterMain": 1178,
+        "beforeData": 1566,
+        "afterData": 1513,
+        "beforeEntranceMax": 640,
+        "afterEntranceMax": 228,
+        "requests": 3,
+        "outgoingOpaque": true
+      },
+      {
+        "width": 1366,
+        "path": "/financeiro",
+        "native": true,
+        "beforeMain": 1117,
+        "loaderPaint": 160,
+        "afterMain": 975,
+        "beforeData": 1737,
+        "afterData": 1602,
+        "beforeEntranceMax": 685,
+        "afterEntranceMax": 228,
+        "requests": 4,
+        "outgoingOpaque": true
+      },
+      {
+        "width": 1366,
+        "path": "/",
+        "native": true,
+        "beforeMain": 1119,
+        "loaderPaint": 476,
+        "afterMain": 1409,
+        "beforeData": 1435,
+        "afterData": 1724,
+        "beforeEntranceMax": 685,
+        "afterEntranceMax": 228,
+        "requests": 3,
+        "outgoingOpaque": true
+      },
+      {
+        "width": 390,
+        "path": "/",
+        "native": false,
+        "beforeMain": 1011,
+        "loaderPaint": 140,
+        "afterMain": 957,
+        "beforeData": 1367,
+        "afterData": 1281,
+        "beforeEntranceMax": 685,
+        "afterEntranceMax": 228,
+        "requests": 3,
+        "outgoingOpaque": null
+      },
+      {
+        "width": 390,
+        "path": "/quartos",
+        "native": true,
+        "beforeMain": 1027,
+        "loaderPaint": 160,
+        "afterMain": 993,
+        "beforeData": 1374,
+        "afterData": 1308,
+        "beforeEntranceMax": 640,
+        "afterEntranceMax": 228,
+        "requests": 3,
+        "outgoingOpaque": true
+      },
+      {
+        "width": 390,
+        "path": "/financeiro",
+        "native": true,
+        "beforeMain": 1059,
+        "loaderPaint": 124,
+        "afterMain": 940,
+        "beforeData": 1694,
+        "afterData": 1561,
+        "beforeEntranceMax": 685,
+        "afterEntranceMax": 228,
+        "requests": 4,
+        "outgoingOpaque": true
+      },
+      {
+        "width": 390,
+        "path": "/",
+        "native": true,
+        "beforeMain": 1057,
+        "loaderPaint": 128,
+        "afterMain": 977,
+        "beforeData": 1390,
+        "afterData": 1293,
+        "beforeEntranceMax": 685,
+        "afterEntranceMax": 228,
+        "requests": 3,
+        "outgoingOpaque": true
+      }
+    ],
+    "safetyPassed": true,
+    "timerPassed": 5,
+    "timerFailed": 0,
+    "actualBFCache": true,
+    "historyPassed": true,
+    "errors": [],
+    "external": [],
+    "blocked": []
+  },
+  "regressions": {
+    "navigation": {
+      "passed": 33,
+      "failed": 0
+    },
+    "properties": {
+      "passed": 16,
+      "failed": 0
+    },
+    "loadingAndCurrentTab": {
+      "passed": 2,
+      "failed": 0
+    },
+    "sessionAndTimer": {
+      "passed": 5,
+      "failed": 0
+    },
+    "apiContext": {
+      "passed": 10,
+      "failed": 0
+    }
+  },
+  "syntax": {
+    "php": 7,
+    "frontendJavascript": 12,
+    "packager": 1,
+    "renderedScripts": 36
+  },
+  "package": {
+    "manifestFilesVerified": 114,
+    "sourceFilesIdentical": 109,
+    "deliveryIcons": 31,
+    "pngMastersExcluded": 32,
+    "zipBytes": 1892486,
+    "publicFiles": 115
+  }
+}

@@ -1,6 +1,6 @@
 <?php /** @var string $qrToken */ ?>
 <section class="guest-room-service" id="guest-room-service">
-    <img class="guest-logo" data-brand-logo src="/assets/img/logo-horizontal.png" alt="Casa Zanotto" width="210" height="72">
+    <img class="guest-logo" data-brand-logo src="/assets/img/logo-horizontal.webp" alt="Casa Zanotto" width="210" height="72">
     <p class="guest-property" id="guest-property"></p>
     <h1>Um cuidado para o seu quarto</h1><p class="guest-room-name" id="guest-room-name">Carregando a acomodação…</p>
     <ol class="guest-progress" aria-label="Etapas da solicitação"><li data-guest-step="1" aria-current="step">Confirme a hospedagem</li><li data-guest-step="2">Escolha o cuidado</li><li data-guest-step="3">Acompanhe o pedido</li></ol>

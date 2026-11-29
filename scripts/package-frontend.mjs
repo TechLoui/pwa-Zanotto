@@ -65,12 +65,19 @@ async function collect(directory, extensions) {
   }
   return files;
 }
-const files = [
+const sourceFiles = [
   'app/includes/helpers.php', ...await collect('app/views', new Set(['.php'])),
   'public/index.php', 'public/manifest.webmanifest', 'public/sw.js',
   ...await collect('public/assets', new Set(['.css', '.js', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.woff', '.woff2'])),
   ...await collect('public/assets/fonts', new Set(['.txt'])),
 ];
+// Keep ImageGen masters in Git; ship only their verified UI delivery variants.
+const sourcePaths = new Set(sourceFiles);
+const files = sourceFiles.filter(file => {
+  if (!/^public\/assets\/img\/icons-modern\/[^/]+\.png$/.test(file) && file !== 'public/assets/img/logo-horizontal.png') return true;
+  if (!sourcePaths.has(file.replace(/\.png$/, '.webp'))) throw new Error(`Falta a versão WebP de entrega para ${file}.`);
+  return false;
+});
 await fs.mkdir(destination, { recursive: true });
 for (const file of files) {
   const target = path.join(destination, file);
@@ -111,7 +118,7 @@ RewriteRule ^ index.php [QSA,L]
 
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
-    <FilesMatch "\\.(png|webp|jpe?g|woff2?)$">
+    <FilesMatch "\\.(png|webp|jpe?g|woff2?|css|js)$">
         Header set Cache-Control "public, max-age=604800"
     </FilesMatch>
     <FilesMatch "\\.php$">

@@ -2,7 +2,7 @@
     <div class="login-story">
         <img class="login-photo" src="/assets/img/casa-zanotto.webp" alt="Jardim e varanda da Pousada Casa Zanotto" width="1536" height="1024">
         <div class="login-story-content">
-            <img class="login-story-logo" src="/assets/img/logo-horizontal.png" alt="Pousada Casa Zanotto" width="250" height="84">
+            <img class="login-story-logo" src="/assets/img/logo-horizontal.webp" alt="Pousada Casa Zanotto" width="250" height="84">
             <div class="login-message">
                 <span class="eyebrow">NOSSA CASA, NOSSO CUIDADO</span>
                 <h1>A hospitalidade começa<br>nos detalhes.</h1>
@@ -13,7 +13,7 @@
     </div>
     <div class="login-panel">
         <div class="login-box">
-            <img class="login-logo" src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="210" height="70">
+            <img class="login-logo" src="/assets/img/logo-horizontal.webp" data-brand-logo alt="Casa Zanotto" width="210" height="70">
             <form id="form-login" method="post" action="/login" autocomplete="on" aria-busy="true">
                 <label for="login-email">E-mail</label>
                 <input id="login-email" type="email" name="email" required autocomplete="username" placeholder="seuemail@exemplo.com" inputmode="email" autocapitalize="none" spellcheck="false">

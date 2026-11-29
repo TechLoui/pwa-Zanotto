@@ -12,12 +12,12 @@ function asset(string $path): string
     return '/assets/' . ltrim($path, '/') . '?v=' . $v;
 }
 
-/** Família exclusiva gerada com ImageGen; usa a transparência original do PNG. */
+/** Família exclusiva gerada com ImageGen; WebP de entrega com a transparência da fonte PNG. */
 function icon(string $name, string $class = ''): string
 {
     $allowed = ['overview', 'rooms', 'housekeeping', 'team', 'finance', 'properties', 'brand', 'more', 'integration', 'clean', 'progress', 'pending', 'services', 'whatsapp', 'settings', 'logout', 'demands', 'areas', 'room-service', 'message-templates', 'send-test', 'notifications', 'history', 'schedule', 'arrumacao', 'payment-received', 'camera-proof', 'restaurant', 'reception', 'deck', 'outdoor-furniture'];
     if (!in_array($name, $allowed, true)) return '';
-    return '<img class="ui-icon icon-' . e($name) . ' ' . e($class) . '" src="' . e(asset('img/icons-modern/' . $name . '.png')) . '" width="28" height="28" alt="" aria-hidden="true" loading="lazy" decoding="async">';
+    return '<img class="ui-icon icon-' . e($name) . ' ' . e($class) . '" src="' . e(asset('img/icons-modern/' . $name . '.webp')) . '" width="28" height="28" alt="" aria-hidden="true" loading="lazy" decoding="async">';
 }
 
 /** Renderiza a página no layout; $meta define título, acesso público e perfis. */

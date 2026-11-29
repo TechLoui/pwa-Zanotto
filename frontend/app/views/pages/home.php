@@ -38,7 +38,7 @@
 
     <aside class="dashboard-aside" aria-label="Resumo da operação">
     <section class="dashboard-panel distribution-panel" aria-labelledby="titulo-distribuicao">
-        <div class="section-heading"><h2 id="titulo-distribuicao">Situação dos quartos</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/overview.png') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
+        <div class="section-heading"><h2 id="titulo-distribuicao">Situação dos quartos</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/overview.webp') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
         <div class="room-distribution" id="room-distribution" role="img" aria-label="Aguardando dados da distribuição dos quartos">
             <div class="distribution-ring" aria-hidden="true"><div class="distribution-center"><strong id="distribution-percent">—</strong><span>limpo</span></div></div>
         </div>
@@ -50,7 +50,7 @@
     </section>
 
     <section class="operation-team dashboard-panel" id="equipe-responsavel" aria-labelledby="titulo-equipe-responsavel">
-        <div class="section-heading"><h2 id="titulo-equipe-responsavel">Responsáveis pelas demandas</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/team.png') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
+        <div class="section-heading"><h2 id="titulo-equipe-responsavel">Responsáveis pelas demandas</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/team.webp') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
         <p class="muted" id="resumo-responsaveis">Carregando demandas…</p>
         <div class="table-scroll"><table class="table responsive-table team-table">
             <thead><tr><th scope="col">Camareira</th><th scope="col">Aguardando início</th><th scope="col">Limpando</th></tr></thead>
@@ -162,7 +162,7 @@
         const el = document.getElementById('lista-tarefas');
         el.innerHTML = tarefas.length ? tarefas.map(t => `
             <article class="card tarefa" data-my-cleaning-id="${esc(t.id)}" tabindex="-1">
-                <div class="maid-task-heading"><img src="/assets/img/icons-modern/${(t.servicoId || 'limpeza') === 'limpeza' ? 'housekeeping' : t.servicoId === 'arrumacao' ? 'arrumacao' : 'services'}.png" width="44" height="44" alt="" aria-hidden="true"><div><h3 class="maid-task-service-name">${esc(t.servicoNome || 'Limpeza')}</h3><p class="maid-task-room"><span>Quarto</span> <strong>${esc(t.quartoNumero)}</strong></p></div></div>
+                <div class="maid-task-heading"><img src="/assets/img/icons-modern/${(t.servicoId || 'limpeza') === 'limpeza' ? 'housekeeping' : t.servicoId === 'arrumacao' ? 'arrumacao' : 'services'}.webp" width="44" height="44" alt="" aria-hidden="true"><div><h3 class="maid-task-service-name">${esc(t.servicoNome || 'Limpeza')}</h3><p class="maid-task-room"><span>Quarto</span> <strong>${esc(t.quartoNumero)}</strong></p></div></div>
                 <div class="maid-task-meta">${t.status === 'pendente' ? '<span class="badge st-neutro">Aguardando início</span>' : badge(STATUS_LIMPEZA, t.status)}<span>${t.origem === 'hospede' ? 'Pedido do hóspede' : 'Cuidado da casa'}</span></div>
                 <ol class="maid-task-steps" aria-label="Etapas do serviço"><li class="${t.status === 'pendente' ? 'is-current' : 'is-done'}"><span>1</span>Iniciar</li><li class="${t.status === 'em_andamento' ? 'is-current' : ''}"><span>2</span>Fotografar</li><li><span>3</span>Finalizar</li></ol>
                 ${t.observacao ? `<p class="obs">${esc(t.observacao)}</p>` : ''}
@@ -170,7 +170,7 @@
                     ? `<p class="maid-task-hint">O quarto está sob sua responsabilidade. Toque em Iniciar quando começar o serviço.</p><button type="button" class="btn btn-primary btn-grande" data-acao="iniciar" data-id="${esc(t.id)}">Iniciar serviço</button>`
                     : blocoFotos(t)}
             </article>`).join('')
-            : '<div class="maid-task-empty"><img src="/assets/img/icons-modern/clean.png" width="48" height="48" alt="" aria-hidden="true"><div><strong>Tudo em dia por aqui</strong><p>Assuma um quarto disponível ou um pedido dos hóspedes para começar.</p></div><a class="btn btn-secundario" href="#maid-map-title">Escolher quarto</a></div>';
+            : '<div class="maid-task-empty"><img src="/assets/img/icons-modern/clean.webp" width="48" height="48" alt="" aria-hidden="true"><div><strong>Tudo em dia por aqui</strong><p>Assuma um quarto disponível ou um pedido dos hóspedes para começar.</p></div><a class="btn btn-secundario" href="#maid-map-title">Escolher quarto</a></div>';
         el.setAttribute('aria-busy', 'false');
         const serverEpochMs = tarefas.map(task => Date.parse(task.servidorAgora || '')).find(Number.isFinite);
         serviceTimers.sync(tarefas, { anchor: Number.isFinite(serverEpochMs) ? { serverEpochMs, performanceMs: taskResponse.receivedAt } : getServerTimeAnchor() });
@@ -243,7 +243,7 @@
     const seletorRapido = createServicePicker(document.getElementById('room-service-picker'));
     const pedidoDialogo = document.getElementById('dlg-room-service');
     const ativoDialogo = document.getElementById('dlg-room-active');
-    const ROOM_ART = <?= json_encode(['limpo' => asset('img/icons-modern/clean.png'), 'em_limpeza' => asset('img/icons-modern/progress.png'), 'sujo' => asset('img/icons-modern/pending.png')], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
+    const ROOM_ART = <?= json_encode(['limpo' => asset('img/icons-modern/clean.webp'), 'em_limpeza' => asset('img/icons-modern/progress.webp'), 'sujo' => asset('img/icons-modern/pending.webp')], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
     const categoriaCurta = value => String(value || '').replace(/\s*\|\s*Pousada Casa Zanotto\s*$/i, '').replace(/\s*\|\s*/g, ' · ');
     function identidadeQuarto(q) {
         const completo = String(q.numero ?? q.nome ?? '').trim() || 'Quarto';

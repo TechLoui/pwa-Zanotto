@@ -57,7 +57,15 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <link rel="icon" href="/assets/img/logo.webp" type="image/webp">
     <link rel="apple-touch-icon" href="/assets/img/pwa/apple-touch-icon.png" sizes="180x180">
     <link rel="preload" href="/assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="/assets/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <?php if ($currentPath === '/login'): ?><link rel="preload" href="/assets/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin><?php endif; ?>
+    <?php if (!$public || $currentPath === '/login'): ?>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="<?= e(parse_url($config['api_url'], PHP_URL_SCHEME) . '://' . parse_url($config['api_url'], PHP_URL_HOST) . (parse_url($config['api_url'], PHP_URL_PORT) ? ':' . parse_url($config['api_url'], PHP_URL_PORT) : '')) ?>" crossorigin>
+    <link rel="modulepreload" href="<?= asset('js/app.js') ?>">
+    <link rel="modulepreload" href="<?= asset('js/auth.js') ?>">
+    <link rel="modulepreload" href="<?= asset('js/api.js') ?>">
+    <link rel="modulepreload" href="<?= asset('js/brand.js') ?>">
+    <?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/fonts.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/casa-ui.css') ?>">
@@ -91,7 +99,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 <?php if (!$public): ?>
 <aside class="app-sidebar" id="app-sidebar" aria-label="Navegação do sistema">
-    <button type="button" class="app-brand brand-lockup" data-brand-lockup data-property-trigger aria-label="Início" disabled><img class="sidebar-brand-horizontal" src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="210" height="70"><span class="sidebar-brand-emblem" data-brand-emblem data-emblem-casa="true" aria-hidden="true"><img src="/assets/img/logo.webp" alt="" width="447" height="559"></span></button>
+    <button type="button" class="app-brand brand-lockup" data-brand-lockup data-property-trigger aria-label="Início" disabled><img class="sidebar-brand-horizontal" src="/assets/img/logo-horizontal.webp" data-brand-logo alt="Casa Zanotto" width="210" height="70"><span class="sidebar-brand-emblem" data-brand-emblem data-emblem-casa="true" aria-hidden="true"><img src="/assets/img/logo.webp" alt="" width="447" height="559"></span></button>
     <span class="app-brand-caption">GESTÃO & HOSPITALIDADE</span>
     <nav class="desktop-nav" id="sidebar-navigation" aria-label="Menu principal">
         <span class="nav-group-label">O dia a dia</span>
@@ -108,10 +116,11 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="true" aria-label="Recolher menu lateral"><span class="sidebar-toggle-chevron" aria-hidden="true"></span></button>
 <div class="app-workspace">
     <header class="app-header brand-header">
-        <button type="button" class="mobile-brand brand-lockup" data-brand-lockup data-property-trigger aria-label="Início" disabled><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="148" height="49"></button>
+        <button type="button" class="mobile-brand brand-lockup" data-brand-lockup data-property-trigger aria-label="Início" disabled><img src="/assets/img/logo-horizontal.webp" data-brand-logo alt="Casa Zanotto" width="148" height="49"></button>
     </header>
+    <div class="page-loading" role="status" aria-live="polite"><p>Carregando…</p><div class="page-loading-stats" aria-hidden="true"><span></span><span></span><span></span></div><div class="page-loading-panel" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
 <?php endif; ?>
-<main class="container" id="conteudo" tabindex="-1"><?= $content ?></main>
+<main class="container" id="conteudo" tabindex="-1"<?= !$public ? ' inert aria-busy="true"' : '' ?>><?= $content ?></main>
 <?php if (!$public): ?>
     <footer class="app-footer"><span data-brand-name>Casa Zanotto</span><span>Cuidar faz parte da nossa casa.</span></footer>
 </div>
@@ -132,6 +141,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 </nav>
 <?php endif; ?>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<?php if (!$public): ?><div class="navigation-progress" aria-hidden="true"><span></span></div><?php endif; ?>
 <script type="module" src="<?= asset('js/navigation.js') ?>"></script>
 <?php if (!$public): ?><script type="module" src="<?= asset('js/sidebar.js') ?>"></script><?php endif; ?>
 <script type="module" src="<?= asset('js/motion.js') ?>"></script>

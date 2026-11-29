@@ -11,6 +11,12 @@ RewriteRule ^ - [L]
 
 RewriteRule ^ index.php [QSA,L]
 
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|png|webp|jpe?g|woff2?)$">
+        Header set Cache-Control "public, max-age=604800"
+    </FilesMatch>
+</IfModule>
+
 <Files "sw.js">
     Header set Service-Worker-Allowed "/"
     Header set Cache-Control "no-cache"

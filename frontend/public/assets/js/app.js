@@ -1,7 +1,9 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
-const { currentUser, getToken, logout } = await import(window.APP_CONFIG.authModuleUrl);
-const { api, setTenantContext } = await import(window.APP_CONFIG.apiModuleUrl);
-const { applyBrand } = await import(window.APP_CONFIG.brandModuleUrl);
+const [{ currentUser, getToken, logout }, { api, setTenantContext }, { applyBrand }] = await Promise.all([
+  import(window.APP_CONFIG.authModuleUrl),
+  import(window.APP_CONFIG.apiModuleUrl),
+  import(window.APP_CONFIG.brandModuleUrl),
+]);
 // Cosmetic assets must never delay authentication or prevent reading the data.
 export let animateNumber = (elementOrId, value, options = {}) => {
   const element = typeof elementOrId === 'string' ? document.getElementById(elementOrId) : elementOrId;
@@ -224,6 +226,8 @@ async function boot(resuming = false) {
     applyBrand(state.empresa);
   }
 
+  document.getElementById('conteudo')?.removeAttribute('inert');
+  document.getElementById('conteudo')?.setAttribute('aria-busy', 'false');
   document.body.classList.remove('is-loading');
   booted = true;
   readyResolve();
