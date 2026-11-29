@@ -2,6 +2,7 @@
   "name": "camareira-backend",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "npm@11.6.2",
   "type": "module",
   "main": "src/server.js",
   "engines": {
