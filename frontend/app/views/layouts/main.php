@@ -103,7 +103,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 </div>
 <div class="more-backdrop" data-close-more hidden></div>
 <section class="more-panel" id="more-panel" role="dialog" aria-label="Outros acessos" aria-modal="false" tabindex="-1" hidden>
-    <div class="more-panel-heading"><div><span class="eyebrow">SEU ESPAÇO</span><h2>Outros acessos</h2></div><button class="more-close" type="button" data-close-more>Fechar</button></div>
+    <div class="more-panel-heading"><button class="more-close" type="button" data-close-more aria-label="Fechar outros acessos"><span aria-hidden="true"></span></button></div>
     <nav class="more-links" aria-label="Outros acessos">
     <?php foreach ($secondary as [$href, $label, $name, $allowed, $description]): ?>
         <a href="<?= e($href) ?>" data-roles="<?= e($allowed) ?>" hidden <?= ($currentPath === $href || ($href === '/configuracoes' && str_starts_with($currentPath, '/configuracoes/'))) ? 'aria-current="page"' : '' ?>><?= icon($name) ?><span><strong><?= e($label) ?></strong><small><?= e($description) ?></small></span></a>
