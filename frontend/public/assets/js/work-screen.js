@@ -100,11 +100,19 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     target.querySelectorAll('[data-remover],[data-demand-remove-photo]').forEach(button => { button.dataset.workScreenAction = 'remove'; button.dataset.photoId = button.dataset.remover || button.dataset.demandRemovePhoto; button.removeAttribute('data-remover'); button.removeAttribute('data-demand-remove-photo'); });
     target.querySelectorAll('[data-demand-action="fotos"]').forEach(button => { button.dataset.workScreenAction = 'photos'; button.removeAttribute('data-demand-action'); });
     target.querySelectorAll('[data-service-timer]').forEach(element => element.remove());
-    target.querySelectorAll('small.muted').forEach(element => element.remove());
+    target.querySelectorAll('small.muted,.work-proof-empty').forEach(element => element.remove());
     target.querySelectorAll('[data-fotos]').forEach(element => element.removeAttribute('data-fotos'));
     // The source owns photo mutations; copied controls are routed through the
     // same callbacks rather than installing duplicate API handlers.
     target.querySelectorAll('button').forEach(button => { button.type = 'button'; });
+    const cameraButton = target.querySelector('[data-work-screen-action="photo"]');
+    if (cameraButton) {
+      const hasPhotos = Boolean(current.record.fotos?.length), icon = document.createElement('img'), title = document.createElement('span');
+      cameraButton.classList.add('work-camera-card'); cameraButton.classList.toggle('has-photos', hasPhotos);
+      cameraButton.setAttribute('aria-label', hasPhotos ? 'Tirar outra foto com a câmera' : 'Abrir câmera para tirar foto');
+      icon.src = artwork('camera-proof'); icon.alt = ''; icon.width = 64; icon.height = 64; icon.setAttribute('aria-hidden', 'true');
+      title.textContent = hasPhotos ? 'Tirar outra foto' : 'Tirar foto'; cameraButton.replaceChildren(icon, title);
+    }
     if (activePhotoControl) (target.querySelector(`[data-work-screen-action="${activePhotoControl}"]:not(:disabled)`) || root.querySelector('[data-work-stage-heading]'))?.focus({ preventScroll: true });
   }
   function update() {

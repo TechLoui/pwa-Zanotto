@@ -52,6 +52,13 @@
 .work-screen-photos { display: grid; gap: 12px; }
 .work-screen-photos .fotos { margin: 0; padding: 0; border: 0; background: none; }
 .work-screen .work-screen-photos .btn { width: 100%; border-radius: 14px; min-height: 48px; font-size: 15px; }
+.work-screen .work-screen-photos .work-camera-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 144px; margin-top: 14px; padding: 18px; border: 1.5px dashed #e4bc9f; border-radius: 20px; background: radial-gradient(ellipse at center, #fff7ec, #fcf9f5); color: #9e4b20; font-size: 17px; font-weight: 650; cursor: pointer; transition: border-color .18s ease, background .18s ease; }
+.work-camera-card img { display: block; width: 64px; height: 64px; object-fit: contain; transition: transform .18s ease; }
+.work-screen .work-camera-card:hover:not(:disabled) { border-color: #bd672f; background: #fff5e9; }
+.work-camera-card:hover:not(:disabled) img { transform: translateY(-2px); }
+.work-screen .work-screen-photos .work-camera-card.has-photos { flex-direction: row; gap: 12px; min-height: 72px; padding: 10px; }
+.work-camera-card.has-photos img { width: 44px; height: 44px; }
+.work-screen .work-camera-card:disabled { opacity: .55; cursor: wait; }
 .work-screen-photos small.muted { display: block; font-size: 13px; line-height: 1.5; margin-top: 10px; }
 .work-proof-heading, .work-screen-photos .maid-photo-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
 .work-proof-heading > span, .work-screen-photos .maid-photo-heading > span { font-size: 12px; color: #8a7b6d; }
@@ -103,5 +110,9 @@
   .work-clock-center > strong { font-size: 30px; }
   .work-screen-primary { min-height: 48px !important; }
   .work-screen-final-status { margin-top: 10px; }
+  .work-screen .work-screen-photos .work-camera-card:not(.has-photos) { min-height: 112px; gap: 6px; padding: 12px; }
+  .work-screen .work-screen-photos .work-camera-card.has-photos { min-height: 60px; margin-top: 6px; padding: 6px; }
+  .work-camera-card.has-photos img { width: 40px; height: 40px; }
+  .work-camera-card:not(.has-photos) img { width: 52px; height: 52px; }
 }
-@media (prefers-reduced-motion: reduce) { .work-clock.is-ready .work-clock-ring { animation: none; } .work-start-button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .work-clock.is-ready .work-clock-ring { animation: none; } .work-start-button, .work-camera-card, .work-camera-card img { transition: none; } }

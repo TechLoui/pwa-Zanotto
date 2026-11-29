@@ -11,7 +11,14 @@
 const MAX_LADO = 1600;
 const QUALIDADE = 0.75;
 
-export const cameraDisponivel = () => Boolean(navigator.mediaDevices?.getUserMedia) && window.isSecureContext;
+export const cameraDisponivel = () => typeof navigator.mediaDevices?.getUserMedia === 'function' && window.isSecureContext;
+
+function mensagemCamera(error) {
+  if (['NotAllowedError', 'PermissionDeniedError', 'SecurityError'].includes(error?.name)) return 'Permita o acesso à câmera nas configurações deste site no navegador e tente novamente.';
+  if (['NotFoundError', 'DevicesNotFoundError'].includes(error?.name)) return 'Nenhuma câmera foi encontrada. Confira se a câmera do aparelho está disponível e tente novamente.';
+  if (['NotReadableError', 'TrackStartError'].includes(error?.name)) return 'Não foi possível usar a câmera. Feche outros aplicativos que estejam usando a câmera e tente novamente.';
+  return 'Não foi possível abrir a câmera. Confira a permissão de câmera deste site e tente novamente.';
+}
 
 function carimbar(ctx, w, h, legenda) {
   const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
@@ -66,6 +73,7 @@ export function tirarFoto({ legenda = '' } = {}) {
     let urlPreview = null;
     let fechada = false;
     let geracaoCamera = 0;
+    const aoSair = () => fechar(null);
 
     const parar = () => {
       geracaoCamera++;
@@ -78,6 +86,7 @@ export function tirarFoto({ legenda = '' } = {}) {
       fechada = true;
       parar();
       if (urlPreview) URL.revokeObjectURL(urlPreview);
+      window.removeEventListener('pagehide', aoSair);
       tela.remove();
       resolve(resultado);
     };
@@ -99,9 +108,7 @@ export function tirarFoto({ legenda = '' } = {}) {
         erro.hidden = true;
       } catch (e) {
         if (fechada || geracao !== geracaoCamera) return;
-        erro.textContent = e.name === 'NotAllowedError'
-          ? 'Permita o acesso à câmera nas configurações do navegador para tirar a foto.'
-          : 'Não foi possível abrir a câmera.';
+        erro.textContent = mensagemCamera(e);
         erro.hidden = false;
       }
     }
@@ -114,6 +121,11 @@ export function tirarFoto({ legenda = '' } = {}) {
       canvas.width = Math.round(video.videoWidth * escala);
       canvas.height = Math.round(video.videoHeight * escala);
       const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        erro.textContent = 'Não foi possível preparar a câmera. Feche e tente novamente.';
+        erro.hidden = false;
+        return;
+      }
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       carimbar(ctx, canvas.width, canvas.height, legenda);
       canvas.toBlob((b) => {
@@ -151,6 +163,7 @@ export function tirarFoto({ legenda = '' } = {}) {
       ligar();
     });
 
+    window.addEventListener('pagehide', aoSair, { once: true });
     ligar();
   });
 }

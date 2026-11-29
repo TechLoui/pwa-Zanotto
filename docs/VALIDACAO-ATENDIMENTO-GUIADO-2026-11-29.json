@@ -1,0 +1,461 @@
+{
+  "data": "2026-11-29",
+  "titulo": "Atendimento guiado, escolha de sessão e retomada do serviço",
+  "estadoRelatorio": "Implementação e validação concluídas; backend publicado e conferido. Frontend PHP v18 empacotado e auditado, ainda não enviado à Hostinger.",
+  "escopo": {
+    "login": "Pergunta após cada login manual bem-sucedido; Sim usa persistência local e Não usa persistência de sessão do Firebase Auth. Sessão restaurada não repete a pergunta.",
+    "etapas": [
+      "Detalhes",
+      "Execução",
+      "Conferência"
+    ],
+    "execucao": "Uma execução por camareira e propriedade entre limpeza, pedido do hóspede e demanda de área; múltiplos pendentes permitidos.",
+    "retomada": "Foco durável e estado real do servidor; conclusão/cancelamento não abre automaticamente outra tarefa da fila.",
+    "cancelamento": "Responsável solicita; gestão aprova ou recusa. Solicitar mantém serviço ativo, relógio, responsável e fotos.",
+    "hospede": "Preparação cria ou reutiliza limpeza pendente sem início nem mutação PMS; início explícito preserva validação atual de hospedagem e registra o atendimento atomicamente."
+  },
+  "politicaContagens": {
+    "totalGlobal": null,
+    "somarConjuntos": false,
+    "motivo": "Há sobreposição entre suítes e rodadas; as contagens representam os respectivos runners/artefatos, não um conjunto disjunto de cenários.",
+    "sobreposicoesConhecidas": [
+      "Os 11 testes unitários de login estão incluídos nos 151 testes unitários do backend.",
+      "A rodada final de 39 testes de emulador compartilha arquivos e comportamentos com a rodada anterior de 101 testes.",
+      "Os 11 cenários de navegador integrado compartilham comportamentos com os 7 cenários de login e com os módulos de etapas/Ajuda.",
+      "As contagens do node:test incluem testes contêiner e subtestes, conforme informado pelo runner."
+    ]
+  },
+  "segurancaQA": {
+    "operacoesReaisPMS": 0,
+    "enviosReaisWhatsApp": 0,
+    "rotacoesCredenciais": 0,
+    "backend": "Projeto demo-camareira; emuladores locais. PMS/identidade substituídos por serviços falsos locais ou chamadas externas bloqueadas, conforme a suíte.",
+    "frontend": "PHP e JavaScript locais reais; Firebase SDK e APIs interceptados ou fixtures estritas. As requisições de escrita registradas foram simuladas.",
+    "limite": "Fluxos de negócio com escritas validados em emuladores/fixtures. Produção conferida por login e consultas; sem início, fotos, conclusão, cancelamento real, Artax ou WhatsApp.",
+    "gravacoesFirebaseDadosOperacionais": 0,
+    "alteracaoInfraestrutura": "Um índice composto aditivo de demandas criado pelo Console do Firebase; nenhuma alteração de credenciais, IAM ou dados operacionais."
+  },
+  "backend": {
+    "unitarioCompleto": {
+      "aprovados": 151,
+      "falhas": 0,
+      "comando": "node --test test/*.unit.test.js",
+      "diretorio": "backend",
+      "fonteEvidencia": "Saída do runner na sessão de implementação; repetido após a ponte de preparação do hóspede.",
+      "incluiLoginUnitario": 11
+    },
+    "emuladorFinal": {
+      "aprovados": 39,
+      "falhas": 0,
+      "projeto": "demo-camareira",
+      "servicos": [
+        "auth",
+        "firestore"
+      ],
+      "comandoRunner": "node --test --test-concurrency=1 --test-reporter=spec test/execucao-ativa.e2e.test.js test/servico-quarto.e2e.test.js test/tempo-servico.e2e.test.js test/primeiro-aceite.e2e.test.js",
+      "comandoEmuladores": "firebase emulators:exec --config ../firebase.json --project demo-camareira --only auth,firestore \"<comandoRunner>\"",
+      "diretorio": "backend",
+      "fonteEvidencia": "Saída do runner na sessão de implementação; emuladores encerrados ao final.",
+      "arquivos": [
+        "backend/test/execucao-ativa.e2e.test.js",
+        "backend/test/primeiro-aceite.e2e.test.js",
+        "backend/test/servico-quarto.e2e.test.js",
+        "backend/test/tempo-servico.e2e.test.js"
+      ],
+      "coberturaRelevante": [
+        "Foco pendente durável, login/logout/importação sem alterar trabalho e sentinela vazia após encerramento.",
+        "Atribuição administrativa na fila e seleção explícita de pendente.",
+        "Concorrência entre inícios de limpeza, área e pedido do hóspede preparado; somente uma execução vence.",
+        "Liberação protegida por tipo, ID e revisão; cancelamento de outra tarefa não solta a execução atual.",
+        "Recuperação legada sem escrita e resolução sequencial de duas execuções antigas.",
+        "Previsão de tempo de pendentes acompanha configuração; regra aplicada fica imutável após início.",
+        "Preparação de hóspede idempotente, sem início, intenção PMS ou foco antes do horário permitido.",
+        "Início normal da limpeza ligada ao hóspede mantém validação atual de hospedagem e transição do pedido.",
+        "Cancelamento antes do início fecha limpeza preparada, quarto e foco correspondentes sem mutação PMS.",
+        "Vínculo do hóspede preserva responsável e serviço, inclusive na liberação de pendentes por desativação.",
+        "Solicitação, duplicidade, recusa, aprovação e resolução normal do cancelamento; privacidade de motivos.",
+        "Tempo mínimo, preço histórico e exigência de fotos preservados."
+      ]
+    },
+    "regressaoAnterior": {
+      "aprovados": 101,
+      "falhas": 0,
+      "estadoCodigo": "Anterior à última ponte de preparação do hóspede; não representa nova execução integral dos dez arquivos sobre o estado final.",
+      "projeto": "demo-camareira",
+      "servicos": [
+        "auth",
+        "firestore",
+        "storage"
+      ],
+      "fonteEvidencia": "Saída do runner na sessão de implementação.",
+      "arquivos": [
+        "backend/test/artax-reconciliation.e2e.test.js",
+        "backend/test/demandas-fotos.e2e.test.js",
+        "backend/test/demandas.e2e.test.js",
+        "backend/test/execucao-ativa.e2e.test.js",
+        "backend/test/fluxo.e2e.test.js",
+        "backend/test/fotos-concorrencia.e2e.test.js",
+        "backend/test/primeiro-aceite.e2e.test.js",
+        "backend/test/servico-quarto.e2e.test.js",
+        "backend/test/servicos.e2e.test.js",
+        "backend/test/tempo-servico.e2e.test.js"
+      ]
+    },
+    "contratos": {
+      "GET /auth/me": "Acrescenta atendimentoAtual:{execucao,trabalho} para camareira validada, com tenant do perfil/token conferido.",
+      "GET /auth/execucao-ativa": "Retorna {execucao,trabalho}, ponteiros {tipo,id} ou null; leitura sem alteração do trabalho.",
+      "POST /servico-quarto/pedidos/:id/preparar": "Retorna {pedido,limpeza}; pedido aceito e limpeza pendente, sem relógio ou mutação PMS.",
+      "POST /limpezas/:id/iniciar": "Retorna limpeza; vínculos de hóspede passam pela validação atual de hospedagem e início transacional.",
+      "POST /demandas/:id/iniciar": "Retorna demanda e aplica a mesma exclusão de execução por camareira.",
+      "POST /{limpezas|demandas}/:id/solicitar-cancelamento": "Recebe {motivo}, texto obrigatório aparado de 1 a 1000 caracteres; retorna registro atualizado e mantém status ativo.",
+      "POST /{limpezas|demandas}/:id/recusar-cancelamento": "Gestão recusa pedido pendente e mantém serviço ativo.",
+      "conflitoInicio": {
+        "http": 409,
+        "codigo": "EXECUCAO_JA_EM_ANDAMENTO",
+        "details": "{codigo,execucao:{tipo,id}}"
+      },
+      "statusPedidoCancelamento": [
+        "pendente",
+        "recusado",
+        "aprovado",
+        "resolvido"
+      ]
+    },
+    "indiceAdicional": {
+      "arquivo": "firestore.indexes.json",
+      "colecao": "demandas",
+      "campos": [
+        "status ASCENDING",
+        "camareiraId ASCENDING"
+      ],
+      "publicacao": "ainda não verificada neste relatório"
+    }
+  },
+  "frontend": {
+    "integrado": {
+      "aprovados": 11,
+      "falhas": 0,
+      "evidencia": "../tmp/active-work-qa/results.json",
+      "evidenciaLida": true,
+      "largurasPx": [
+        320,
+        390,
+        1366
+      ],
+      "cenarios": [
+        "Limpeza guiada e fila após concluir 320",
+        "Limpeza guiada e fila após concluir 390",
+        "Limpeza guiada e fila após concluir 1366",
+        "Seleção pendente abre detalhes sem iniciar",
+        "Ajuda solicita sem sair ou alterar execução",
+        "Cancelamento aprovado libera painel na retomada",
+        "Área retorna para sua demanda",
+        "Conferência da área conclui e preserva fila",
+        "Login perdido volta à conferência após nova pergunta",
+        "Pedido do hóspede prepara detalhes antes de iniciar",
+        "Resposta anterior à suspensão não reinicia o tempo"
+      ]
+    },
+    "loginNavegador": {
+      "aprovados": 7,
+      "falhas": 0,
+      "evidencia": "../tmp/stay-connected-results.json",
+      "evidenciaLida": true
+    },
+    "loginUnitario": {
+      "aprovados": 11,
+      "falhas": 0,
+      "arquivo": "backend/test/frontend-login-persistence.unit.test.js",
+      "incluidoEmBackend151": true
+    },
+    "navegacao": {
+      "aprovados": 33,
+      "falhas": 0,
+      "evidencia": "../tmp/compact-page-qa/results.json",
+      "observacao": "Reexecutado nesta entrega com PHP/módulos atuais e SDK/API simulados."
+    },
+    "moduloEtapas": {
+      "aprovados": 3,
+      "falhas": 0,
+      "evidencia": "../tmp/work-screen-qa/results.json",
+      "evidenciaLida": true,
+      "casos": [
+        {
+          "larguraPx": 320,
+          "movimento": "reduce"
+        },
+        {
+          "larguraPx": 390,
+          "movimento": "no-preference"
+        },
+        {
+          "larguraPx": 1366,
+          "movimento": "no-preference"
+        }
+      ]
+    },
+    "moduloAjuda": {
+      "aprovados": 3,
+      "falhas": 0,
+      "evidencia": "../tmp/work-help-qa/results.json",
+      "evidenciaLida": true,
+      "casos": [
+        {
+          "tipo": "limpeza",
+          "larguraPx": 320
+        },
+        {
+          "tipo": "demanda",
+          "larguraPx": 390
+        },
+        {
+          "tipo": "demanda",
+          "larguraPx": 1366
+        }
+      ]
+    },
+    "contextoAPI": {
+      "aprovados": 10,
+      "falhas": 0,
+      "arquivo": "frontend/test/api-context.test.mjs",
+      "comando": "node --experimental-vm-modules --test frontend/test/api-context.test.mjs",
+      "diretorio": "raiz do projeto",
+      "execucaoReconferidaNaDocumentacao": true
+    },
+    "limites": [
+      "Câmera real de celular, instalação PWA física e versão Hostinger ainda não exercitadas.",
+      "Caminhos de evidência temporários são relativos à raiz; contagens e resultados essenciais estão neste registro."
+    ],
+    "layout": {
+      "aprovados": 20,
+      "falhas": 0,
+      "evidencia": "../tmp/active-work-qa/layout-results.json",
+      "escopo": "Detalhes, pré-início, execução, conferência sem foto e com uma foto em quatro viewports; nenhum botão fora da tela nem rolagem horizontal/vertical no conteúdo normal testado.",
+      "viewports": [
+        {
+          "largura": 320,
+          "altura": 568
+        },
+        {
+          "largura": 360,
+          "altura": 640
+        },
+        {
+          "largura": 390,
+          "altura": 844
+        },
+        {
+          "largura": 1366,
+          "altura": 600
+        }
+      ],
+      "limite": "Zoom, textos extensos e necessidades de acessibilidade podem requerer rolagem; fotos adicionais usam faixa horizontal."
+    },
+    "camera": {
+      "isolados": {
+        "aprovados": 6,
+        "falhas": 0,
+        "arquivo": "frontend/test/camera.test.mjs",
+        "comando": "node --experimental-vm-modules --no-warnings --test frontend/test/camera.test.mjs"
+      },
+      "navegador": {
+        "aprovados": 1,
+        "falhas": 0,
+        "evidencia": "../tmp/camera-only-qa/results.json",
+        "jpegBytes": 23708,
+        "fileChoosers": 0,
+        "tracksEncerradas": true
+      },
+      "comportamento": "Card usa camera-proof gerada existente, captura ao vivo via getUserMedia; nenhum input de arquivo, galeria ou fallback para seleção. Orienta permissões e encerra tracks ao sair."
+    },
+    "loginReal": {
+      "passed": true,
+      "cases": [
+        {
+          "role": "admin",
+          "loginChoiceShown": true,
+          "keepConnected": false,
+          "reloadRestoresSession": true,
+          "passed": true
+        },
+        {
+          "role": "camareira",
+          "loginChoiceShown": true,
+          "keepConnected": true,
+          "reloadRestoresSession": true,
+          "passed": true
+        }
+      ],
+      "backendWrites": 0,
+      "pmsCalls": 0,
+      "pageErrors": 0,
+      "authSignIns": 2
+    }
+  },
+  "verificacoesAdicionais": {
+    "sintaxeBackend": "aprovada no encerramento da implementação",
+    "gitDiffCheck": "aprovado; apenas avisos locais de normalização CRLF/LF",
+    "revisaoIndependente": "Problemas encontrados na retomada legada, vínculo vivo do hóspede e preservação da responsável foram corrigidos e cobertos por regressões.",
+    "sintaxeFrontend": "27 arquivos PHP/JavaScript aprovados antes do último ajuste visual; camera.js e work-screen.js reconferidos após o ajuste."
+  },
+  "publicacao": {
+    "pacote": {
+      "estado": "auditado",
+      "caminho": "C:\\Users\\Lenovo\\Documents\\checkout-casazanotto-main\\output\\pwa-frontend-hostinger-atendimento-v18.zip",
+      "sha256": "e4cd1b3a1c2ea90833e43e7eaba033d11c62b930f1b4e853ac5b645aae5d1b6f",
+      "bytes": 1915361,
+      "arquivos": 122,
+      "hashesManifesto": 121,
+      "arquivosIguaisOrigem": 116
+    },
+    "backend": {
+      "estado": "SUCCESS",
+      "deploymentId": "2bc41a1a-afd3-48ce-93d3-ae31610ef26e",
+      "revision": "eddb37b2ca55f05995b3a365b3ccaabcee979c8f",
+      "url": "https://pwa-zanotto-production.up.railway.app",
+      "branch": "feat/casa-zanotto-php",
+      "raiz": "/backend"
+    },
+    "indices": {
+      "estado": "READY",
+      "indices": [
+        {
+          "collection": "limpezas",
+          "fields": [
+            {
+              "fieldPath": "status",
+              "order": "ASCENDING"
+            },
+            {
+              "fieldPath": "concluidoEm",
+              "order": "ASCENDING"
+            }
+          ],
+          "index": "projects/cutroom-9104a/databases/(default)/collectionGroups/limpezas/indexes/CICAgOjXh4EK",
+          "state": "READY"
+        },
+        {
+          "collection": "limpezas",
+          "fields": [
+            {
+              "fieldPath": "status",
+              "order": "ASCENDING"
+            },
+            {
+              "fieldPath": "camareiraId",
+              "order": "ASCENDING"
+            }
+          ],
+          "index": "projects/cutroom-9104a/databases/(default)/collectionGroups/limpezas/indexes/CICAgJiUpoMK",
+          "state": "READY"
+        },
+        {
+          "collection": "demandas",
+          "fields": [
+            {
+              "fieldPath": "status",
+              "order": "ASCENDING"
+            },
+            {
+              "fieldPath": "camareiraId",
+              "order": "ASCENDING"
+            }
+          ],
+          "index": "projects/cutroom-9104a/databases/(default)/collectionGroups/demandas/indexes/CICAgOjXh4EJ",
+          "state": "READY"
+        }
+      ],
+      "evidencia": "../tmp/active-work-indexes-check.json"
+    },
+    "frontend": {
+      "estado": "preparado; não enviado à Hostinger",
+      "origem": "https://app.grupozanotto.com.br",
+      "versaoCachePWA": "zanotto-static-v18"
+    },
+    "conferenciaProducao": {
+      "estado": "aprovada para login e consultas",
+      "api": {
+        "passed": true,
+        "api": "https://pwa-zanotto-production.up.railway.app/api",
+        "reads": [
+          {
+            "method": "GET",
+            "path": "/health",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "path": "/auth/me",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "path": "/auth/me",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "path": "/auth/execucao-ativa",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "path": "/auth/execucao-ativa",
+            "status": 403
+          },
+          {
+            "method": "GET",
+            "path": "/auth/execucao-ativa",
+            "status": 401
+          },
+          {
+            "method": "GET",
+            "path": "/limpezas/ativas",
+            "status": 200
+          },
+          {
+            "method": "GET",
+            "path": "/demandas",
+            "status": 200
+          }
+        ],
+        "backendApiWrites": 0,
+        "artaxCalls": 0,
+        "whatsappSends": 0,
+        "databaseWrites": 0,
+        "authSignIns": 2,
+        "pointerMatchesAuthMe": true,
+        "activeWorkPresent": false,
+        "cleaningRecords": 0,
+        "demandRecords": 0
+      },
+      "loginUI": {
+        "passed": true,
+        "cases": [
+          {
+            "role": "admin",
+            "loginChoiceShown": true,
+            "keepConnected": false,
+            "reloadRestoresSession": true,
+            "passed": true
+          },
+          {
+            "role": "camareira",
+            "loginChoiceShown": true,
+            "keepConnected": true,
+            "reloadRestoresSession": true,
+            "passed": true
+          }
+        ],
+        "backendWrites": 0,
+        "pmsCalls": 0,
+        "pageErrors": 0,
+        "authSignIns": 2
+      }
+    },
+    "revisaoVisualFinal": {
+      "estado": "aprovada no conteúdo normal das 20 combinações testadas",
+      "evidencia": "../tmp/active-work-qa/layout-results.json"
+    }
+  }
+}
