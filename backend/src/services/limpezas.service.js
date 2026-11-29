@@ -411,7 +411,7 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId } = {}) {
     const atual = doc.data();
     if (atual.status !== STATUS.PENDENTE) throw badRequest('Só dá para trocar a camareira antes de a limpeza começar');
     const servico = servicoId !== undefined && servicoId !== (atual.servicoId || 'limpeza')
-      ? await resolverSnapshot(empresaId, servicoId, { tipo: atual.quartoTipo }, tx) : {};
+      ? await resolverSnapshot(empresaId, servicoId, { tipo: atual.quartoTipo, numero: atual.quartoNumero }, tx) : {};
     const atribuicao = {};
     if (camareiraId !== undefined && camareiraId !== (atual.camareiraId || null)) {
       Object.assign(atribuicao, camposAtribuicao(camareira, 'manual'));

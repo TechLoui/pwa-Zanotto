@@ -1,4 +1,5 @@
 import { badRequest } from '../utils/httpError.js';
+import { TIPOS_SUITE, tipoSuiteDoQuarto } from './precificacaoSuite.js';
 
 export const SERVICO_PADRAO = 'limpeza';
 export const NOMES_PADRAO = Object.freeze({ limpeza: 'Limpeza', arrumacao: 'Arrumação' });
@@ -25,6 +26,22 @@ export function validarValoresPorTipo(valores) {
   }));
 }
 
+export function validarValoresPorSuite(valores) {
+  if (!valores || typeof valores !== 'object' || Array.isArray(valores)
+      || Object.keys(valores).some(key => !Object.hasOwn(TIPOS_SUITE, key))) throw badRequest('Valores por tipo de suíte inválidos');
+  return Object.fromEntries(Object.entries(valores).map(([key, value]) => [key, validarValor(value)]));
+}
+
+/** Cross-field validation also runs after merging a partial update with its record. */
+export function validarRegraPrecificacao(servico) {
+  if (servico.precificacao !== undefined && !['padrao', 'tipo_suite'].includes(servico.precificacao)) throw badRequest('Precificação inválida');
+  if (servico.precificacao !== 'tipo_suite') return;
+  const valores = validarValoresPorSuite(servico.valoresPorSuite);
+  if (Object.keys(TIPOS_SUITE).some(key => !Object.hasOwn(valores, key))) {
+    throw badRequest('Informe a remuneração dos quatro tipos de suíte', { codigo: 'REMUNERACAO_SUITE_INCOMPLETA' });
+  }
+}
+
 /** Minutes are an operational rule; reject booleans, blank text and fractions. */
 export function validarTempoMinimo(value) {
   if (!['number', 'string'].includes(typeof value) || String(value).trim() === '') throw badRequest('Tempo mínimo deve ser um número inteiro de 0 a 1440 minutos');
@@ -46,6 +63,11 @@ export function validarServico(dados, { parcial = false } = {}) {
   }
   if (!parcial || dados.valorPadrao !== undefined) out.valorPadrao = validarValor(dados.valorPadrao ?? 0);
   if (!parcial || dados.valoresPorTipo !== undefined) out.valoresPorTipo = validarValoresPorTipo(dados.valoresPorTipo ?? {});
+  if (dados.precificacao !== undefined) {
+    if (!['padrao', 'tipo_suite'].includes(dados.precificacao)) throw badRequest('Precificação inválida');
+    out.precificacao = dados.precificacao;
+  }
+  if (dados.valoresPorSuite !== undefined) out.valoresPorSuite = validarValoresPorSuite(dados.valoresPorSuite);
   if (!parcial || dados.tempoMinimoMin !== undefined) out.tempoMinimoMin = validarTempoMinimo(dados.tempoMinimoMin === undefined ? 0 : dados.tempoMinimoMin);
   if (!parcial || dados.ativo !== undefined) {
     if (dados.ativo !== undefined && typeof dados.ativo !== 'boolean') throw badRequest('Ativo deve ser verdadeiro ou falso');
@@ -56,6 +78,7 @@ export function validarServico(dados, { parcial = false } = {}) {
     out.liberadoHospede = dados.liberadoHospede ?? false;
   }
   if (parcial && !Object.keys(out).length) throw badRequest('Informe os campos do serviço');
+  if (!parcial) validarRegraPrecificacao(out);
   return out;
 }
 
@@ -68,9 +91,19 @@ export function servicoSintetico(id, financeiro = {}) {
 }
 
 export function snapshotServico(servico, quarto) {
+  return { servicoId: servico.id, servicoNome: servico.nome, valorAplicado: valorDoServico(servico, quarto) };
+}
+
+export function valorDoServico(servico, quarto) {
+  validarRegraPrecificacao(servico);
+  if (servico.precificacao === 'tipo_suite') {
+    const tipo = tipoSuiteDoQuarto(quarto);
+    if (!tipo) throw badRequest('Tipo de suíte não reconhecido. Confira a categoria do quarto e a remuneração do serviço.', { codigo: 'TIPO_SUITE_NAO_RECONHECIDO' });
+    return validarValor(servico.valoresPorSuite[tipo]);
+  }
   const valores = servico.valoresPorTipo || {};
   const valor = quarto?.tipo && Object.hasOwn(valores, quarto.tipo) ? valores[quarto.tipo] : servico.valorPadrao;
-  return { servicoId: servico.id, servicoNome: servico.nome, valorAplicado: validarValor(valor ?? 0) };
+  return validarValor(valor ?? 0);
 }
 
 /** Dados antigos continuam legíveis, sem regravar nomes ou valores históricos. */

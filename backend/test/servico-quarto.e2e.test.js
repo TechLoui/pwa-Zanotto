@@ -204,6 +204,44 @@ test('guest scheduled services preserve occupancy, first acceptance and historic
     const cancel = await api(`/servico-quarto/pedidos/${created.body.pedido.id}/cancelar`, { method: 'POST' }); assert.equal(cancel.status, 200); assert.equal(cancel.body.status, 'cancelado');
     assert.equal((await empresa.collection('limpezas').doc(started.body.limpeza.id).get()).data().status, 'cancelada');
   });
+  await t.test('suite remuneration is snapshotted at guest scheduling and never exposed publicly', async () => {
+    const table = { standard_gold: 3, gold_master: 4.5, presidencial: 6, bangalo_colonial: 9 };
+    assert.equal((await api('/servicos/arrumacao', { method: 'PATCH', body: { precificacao: 'tipo_suite', valoresPorSuite: table, tempoMinimoMin: 0 } })).status, 200);
+    const token = await room('suite-price');
+    await empresa.collection('quartos').doc('suite-price').update({ tipo: 'Suíte Gold Master | Casal | Pousada Casa Zanotto' });
+    const path = `/publico/quarto/${token}`;
+    const verified = await api(`${path}/validar-hospedagem`, { user: null, method: 'POST', body: { identificador: '+55 11 96666-7777' } });
+    assert.equal(verified.status, 200, JSON.stringify(verified.body));
+    assert.deepEqual(Object.keys(verified.body.servicos[0]).sort(), ['descricao', 'id', 'nome']);
+    const scheduled = await api(`${path}/pedidos`, { method: 'POST', user: null, bearer: verified.body.sessao,
+      body: { servicoId: 'arrumacao', agendadoPara: `${day}T11:00`, idempotencyKey: randomUUID() } });
+    assert.equal(scheduled.status, 201, JSON.stringify(scheduled.body));
+    const pedido = scheduled.body.pedido;
+    assert.equal(pedido.valorAplicado, undefined); assert.equal(pedido.valoresPorSuite, undefined);
+    assert.equal((await empresa.collection('pedidos_quarto').doc(pedido.id).get()).data().valorAplicado, 4.5);
+
+    const invalidToken = await room('suite-price-unknown');
+    await empresa.collection('quartos').doc('suite-price-unknown').update({ tipo: 'Suíte Gold Deluxe | Casal' });
+    const invalidPath = `/publico/quarto/${invalidToken}`;
+    const validSession = await api(`${invalidPath}/validar-hospedagem`, { user: null, method: 'POST', body: { identificador: '+55 11 96666-7777' } });
+    assert.equal(validSession.status, 200);
+    const before = (await empresa.collection('pedidos_quarto').get()).size;
+    const unknown = await api(`${invalidPath}/pedidos`, { method: 'POST', user: null, bearer: validSession.body.sessao,
+      body: { servicoId: 'arrumacao', agendadoPara: `${day}T11:00`, idempotencyKey: randomUUID() } });
+    assert.equal(unknown.status, 400, JSON.stringify(unknown.body));
+    assert.equal(unknown.body.details.codigo, 'TIPO_SUITE_NAO_RECONHECIDO');
+    assert.equal((await empresa.collection('pedidos_quarto').get()).size, before);
+
+    assert.equal((await api('/servicos/arrumacao', { method: 'PATCH', body: { valoresPorSuite: { ...table, gold_master: 88 } } })).status, 200);
+    clock = new Date(`${day}T10:45:00-03:00`).getTime();
+    assert.equal((await api(`/servico-quarto/pedidos/${pedido.id}/aceitar`, { method: 'POST', user: owner })).status, 200);
+    clock = new Date(`${day}T11:01:00-03:00`).getTime();
+    const started = await api(`/servico-quarto/pedidos/${pedido.id}/iniciar`, { method: 'POST', user: owner });
+    assert.equal(started.status, 200, JSON.stringify(started.body));
+    assert.equal(started.body.limpeza.valorAplicado, 4.5);
+    assert.equal((await api(`/limpezas/${started.body.limpeza.id}/concluir`, { method: 'POST' })).body.valor, 4.5);
+    assert.equal(externalCalls, 0);
+  });
   await t.test('queue and inactive property preserve role and tenant boundaries', async () => {
     assert.equal((await api('/servico-quarto/fila')).status, 403);
     assert.equal((await api('/servico-quarto/pedidos', { user: camA })).status, 403);

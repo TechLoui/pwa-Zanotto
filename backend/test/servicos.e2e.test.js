@@ -72,11 +72,11 @@ test('catálogo por propriedade, snapshots de execução e financeiro coerente',
     });
     return { status: response.status, body: await response.json() };
   }
-  async function quarto(id) {
+  async function quarto(id, tipo = 'Suite', numero = id) {
     const token = `services-${id}-${suffix}`;
     tokensQr.push(token);
     await Promise.all([
-      empresa.collection('quartos').doc(id).set({ numero: id, tipo: 'Suite', ativo: true, artaxId: null, limpezaAtivaId: null, limpezaRevisao: 0, qrToken: token, statusLimpeza: 'limpo' }),
+      empresa.collection('quartos').doc(id).set({ numero, tipo, ativo: true, artaxId: null, limpezaAtivaId: null, limpezaRevisao: 0, qrToken: token, statusLimpeza: 'limpo' }),
       db.collection('qrcodes').doc(token).set({ empresaId, quartoId: id }),
     ]);
     return token;
@@ -215,5 +215,89 @@ test('catálogo por propriedade, snapshots de execução e financeiro coerente',
     assert.equal(eventos.body[0].pagoNovo, false); assert.equal(eventos.body[1].pagoNovo, true);
     assert.equal((await api(`/limpezas/${limpezaId}/pagamentos`, { user: camareira })).status, 403);
     assert.equal((await api(`/limpezas/${limpezaId}/pagamentos`, { user: estrangeiro })).status, 404);
+  });
+
+  const precosLimpeza = { standard_gold: 6, gold_master: 9, presidencial: 12, bangalo_colonial: 18 };
+  const precosArrumacao = { standard_gold: 3, gold_master: 4.5, presidencial: 6, bangalo_colonial: 9 };
+  await t.test('modo por suíte é opt-in, exige tabela completa e preserva PATCH de outros campos', async () => {
+    const ref = empresa.collection('servicos').doc('arrumacao');
+    const before = (await ref.get()).data();
+    assert.equal((await api('/servicos/arrumacao', { method: 'PATCH', body: { precificacao: 'tipo_suite' } })).status, 400);
+    assert.deepEqual((await ref.get()).data(), before);
+    assert.equal((await api('/servicos/arrumacao', { method: 'PATCH', body: { valoresPorSuite: precosArrumacao } })).status, 200);
+    assert.equal((await api('/servicos/arrumacao', { method: 'PATCH', body: { precificacao: 'tipo_suite' } })).status, 200);
+    const configured = (await ref.get()).data();
+    assert.equal((await api('/servicos/arrumacao', { method: 'PATCH', body: { valoresPorSuite: { standard_gold: 3 } } })).status, 400);
+    assert.deepEqual((await ref.get()).data(), configured);
+    const updated = await api('/servicos/arrumacao', { method: 'PATCH', body: { tempoMinimoMin: 5 } });
+    assert.equal(updated.status, 200); assert.deepEqual(updated.body.valoresPorSuite, precosArrumacao);
+    assert.equal((await api('/servicos/arrumacao', { method: 'PATCH', body: { tempoMinimoMin: 0 } })).status, 200);
+    const created = await api('/servicos', { method: 'POST', body: { nome: 'Inválido', precificacao: 'tipo_suite', valoresPorSuite: { standard_gold: 6 } } });
+    assert.equal(created.status, 400);
+    assert.equal((await api('/servicos/limpeza', { method: 'PATCH', body: { ativo: true, precificacao: 'tipo_suite', valoresPorSuite: precosLimpeza, tempoMinimoMin: 0 } })).status, 200);
+  });
+
+  await t.test('abertura fixa os oito valores por família em Limpeza e Arrumação', async () => {
+    let index = 0;
+    for (const [tipo, clean, tidy] of [
+      ['Suíte Standard | Triplo | Pousada Casa Zanotto', 6, 3],
+      ['Suíte Gold Master | Casal | Pousada Casa Zanotto', 9, 4.5],
+      ['Suíte Presidencial', 12, 6],
+      ['Bangalô Colonial | Pousada Casa Zanotto', 18, 9],
+    ]) {
+      for (const [servicoId, expected] of [['limpeza', clean], ['arrumacao', tidy]]) {
+        const roomId = `suite-rate-${index++}`;
+        await quarto(roomId, tipo);
+        const result = await api('/limpezas', { method: 'POST', body: { quartoId: roomId, servicoId } });
+        assert.equal(result.status, 201, JSON.stringify(result.body));
+        assert.equal(result.body.limpeza.valorAplicado, expected, `${servicoId}: ${tipo}`);
+      }
+    }
+  });
+
+  await t.test('primeiro aceite fixa Gold Master e valor final não acompanha edição do catálogo', async () => {
+    await quarto('suite-claim', 'Suíte Gold Master | Casal | Pousada Casa Zanotto');
+    await empresa.collection('quartos').doc('suite-claim').update({ statusLimpeza: 'sujo' });
+    const claim = await api('/limpezas/assumir', { method: 'POST', body: { quartoId: 'suite-claim' }, user: camareira });
+    assert.equal(claim.status, 201, JSON.stringify(claim.body));
+    assert.equal(claim.body.limpeza.valorAplicado, 9);
+    const id = claim.body.limpeza.id;
+    assert.equal((await api('/servicos/limpeza', { method: 'PATCH', body: { valoresPorSuite: { ...precosLimpeza, gold_master: 99 } } })).status, 200);
+    assert.equal((await api(`/limpezas/${id}/iniciar`, { method: 'POST', user: camareira })).status, 200);
+    const completed = await api(`/limpezas/${id}/concluir`, { method: 'POST' });
+    assert.equal(completed.status, 200, JSON.stringify(completed.body));
+    assert.equal(completed.body.valor, 9);
+    const ledger = await api('/financeiro/lancamentos?meta=1', { user: camareira });
+    assert.equal(ledger.body.itens.find(item => item.id === id).valor, 9);
+  });
+
+  await t.test('tipo desconhecido não abre execução nem cai no padrão; troca pendente usa tipo histórico', async () => {
+    await quarto('suite-unknown', 'Suíte Gold Deluxe | Casal');
+    const before = (await empresa.collection('limpezas').get()).size;
+    const unknown = await api('/limpezas', { method: 'POST', body: { quartoId: 'suite-unknown' } });
+    assert.equal(unknown.status, 400, JSON.stringify(unknown.body));
+    assert.equal(unknown.body.details.codigo, 'TIPO_SUITE_NAO_RECONHECIDO');
+    assert.equal((await empresa.collection('limpezas').get()).size, before);
+    assert.equal((await empresa.collection('quartos').doc('suite-unknown').get()).data().limpezaAtivaId, null);
+    await quarto('suite-switch', 'Suíte Gold Master | Casal');
+    const opened = await api('/limpezas', { method: 'POST', body: { quartoId: 'suite-switch' } });
+    assert.equal(opened.body.limpeza.valorAplicado, 99);
+    const switched = await api(`/limpezas/${opened.body.limpeza.id}/atribuir`, { method: 'POST', body: { servicoId: 'arrumacao' } });
+    assert.equal(switched.status, 200); assert.equal(switched.body.valorAplicado, 4.5);
+    await quarto('suite-fallback', null, 'Suíte Presidencial(26)');
+    const fallback = await api('/limpezas', { method: 'POST', body: { quartoId: 'suite-fallback', servicoId: 'arrumacao' } });
+    assert.equal(fallback.status, 201); assert.equal(fallback.body.limpeza.valorAplicado, 6);
+    const fallbackSwitch = await api(`/limpezas/${fallback.body.limpeza.id}/atribuir`, { method: 'POST', body: { servicoId: 'limpeza' } });
+    assert.equal(fallbackSwitch.status, 200); assert.equal(fallbackSwitch.body.valorAplicado, 12);
+  });
+
+  await t.test('conclusão legada sem snapshot usa a mesma família sem reprecificar concluídos', async () => {
+    await quarto('suite-legacy', 'Bangalô Colonial | Pousada Casa Zanotto');
+    await empresa.collection('limpezas').doc('suite-legacy-task').set({ quartoId: 'suite-legacy', quartoNumero: 'Bangalô Colonial', status: 'pendente', pago: false, camareiraId: null });
+    assert.equal((await api('/limpezas/suite-legacy-task/iniciar', { method: 'POST' })).status, 200);
+    const result = await api('/limpezas/suite-legacy-task/concluir', { method: 'POST' });
+    assert.equal(result.status, 200, JSON.stringify(result.body)); assert.equal(result.body.valor, 18);
+    assert.equal((await empresa.collection('limpezas').doc(limpezaId).get()).data().valor, 12.5);
+    assert.equal(chamadasExternas, 0);
   });
 });

@@ -1,5 +1,6 @@
-<section class="casa-page services-page">
-    <div class="page-heading"><div><span class="eyebrow">CONFIGURAÇÕES DA CASA</span><h1>Catálogo de serviços</h1><p class="muted">Configure disponibilidade, tempo mínimo e valores de cada cuidado.</p></div><button type="button" class="btn btn-primary" id="novo-servico" aria-haspopup="dialog" aria-controls="editor-servico">Novo serviço</button></div>
+<?php $suitePricingFamilies = ['standard_gold' => 'Suítes Standard e Gold', 'gold_master' => 'Suítes Gold Master', 'presidencial' => 'Suíte Presidencial', 'bangalo_colonial' => 'Bangalô Colonial']; ?>
+<section class="casa-page services-page suite-pricing-page">
+    <div class="page-heading"><div><span class="eyebrow">CONFIGURAÇÕES DA CASA</span><h1>Catálogo de serviços</h1><p class="muted">Serviços, tempo mínimo e produtividade da equipe.</p></div><button type="button" class="btn btn-primary" id="novo-servico" aria-haspopup="dialog" aria-controls="editor-servico">Novo serviço</button></div>
     <div class="section-links"><a href="/configuracoes">Configurações</a><a href="/servicos">Operação dos serviços</a></div>
     <dialog class="dialog registration-dialog wizard-dialog casa-page" id="editor-servico" aria-labelledby="titulo-editor-servico">
         <div class="dialog-heading"><h2 id="titulo-editor-servico">Cadastrar serviço</h2><button type="button" class="btn btn-link" id="fechar-servico">Fechar</button></div>
@@ -16,11 +17,21 @@
             <label class="checkbox-label"><input type="checkbox" name="liberadoHospede">Disponível para hóspedes?</label>
             <p class="muted">O hóspede poderá solicitar este serviço após confirmar a hospedagem. Serviços não liberados ficam restritos à equipe.</p>
             </section>
-            <section data-wizard-step aria-label="Valores do serviço" hidden>
-            <fieldset class="service-pricing"><legend>Valores do serviço</legend>
+            <section data-wizard-step aria-label="Remuneração do serviço" hidden>
+            <fieldset class="service-pricing"><legend>Remuneração por serviço</legend>
+                <p class="service-productivity-intro">Valor da produtividade para quem realiza cada serviço concluído.</p>
+                <input type="hidden" name="precificacao" value="padrao">
+                <div class="service-pricing-modes" role="group" aria-label="Como calcular a produtividade"><button type="button" data-pricing-mode="tipo_suite" aria-pressed="false"><?= icon('rooms') ?><strong>Por tipo de suíte</strong><small>Uma tarifa para cada família de acomodação.</small></button><button type="button" data-pricing-mode="padrao" aria-pressed="true"><?= icon('finance') ?><strong>Valor padrão</strong><small>Um valor base, com categorias opcionais.</small></button></div>
+                <div id="servico-valores-suite" class="service-suite-prices" hidden>
+                    <p class="muted">O tipo da acomodação define o valor. Casal, triplo e quádruplo seguem a mesma tarifa da família.</p>
+                    <?php foreach ($suitePricingFamilies as $key => $label): ?><label class="service-suite-price-row"><span><?= e($label) ?></span><span class="service-suite-money"><span aria-hidden="true">R$</span><input type="number" name="suite_<?= e($key) ?>" data-suite-value="<?= e($key) ?>" aria-label="Valor para <?= e($label) ?>" min="0" max="10000000" step="0.01" required disabled></span></label><?php endforeach; ?>
+                    <p class="service-suite-notice">Acomodação com tipo não reconhecido precisa de conferência antes de abrir o serviço.</p>
+                </div>
+                <div id="servico-valores-padrao">
                 <label>Valor padrão (R$)<input type="number" name="valorPadrao" min="0" max="10000000" step="0.01" required></label>
                 <details class="service-category-prices"><summary>Valores por categoria de quarto</summary><p class="muted">Opcional. O valor da categoria substitui o padrão somente neste serviço.</p><div id="servico-categorias"></div><button type="button" class="btn btn-link" id="adicionar-categoria">Adicionar categoria</button></details>
-                <p class="muted">Os preços são aplicados às novas solicitações. Cada registro anterior mantém o valor contratado.</p>
+                </div>
+                <p class="muted">Os valores valem para novas solicitações. Serviços já registrados mantêm sua remuneração.</p>
             </fieldset>
             </section>
             <section data-wizard-step aria-label="Revisar serviço" hidden>
@@ -31,10 +42,11 @@
                     <div><dt>Hóspedes</dt><dd id="revisao-servico-hospedes"></dd></div>
                     <div><dt>Descrição</dt><dd id="revisao-servico-descricao"></dd></div>
                     <div><dt>Tempo mínimo</dt><dd id="revisao-servico-tempo"></dd></div>
-                    <div><dt>Valor padrão</dt><dd id="revisao-servico-valor"></dd></div>
-                    <div><dt>Valores por categoria</dt><dd><ul id="revisao-servico-categorias"></ul></dd></div>
+                    <div><dt>Cálculo da produtividade</dt><dd id="revisao-servico-precificacao"></dd></div>
+                    <div id="revisao-servico-padrao"><dt>Valor padrão</dt><dd id="revisao-servico-valor"></dd></div>
+                    <div><dt id="revisao-servico-categorias-label">Valores por categoria</dt><dd><ul id="revisao-servico-categorias"></ul></dd></div>
                 </dl>
-                <p class="muted">As alterações valem para novas solicitações. Os registros anteriores preservam o valor contratado.</p>
+                <p class="muted">As alterações valem para novas solicitações. Os registros anteriores preservam a remuneração aplicada.</p>
             </section>
             <footer class="form-actions wizard-actions"><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="salvar-servico" data-wizard-submit hidden>Salvar serviço</button><button type="button" class="btn btn-secundario" id="cancelar-servico">Cancelar</button><span id="servico-status" class="muted" role="status"></span></footer>
         </form>
@@ -49,7 +61,20 @@
     const form = document.getElementById('form-servico'), editor = document.getElementById('editor-servico');
     const lista = document.getElementById('lista-servicos'), categorias = document.getElementById('servico-categorias');
     const novo = document.getElementById('novo-servico'), fecharButton = document.getElementById('fechar-servico');
-    let servicos = [], salvando = false, returnFocus = novo;
+    const suiteFamilies = <?= json_encode($suitePricingFamilies, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+    const suiteValues = document.getElementById('servico-valores-suite'), standardValues = document.getElementById('servico-valores-padrao');
+    let servicos = [], salvando = false, returnFocus = novo, legacyPricing = { valorPadrao: 0, valoresPorTipo: {} }, savedSuiteValues = null;
+    const suiteMode = () => form.elements.precificacao.value === 'tipo_suite';
+    function sincronizarPrecificacao(mode = form.elements.precificacao.value) {
+        form.elements.precificacao.value = mode === 'tipo_suite' ? 'tipo_suite' : 'padrao';
+        suiteValues.hidden = !suiteMode(); standardValues.hidden = suiteMode();
+        suiteValues.querySelectorAll('input').forEach(input => input.disabled = salvando || !suiteMode());
+        standardValues.querySelectorAll('input,button').forEach(input => input.disabled = salvando || suiteMode());
+        form.querySelectorAll('[data-pricing-mode]').forEach(button => { button.disabled = salvando; button.setAttribute('aria-pressed', String(button.dataset.pricingMode === form.elements.precificacao.value)); });
+    }
+    function lerValoresSuite() {
+        return Object.fromEntries(Object.keys(suiteFamilies).map(key => [key, Number(form.elements.namedItem('suite_' + key).value)]));
+    }
     function validarCategorias() {
         const vistos = new Set();
         for (const row of categorias.querySelectorAll('.linha-tipo')) {
@@ -68,8 +93,15 @@
         document.getElementById('revisao-servico-hospedes').textContent = form.elements.liberadoHospede.checked ? 'Liberado' : 'Reservado à equipe';
         document.getElementById('revisao-servico-descricao').textContent = form.elements.descricao.value.trim() || 'Sem descrição';
         document.getElementById('revisao-servico-tempo').textContent = Number(form.elements.tempoMinimoMin.value) ? `${Number(form.elements.tempoMinimoMin.value)} minuto(s) após iniciar` : 'Sem tempo mínimo';
+        document.getElementById('revisao-servico-precificacao').textContent = suiteMode() ? 'Por tipo de suíte' : 'Valor padrão e categorias';
+        document.getElementById('revisao-servico-padrao').hidden = suiteMode();
         document.getElementById('revisao-servico-valor').textContent = moeda(Number(form.elements.valorPadrao.value));
+        document.getElementById('revisao-servico-categorias-label').textContent = suiteMode() ? 'Remuneração por suíte' : 'Valores por categoria';
         const list = document.getElementById('revisao-servico-categorias'); list.replaceChildren();
+        if (suiteMode()) {
+            for (const [key, label] of Object.entries(suiteFamilies)) { const item = document.createElement('li'); item.textContent = `${label}: ${moeda(lerValoresSuite()[key])}`; list.appendChild(item); }
+            return;
+        }
         for (const row of categorias.querySelectorAll('.linha-tipo')) {
             const item = document.createElement('li'); item.textContent = `${row.querySelector('[data-categoria]').value.trim()}: ${moeda(Number(row.querySelector('[data-valor]').value))}`; list.appendChild(item);
         }
@@ -79,7 +111,7 @@
         dialog: editor, errorElement: document.getElementById('servico-status'),
         validateStep(index) {
             if (index === 0 && !form.elements.nome.value.trim()) return 'Informe o nome do serviço.';
-            return index === 1 ? validarCategorias() : true;
+            return index === 1 && !suiteMode() ? validarCategorias() : true;
         },
         onReview: revisar,
     });
@@ -95,7 +127,11 @@
         form.elements.tempoMinimoMin.value = servico ? servico.tempoMinimoMin ?? 0 : 5;
         form.elements.ativo.checked = servico?.ativo !== false;
         form.elements.liberadoHospede.checked = servico?.liberadoHospede === true;
+        legacyPricing = { valorPadrao: servico?.valorPadrao ?? 0, valoresPorTipo: { ...(servico?.valoresPorTipo || {}) } };
+        savedSuiteValues = servico?.valoresPorSuite ? { ...servico.valoresPorSuite } : null;
+        for (const key of Object.keys(suiteFamilies)) form.elements.namedItem('suite_' + key).value = savedSuiteValues?.[key] ?? '';
         categorias.innerHTML = ''; Object.entries(servico?.valoresPorTipo || {}).forEach(([tipo, valor]) => linhaCategoria(tipo, valor));
+        sincronizarPrecificacao(servico?.precificacao);
         document.getElementById('titulo-editor-servico').textContent = servico ? 'Configurar serviço' : 'Cadastrar serviço';
         document.getElementById('servico-status').textContent = ''; returnFocus = trigger;
         editor.querySelector('.service-category-prices').open = Object.keys(servico?.valoresPorTipo || {}).length > 0;
@@ -105,7 +141,7 @@
     async function carregar() {
         servicos = await api.get('/servicos');
         document.getElementById('servicos-resumo').textContent = `${servicos.length} serviço(s) · ${servicos.filter(s => s.ativo).length} disponível(is)`;
-        lista.innerHTML = servicos.length ? servicos.map(s => `<article class="service-card ${s.ativo ? '' : 'is-inactive'}"><div class="service-card-heading"><h2>${esc(s.nome)}</h2><span class="badge ${s.ativo ? 'st-limpo' : 'st-neutro'}">${s.ativo ? 'Ativo' : 'Inativo'}</span></div><p class="muted">${esc(s.descricao || 'Sem descrição cadastrada.')}</p><p class="service-minimum-note">${Number(s.tempoMinimoMin) ? `Tempo mínimo: ${esc(String(s.tempoMinimoMin))} minuto(s)` : 'Sem tempo mínimo configurado'}</p><div class="service-price"><strong>${moeda(s.valorPadrao)}</strong><span>valor padrão</span></div>${Object.keys(s.valoresPorTipo || {}).length ? `<dl class="service-price-list">${Object.entries(s.valoresPorTipo).map(([tipo, valor]) => `<div><dt>${esc(tipo)}</dt><dd>${moeda(valor)}</dd></div>`).join('')}</dl>` : '<p class="muted service-price-note">Mesmo valor para todas as categorias de quarto.</p>'}<div class="form-actions"><button type="button" class="btn btn-secundario" data-editar-servico="${esc(s.id)}">Configurar serviço</button><button type="button" class="btn btn-link" data-ativar-servico="${esc(s.id)}">${s.ativo ? 'Desativar' : 'Ativar'}</button></div></article>`).join('') : '<div class="empty-state"><strong>Nenhum serviço cadastrado</strong><p>Cadastre o primeiro serviço para disponibilizá-lo à equipe e aos hóspedes.</p></div>';
+        lista.innerHTML = servicos.length ? servicos.map(s => `<article class="service-card ${s.ativo ? '' : 'is-inactive'}" data-service-card="${esc(s.id)}"><div class="service-card-heading"><h2>${esc(s.nome)}</h2><span class="badge ${s.ativo ? 'st-limpo' : 'st-neutro'}">${s.ativo ? 'Ativo' : 'Inativo'}</span></div><p class="muted">${esc(s.descricao || (s.id === 'limpeza' ? 'Limpeza no check-out.' : s.id === 'arrumacao' ? 'Arrumação durante a estadia.' : 'Produtividade para quem realiza o cuidado.'))}</p><p class="service-minimum-note">${Number(s.tempoMinimoMin) ? `Tempo mínimo: ${esc(String(s.tempoMinimoMin))} minuto(s)` : 'Sem tempo mínimo configurado'}</p>${s.precificacao === 'tipo_suite' ? `<div class="service-suite-card-caption"><?= icon('finance') ?><span>Produtividade por tipo de suíte</span></div><dl class="service-suite-rate-list">${Object.entries(suiteFamilies).map(([key,label]) => `<div data-suite-rate="${esc(key)}"><dt>${esc(label)}</dt><dd>${s.valoresPorSuite?.[key] != null ? moeda(s.valoresPorSuite[key]) : 'Não configurado'}</dd></div>`).join('')}</dl><p class="service-price-note">Valor para a equipe por serviço concluído.</p>` : `<div class="service-price"><strong>${moeda(s.valorPadrao)}</strong><span>produtividade padrão</span></div>${Object.keys(s.valoresPorTipo || {}).length ? `<dl class="service-price-list">${Object.entries(s.valoresPorTipo).map(([tipo, valor]) => `<div><dt>${esc(tipo)}</dt><dd>${moeda(valor)}</dd></div>`).join('')}</dl>` : '<p class="muted service-price-note">Mesmo valor para todas as categorias de quarto.</p>'}`}<div class="form-actions"><button type="button" class="btn btn-secundario" data-editar-servico="${esc(s.id)}">Configurar serviço</button><button type="button" class="btn btn-link" data-ativar-servico="${esc(s.id)}">${s.ativo ? 'Desativar' : 'Ativar'}</button></div></article>`).join('') : '<div class="empty-state"><strong>Nenhum serviço cadastrado</strong><p>Cadastre o primeiro serviço para disponibilizá-lo à equipe e aos hóspedes.</p></div>';
     }
     function fechar() { if (!salvando) editor.close(); }
     function focarOrigem() {
@@ -118,18 +154,20 @@
     editor.addEventListener('cancel', event => { if (salvando) event.preventDefault(); });
     editor.addEventListener('close', focarOrigem);
     document.getElementById('adicionar-categoria').addEventListener('click', () => categorias.children.length < 100 ? linhaCategoria() : toast('Cada serviço pode ter até 100 categorias.', true));
+    form.querySelectorAll('[data-pricing-mode]').forEach(button => button.addEventListener('click', () => { if (!salvando) sincronizarPrecificacao(button.dataset.pricingMode); }));
     categorias.addEventListener('click', ev => ev.target.closest('[data-remover-categoria]')?.closest('.linha-tipo').remove());
     form.addEventListener('submit', async ev => {
         ev.preventDefault(); if (salvando) return;
         const valoresPorTipo = Object.create(null);
-        for (const row of categorias.querySelectorAll('.linha-tipo')) {
+        for (const row of suiteMode() ? [] : categorias.querySelectorAll('.linha-tipo')) {
             const tipo = row.querySelector('[data-categoria]').value.trim(), valor = row.querySelector('[data-valor]').value;
             if (!tipo || valor === '') return toast('Preencha a categoria e o valor ou remova a linha vazia.', true);
             if (['__proto__', 'constructor', 'prototype'].includes(tipo)) return toast('Use outro nome para a categoria.', true);
             if (Object.hasOwn(valoresPorTipo, tipo)) return toast('Cada categoria pode aparecer uma única vez.', true);
             valoresPorTipo[tipo] = Number(valor);
         }
-        const body = { nome: form.elements.nome.value.trim(), descricao: form.elements.descricao.value.trim(), tempoMinimoMin: Number(form.elements.tempoMinimoMin.value), valorPadrao: Number(form.elements.valorPadrao.value), valoresPorTipo, ativo: form.elements.ativo.checked, liberadoHospede: form.elements.liberadoHospede.checked };
+        const body = { nome: form.elements.nome.value.trim(), descricao: form.elements.descricao.value.trim(), tempoMinimoMin: Number(form.elements.tempoMinimoMin.value), precificacao: form.elements.precificacao.value, valorPadrao: suiteMode() ? legacyPricing.valorPadrao : Number(form.elements.valorPadrao.value), valoresPorTipo: suiteMode() ? legacyPricing.valoresPorTipo : valoresPorTipo, ativo: form.elements.ativo.checked, liberadoHospede: form.elements.liberadoHospede.checked };
+        if (suiteMode()) body.valoresPorSuite = lerValoresSuite(); else if (savedSuiteValues) body.valoresPorSuite = savedSuiteValues;
         salvando = true; wizard.setBusy(true); form.setAttribute('aria-busy', 'true'); document.getElementById('servico-status').textContent = 'Salvando serviço…';
         form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = true); novo.disabled = fecharButton.disabled = true;
         try {
@@ -138,7 +176,7 @@
             editor.close(); toast('Serviço salvo');
             await carregar().catch(e => { document.getElementById('servicos-resumo').textContent = 'Serviço salvo. Não foi possível atualizar a lista; recarregue a página.'; toast(e.message, true); });
         } catch (e) { document.getElementById('servico-status').textContent = e.message; toast(e.message, true); }
-        finally { salvando = false; form.setAttribute('aria-busy', 'false'); form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = false); wizard.setBusy(false); novo.disabled = fecharButton.disabled = false; if (!editor.open) focarOrigem(); }
+        finally { salvando = false; form.setAttribute('aria-busy', 'false'); form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = false); sincronizarPrecificacao(); wizard.setBusy(false); novo.disabled = fecharButton.disabled = false; if (!editor.open) focarOrigem(); }
     });
     lista.addEventListener('click', async ev => {
         const button = ev.target.closest('[data-editar-servico], [data-ativar-servico]'); if (!button || salvando) return;

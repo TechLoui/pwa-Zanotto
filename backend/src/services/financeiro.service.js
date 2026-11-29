@@ -1,7 +1,7 @@
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { docToJson, toJson, inicioDoDia, fimDoDia } from '../utils/serialize.js';
 import { badRequest } from '../utils/httpError.js';
-import { validarValor, validarValoresPorTipo, normalizarServicoLimpeza } from './servicos.validation.js';
+import { validarValor, validarValoresPorTipo, normalizarServicoLimpeza, valorDoServico } from './servicos.validation.js';
 
 const configRef = (empresaId) => tenantCollection(empresaId, 'config').doc('financeiro');
 
@@ -11,7 +11,9 @@ export async function obterConfig(empresaId) {
     configRef(empresaId).get(), tenantCollection(empresaId, 'servicos').doc('limpeza').get(),
   ]);
   const c = servico.exists ? servico.data() : doc.data() || {};
-  return { valorPadrao: c.valorPadrao ?? 0, valoresPorTipo: c.valoresPorTipo ?? {} };
+  return { valorPadrao: c.valorPadrao ?? 0, valoresPorTipo: c.valoresPorTipo ?? {},
+    ...(c.precificacao !== undefined ? { precificacao: c.precificacao } : {}),
+    ...(c.valoresPorSuite !== undefined ? { valoresPorSuite: c.valoresPorSuite } : {}) };
 }
 
 export async function salvarConfig(empresaId, { valorPadrao, valoresPorTipo }) {
@@ -30,8 +32,7 @@ export async function salvarConfig(empresaId, { valorPadrao, valoresPorTipo }) {
 
 export async function valorDaLimpeza(empresaId, quarto) {
   const c = await obterConfig(empresaId);
-  if (quarto?.tipo && Object.hasOwn(c.valoresPorTipo, quarto.tipo)) return c.valoresPorTipo[quarto.tipo];
-  return c.valorPadrao;
+  return valorDoServico(c, quarto);
 }
 
 /**

@@ -1,7 +1,7 @@
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { docToJson } from '../utils/serialize.js';
 import { badRequest, notFound } from '../utils/httpError.js';
-import { NOMES_PADRAO, SERVICO_PADRAO, validarServicoId, validarServico, validarTempoMinimo, servicoSintetico, snapshotServico } from './servicos.validation.js';
+import { NOMES_PADRAO, SERVICO_PADRAO, validarServicoId, validarServico, validarTempoMinimo, validarRegraPrecificacao, servicoSintetico, snapshotServico } from './servicos.validation.js';
 
 const colecao = empresaId => tenantCollection(empresaId, 'servicos');
 const financeiroRef = empresaId => tenantCollection(empresaId, 'config').doc('financeiro');
@@ -42,7 +42,9 @@ export async function atualizar(empresaId, id, dados) {
       base = { ...sintetico, criadoEm: FieldValue.serverTimestamp() };
     }
     // Maps de categorias são substituídos inteiros, permitindo remover preços antigos.
-    tx.set(ref, { ...(doc.data() || {}), ...base, ...campos, atualizadoEm: FieldValue.serverTimestamp() });
+    const registro = { ...(doc.data() || {}), ...base, ...campos, atualizadoEm: FieldValue.serverTimestamp() };
+    validarRegraPrecificacao(registro);
+    tx.set(ref, registro);
   });
   return { ...docToJson(await ref.get()), sintetico: false };
 }
