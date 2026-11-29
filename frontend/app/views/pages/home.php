@@ -1,6 +1,6 @@
 <!-- Visão da camareira -->
 <section id="view-camareira" class="casa-page casa-dashboard" hidden>
-    <div class="page-heading casa-heading maid-page-heading"><div><span class="eyebrow">SEU DIA NA CASA</span><h1>Olá, <span id="maid-first-name">bem-vinda</span>.</h1><p class="muted">Cada cuidado, no seu tempo.</p></div><span class="maid-welcome-art" aria-hidden="true"><?= icon('housekeeping') ?></span></div>
+    <h1 class="sr-only">Meu dia</h1>
     <nav class="maid-shortcuts" aria-label="Acessos rápidos"><a href="/quartos"><?= icon('rooms') ?><span>Ver quartos</span><span class="maid-link-arrow" aria-hidden="true"></span></a><a href="/servico-de-quarto"><?= icon('services') ?><span>Pedidos dos hóspedes</span><span class="maid-link-arrow" aria-hidden="true"></span></a></nav>
     <section id="meus-servicos" class="maid-own-services" aria-labelledby="titulo-meus-servicos"><div class="section-heading"><div><span class="eyebrow">SEUS CUIDADOS EM ABERTO</span><h2 id="titulo-meus-servicos">Meus serviços <span class="count-pill" id="qtd-pendentes">—</span></h2></div><a class="text-link" href="/servicos">Ver histórico</a></div>
     <p class="maid-home-feedback" id="maid-home-feedback" role="status" hidden></p>
@@ -13,7 +13,8 @@
 
 <!-- Visão do gestor -->
 <section id="view-gestor" class="casa-page casa-dashboard" hidden>
-    <div class="page-heading casa-heading"><div><span class="eyebrow">A ROTINA DA CASA</span><h1>Visão geral</h1><p class="muted">Quartos e equipe em um só lugar.</p></div><button type="button" class="btn btn-outline" id="btn-atualizar" disabled>Atualizar</button></div>
+    <h1 class="sr-only">Visão geral</h1>
+    <div class="page-actions"><button type="button" class="btn btn-outline" id="btn-atualizar" disabled>Atualizar</button></div>
 
     <div class="operation-kpis casa-summary" aria-label="Resumo dos quartos">
         <div class="kpi kpi-featured"><span class="kpi-label">Quartos da casa<span class="kpi-icon"><?= icon('rooms') ?></span></span><strong id="kpi-total">—</strong><small>Na propriedade</small></div>
@@ -485,7 +486,6 @@
 
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {
-            document.getElementById('maid-first-name').textContent = usuario.nome?.trim().split(/\s+/)[0] || 'bem-vinda';
             document.getElementById('view-camareira').hidden = false;
             maidRoomMap = createMaidRoomMap({ root: document.getElementById('maid-room-map'), usuarioId: usuario.uid, api, esc, toast, animateNumber, compact: true, refreshHost: document.getElementById('home-maid-refresh'),
                 onBusy: value => { ocupada = value; }, onChanged: () => carregarCamareira({ forcar: true }),

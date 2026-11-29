@@ -1,6 +1,6 @@
 <div data-roles="super_admin,gestor" hidden>
 <section class="casa-page finance-page finance-overview-page">
-    <div class="page-heading casa-heading"><div><span class="eyebrow">O VALOR DE CADA CUIDADO</span><h1>Financeiro</h1><p class="muted">Acompanhe os valores da equipe e gerencie os pagamentos por aqui.</p></div></div>
+    <h1 class="sr-only">Financeiro</h1>
     <form id="form-periodo" class="finance-filters filter-form" method="get">
         <label>Concluídos de<input type="date" name="de" required></label><label>Até<input type="date" name="ate" required></label>
         <button type="submit" class="btn btn-primary" id="filtrar-financeiro">Aplicar período</button>
@@ -33,7 +33,7 @@
 <dialog id="dlg-pagamentos" class="dialog payment-history-dialog" aria-labelledby="titulo-historico-pagamentos"><h2 id="titulo-historico-pagamentos">Histórico do pagamento</h2><p class="muted" id="pagamentos-contexto"></p><div id="eventos-pagamentos" role="status"></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" id="fechar-pagamentos">Fechar</button></div></dialog>
 </div>
 <section id="maid-finance" class="casa-page maid-finance-page" data-roles="camareira" hidden aria-labelledby="maid-finance-title">
-    <header class="maid-finance-heading"><span class="eyebrow">CADA CUIDADO TEM SEU VALOR</span><h1 id="maid-finance-title">Meus recebimentos</h1><p>Veja o que você tem a receber e os pagamentos já registrados.</p></header>
+    <h1 class="sr-only" id="maid-finance-title">Meus recebimentos</h1>
     <div class="maid-money-cards" role="group" aria-label="Filtrar seus recebimentos">
         <button type="button" class="maid-money-card maid-money-due" data-maid-payment="unpaid" aria-pressed="true" aria-controls="maid-finance-records"><span class="maid-money-label">A receber<?= icon('finance') ?></span><strong id="maid-due">—</strong><small id="maid-due-count">Carregando seus serviços</small><span class="maid-money-link">Ver pendentes <span aria-hidden="true">↗</span></span></button>
         <button type="button" class="maid-money-card maid-money-paid" data-maid-payment="paid" aria-pressed="false" aria-controls="maid-finance-records"><span class="maid-money-label">Recebido<?= icon('clean') ?></span><strong id="maid-paid">—</strong><small id="maid-paid-count">Pagamentos registrados</small><span class="maid-money-link">Ver recebidos <span aria-hidden="true">↗</span></span></button>

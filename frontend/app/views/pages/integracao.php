@@ -1,5 +1,6 @@
 <section class="casa-page artax-monitor">
-    <div class="page-heading"><div><span class="eyebrow">ACOMPANHAMENTO DA OPERAÇÃO</span><h1>Integração Artax</h1><p class="muted">Acompanhe a sincronização da propriedade e o consumo de requisições do PWA.</p></div><button type="button" class="btn btn-primary" id="atualizar-artax" disabled>Atualizar painel</button></div>
+    <h1 class="sr-only">Integração Artax</h1>
+    <div class="page-actions"><button type="button" class="btn btn-primary" id="atualizar-artax" disabled>Atualizar painel</button></div>
     <p id="artax-atualizado" class="artax-observed">Aguardando a primeira leitura do painel.</p>
     <p id="artax-monitor-feedback" class="artax-feedback" role="status" hidden></p>
     <div id="artax-loading" class="artax-panel artax-loading" role="status"><span class="artax-loading-line" aria-hidden="true"></span><p>Carregando o monitoramento da propriedade…</p></div>

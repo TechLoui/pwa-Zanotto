@@ -1,5 +1,6 @@
 <section class="casa-page quarters-page" id="quartos-gestao" hidden>
-    <div class="page-heading casa-heading"><div><span class="eyebrow">ACOMODAÇÕES</span><h1>Quartos da casa</h1><p class="muted"><span id="quartos-total">—</span> acomodações, cada uma com seu cuidado.</p></div></div>
+    <h1 class="sr-only">Quartos da casa</h1>
+    <p class="sr-only"><span id="quartos-total">—</span> acomodações na propriedade.</p>
 
     <div class="room-status-cards" role="group" aria-label="Filtrar quartos por situação">
         <button type="button" class="room-status-card room-status-all" data-room-status="" aria-pressed="true"><span class="room-status-copy"><span>Todos</span><strong id="quartos-status-total">—</strong></span><span class="room-status-icon"><?= icon('rooms') ?></span></button>
@@ -20,7 +21,7 @@
 </section>
 
 <section class="casa-page quarters-page maid-quarters-page" id="quartos-camareira" hidden>
-    <div class="page-heading casa-heading"><div><span class="eyebrow">ACOMODAÇÕES</span><h1>Quartos da casa</h1><p class="muted">Veja quem assumiu e escolha uma demanda.</p></div></div>
+    <h1 class="sr-only">Quartos da casa</h1>
     <div class="maid-quarters-tools"><a class="text-link maid-room-service-shortcut" href="/servico-de-quarto">Serviço de quarto</a><div id="maid-quartos-refresh"></div></div>
     <div id="maid-quartos-map"></div>
 </section>

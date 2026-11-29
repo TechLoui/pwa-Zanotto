@@ -1,5 +1,5 @@
 <section class="casa-page settings-page">
-    <div class="page-heading"><div><span class="eyebrow">DO JEITO DA NOSSA CASA</span><h1>Configurações</h1><p class="muted">Defina as regras e organize a operação da propriedade.</p></div></div>
+    <h1 class="sr-only">Configurações</h1>
     <div class="settings-layout">
         <section class="card conference-settings" aria-labelledby="titulo-conferencia">
             <div class="settings-section-heading"><?= icon('services') ?><div><h2 id="titulo-conferencia">Conferência dos serviços</h2><p class="muted">Registro obrigatório ao concluir uma limpeza ou arrumação.</p></div></div>

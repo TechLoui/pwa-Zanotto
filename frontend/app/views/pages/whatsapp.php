@@ -1,5 +1,6 @@
 <section class="casa-page whatsapp-page">
-    <div class="page-heading"><div><span class="eyebrow">COMUNICAÇÃO DA CASA</span><h1>WhatsApp</h1><p class="muted">Um número conectado. A equipe informada.</p></div><button type="button" class="btn btn-secundario" id="whatsapp-atualizar" disabled>Atualizar</button></div>
+    <h1 class="sr-only">WhatsApp</h1>
+    <div class="page-actions"><button type="button" class="btn btn-secundario" id="whatsapp-atualizar" disabled>Atualizar</button></div>
     <section class="whatsapp-overview card" aria-label="Resumo do WhatsApp da propriedade" aria-live="polite">
         <div class="whatsapp-account-main"><span class="whatsapp-overview-art" aria-hidden="true"><?= icon('whatsapp', 'whatsapp-heading-icon') ?></span><div class="whatsapp-account"><span class="badge st-neutro" id="whatsapp-status">Carregando…</span><h2 id="whatsapp-nome">WhatsApp da propriedade</h2><p class="muted" id="whatsapp-numero">Consultando conexão…</p></div></div>
         <dl class="whatsapp-overview-details"><div><dt>Avisos automáticos</dt><dd id="whatsapp-avisos-resumo">Consultando…</dd></div><div><dt>Atividade mais recente</dt><dd class="whatsapp-feedback muted" id="whatsapp-ultimo-envio">Consultando envios…</dd></div></dl>

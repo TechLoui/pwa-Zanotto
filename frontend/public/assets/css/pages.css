@@ -6,6 +6,12 @@
   letter-spacing: -.035em;
 }
 .casa-page .page-heading { margin-bottom: 24px; align-items: center; }
+/* Private tabs open directly on their controls and content. */
+.page-private .casa-page .page-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; margin: 0 0 16px; }
+.page-private .casa-page .page-actions > .btn { min-height: 44px; max-width: 100%; }
+.page-private .casa-page .page-actions .report-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+@media (max-width:600px) { .page-private .casa-page .page-actions { margin-bottom: 14px; } }
+@media print { .page-private .page-actions { display: none !important; } }
 .casa-page .page-heading h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
 .casa-page .page-heading p { font-size: 14px; line-height: 1.6; max-width: 620px; margin: 0; }
 .casa-page .eyebrow { font-size: 12px; line-height: 1.5; letter-spacing: .12em; margin-bottom: 8px; }

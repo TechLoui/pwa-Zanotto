@@ -64,7 +64,7 @@ export function animateNumber(elementOrId, value, options = {}) {
 }
 
 const blocks = [
-  '.casa-page > .page-heading', '.casa-page > .section-heading',
+  '.casa-page > .page-heading', '.casa-page > .page-actions', '.casa-page > .section-heading',
   '.casa-page > .settings-disclosure', '.casa-page > .section-links',
   '.casa-page > .filter-form', '.casa-page > .barra-acoes',
   '.casa-page > .financial-overview', '.casa-page > .duty-strip',

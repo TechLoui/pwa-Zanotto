@@ -1,5 +1,5 @@
 <section class="casa-page brand-page">
-    <div class="page-heading"><div><p class="eyebrow">SUA PROPRIEDADE</p><h1>Perfil da propriedade</h1><p class="muted">A logo da sua casa define as cores do sistema automaticamente.</p></div></div>
+    <h1 class="sr-only">Perfil da propriedade</h1>
     <form id="form-marca" class="card editorial-form" style="max-width:720px">
         <h2 data-property-name>Sua propriedade</h2><p class="muted">Sem logo, usamos o laranja padrão.</p>
         <div class="brand-editor" id="editor-marca">

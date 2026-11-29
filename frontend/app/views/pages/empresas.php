@@ -1,5 +1,6 @@
 <section class="casa-page properties-page">
-    <div class="page-heading casa-heading"><div><p class="eyebrow">NOSSAS CASAS</p><h1>Propriedades</h1><p class="muted">Entre na rotina de cada propriedade.</p></div><button type="button" class="btn btn-primary" id="cadastrar-propriedade" aria-haspopup="dialog" aria-controls="nova-propriedade">Cadastrar propriedade</button></div>
+    <h1 class="sr-only">Propriedades</h1>
+    <div class="page-actions"><button type="button" class="btn btn-primary" id="cadastrar-propriedade" aria-haspopup="dialog" aria-controls="nova-propriedade">Cadastrar propriedade</button></div>
 
     <dialog class="dialog registration-dialog wizard-dialog casa-page" id="nova-propriedade" aria-labelledby="titulo-nova-propriedade">
       <div class="dialog-heading"><h2 id="titulo-nova-propriedade">Cadastrar propriedade</h2><button type="button" class="btn btn-link" id="fechar-propriedade">Fechar</button></div>

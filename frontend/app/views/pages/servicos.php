@@ -1,6 +1,7 @@
 <?php $suitePricingFamilies = ['standard_gold' => 'Suítes Standard e Gold', 'gold_master' => 'Suítes Gold Master', 'presidencial' => 'Suíte Presidencial', 'bangalo_colonial' => 'Bangalô Colonial']; ?>
 <section class="casa-page services-page suite-pricing-page">
-    <div class="page-heading"><div><span class="eyebrow">CONFIGURAÇÕES DA CASA</span><h1>Catálogo de serviços</h1><p class="muted">Serviços, tempo mínimo e produtividade da equipe.</p></div><button type="button" class="btn btn-primary" id="novo-servico" aria-haspopup="dialog" aria-controls="editor-servico">Novo serviço</button></div>
+    <h1 class="sr-only">Catálogo de serviços</h1>
+    <div class="page-actions"><button type="button" class="btn btn-primary" id="novo-servico" aria-haspopup="dialog" aria-controls="editor-servico">Novo serviço</button></div>
     <div class="section-links"><a href="/configuracoes">Configurações</a><a href="/servicos">Operação dos serviços</a></div>
     <dialog class="dialog registration-dialog wizard-dialog casa-page" id="editor-servico" aria-labelledby="titulo-editor-servico">
         <div class="dialog-heading"><h2 id="titulo-editor-servico">Cadastrar serviço</h2><button type="button" class="btn btn-link" id="fechar-servico">Fechar</button></div>

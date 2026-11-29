@@ -1,5 +1,6 @@
 <section class="casa-page team-page">
-    <div class="page-heading casa-heading"><div><span class="eyebrow">QUEM CUIDA DA CASA</span><h1>Nossa equipe</h1><p class="muted">Pessoas, acessos e o cuidado compartilhado.</p></div><button type="button" class="btn btn-primary" id="abrir-cadastro-camareira" aria-haspopup="dialog" aria-controls="dialog-cadastro-camareira" disabled>Cadastrar camareira</button></div>
+    <h1 class="sr-only">Nossa equipe</h1>
+    <div class="page-actions"><button type="button" class="btn btn-primary" id="abrir-cadastro-camareira" aria-haspopup="dialog" aria-controls="dialog-cadastro-camareira" disabled>Cadastrar camareira</button></div>
 
     <table class="table responsive-table team-directory">
         <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">WhatsApp</th><th scope="col">Perfil</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>

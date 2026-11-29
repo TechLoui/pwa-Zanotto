@@ -11,6 +11,10 @@ Limpeza/Arrumação, valores, mínimo de fotos e a disponibilidade para hóspede
 Os quartos vêm do Artax; não existe cadastro manual na interface. Logo e cores
 ficam no perfil da propriedade. Sem logo, o sistema utiliza o laranja padrão.
 
+As abas abrem diretamente nos controles e no conteúdo, sem o bloco de
+apresentação com chamada, título grande e descrição. A identificação da aba
+continua no menu/cabeçalho e os botões necessários ficam em uma barra compacta.
+
 ## Mapa de quartos da camareira
 
 A camareira pode consultar todos os quartos da própria propriedade e filtrar por
