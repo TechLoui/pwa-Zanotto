@@ -89,6 +89,8 @@ O painel da camareira tem Início, Quartos, Histórico e Valores na navegação
 inferior. Mais abre os pedidos dos hóspedes e os dados da conta. No Início,
 os serviços já assumidos aparecem antes dos próximos quartos disponíveis, com
 etapas Iniciar → Fotografar → Finalizar, contador, fotos e ação seguinte.
+Cada card destaca o nome do serviço (Limpeza, Arrumação ou outro cuidado) em
+primeiro plano, com ícone próprio; o quarto aparece identificado logo abaixo.
 Quartos mantém o mapa completo; o Início mostra até seis por filtro como atalho.
 
 Em Valores, cada camareira vê **A receber** e **Recebido** dos próprios serviços.

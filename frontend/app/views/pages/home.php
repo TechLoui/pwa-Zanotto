@@ -161,7 +161,7 @@
         const el = document.getElementById('lista-tarefas');
         el.innerHTML = tarefas.length ? tarefas.map(t => `
             <article class="card tarefa" data-my-cleaning-id="${esc(t.id)}" tabindex="-1">
-                <div class="maid-task-heading"><img src="/assets/img/icons-modern/${t.status === 'pendente' ? 'pending' : 'progress'}.png" width="44" height="44" alt="" aria-hidden="true"><div><span class="eyebrow">QUARTO</span><h3>${esc(t.quartoNumero)}</h3><span class="service-label">${esc(t.servicoNome || 'Limpeza')}</span></div></div>
+                <div class="maid-task-heading"><img src="/assets/img/icons-modern/${(t.servicoId || 'limpeza') === 'limpeza' ? 'housekeeping' : 'services'}.png" width="44" height="44" alt="" aria-hidden="true"><div><span class="eyebrow">SERVIÇO</span><h3 class="maid-task-service-name">${esc(t.servicoNome || 'Limpeza')}</h3><p class="maid-task-room"><span>Quarto</span> <strong>${esc(t.quartoNumero)}</strong></p></div></div>
                 <div class="maid-task-meta">${t.status === 'pendente' ? '<span class="badge st-neutro">Aguardando início</span>' : badge(STATUS_LIMPEZA, t.status)}<span>${t.origem === 'hospede' ? 'Pedido do hóspede' : 'Cuidado da casa'}</span></div>
                 <ol class="maid-task-steps" aria-label="Etapas do serviço"><li class="${t.status === 'pendente' ? 'is-current' : 'is-done'}"><span>1</span>Iniciar</li><li class="${t.status === 'em_andamento' ? 'is-current' : ''}"><span>2</span>Fotografar</li><li><span>3</span>Finalizar</li></ol>
                 ${t.observacao ? `<p class="obs">${esc(t.observacao)}</p>` : ''}
