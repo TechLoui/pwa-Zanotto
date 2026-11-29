@@ -27,6 +27,24 @@ aplicado. Editar o catálogo não muda registros anteriores. Registros antigos s
 tipo explícito continuam identificados como Limpeza, preservando os valores.
 Quartos, solicitação por QR, tarefas da equipe e histórico mostram o serviço.
 
+## Tempo mínimo e contador
+
+Cada serviço possui Tempo mínimo para concluir, em minutos (inteiro de 0 a 1440).
+Novos cadastros começam com cinco minutos; zero permite desativar explicitamente
+o mínimo. Para a Casa, Limpeza e Arrumação foram definidas pelo usuário em cinco.
+
+Ao iniciar, a execução fixa o mínimo vigente e o prazo de liberação junto do
+horário persistido. O contador HH:mm:ss usa esse horário e a referência do servidor;
+não depende de uma aba ficar aberta. Finalizar exige o prazo cumprido e as fotos
+necessárias. Não é possível concluir uma pendente sem iniciar ou alterar o prazo
+pelo payload. Alterações no catálogo valem para novos inícios, preservando os ativos.
+
+A sessão Firebase permanece no aparelho após o primeiro login. Ao reabrir ou
+voltar da suspensão, o app confirma a sessão e recarrega os serviços. Indisponibilidade
+temporária mantém a sessão salva e bloqueia a finalização até sincronizar. O
+histórico mostra a duração baseada em início/fim persistidos. Registros legados
+sem início válido indicam horário indisponível, em vez de inventar uma duração.
+
 ## Acompanhamento e relatórios
 
 **Serviços**, na navegação principal (`/servicos`), reúne o acompanhamento das

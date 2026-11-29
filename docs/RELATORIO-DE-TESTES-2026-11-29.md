@@ -5,13 +5,15 @@
 ## Estado consolidado dos fluxos
 
 Consolidação após a operação sem turno/rodízio, o mapa compartilhado com primeiro
-aceite, seleção por cards, Storage real e correções de instalação do PWA. Esta consolidação
+aceite, seleção por cards, Storage real, sessão persistente, contador com mínimo
+de cinco minutos e correções de instalação do PWA. Esta consolidação
 prevalece sobre as descrições das rodadas anteriores abaixo. Após o usuário
 concluir o Blaze, a suíte global foi executada novamente e os fluxos antes
 bloqueados por fotos foram testados no Firebase/Storage reais, em dados temporários.
 
-**Ambiente de 29/11/2026:** backend `3a34810`, deploy Railway
-`7d408af7-211c-477e-bf20-30cb81756841` SUCCESS, uma réplica. O frontend PHP local
+**Ambiente de 29/11/2026:** backend `2ef0734`, deploy Railway
+`125be66c-f8fd-4bd7-8e1b-eb344b31e2ae` SUCCESS, uma réplica; frontend `45e7bcf`.
+O frontend PHP local
 usou essa API publicada para primeiro aceite, início sem turno, câmera, fotos,
 finalização e histórico. Nenhuma consulta PMS, alteração de
 quarto da Casa ou mensagem foi feita para essa validação.
@@ -19,14 +21,14 @@ quarto da Casa ou mensagem foi feita para essa validação.
 O frontend PHP local usa o backend publicado no Railway e os dados reais da
 Casa Zanotto. O frontend em `app.grupozanotto.com.br`, na Hostinger, ainda não
 foi homologado. O pacote mais recente preparado é
-`output/pwa-frontend-hostinger-publicacao-primeiro-aceite.zip`, fora da pasta do repositório,
-com 86 arquivos e sem credenciais privadas.
+`output/pwa-frontend-hostinger-sessao-contador.zip`, fora da pasta do repositório,
+com 89 arquivos e sem credenciais privadas.
 
 ### Situação por fluxo
 
 | Fluxo | Como funciona agora | Validação e condição restante |
 |---|---|---|
-| Login e permissões | Login único; administrador abre Propriedades, gestor e camareira entram na própria operação; sessão, saída e permissões no backend | Login real e perfis temporários já aprovados; contas temporárias removidas |
+| Login e permissões | Login único e sessão persistente no aparelho; retomada valida acesso/dados; rede temporariamente indisponível não encerra sessão; Sair/bloqueio continuam efetivos | SDK Firebase conserva a sessão; módulos versionados evitam misturar código antigo de autenticação |
 | Propriedades e marca | Cadastro em etapas; seleção com logo; perfil para anexar/remover logo; cores automáticas e laranja sem logo; contexto da propriedade fixado por página | Troca, recarga, isolamento entre abas, erros e marca aprovados em testes isolados; Casa real consultada |
 | Início | Indicadores e mapa de quartos; camareira vê estados, demandas assumidas, responsáveis, próprias execuções e serviço de quarto, sem turno | Atualização manual tem espera de 3 minutos; filtros locais |
 | Quartos | Importação Artax; busca e filtros em cards; Limpo verde, Sujo vermelho, Limpando amarelo | 26 acomodações reais consultadas; filtros locais; sem cadastro manual nem QR nesta aba |
@@ -34,7 +36,8 @@ com 86 arquivos e sem credenciais privadas.
 | Limpeza interna | Mapa compartilhado; primeira camareira que assume fica responsável; início separado; uma execução ativa por quarto; reatribuir enquanto pendente | Outra camareira vê responsável/estado, sem acessar fotos ou executar a tarefa alheia; ciclo com governança Artax real ainda separado |
 | Fotos e conferência | Câmera, prévia, carimbo, redução, envio privado e URLs temporárias; mínimo geral configurável em Configurações | Upload real, leitura assinada, exclusão e finalização pela camareira aprovados em propriedade temporária; câmera Chrome simulada; aparelho físico no HTTPS final ainda a conferir |
 | Serviços e relatórios | Período, camareira, serviço e situação; gráficos, CSV e impressão; gestão operacional separada dos pagamentos | Interface e leitura real aprovadas; limite de 1000 registros com aviso de resultado parcial, inclusive na exportação |
-| Catálogo | Limpeza/Arrumação; cadastro/edição em etapas; ativação, preços por serviço/categoria e opção de liberar para hóspede | Preço histórico preservado; definir valores reais, especialmente Arrumação, cujo padrão inicial é zero |
+| Catálogo | Limpeza/Arrumação; cadastro/edição em etapas; preços, liberação para hóspedes e tempo mínimo | Casa: cinco minutos em ambos; duração mínima é fixada ao iniciar, preços históricos preservados |
+| Contador e retomada | Começa em Iniciar, usa o início persistido e o relógio do servidor; a conclusão exige o mínimo e as fotos; não consulta a API por segundo | Navegador real fechado por 4 min 37,7 s; retomou de 00:00:22 para 00:05:05 sem senha e concluiu; falhas temporárias preservam sessão e bloqueiam ações até sincronizar |
 | Financeiro | A pagar/Pagos/Total, valores por camareira, filtros, registrar/reverter até 200 concluídos por lote; histórico com autor e data | Consultas reais aprovadas; pagamentos/reversões testados isoladamente e em propriedade temporária; não efetua transferência bancária |
 | QR do quarto | Aba Serviço de quarto reúne pedidos, 26 QR Codes existentes e configuração; impressão sem regenerar token | Consultas reais e impressão aprovadas; QR retirado do Início e de Quartos |
 | Acesso do hóspede | Confirma telefone ou e-mail do titular, hospedagem atual, datas e quarto antes de liberar catálogo/pedidos; sessão de até 15 minutos em memória e revalidação das ações | Vínculo real correto aprovado e quarto errado recusado; CPF não é retornado pela API disponível; observação do PMS pode ter até cerca de 40 segundos de cache |
@@ -61,16 +64,15 @@ com 86 arquivos e sem credenciais privadas.
 
 ### Diferenças funcionais ainda abertas
 
-- Cronômetro visível da execução e médias de duração por camareira/serviço.
+- Médias agregadas de duração por camareira/serviço; o cronômetro individual já existe.
 - Histórico do tempo e das faixas horárias em que o quarto ficou sujo.
 - Máximo atual de 10 fotos; a referência em áudio solicita até 3. O mínimo é
   configurável por propriedade, padrão 1.
 - A camareira escolhe um quarto sujo disponível; não há turno/rodízio. A criação
   administrativa já direcionada a uma pessoa continua separada: gestão pode
   corrigir a atribuição pendente depois da abertura.
-- A conclusão interna ainda aceita tarefa pendente ou em andamento no backend;
-  o gestor tem permissão própria para concluir sem fotos. Não há exigência
-  universal de início prévio para todas as conclusões.
+- Toda conclusão exige início válido e tempo mínimo cumprido, inclusive pela
+  gestão. A permissão própria do gestor quanto às fotos permanece distinta.
 - CPF não disponível no PMS acessível. A alternativa implementada é o telefone
   ou e-mail do titular, validado contra a hospedagem atual e a unidade.
 
@@ -99,9 +101,17 @@ ou pagamentos fictícios na Casa.
 
 ### Resultado dos testes disponíveis
 
-- **Última suíte global backend: 216/216 aprovados**, 28 arquivos, zero falhas,
-  ignorados ou cancelados; 60,7 segundos. Auth/Firestore/Storage emulados e tráfego
-  externo bloqueado. Substitui as contagens históricas de 71/87/136/199/208.
+- **Última suíte global backend: 234/234 aprovados**, 31 arquivos, zero falhas,
+  ignorados ou cancelados; 59,3 segundos. Auth/Firestore/Storage emulados e tráfego
+  externo bloqueado. Substitui as contagens históricas de 71/87/136/199/208/216.
+- **Sessão e contador:** 10/10 testes da API cliente e 5/5 cenários de interface
+  isolados aprovados, incluindo rede indisponível, retomada, relógio do aparelho
+  alterado, contexto da propriedade e tempo mínimo combinado com fotos.
+- **Retomada real e mínimo de cinco minutos: 13/13 verificações aprovadas.**
+  Firebase, API e Storage reais em propriedade temporária; navegador inteiramente
+  fechado durante parte da execução e reaberto sem senha. Tentativa antecipada
+  com foto recusada pelo backend; conclusão pela interface após cinco minutos.
+  Contagens e hashes originais restaurados; zero chamadas Artax.
 - **Serviço de quarto:** 3/3 fluxos de UI isolados (gestão, hóspede e camareira),
   2/2 verificações focais, consultas reais e vínculo real da hospedagem aprovados.
 - **Menu lateral retrátil:** 8/8 cenários aprovados; o último ajuste do menu Mais
@@ -113,7 +123,8 @@ ou pagamentos fictícios na Casa.
   eram reais. WhatsApp/serviço operacional com Artax não foram homologados nessa rodada.
 
 As contagens de rodadas históricas e regressões não são somadas entre si.
-Evidências: [operação atual e suíte global](VALIDACAO-PRIMEIRO-ACEITE-2026-11-29.json),
+Evidências: [sessão, mínimo e suíte global atual](VALIDACAO-SESSAO-CONTADOR-2026-11-29.json),
+[primeiro aceite](VALIDACAO-PRIMEIRO-ACEITE-2026-11-29.json),
 [Storage real da rodada anterior](VALIDACAO-FOTOS-STORAGE-2026-11-29.json),
 [suíte anterior de serviço de quarto](VALIDACAO-SERVICO-QUARTO-TESTES-2026-11-29.json),
 [serviço de quarto real](VALIDACAO-SERVICO-QUARTO-REAL-2026-11-29.json),

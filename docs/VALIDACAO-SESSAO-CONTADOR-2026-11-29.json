@@ -1,0 +1,441 @@
+{
+  "date": "2026-11-29",
+  "scope": "Persistent Firebase session, server-based execution timer and five-minute minimum for Limpeza and Arrumação. Real QA uses a temporary tenant without PMS integration.",
+  "revisions": {
+    "branch": "feat/casa-zanotto-php",
+    "backend": "2ef0734",
+    "frontend": "45e7bcf",
+    "railwayDeployment": {
+      "id": "125be66c-f8fd-4bd7-8e1b-eb344b31e2ae",
+      "status": "SUCCESS",
+      "serviceState": "live",
+      "stagedChanges": 0
+    }
+  },
+  "backend": {
+    "mode": "full",
+    "project": "demo-camareira",
+    "files": [
+      "artax-auth.e2e.test.js",
+      "artax-client-monitoring.unit.test.js",
+      "artax-monitoring.e2e.test.js",
+      "artax-monitoring.unit.test.js",
+      "artax-reconciliation.e2e.test.js",
+      "artax-reconciliation.unit.test.js",
+      "artax.unit.test.js",
+      "auth-resilience.unit.test.js",
+      "branding.e2e.test.js",
+      "branding.unit.test.js",
+      "demo-config.unit.test.js",
+      "financial-audit.e2e.test.js",
+      "fluxo.e2e.test.js",
+      "fotos-concorrencia.e2e.test.js",
+      "limpezas-listagem.e2e.test.js",
+      "primeiro-aceite.e2e.test.js",
+      "servico-quarto-reminders.e2e.test.js",
+      "servico-quarto-reminders.unit.test.js",
+      "servico-quarto.e2e.test.js",
+      "servico-quarto.unit.test.js",
+      "servicoQuarto-identity.e2e.test.js",
+      "servicoQuarto-identity.unit.test.js",
+      "servicos.e2e.test.js",
+      "servicos.unit.test.js",
+      "setupCasa.unit.test.js",
+      "tempo-servico.e2e.test.js",
+      "tempo-servico.unit.test.js",
+      "whatsapp-auth-store.unit.test.js",
+      "whatsapp-lease.unit.test.js",
+      "whatsapp-session.unit.test.js",
+      "whatsapp.e2e.test.js"
+    ],
+    "started": "2026-11-29T11:25:25.657Z",
+    "finished": "2026-11-29T11:26:24.938Z",
+    "elapsedMs": 59281,
+    "exitCode": 0,
+    "tests": 234,
+    "pass": 234,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "isolation": {
+      "firestore": "127.0.0.1:18085",
+      "auth": "127.0.0.1:19099",
+      "storage": "127.0.0.1:19199",
+      "jobs": false,
+      "productionCredentialsLoaded": false,
+      "externalFetchBlocked": true
+    },
+    "fakePolicyOverrides": null
+  },
+  "frontendApi": {
+    "command": "node --experimental-vm-modules --test frontend/test/api-context.test.mjs",
+    "tests": 10,
+    "passed": 10,
+    "failed": 0,
+    "scope": "Context isolation, transient token errors, terminal unauthorized response and server clock sampling."
+  },
+  "frontendUi": {
+    "scope": "Real PHP/modules with Firebase SDK and API mocked in memory. No real login, credentials, PMS or application writes.",
+    "passed": 5,
+    "failed": 0,
+    "results": [
+      {
+        "name": "Contador persistido, mínimo, relógio local e retorno sincronizado",
+        "passed": true,
+        "details": {
+          "persistedStart": true,
+          "noApiPerTick": true,
+          "localClockCannotUnlock": true,
+          "resumeCoalesced": true,
+          "photosAndTimeRequired": true,
+          "reloadRestoresElapsed": true
+        }
+      },
+      {
+        "name": "Falha de sincronização mantém finalização bloqueada e sessão salva",
+        "passed": true,
+        "details": {
+          "offlineDoesNotSignOut": true,
+          "staleCounterCannotUnlock": true,
+          "retryRecovers": true
+        }
+      },
+      {
+        "name": "Configuração guiada do tempo mínimo de serviço",
+        "passed": true,
+        "details": {
+          "configuredValueLoads": true,
+          "negativeRejected": true,
+          "reviewShowsMinimum": true,
+          "savedAsInteger": true
+        }
+      },
+      {
+        "name": "Retorno com erro temporário no perfil preserva autenticação",
+        "passed": true,
+        "details": {
+          "savedIdentityPreserved": true,
+          "noForcedLogoutOn503": true,
+          "tokenNetworkFailureDoesNotLogout": true,
+          "explicitRecoveryRetryWorks": true
+        }
+      },
+      {
+        "name": "Login permanece após fechar e reabrir o navegador",
+        "passed": true,
+        "details": {
+          "sdkLocalPersistence": true,
+          "profileReopened": true,
+          "noPasswordInStorage": true,
+          "counterRestoredAfterReopen": true
+        }
+      }
+    ]
+  },
+  "pwa": {
+    "scope": "Local Chrome with auth mocked; no external API requests",
+    "passed": true,
+    "manifestErrors": [],
+    "installabilityErrors": [],
+    "state": {
+      "controller": true,
+      "registrations": 1,
+      "cacheNames": [
+        "zanotto-static-v8"
+      ]
+    },
+    "pageErrors": []
+  },
+  "authorizedConfiguration": {
+    "checkedAt": "2026-11-29T11:28:39.006Z",
+    "project": "cutroom-9104a",
+    "property": "casa-zanotto",
+    "authorizedSetting": "tempoMinimoMin=5 for Limpeza and Arrumação",
+    "writes": 2,
+    "services": [
+      {
+        "id": "limpeza",
+        "before": 0,
+        "after": 5
+      },
+      {
+        "id": "arrumacao",
+        "before": 0,
+        "after": 5
+      }
+    ],
+    "otherFunctionalFieldsUnchanged": true,
+    "functionalHash": "20ca297dff194ab100225e5cd5d8dc1fdd4a1c111a7f84a4e6ac417298d3df43",
+    "pmsRequests": 0
+  },
+  "real": {
+    "startedAt": "2026-11-29T11:28:39.011Z",
+    "finishedAt": "2026-11-29T11:34:15.471Z",
+    "project": "cutroom-9104a",
+    "api": "https://pwa-zanotto-production.up.railway.app/api",
+    "checks": [
+      {
+        "name": "01 snapshot e login admin",
+        "status": "PASS",
+        "durationMs": 1405
+      },
+      {
+        "name": "02 propriedade temporária sem integração",
+        "status": "PASS",
+        "durationMs": 1124
+      },
+      {
+        "name": "03 duas camareiras temporárias sem telefone",
+        "status": "PASS",
+        "durationMs": 4067
+      },
+      {
+        "name": "04 quarto virtual, preço e mínimo de uma foto",
+        "status": "PASS",
+        "durationMs": 2792
+      },
+      {
+        "name": "05 quarto sujo disponível, primeiro aceite e início sem turno",
+        "status": "PASS",
+        "durationMs": 5809
+      },
+      {
+        "name": "06 permissões e conclusão sem foto bloqueada",
+        "status": "PASS",
+        "durationMs": 1924
+      },
+      {
+        "name": "07 rejeitar conteúdo inválido sem guardar objeto",
+        "status": "PASS",
+        "durationMs": 456
+      },
+      {
+        "name": "08 upload real e metadados privados",
+        "status": "PASS",
+        "durationMs": 2577,
+        "bytes": 79,
+        "contentType": "image/png"
+      },
+      {
+        "name": "09 assinatura, download íntegro e acesso anônimo negado",
+        "status": "PASS",
+        "durationMs": 1723,
+        "signedStatus": 200,
+        "anonymousStatus": 403,
+        "firebaseAnonymousStatus": 403,
+        "bytesMatch": true
+      },
+      {
+        "name": "10 exclusão autorizada e finalização continua bloqueada",
+        "status": "PASS",
+        "durationMs": 3066
+      },
+      {
+        "name": "11 reenviar foto e concluir pela camareira",
+        "status": "PASS",
+        "durationMs": 302150
+      },
+      {
+        "name": "12 fotos preservadas após conclusão e edição bloqueada",
+        "status": "PASS",
+        "durationMs": 1320
+      },
+      {
+        "name": "13 financeiro histórico correto sem marcar pagamento",
+        "status": "PASS",
+        "durationMs": 520,
+        "total": 42,
+        "aPagar": 42,
+        "pago": 0
+      }
+    ],
+    "totals": {
+      "PASS": 13
+    },
+    "executionClock": {
+      "startedAt": "2026-11-29T11:28:56.206Z",
+      "releaseAt": "2026-11-29T11:33:56.206Z",
+      "minimumMinutes": 5
+    },
+    "minimumEnforcedWithProof": true,
+    "browser": {
+      "passed": true,
+      "fakeCamera": true,
+      "sessionRestoredWithoutCredentials": true,
+      "passwordSignIns": 1,
+      "contextsOpened": 2,
+      "measuredClosedMs": 277719,
+      "waitedRealMinimum": true,
+      "beforeElapsed": "00:00:22",
+      "afterElapsed": "00:05:05",
+      "profileRemoved": true,
+      "checks": [
+        {
+          "name": "Only target task rendered",
+          "passed": true
+        },
+        {
+          "name": "Original private photo decoded",
+          "passed": true
+        },
+        {
+          "name": "Preview and dated stamp created",
+          "passed": true
+        },
+        {
+          "name": "Actual browser JPEG uploaded",
+          "passed": true
+        },
+        {
+          "name": "Both private photos decoded",
+          "passed": true,
+          "count": 2
+        },
+        {
+          "name": "Only new camera photo removed",
+          "passed": true
+        },
+        {
+          "name": "Five-minute minimum blocks before closure",
+          "passed": true
+        },
+        {
+          "name": "Session restored without credentials after full browser close",
+          "passed": true
+        },
+        {
+          "name": "Counter restored after five real minutes",
+          "passed": true
+        },
+        {
+          "name": "Maid completed through UI",
+          "passed": true
+        },
+        {
+          "name": "One proof retained in history",
+          "passed": true
+        },
+        {
+          "name": "No blocked unexpected operations",
+          "passed": true
+        },
+        {
+          "name": "No JavaScript errors",
+          "passed": true
+        },
+        {
+          "name": "Signed image loads successful",
+          "passed": true
+        },
+        {
+          "name": "Exact scoped write count",
+          "passed": true
+        }
+      ],
+      "apiReadCount": 33,
+      "apiWrites": [
+        {
+          "kind": "upload",
+          "method": "POST",
+          "status": 201
+        },
+        {
+          "kind": "remove-new-photo",
+          "method": "DELETE",
+          "status": 200
+        },
+        {
+          "kind": "conclude",
+          "method": "POST",
+          "status": 200
+        }
+      ],
+      "uploaded": {
+        "mime": "image/jpeg",
+        "bytes": 38153
+      },
+      "newPhotoRemoved": true,
+      "knownPhotoPreserved": true,
+      "completion": {
+        "status": "concluida",
+        "valor": 42,
+        "pago": false,
+        "artaxPendente": false,
+        "photoCount": 1
+      },
+      "signedImageLoads": 6,
+      "pmsRequests": 0,
+      "blockedOperations": 0,
+      "pageErrors": 0
+    },
+    "applicationApiRequests": {
+      "driver": 29,
+      "browserRead": 33,
+      "browserWrite": 3,
+      "total": 65
+    },
+    "pmsRequests": 0,
+    "cleanup": {
+      "status": "PASS",
+      "removedUsers": 2,
+      "removedQRs": 1,
+      "removedObjects": 1,
+      "tenantRemoved": true
+    },
+    "before": {
+      "counts": {
+        "authUsers": 1,
+        "profiles": 1,
+        "companies": 1,
+        "qrcodes": 26,
+        "casaRooms": 26,
+        "casaCleanings": 0
+      },
+      "hashes": {
+        "authUsers": "afc47d7728c016682ac1620fdda81150252825dc5fae9a57f9daf2a46b1f53a5",
+        "profiles": "eea2c903bfa7a5dee16b8969abd1e65ac5c8f3bc1a26820171f70cca9fc7e111",
+        "companies": "cc384e261df59972dd5620f46e8d57a11b2ca1b58d0db04d64e17ca3aa71ebf9",
+        "qrcodes": "865e82841fc3b9c1d02c6fe421c126a9335179e38ecb60699a76ab2a19d2acc3",
+        "casaRooms": "6d2520491785292197e4ef386bd8df47e0cef514d1f1144467c93458366f336c",
+        "casaCleanings": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "after": {
+      "counts": {
+        "authUsers": 1,
+        "profiles": 1,
+        "companies": 1,
+        "qrcodes": 26,
+        "casaRooms": 26,
+        "casaCleanings": 0
+      },
+      "hashes": {
+        "authUsers": "afc47d7728c016682ac1620fdda81150252825dc5fae9a57f9daf2a46b1f53a5",
+        "profiles": "eea2c903bfa7a5dee16b8969abd1e65ac5c8f3bc1a26820171f70cca9fc7e111",
+        "companies": "cc384e261df59972dd5620f46e8d57a11b2ca1b58d0db04d64e17ca3aa71ebf9",
+        "qrcodes": "865e82841fc3b9c1d02c6fe421c126a9335179e38ecb60699a76ab2a19d2acc3",
+        "casaRooms": "6d2520491785292197e4ef386bd8df47e0cef514d1f1144467c93458366f336c",
+        "casaCleanings": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "baselineRestored": true
+  },
+  "hostingBundle": {
+    "file": "../output/pwa-frontend-hostinger-sessao-contador.zip",
+    "files": 89,
+    "hashedFilesVerified": 88,
+    "sourceFilesByteIdentical": 83,
+    "sha256": "07da9036e1f96b9caef7f029e843d8958ae511b075b86160121fcf9939bf1822",
+    "origin": "https://app.grupozanotto.com.br",
+    "apiUrl": "https://pwa-zanotto-production.up.railway.app/api",
+    "privateFilesExcluded": true,
+    "frontendUploaded": false
+  },
+  "limits": [
+    "Chrome camera was simulated; Firebase Auth, Storage and Railway API were real.",
+    "The browser was closed for 277719 ms; the service fulfilled five real minutes before completing.",
+    "Session restoration applies to the same browser/device while its saved session remains valid; sign-out, revocation and cleared site data require login.",
+    "No real Artax room status changes or WhatsApp messages in this test.",
+    "Hostinger publication and physical-device camera/install verification remain pending."
+  ]
+}

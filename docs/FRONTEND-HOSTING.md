@@ -71,7 +71,12 @@ O manifest usa início/escopo `/`, modo standalone, ícones PNG reais em 192×19
 512×512 e uma versão maskable. Os ícones de instalação usam o brasão oficial,
 com recorte e escala técnicos da imagem existente, sem redesenhar a marca. O
 apple-touch-icon tem 180×180. O service worker é registrado mesmo quando o
-carregamento dos módulos termina depois do evento load e usa `zanotto-static-v7`.
+carregamento dos módulos termina depois do evento load e usa `zanotto-static-v8`.
+
+Os módulos de autenticação usam a mesma URL versionada no login, no bootstrap e
+na API. Isso evita carregar o código antigo da sessão a partir do cache depois
+de publicar uma revisão. Sessão persistente e relógio dos serviços são retomados
+pela validação com o backend ao voltar da suspensão ou reabrir o PWA.
 
 O Chrome local, com perfil persistente e autenticação simulada, aprovou o
 manifest, o controle pelo service worker e a elegibilidade de instalação sem

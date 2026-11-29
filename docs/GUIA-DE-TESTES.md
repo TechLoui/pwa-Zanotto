@@ -56,6 +56,19 @@ de conta. A mesma página `/login` deve atender a todos.
 | Todos os perfis autenticados | Recarregar a página e depois sair | Sessão válida mantém o contexto; após sair, páginas protegidas voltam ao login |
 | Visitante sem sessão | Abrir `/quartos` ou `/financeiro` | Não obtém dados administrativos; é encaminhado ao login |
 
+Após o primeiro acesso no aparelho, fechar e reabrir o app deve restaurar a
+sessão sem solicitar senha novamente. Suspender/retomar ou uma falha temporária
+da API não executa Sair. Na retomada, aguardar a sincronização antes de operar;
+se houver erro de conexão, usar Tentar novamente. Sair/Trocar de conta encerra
+deliberadamente a sessão; bloqueio/revogação pela gestão também exige novo acesso.
+
+O contador começa em Iniciar e usa o início persistido no servidor. Para Limpeza
+e Arrumação da Casa, o mínimo é cinco minutos, editável no catálogo. Fechar o app
+não pausa nem zera o prazo; ao retornar, deve aparecer o tempo transcorrido e a
+finalização só libera após sincronizar, cumprir o mínimo e enviar as fotos.
+Alterar o relógio do celular não antecipa o prazo do backend. Conferir isso em
+dados temporários ou emuladores, sem mudar os horários de uma execução real.
+
 Com a camareira, abrir diretamente `/usuarios`, `/financeiro` e `/empresas`.
 O frontend deve encaminhar ao painel permitido; a API também deve negar acesso
 administrativo. Esconder o menu, isoladamente, não comprova autorização no servidor.

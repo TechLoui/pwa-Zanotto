@@ -36,13 +36,24 @@ sujo; somente iniciar muda para Limpando.
    gerar sua Limpeza no mesmo ato de assumir.
 3. A primeira confirmação no servidor vence. Outra tentativa informa o conflito
    e atualiza o nome da responsável. Repetir a própria ação não duplica o serviço.
-4. A responsável toca em Iniciar. Não existe exigência de ponto ou turno.
+4. A responsável toca em Iniciar. Não existe exigência de ponto ou turno. Nesse
+   momento o backend salva o início e o tempo mínimo do serviço para essa execução.
 5. Tira as fotos pela câmera, confere a prévia e envia. O carimbo identifica
    propriedade, quarto, data e hora. O envio é privado e reduzido no navegador.
-6. A finalização exige o mínimo configurado para a camareira. A execução é
+6. A finalização exige o tempo mínimo do serviço e as fotos configuradas. A execução é
    concluída, o quarto fica limpo e o backend sincroniza a governança Artax.
 7. A foto fica disponível no histórico, sem edição depois da conclusão. O valor
    registrado na demanda entra no Financeiro como a pagar para a responsável.
+
+O contador mostra horas, minutos e segundos a partir do início salvo no servidor.
+Fechar o app ou suspender a tela não pausa nem zera o tempo. Ao retornar, o app
+retoma a sessão salva naquele aparelho e sincroniza os serviços antes de liberar
+ações. Falhas temporárias de conexão não encerram a sessão. Sair encerra o acesso.
+
+O mínimo fica em Configurações → Catálogo de serviços. Limpeza e Arrumação usam
+cinco minutos, conforme solicitado. A regra é fixada ao iniciar; mudar o catálogo
+não altera execuções já iniciadas. Todas as conclusões exigem início válido e o
+prazo cumprido, inclusive pela API. O contador não grava nem consulta a cada segundo.
 
 Assumir um quarto não chama o Artax. Uma demanda criada nesse ato só abre a
 integração de governança ao iniciar. Pedidos internos já abertos pela gestão ou

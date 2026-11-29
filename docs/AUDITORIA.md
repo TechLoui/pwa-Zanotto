@@ -126,7 +126,7 @@ para produção.
 | Preço de cada tipo de serviço | Implementado valor padrão por serviço e por categoria de quarto; nome/preço ficam registrados na solicitação | A gestão deve definir os valores reais antes do uso operacional |
 | Camareira escolhe e assume quarto | Mapa compartilhado por propriedade, responsável visível e aceite atômico pela primeira camareira; vale para limpezas internas e pedidos agendados, sem turno/rodízio | Assumir não inicia a execução nem altera o PMS; início continua separado |
 | Amarelo assim que a limpeza é assumida | A pendente atribuída continua com quarto `sujo`; amarelo (`em_limpeza`) aparece quando inicia | Definir se "atribuída/assumida" terá estado e cor próprios, separados da execução |
-| Cronômetro visível na execução | Backend grava `iniciadoEm` e `concluidoEm`; a tela atual não apresenta contador | Exibir tempo decorrido com base no horário persistido e tratar recarga/reabertura; definir regra para conclusão sem início, hoje aceita pelo backend |
+| Cronômetro visível na execução | HH:mm:ss baseado no início persistido, referência do servidor e relógio monotônico entre sincronizações; retoma após fechar/reabrir; histórico usa início/fim | Mínimo por serviço é fixado ao iniciar e validado no backend; Casa usa cinco minutos para Limpeza/Arrumação |
 | Tempo médio por camareira/serviço | Não há cálculo ou relatório de duração; há apenas timestamps e contagens | Calcular duração de execuções válidas e médias por pessoa, período e serviço; separar espera até início de tempo efetivo de execução |
 | Tempo e faixa horária em que o quarto ficou sujo | Não há histórico de transições do quarto nem intervalos persistidos de sujeira | Registrar entrada/saída de cada estado e origem da mudança; definir como representar atrasos de detecção quando a mudança vem de consulta periódica ao Artax |
 | Até três fotos | Upload funciona, mas `MAX_FOTOS` é **10** e o mínimo padrão é **1** | Alinhar a regra de máximo com o limite de três descrito no áudio; manter mínimo e exceção do gestor explícitos |
@@ -260,7 +260,7 @@ imediata no PMS; as pendências Artax devem ser acompanhadas até reconciliar.
    cinco minutos, sem webhook; publicar backend separado no Railway e frontend
    em HTTPS, usando o JSON Firebase existente.
 3. Fechar as diferenças operacionais: serviço/arrumação, atribuição, regras de foto,
-   cronômetro, métricas de tempo e histórico financeiro.
+   métricas de tempo agregadas; cronômetro e histórico financeiro já existem.
 4. Concluir autenticação do hóspede por ocupação/CPF e agenda antes de apresentar
    o QR público como um fluxo restrito ao hóspede atual.
 5. Integrar WhatsApp e validar o ciclo completo em uma propriedade antes de ampliar.

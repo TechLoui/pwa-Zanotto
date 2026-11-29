@@ -158,3 +158,32 @@ PWA validado no Chrome local, incluindo ícones oficiais 192/512, maskable e
 registro do service worker após carregamento tardio. A publicação pública e a
 instalação no aparelho ainda dependem de DNS/HTTPS/Hostinger. A última consulta
 de `app.grupozanotto.com.br` retornou ENOTFOUND.
+
+## Sessão persistente e duração mínima dos serviços
+
+Backend `2ef0734` publicado no deploy
+`125be66c-f8fd-4bd7-8e1b-eb344b31e2ae` SUCCESS; frontend `45e7bcf`
+enviado à branch de trabalho. Limpeza e Arrumação da Casa agora têm mínimo de
+**5 minutos**, conforme solicitado. Foram alterados somente os mínimos; preços
+e demais campos funcionais dos serviços foram preservados.
+
+A sessão Firebase permanece salva no mesmo navegador/aparelho após o primeiro
+login. Suspender ou fechar o PWA não reinicia a execução: ao voltar, o acesso e
+os dados são validados e o relógio usa o início persistido no servidor. Sair,
+revogação/bloqueio ou limpar os dados do navegador continuam exigindo novo acesso.
+Erros temporários de rede não removem a sessão; as ações ficam bloqueadas até
+conseguir validar novamente. Senhas não são guardadas pelo aplicativo.
+
+O mínimo é fixado ao clicar em Iniciar e validado no backend em toda conclusão.
+A contagem visual não faz chamadas por segundo. O teste com Firebase/Storage e
+API reais fechou o navegador por 277.719 ms e retomou sem senha: o contador passou
+de `00:00:22` para `00:05:05`, então a camareira concluiu pela interface. Antes do
+prazo, a conclusão com foto foi recusada. Foram 13/13 verificações aprovadas e
+234/234 testes na suíte emulada global. Os dados temporários e o perfil de
+navegador foram removidos; hashes e contagens originais conferem. Nenhuma chamada
+ao PMS ou alteração de status real foi feita nessa rodada.
+
+Pacote PHP atualizado: `../output/pwa-frontend-hostinger-sessao-contador.zip`,
+89 arquivos. A publicação na Hostinger e a conferência em aparelho físico no
+domínio HTTPS continuam pendentes. Evidência:
+[sessão e contador](VALIDACAO-SESSAO-CONTADOR-2026-11-29.json).
