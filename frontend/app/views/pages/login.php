@@ -14,9 +14,6 @@
     <div class="login-panel">
         <div class="login-box">
             <img class="login-logo" src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="210" height="70">
-            <span class="eyebrow">BEM-VINDO À SUA ÁREA</span>
-            <h2>Bom ter você aqui.</h2>
-            <p class="login-intro">Entre com sua conta para acompanhar a operação e cuidar da nossa casa.</p>
             <form id="form-login" autocomplete="on">
                 <label for="login-email">E-mail</label>
                 <input id="login-email" type="email" name="email" required autocomplete="username" placeholder="seuemail@exemplo.com" inputmode="email" autocapitalize="none" spellcheck="false">
@@ -30,10 +27,7 @@
                 <button type="submit" class="btn btn-primary login-submit"><span>Entrar na minha área</span></button>
                 <p class="erro login-error" data-bind="erro" role="alert" hidden></p>
             </form>
-            <p class="login-access-note">Seu acesso abre automaticamente o painel do seu perfil.</p>
-            <div class="login-help">Precisa de acesso? <span>Fale com o administrador da propriedade.</span></div>
         </div>
-        <span class="login-panel-footer">Gestão simples. Cuidado presente.</span>
     </div>
 </section>
 <script type="module">
