@@ -71,7 +71,7 @@ O manifest usa início/escopo `/`, modo standalone, ícones PNG reais em 192×19
 512×512 e uma versão maskable. Os ícones de instalação usam o brasão oficial,
 com recorte e escala técnicos da imagem existente, sem redesenhar a marca. O
 apple-touch-icon tem 180×180. O service worker é registrado mesmo quando o
-carregamento dos módulos termina depois do evento load e usa `zanotto-static-v8`.
+carregamento dos módulos termina depois do evento load e usa `zanotto-static-v9`.
 
 Os módulos de autenticação usam a mesma URL versionada no login, no bootstrap e
 na API. Isso evita carregar o código antigo da sessão a partir do cache depois
@@ -89,6 +89,7 @@ disponível. No iPhone, abrir no Safari e adicionar à Tela de Início. Não há
 ou publicação em loja. As operações continuam dependendo de internet: somente
 assets estáticos entram no cache, sem fotos privadas, páginas ou respostas API.
 
-Evidência local: [instalação PWA](VALIDACAO-PWA-2026-11-29.json). Referências:
+Evidência local atual: [painel da camareira e PWA v9](VALIDACAO-PAINEL-CAMAREIRA-2026-11-29.json);
+[instalação PWA anterior](VALIDACAO-PWA-2026-11-29.json). Referências:
 [critérios de instalação do Chrome](https://web.dev/articles/install-criteria) e
 [instalação pelo Safari](https://support.apple.com/en-az/guide/iphone/iphea86e5236/26/ios/26).

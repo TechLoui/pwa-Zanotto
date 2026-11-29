@@ -1,0 +1,885 @@
+{
+  "date": "2026-11-29",
+  "branch": "feat/casa-zanotto-php",
+  "backendRevision": "b297741",
+  "frontendRevision": "1008c8d",
+  "railway": {
+    "deploymentId": "cfa4d913-4947-45e7-a78b-0c8bb05daab0",
+    "status": "SUCCESS",
+    "state": "live",
+    "stagedChanges": 0,
+    "health": {
+      "status": 200,
+      "time": "2026-11-29T11:51:55.136Z"
+    }
+  },
+  "backend": {
+    "mode": "full",
+    "project": "demo-camareira",
+    "files": [
+      "artax-auth.e2e.test.js",
+      "artax-client-monitoring.unit.test.js",
+      "artax-monitoring.e2e.test.js",
+      "artax-monitoring.unit.test.js",
+      "artax-reconciliation.e2e.test.js",
+      "artax-reconciliation.unit.test.js",
+      "artax.unit.test.js",
+      "auth-resilience.unit.test.js",
+      "branding.e2e.test.js",
+      "branding.unit.test.js",
+      "demo-config.unit.test.js",
+      "financial-audit.e2e.test.js",
+      "fluxo.e2e.test.js",
+      "fotos-concorrencia.e2e.test.js",
+      "limpezas-listagem.e2e.test.js",
+      "primeiro-aceite.e2e.test.js",
+      "servico-quarto-reminders.e2e.test.js",
+      "servico-quarto-reminders.unit.test.js",
+      "servico-quarto.e2e.test.js",
+      "servico-quarto.unit.test.js",
+      "servicoQuarto-identity.e2e.test.js",
+      "servicoQuarto-identity.unit.test.js",
+      "servicos.e2e.test.js",
+      "servicos.unit.test.js",
+      "setupCasa.unit.test.js",
+      "tempo-servico.e2e.test.js",
+      "tempo-servico.unit.test.js",
+      "whatsapp-auth-store.unit.test.js",
+      "whatsapp-lease.unit.test.js",
+      "whatsapp-session.unit.test.js",
+      "whatsapp.e2e.test.js"
+    ],
+    "started": "2026-11-29T11:47:09.642Z",
+    "finished": "2026-11-29T11:48:13.950Z",
+    "elapsedMs": 64308,
+    "exitCode": 0,
+    "tests": 239,
+    "pass": 239,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "isolation": {
+      "firestore": "127.0.0.1:18085",
+      "auth": "127.0.0.1:19099",
+      "storage": "127.0.0.1:19199",
+      "jobs": false,
+      "productionCredentialsLoaded": false,
+      "externalFetchBlocked": true
+    },
+    "fakePolicyOverrides": null
+  },
+  "frontendApi": {
+    "command": "node --experimental-vm-modules --test frontend/test/api-context.test.mjs",
+    "passed": 10,
+    "failed": 0
+  },
+  "ui": {
+    "scope": "Actual local PHP and JavaScript in isolated Chrome contexts; Firebase SDK, API responses and writes mocked in memory. Native fake camera and local marketing image only for thumbnail visual checks. No real credentials, Firebase/PMS/API requests or production writes.",
+    "passed": 58,
+    "failed": 0,
+    "coverage": {
+      "baseLayoutAndFlows": 39,
+      "guestFiltersCustomPeriodAndHistoryTypeAndFinalStylesAndManagementRegression": 15,
+      "photoTimerAndCameraBusy": 2,
+      "sameValueAndMidAnimationRecovery": 2,
+      "widths": [
+        320,
+        390,
+        768,
+        1366
+      ],
+      "tabs": [
+        "Início",
+        "Quartos",
+        "Histórico",
+        "Meus recebimentos",
+        "Serviço de quarto"
+      ],
+      "managementRegression": 6
+    },
+    "corrections": [
+      {
+        "type": "test-fixture",
+        "description": "History gallery filters URLs to HTTP(S). Replaced initial data: mock with local intercepted HTTP image and reran the gallery successfully."
+      },
+      {
+        "type": "application",
+        "description": "Clearing financial amounts during reload left cached equal targets as an em dash. resetAnimatedNumber now cancels the old animation and cached counter; same-value period, resume, retry and failure-during-animation scenarios passed."
+      }
+    ],
+    "method": "Latest result retained per named scenario. Unchanged passing checks were retained; targeted corrections rerun. Counts describe UI scenarios and are not added to backend tests.",
+    "results": [
+      {
+        "name": "Início organizado em 320 px",
+        "passed": true,
+        "details": {
+          "width": 320,
+          "scrollWidth": 320,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 7,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Quartos organizado em 320 px",
+        "passed": true,
+        "details": {
+          "width": 320,
+          "scrollWidth": 320,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Histórico organizado em 320 px",
+        "passed": true,
+        "details": {
+          "width": 320,
+          "scrollWidth": 320,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Recebimentos organizado em 320 px",
+        "passed": true,
+        "details": {
+          "width": 320,
+          "scrollWidth": 320,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Serviço de quarto organizado em 320 px",
+        "passed": true,
+        "details": {
+          "width": 320,
+          "scrollWidth": 320,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Início organizado em 390 px",
+        "passed": true,
+        "details": {
+          "width": 390,
+          "scrollWidth": 390,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 7,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Quartos organizado em 390 px",
+        "passed": true,
+        "details": {
+          "width": 390,
+          "scrollWidth": 390,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Histórico organizado em 390 px",
+        "passed": true,
+        "details": {
+          "width": 390,
+          "scrollWidth": 390,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Recebimentos organizado em 390 px",
+        "passed": true,
+        "details": {
+          "width": 390,
+          "scrollWidth": 390,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Serviço de quarto organizado em 390 px",
+        "passed": true,
+        "details": {
+          "width": 390,
+          "scrollWidth": 390,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Início organizado em 768 px",
+        "passed": true,
+        "details": {
+          "width": 768,
+          "scrollWidth": 768,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 7,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Quartos organizado em 768 px",
+        "passed": true,
+        "details": {
+          "width": 768,
+          "scrollWidth": 768,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Histórico organizado em 768 px",
+        "passed": true,
+        "details": {
+          "width": 768,
+          "scrollWidth": 768,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Recebimentos organizado em 768 px",
+        "passed": true,
+        "details": {
+          "width": 768,
+          "scrollWidth": 768,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Serviço de quarto organizado em 768 px",
+        "passed": true,
+        "details": {
+          "width": 768,
+          "scrollWidth": 768,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Início organizado em 1366 px",
+        "passed": true,
+        "details": {
+          "width": 1366,
+          "scrollWidth": 1366,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 7,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Quartos organizado em 1366 px",
+        "passed": true,
+        "details": {
+          "width": 1366,
+          "scrollWidth": 1366,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Histórico organizado em 1366 px",
+        "passed": true,
+        "details": {
+          "width": 1366,
+          "scrollWidth": 1366,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Recebimentos organizado em 1366 px",
+        "passed": true,
+        "details": {
+          "width": 1366,
+          "scrollWidth": 1366,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Serviço de quarto organizado em 1366 px",
+        "passed": true,
+        "details": {
+          "width": 1366,
+          "scrollWidth": 1366,
+          "openDialogs": 0,
+          "visibleBadLinks": []
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Quartos: filtros, busca e primeiro aceite visível",
+        "passed": true,
+        "details": {
+          "filtersLocal": true,
+          "responsibleVisible": true,
+          "otherTaskNotActionable": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Início: contador, fotos, sincronização e suspensão",
+        "passed": true,
+        "details": {
+          "noApiPerTick": true,
+          "resumeSynchronizes": true,
+          "minimumAndPhotoRequired": true,
+          "photoRemovalWorks": true
+        },
+        "apiReads": 14,
+        "mockWrites": 1,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Recebimentos: saldos e filtros de pagamento",
+        "passed": true,
+        "details": {
+          "ownDue40": true,
+          "ownPaid25": true,
+          "readOnly": true,
+          "filtersLocal": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Recebimentos: retorno de outra pessoa é recusado",
+        "passed": true,
+        "details": {
+          "foreignRowsRejected": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Recebimentos: total exato preservado em extrato parcial",
+        "passed": true,
+        "details": {
+          "exactTotalNotVisibleSubset": true,
+          "coverageVisible": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Recebimentos: valor ausente não vira pagamento zero",
+        "passed": true,
+        "details": {
+          "unknownAmountExplicit": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Histórico: filtros e galeria própria",
+        "passed": true,
+        "details": {
+          "ownHistory": true,
+          "statusFilter": true,
+          "privateGallery": true
+        },
+        "apiReads": 3,
+        "mockWrites": 0,
+        "evidence": "results-gallery.json"
+      },
+      {
+        "name": "Início sem dados tem orientação clara",
+        "passed": true,
+        "details": {
+          "emptyHandled": true
+        },
+        "apiReads": 6,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Quartos sem dados tem orientação clara",
+        "passed": true,
+        "details": {
+          "emptyHandled": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Histórico sem dados tem orientação clara",
+        "passed": true,
+        "details": {
+          "emptyHandled": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Recebimentos sem dados tem orientação clara",
+        "passed": true,
+        "details": {
+          "emptyHandled": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Serviço de quarto sem dados tem orientação clara",
+        "passed": true,
+        "details": {
+          "emptyHandled": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Início indica erro sem permitir ações inválidas",
+        "passed": true,
+        "details": {
+          "errorVisible": true,
+          "noLogout": true,
+          "noWrites": true
+        },
+        "apiReads": 7,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Quartos indica erro sem permitir ações inválidas",
+        "passed": true,
+        "details": {
+          "errorVisible": true,
+          "noLogout": true,
+          "noWrites": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Histórico indica erro sem permitir ações inválidas",
+        "passed": true,
+        "details": {
+          "errorVisible": true,
+          "noLogout": true,
+          "noWrites": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Recebimentos indica erro sem permitir ações inválidas",
+        "passed": true,
+        "details": {
+          "errorVisible": true,
+          "noLogout": true,
+          "noWrites": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Serviço de quarto indica erro sem permitir ações inválidas",
+        "passed": true,
+        "details": {
+          "errorVisible": true,
+          "noLogout": true,
+          "noWrites": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Navegação mobile entre as cinco abas",
+        "passed": true,
+        "details": {
+          "allFiveTabsReachable": true,
+          "noLogout": true
+        },
+        "apiReads": 22,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Menu Mais e saída acessíveis no celular",
+        "passed": true,
+        "details": {
+          "moreMenu": true
+        },
+        "apiReads": 7,
+        "mockWrites": 0,
+        "evidence": "results-first.json"
+      },
+      {
+        "name": "Pedidos: abas mantêm ações bloqueadas após falha de retomada",
+        "passed": true,
+        "details": {
+          "filtersLocalNoExtraApi": true,
+          "filtersPreserveLock": true,
+          "recoveryRestoresActions": true
+        },
+        "apiReads": 4,
+        "mockWrites": 0,
+        "evidence": "results-guest-filter-local.json"
+      },
+      {
+        "name": "Pedidos: aceite leva automaticamente para Meus pedidos",
+        "passed": true,
+        "details": {
+          "acceptedAndSelected": true
+        },
+        "apiReads": 3,
+        "mockWrites": 1,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Pedidos: estado vazio permite alternar sem ação indevida",
+        "passed": true,
+        "details": {
+          "emptySafe": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Recebimentos: datas personalizadas abrem em janela",
+        "passed": true,
+        "details": {
+          "modalCustomDates": true,
+          "exactQuery": true
+        },
+        "apiReads": 3,
+        "mockWrites": 0,
+        "evidence": "results-period-fixed.json"
+      },
+      {
+        "name": "Histórico: tipo de serviço filtra os próprios cards",
+        "passed": true,
+        "details": {
+          "localServiceFilter": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Estilo final de recebimentos em 320 px",
+        "passed": true,
+        "details": {
+          "latestStyles": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Estilo final de historico em 320 px",
+        "passed": true,
+        "details": {
+          "latestStyles": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Estilo final de recebimentos em 390 px",
+        "passed": true,
+        "details": {
+          "latestStyles": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Estilo final de historico em 390 px",
+        "passed": true,
+        "details": {
+          "latestStyles": true
+        },
+        "apiReads": 2,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Gestão preservada: início em 390 px",
+        "passed": true,
+        "details": {
+          "managementVisible": true,
+          "personalUiHidden": true
+        },
+        "apiReads": 3,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Gestão preservada: financeiro em 390 px",
+        "passed": true,
+        "details": {
+          "managementVisible": true,
+          "personalUiHidden": true
+        },
+        "apiReads": 4,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Gestão preservada: serviços em 390 px",
+        "passed": true,
+        "details": {
+          "managementVisible": true,
+          "personalUiHidden": true
+        },
+        "apiReads": 4,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Gestão preservada: início em 1366 px",
+        "passed": true,
+        "details": {
+          "managementVisible": true,
+          "personalUiHidden": true
+        },
+        "apiReads": 3,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Gestão preservada: financeiro em 1366 px",
+        "passed": true,
+        "details": {
+          "managementVisible": true,
+          "personalUiHidden": true
+        },
+        "apiReads": 4,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Gestão preservada: serviços em 1366 px",
+        "passed": true,
+        "details": {
+          "managementVisible": true,
+          "personalUiHidden": true
+        },
+        "apiReads": 4,
+        "mockWrites": 0,
+        "evidence": "results-extras.json"
+      },
+      {
+        "name": "Foto, contador e finalização em 320 px",
+        "passed": true,
+        "details": {
+          "imageDecoded": true,
+          "deleteTarget": {
+            "width": 44,
+            "height": 44
+          },
+          "cameraBusyLocksActions": true,
+          "cameraCancelRecovers": true,
+          "minimumBlocksBefore": true,
+          "minimumReleasesAfterResume": true,
+          "noWrites": true
+        },
+        "apiReads": 18,
+        "mockWrites": 0,
+        "evidence": "results-focused.json"
+      },
+      {
+        "name": "Foto, contador e finalização em 390 px",
+        "passed": true,
+        "details": {
+          "imageDecoded": true,
+          "deleteTarget": {
+            "width": 44,
+            "height": 44
+          },
+          "cameraBusyLocksActions": true,
+          "cameraCancelRecovers": true,
+          "minimumBlocksBefore": true,
+          "minimumReleasesAfterResume": true,
+          "noWrites": true
+        },
+        "apiReads": 18,
+        "mockWrites": 0,
+        "evidence": "results-focused.json"
+      },
+      {
+        "name": "Recebimentos: retomada e retry com valores idênticos",
+        "passed": true,
+        "details": {
+          "sameTargetRepaint": true,
+          "retryRepaints": true,
+          "noLogout": true
+        },
+        "apiReads": 5,
+        "mockWrites": 0,
+        "evidence": "results-finance-recovery.json"
+      },
+      {
+        "name": "Recebimentos: erro durante animação não restaura valor antigo",
+        "passed": true,
+        "details": {
+          "oldAnimationCancelled": true,
+          "staleAmountCannotResurface": true,
+          "recoveryReanimates": true,
+          "sameTargetReloadRestores": true
+        },
+        "apiReads": 5,
+        "mockWrites": 0,
+        "evidence": "results-finance-recovery.json"
+      }
+    ],
+    "pwa": {
+      "scope": "Local Chrome persistent profile with mocked Auth/API. No real credentials or remote API calls.",
+      "passed": true,
+      "manifestErrors": [],
+      "installabilityErrors": [],
+      "state": {
+        "controller": true,
+        "registrations": 1,
+        "cacheNames": [
+          "zanotto-static-v9"
+        ]
+      },
+      "pageErrors": [],
+      "blocked": [],
+      "external": [],
+      "profileRemoved": true
+    },
+    "screenshots": {
+      "photoWaiting": [
+        "foto-tempo-320.png",
+        "foto-tempo-390.png"
+      ],
+      "photoReady": [
+        "foto-liberado-320.png",
+        "foto-liberado-390.png"
+      ],
+      "finance": [
+        "recebimentos-320-final.png",
+        "recebimentos-390-final.png"
+      ],
+      "history": [
+        "historico-320-final.png",
+        "historico-390-final.png"
+      ]
+    }
+  },
+  "pwa": {
+    "scope": "Local Chrome persistent profile with mocked Auth/API. No real credentials or remote API calls.",
+    "passed": true,
+    "manifestErrors": [],
+    "installabilityErrors": [],
+    "state": {
+      "controller": true,
+      "registrations": 1,
+      "cacheNames": [
+        "zanotto-static-v9"
+      ]
+    },
+    "pageErrors": [],
+    "blocked": [],
+    "external": [],
+    "profileRemoved": true
+  },
+  "hostingBundle": {
+    "file": "../output/pwa-frontend-hostinger-painel-camareira.zip",
+    "files": 92,
+    "hashedFilesVerified": 91,
+    "sourceFilesByteIdentical": 86,
+    "sha256": "b858f557f20a27c6b2194a7fb41ce9fadcd50967af8f98b47eeca58b1a20d280",
+    "origin": "https://app.grupozanotto.com.br",
+    "apiUrl": "https://pwa-zanotto-production.up.railway.app/api",
+    "privateFilesExcluded": true,
+    "frontendUploaded": false
+  },
+  "productionData": {
+    "writes": 0,
+    "artaxRequests": 0,
+    "paymentChanges": 0,
+    "keysRotated": false
+  },
+  "limits": [
+    "The 58 UI checks used actual PHP/JavaScript with mocked Firebase SDK/API; they do not prove physical device camera behavior.",
+    "Payments mean records entered by management, not bank transfers.",
+    "Finance filters use service completion dates; payment dates are shown separately.",
+    "Personal ledger totals cover the entire selected period; its visible list is capped at1000 with a clear warning.",
+    "Home finance cards explicitly cover services completed this month; Values defaults to all time.",
+    "Hostinger publication and public HTTPS/mobile install verification are still pending."
+  ]
+}

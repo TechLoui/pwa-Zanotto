@@ -85,6 +85,17 @@ em distribuição automática da equipe.
 
 ## Gestão, relatórios e pagamentos
 
+O painel da camareira tem Início, Quartos, Histórico e Valores na navegação
+inferior. Mais abre os pedidos dos hóspedes e os dados da conta. No Início,
+os serviços já assumidos aparecem antes dos próximos quartos disponíveis, com
+etapas Iniciar → Fotografar → Finalizar, contador, fotos e ação seguinte.
+Quartos mantém o mapa completo; o Início mostra até seis por filtro como atalho.
+
+Em Valores, cada camareira vê **A receber** e **Recebido** dos próprios serviços.
+O período inicial inclui pendências antigas; filtros de datas usam a conclusão.
+Os cards mensais do Início são identificados como um recorte do mês. Pagamentos
+são apenas consultados pela camareira; registro/reversão ficam com a gestão.
+
 Início/Quartos permitem acompanhar estados e responsáveis. Serviços reúne
 período, camareira, tipo, situação, gráficos, CSV e impressão. Relatórios acima de
 1000 registros indicam resultado parcial; reduzir o período para conferir tudo.

@@ -13,6 +13,12 @@ e a execução em andamento aparecem separadamente; fotos e execução continuam
 restritas à responsável. O [processo atual](PROCESSO.md) substitui as descrições
 iniciais de check-in/rodízio abaixo.
 
+**Painel pessoal da camareira:** Início, Quartos, Histórico, Valores e pedidos
+dos hóspedes foram refinados para celular. Valores oferece os próprios saldos
+a receber/recebidos e lançamentos, sem acesso a preços ou registro de pagamentos.
+A autorização por UID/propriedade permanece no backend. O [relatório atual](RELATORIO-DE-TESTES-2026-11-29.md)
+registra 239 testes backend e 58 cenários de interface aprovados.
+
 **Atualização do ambiente real:** o localhost foi conectado ao projeto
 `cutroom-9104a`, com uma única Casa Zanotto, administrador real e 26 acomodações
 da Artax. O usuário autorizou uma nova credencial Firebase; as credenciais Artax

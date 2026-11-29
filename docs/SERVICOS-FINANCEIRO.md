@@ -57,7 +57,33 @@ concluir qualquer Limpeza ou Arrumação da propriedade. A mesma regra vale para
 todos os quartos. Os quartos são importados da Artax; a tela Quartos não possui
 cadastro manual e usa cards de situação combinados com busca local.
 
-## Financeiro
+## Recebimentos da camareira
+
+A aba **Valores** abre **Meus recebimentos**. A camareira consulta somente os
+próprios serviços concluídos, com cards **A receber** e **Recebido**, valor do
+serviço, quarto, conclusão e data do pagamento registrado pela gestão. A carga
+inicial inclui todo o período para não esconder pendências antigas. Há filtros
+por mês, sete dias e datas escolhidas em modal; o período usa a conclusão do
+serviço, não a data do pagamento.
+
+Trocar A receber/Recebido/Ver todos filtra a lista localmente. Uma única consulta
+traz os lançamentos e os totais completos do período. A lista tem limite de 1000
+registros e avisa quando foi reduzida; os saldos continuam incluindo todo o
+período. Registros sem valor confirmado são sinalizados e não entram nos valores.
+
+O backend fixa a camareira pelo usuário autenticado, mesmo que alguém altere o
+filtro de pessoa ou tente trocar de propriedade. A resposta pessoal não inclui
+fotos, dados do hóspede nem autor/auditoria interna dos pagamentos. A camareira
+não registra nem reverte pagamentos e não altera preços. Falha na consulta
+oculta saldos anteriores e oferece nova tentativa; ao retomar o app, sincroniza.
+
+No Início, os cards financeiros são um recorte identificado como **Serviços
+concluídos neste mês**. A aba Valores reúne a consulta completa. O Histórico da
+camareira apresenta seus próprios atendimentos em cards, filtros locais de
+situação/tipo, horários, duração e fotos; os filtros de período do Histórico
+consideram a data da solicitação, indicada na tela.
+
+## Financeiro da gestão
 
 **Financeiro** reúne totais, valores por camareira, lançamentos, pagamentos e
 histórico de alterações. O período usa a data de conclusão tanto na lista quanto

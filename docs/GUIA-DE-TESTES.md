@@ -52,7 +52,7 @@ de conta. A mesma página `/login` deve atender a todos.
 |---|---|---|
 | Administrador da plataforma (`super_admin`) | Entrar pelo login geral | Abre Propriedades; permite abrir a Casa Zanotto e acessar sua operação |
 | Gestor (`gestor`) | Entrar pelo mesmo login | Abre o painel da propriedade vinculada, com Quartos, Serviços, Equipe, Financeiro, Configurações e Integração |
-| Camareira (`camareira`) | Entrar pelo mesmo login | Abre o mapa de quartos, estados e responsáveis, com filtros, demandas próprias, serviço de quarto e ganhos; sem ponto/turno |
+| Camareira (`camareira`) | Entrar pelo mesmo login | Abre os próprios serviços; Início, Quartos, Histórico e Valores ficam na navegação; Mais abre pedidos dos hóspedes; sem ponto/turno |
 | Todos os perfis autenticados | Recarregar a página e depois sair | Sessão válida mantém o contexto; após sair, páginas protegidas voltam ao login |
 | Visitante sem sessão | Abrir `/quartos` ou `/financeiro` | Não obtém dados administrativos; é encaminhado ao login |
 
@@ -69,9 +69,20 @@ finalização só libera após sincronizar, cumprir o mínimo e enviar as fotos.
 Alterar o relógio do celular não antecipa o prazo do backend. Conferir isso em
 dados temporários ou emuladores, sem mudar os horários de uma execução real.
 
-Com a camareira, abrir diretamente `/usuarios`, `/financeiro` e `/empresas`.
+Com a camareira, abrir diretamente `/usuarios`, `/configuracoes` e `/empresas`.
 O frontend deve encaminhar ao painel permitido; a API também deve negar acesso
 administrativo. Esconder o menu, isoladamente, não comprova autorização no servidor.
+
+Em `/financeiro`, a camareira deve acessar **Meus recebimentos**, somente com os
+próprios serviços e sem botões de pagamento, reversão ou configuração. Conferir
+pendências antigas na visão inicial Todo o período, alternar A receber/Recebido
+sem nova consulta e escolher datas pelo modal. As datas filtram a conclusão do
+serviço; o pagamento registrado tem sua própria data na linha.
+
+Na suíte isolada, repetir um período que retorna os mesmos valores e simular
+retomada/erro/retentativa: os saldos devem reaparecer corretamente, sem números
+antigos após uma falha. Uma tentativa de passar outro `camareiraId` ou outra
+propriedade na API não pode retornar os registros da outra pessoa.
 
 ### Administrador e gestor: Casa Zanotto, marca e integração
 
@@ -278,7 +289,8 @@ e podem ser consultados em Ver histórico no Financeiro.
 5. Quando houver indicação de dados parciais, reduzir o período antes de usar o
    relatório como completo. A indicação de parcial também deve constar no arquivo.
 6. Com a camareira, confirmar que o histórico contém somente serviços próprios
-   e que Configurações e Financeiro continuam restritos à gestão.
+   e que Valores mostra somente os seus pagamentos. Configurações e ações de
+   pagamento continuam restritas à gestão.
 
 ## Etapa C — ações que alteram a operação real na Artax
 
@@ -325,8 +337,8 @@ alterar as credenciais existentes nem a rota de webhook do motor de reservas.
 - Limpeza e Arrumação já possuem catálogo e preços próprios. Validar preços
   reais configurados pela gestão antes da operação; [roteiro de serviços e
   financeiro](SERVICOS-FINANCEIRO.md).
-- Cronômetro visível, médias por camareira/serviço e tempo em que o quarto ficou
-  sujo com histórico de faixas horárias.
+- Médias por camareira/serviço e tempo em que o quarto ficou sujo com histórico
+  de faixas horárias. O cronômetro individual e o mínimo de cinco minutos já existem.
 - Conexão WhatsApp por QR implementada; entrega efetiva depende do pareamento e
   conferência no telefone. O aviso de nova limpeza interna abre o início; o
   lembrete de serviço de quarto aponta para a aba específica.

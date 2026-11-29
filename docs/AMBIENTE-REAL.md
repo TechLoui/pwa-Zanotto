@@ -187,3 +187,25 @@ Pacote PHP atualizado: `../output/pwa-frontend-hostinger-sessao-contador.zip`,
 89 arquivos. A publicação na Hostinger e a conferência em aparelho físico no
 domínio HTTPS continuam pendentes. Evidência:
 [sessão e contador](VALIDACAO-SESSAO-CONTADOR-2026-11-29.json).
+
+## Painel da camareira e recebimentos pessoais
+
+Backend `b297741`, deploy
+`cfa4d913-4947-45e7-a78b-0c8bb05daab0` SUCCESS, uma réplica e nenhuma mudança
+pendente no serviço. Frontend `1008c8d` enviado à branch `feat/casa-zanotto-php`.
+O acesso pessoal a `/financeiro/lancamentos` é somente leitura e força o UID
+da sessão; consultas de outra camareira/propriedade não são permitidas. O índice
+de status/camareira já existente atende a leitura, sem criar índice adicional.
+
+Início prioriza serviços assumidos, contador e fotos; Quartos traz o mapa
+completo; Histórico usa cards pessoais; Valores reúne A receber e Recebido,
+inicialmente de todo o período; Mais abre os pedidos dos hóspedes. As cinco abas
+foram conferidas em 320/390/768/1366 px, com marca da Casa, ícones existentes,
+ações de toque e estados de erro/vazio. **58/58 cenários de interface**, PWA v9
+e **239/239 testes backend** aprovados. API/SDK dessa rodada de interface eram
+simulados; nenhum dado financeiro ou status Artax real foi alterado.
+
+O pacote atual é `../output/pwa-frontend-hostinger-painel-camareira.zip`, com
+92 arquivos. Substitui o pacote anterior de sessão/contador. Frontend público
+na Hostinger e câmera/instalação em aparelho físico ainda precisam de conferência.
+Detalhes: [painel da camareira](VALIDACAO-PAINEL-CAMAREIRA-2026-11-29.json).
