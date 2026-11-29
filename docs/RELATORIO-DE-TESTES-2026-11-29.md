@@ -391,3 +391,31 @@ erro/sucesso de propriedade, erro/cadastro/edição de serviço e foco após rec
 O logo e as categorias foram preservados nos erros. Os dois modais também
 couberam em 390 px; a propriedade rola internamente. Nenhum usuário, propriedade
 ou serviço real foi criado, e nenhuma chamada real às integrações foi feita.
+
+## Contexto das configurações de serviço e do Financeiro
+
+Preços ficam em **Configurações → Catálogo de serviços → Configurar serviço**,
+na seção Valores do serviço. Preço padrão e categorias são próprios de cada
+serviço; o Financeiro não possui editor de preços nem encaminha pagamentos para
+a operação de Serviços. O Financeiro mostra A pagar, Pagos e Todos · Total,
+visão por camareira sempre visível, detalhes e histórico no próprio painel.
+
+Uma única leitura de lançamentos atende cada período, pela data de conclusão.
+Camareira, tipo e visualização filtram localmente; totais e grupos somam centavos
+inteiros do valor final histórico. Zero é legítimo. Ausência de valor é indicada
+e impede selecionar o registro para pagamento. Trocar datas invalida seleção e
+ações até aplicar o novo período. Filtros legados preservam a escolha, mesmo
+quando o novo período não contém registros dessa pessoa ou tipo.
+
+O QA principal passou com centavos exatos, zero, valor ausente, filtros locais,
+período inválido, erro 503 e registrar/reverter com envio duplicado bloqueado.
+Foram três POSTs somente mockados e quatro leituras de lançamentos (inicial,
+troca de período e duas recargas após pagamento), sem consulta duplicada de
+resumo. Auditoria foi consultada só ao clicar, com foco, Escape, nomes e resposta
+atrasada conferidos. O foco de 320 px confirmou valor de R$ 1.234.567,89 sem corte,
+inputs de 16 px e filtros legados preservados.
+
+O preço por serviço também passou em mock: uma atualização com padrão zero e
+categoria de R$ 42,50 permaneceu restrita à Limpeza; Arrumação conservou seu valor.
+Nenhum pagamento real ou integração Artax foi acionado. As verificações PHP e
+compilação dos scripts passaram.

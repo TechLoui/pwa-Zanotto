@@ -18,7 +18,7 @@ $primary = [
     ['/usuarios', 'Equipe', 'team', $management],
 ];
 $secondary = [
-    ['/financeiro', 'Financeiro', 'finance', $management, 'Valores e pagamentos'],
+    ['/financeiro', 'Financeiro', 'finance', $management, 'Pagamentos, saldos e histórico por camareira'],
     ['/configuracoes', 'Configurações', 'settings', $management, 'Conferência, serviços e preferências'],
     ['/whatsapp', 'WhatsApp', 'whatsapp', $management, 'Conexão e avisos para a equipe'],
     ['/empresas', 'Propriedades', 'properties', 'super_admin', 'As casas do grupo'],
@@ -54,6 +54,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/quartos'): ?><link rel="stylesheet" href="<?= asset('css/room-filters.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-reports.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/financeiro'): ?><link rel="stylesheet" href="<?= asset('css/finance-overview.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/configuracoes'): ?><link rel="stylesheet" href="<?= asset('css/settings.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/motion.css') ?>">
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>

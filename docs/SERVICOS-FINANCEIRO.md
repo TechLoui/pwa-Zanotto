@@ -6,8 +6,9 @@ O cadastro fica em **Configurações → Catálogo de serviços**, no endereço
 `/configuracoes/servicos`. Administrador e gestor podem cadastrar, editar,
 ativar e desativar serviços da propriedade selecionada.
 
-**Novo serviço** e **Editar** abrem um modal. O cadastro permanece fora da
-listagem até o clique, com opções de preço e categorias dentro desse modal.
+**Novo serviço** e **Configurar serviço** abrem um modal. O cadastro permanece
+fora da listagem até o clique. A seção **Valores do serviço** reúne preço padrão
+e valores por categoria. Não existe edição de preços na tela Financeiro.
 
 Limpeza e Arrumação aparecem inicialmente. Consultar esses padrões não grava
 documentos nem cria propriedades de demonstração. Limpeza mantém os preços da
@@ -42,6 +43,18 @@ cadastro manual e usa cards de situação combinados com busca local.
 **Financeiro** reúne totais, valores por camareira, lançamentos, pagamentos e
 histórico de alterações. O período usa a data de conclusão tanto na lista quanto
 nos totais, inclusive quando a solicitação foi aberta antes desse período.
+
+Os cards **A pagar**, **Pagos** e **Todos · Total** exibem a visão geral e mudam
+a lista de registros. **Visão por camareira** permanece visível, com os valores
+pagos e pendentes de cada integrante. A lista começa em A pagar; Pagos · Histórico
+mostra os serviços com pagamento registrado. O histórico detalhado de registros
+e reversões abre no próprio Financeiro pelo botão Ver histórico.
+
+Uma consulta de lançamentos atende cada carga de período. Camareira, tipo e
+visualização filtram os dados localmente. Totais e agrupamentos usam os mesmos
+registros e somam centavos inteiros a partir do valor final histórico. Zero é
+válido; um registro sem valor confirmado é sinalizado e não entra nos totais
+nem na seleção de pagamentos. Alterar o período bloqueia as ações até aplicar.
 
 É possível filtrar por camareira, serviço e situação de pagamento, selecionar
 até 200 serviços concluídos, registrar pagamento e reverter um registro. A ação

@@ -156,9 +156,11 @@ turnos de pessoas ausentes apenas para testar o rodízio.
 
 1. Em **Configurações → Catálogo de serviços**, conferir Limpeza e Arrumação e seus valores por serviço ou
    categoria de quarto, sem alterar a tabela real apenas para testar.
-2. Em **Financeiro**, consultar um período de conclusões e conferir total,
-   pago e a pagar por camareira. Novos pedidos preservam o preço registrado na
-   solicitação; editar o catálogo não recalcula o histórico.
+2. Em **Financeiro**, consultar um período de conclusões e conferir os cards
+   A pagar, Pagos e Todos · Total, além da visão por camareira sempre visível.
+   Trocar camareira, serviço e visualização não deve fazer novas consultas.
+   Novos pedidos preservam o preço registrado na solicitação; configurar o
+   catálogo não recalcula o histórico.
 3. **Registrar pagamento** somente quando um pagamento real já tiver sido realizado
    e precisar ser registrado. O botão registra a situação; não faz transferência
    bancária.

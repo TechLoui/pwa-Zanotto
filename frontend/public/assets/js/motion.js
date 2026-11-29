@@ -63,6 +63,7 @@ const blocks = [
   '.dashboard-panel', '.finance-page > #pagamentos',
   '.room-status-cards > .room-status-card', '.settings-layout > .conference-settings', '.settings-links > .settings-link',
   '.report-status-cards > .report-status-card', '.service-report-charts > .report-chart',
+  '.finance-total-cards > .finance-total-card', '.finance-team-section',
   '.whatsapp-grid > .card', '.whatsapp-side > .card',
   '.login-box', '.login-story-logo', '.login-message', '.hospede > h1', '.hospede > .card',
 ].join(',');

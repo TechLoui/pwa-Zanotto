@@ -198,6 +198,10 @@
 .registration-dialog input, .registration-dialog select, .registration-dialog textarea { max-width: 100%; }
 .registration-dialog .registration-error { color: var(--erro); font-size: 13px; line-height: 1.6; }
 .registration-dialog .form-actions { padding-top: 20px; margin-top: 6px; border-top: 1px solid var(--borda); }
+.registration-dialog .service-pricing { min-width: 0; margin: 24px 0 20px; padding: 18px; border: 1px solid var(--borda); border-radius: 18px; }
+.registration-dialog .service-pricing legend { padding: 0 7px; color: var(--texto); font-size: 16px; font-weight: 700; }
+.registration-dialog .service-pricing > label > input { max-width: 220px; }
+.registration-dialog .service-pricing > p { margin-bottom: 0; font-size: 12px; line-height: 1.7; }
 @media (max-width:600px) {
   .registration-dialog { padding: 22px 18px; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); border-radius: 23px; }
   .registration-dialog .dialog-heading { gap: 10px; margin-bottom: 22px; }
