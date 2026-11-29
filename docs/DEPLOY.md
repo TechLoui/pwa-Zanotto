@@ -16,7 +16,7 @@ Configurar no novo serviço, sem versionar valores privados:
 | Variável | Origem/valor |
 |---|---|
 | `NODE_ENV` | `production` |
-| `FIREBASE_SERVICE_ACCOUNT` | JSON privado já existente de uma conta de serviço do Firebase `cutroom-9104a`; não gerar ou rotacionar credenciais |
+| `FIREBASE_SERVICE_ACCOUNT` | JSON privado da conta de serviço Firebase `cutroom-9104a`; a geração feita nesta sessão teve autorização explícita do usuário |
 | `FIREBASE_STORAGE_BUCKET` | Bucket real das fotos; conferir no Console |
 | `ENCRYPTION_KEY` | Segredo aleatório persistente, pelo menos 32 bytes; manter cópia segura |
 | `CORS_ORIGINS` | Origem HTTPS exata do frontend PHP; múltiplas separadas por vírgula |
@@ -45,14 +45,14 @@ CLI ao projeto. Ainda é necessário configurar e verificar o ambiente real:
 1. Habilitar login por e-mail/senha e conferir os domínios autorizados do frontend.
 2. Confirmar Firestore, Storage, bucket e permissões da conta de serviço.
 3. Publicar regras e índices: `firebase deploy --only firestore,storage`.
-4. Criar o primeiro administrador com `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD`
-   temporários e executar `npm run seed:admin` em ambiente com as credenciais.
-   Remover as variáveis de seed após o uso. Nunca colocar senha em commit/log.
+4. O primeiro administrador e a Casa já foram criados no projeto real pelo
+   bootstrap idempotente `setupCasa.js`. Para revisar/reaplicar, usar
+   `CASA_ADMIN_EMAIL` e `CASA_ADMIN_PASSWORD` privados e `npm run setup:casa`;
+   gravar somente com `-- --apply`. Nunca colocar senha em commit/log.
 
-Usar o JSON de serviço que já exista e armazená-lo somente nas variáveis privadas
-do novo backend. Não gerar nem rotacionar chaves. Se o JSON existente não estiver
-disponível, essa configuração permanece pendente. A chave Web pública não é
-credencial administrativa.
+Usar o JSON de serviço já preparado e armazená-lo somente nas variáveis privadas
+do novo backend. Novas credenciais exigem autorização explícita. A chave Web
+pública não é credencial administrativa. As chaves Artax atuais são preservadas.
 
 ## Frontend PHP
 

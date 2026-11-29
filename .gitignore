@@ -3,6 +3,7 @@ node_modules/
 *.log
 serviceAccount*.json
 firebase-adminsdk*.json
+*firebase-adminsdk*.json
 frontend/app/config.local.php
 .DS_Store
 

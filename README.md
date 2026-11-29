@@ -6,6 +6,12 @@ com direcionamento por perfil. Auditoria do existente e das lacunas em
 [docs/AUDITORIA.md](docs/AUDITORIA.md); publicação do backend em projeto Railway
 separado em [docs/DEPLOY.md](docs/DEPLOY.md).
 
+O localhost da Casa usa agora o Firebase e as acomodações reais. Operação,
+onboarding e pendência de Storage estão em
+[docs/AMBIENTE-REAL.md](docs/AMBIENTE-REAL.md). Para iniciar essa API, usar
+`npm --prefix backend run dev:real`; os comandos `dev:api`/emuladores abaixo são
+exclusivos da demonstração isolada.
+
 | Parte     | Tecnologia                         | Onde roda           |
 |-----------|------------------------------------|---------------------|
 | Backend   | Node.js + Express + Firebase Admin | Railway (`backend/`) |

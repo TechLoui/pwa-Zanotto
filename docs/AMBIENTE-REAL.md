@@ -1,0 +1,62 @@
+# Casa Zanotto no localhost
+
+Atualizado em 29/11/2026. O ambiente local passou a usar os dados reais da Casa,
+sem emuladores na configuração ativa.
+
+## Serviços e dados
+
+- Frontend PHP em `http://localhost:8080`, com a configuração Web do projeto
+  Firebase `cutroom-9104a` e sem Auth Emulator.
+- Backend em `http://localhost:3000`, iniciado por `npm run dev:real` em
+  `backend/`, ou `node --env-file=.env.real src/server.js` nessa pasta.
+- Configuração privada em `backend/.env.real`; configuração Web local em
+  `frontend/app/config.local.php`. Ambos são ignorados pelo Git.
+- Uma única propriedade real, `Casa Zanotto`, com logo oficial e um administrador
+  de plataforma. Não foram criadas camareiras, pagamentos ou tarefas fictícias.
+- 26 acomodações reais importadas da Artax. A consulta inicial identificou
+  18 sujas e 8 limpas. A importação inicial não escreveu na Artax.
+- Credenciais Artax atuais, no modo `ClientId`/`ClientSecret`, criptografadas no
+  Firestore. Não houve criação, rotação ou revogação de chaves Artax, nem alteração
+  do motor de reservas ou configuração de webhook.
+
+O usuário autorizou separadamente a geração de uma credencial de serviço Firebase,
+que foi criada e mantida fora do repositório. Ela não deve ser copiada para o
+frontend, commits ou documentação.
+
+## Onboarding seguro
+
+`npm run setup:casa` faz a prévia sem gravar. `npm run setup:casa -- --apply`
+aplica o cadastro usando as variáveis privadas `CASA_ADMIN_EMAIL`,
+`CASA_ADMIN_PASSWORD`, `ARTAX_CLIENT_ID`, `ARTAX_CLIENT_SECRET` e uma
+`ENCRYPTION_KEY` estável.
+
+O script recusa emuladores e qualquer projeto diferente de `cutroom-9104a`.
+Preserva propriedade, conta, senha e credenciais já existentes; detecta conflitos
+em vez de assumir outro perfil. Não importa quartos, chama PMS ou inicia jobs.
+Foram aprovados dez testes unitários específicos deste bootstrap.
+
+## Conclusão do armazenamento
+
+O projeto estava no plano Spark e não tinha bucket. O usuário escolheu usar
+Firebase Storage. A vinculação de cobrança do plano Blaze precisa ser concluída
+pelo usuário no Console. Depois disso:
+
+1. Criar/conferir o bucket e seu nome em `FIREBASE_STORAGE_BUCKET`.
+2. Publicar regras privadas e verificar gravação, leitura assinada e exclusão de
+   um objeto de verificação, sem alterar uma limpeza real.
+3. Validar o fluxo de fotos e habilitar `JOBS_ENABLED=true`, com intervalo de
+   cinco minutos e orçamento padrão de 30 chamadas/minuto.
+
+As rotinas automáticas estão temporariamente pausadas durante essa configuração;
+os módulos administrativos e consultas reais já estão acessíveis. O provedor
+WhatsApp continua pendente de configuração, conforme a auditoria funcional.
+
+## Regras e índices
+
+As regras Firestore privadas do repositório foram publicadas no projeto real.
+Os índices `limpezas(status, concluidoEm)` e `limpezas(status, camareiraId)` foram
+criados no Console e estão prontos no projeto real.
+
+O Firebase Admin funciona com a conta de serviço. A conta tem acesso aos dados e
+regras, mas não ao Service Usage e à criação de índices; essas configurações
+foram realizadas no Console pela conta já autorizada, sem ampliar permissões.

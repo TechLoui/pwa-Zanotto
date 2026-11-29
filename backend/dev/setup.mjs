@@ -2,17 +2,27 @@
 //   backend/.env.dev                       → API apontando para os emuladores do Firebase
 //   frontend/app/config.local.php          → front apontando para a API local + emulador de Auth
 // Ambos ficam fora do git. Rode de novo com --force para recriar.
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { DEMO_PROJECT, assertDemoFrontendConfig } from './configGuard.mjs';
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const envPath = path.join(aqui, '..', '.env.dev');
 const phpPath = path.join(aqui, '..', '..', 'frontend', 'app', 'config.local.php');
 const force = process.argv.includes('--force');
 
-export const PROJECT = 'demo-camareira';
+export const PROJECT = DEMO_PROJECT;
+
+// Check BEFORE creating .env.dev: the next command must never combine a real
+// Firebase frontend with demo users, emulators or the fake Artax backend.
+try {
+  assertDemoFrontendConfig(existsSync(phpPath) ? readFileSync(phpPath, 'utf8') : null, { force });
+} catch (error) {
+  console.error(`[dev] ${error.message}`);
+  process.exit(1);
+}
 
 if (force || !existsSync(envPath)) {
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });

@@ -25,6 +25,24 @@ preservada; alterações em `feat/casa-zanotto-php`.
   arquivos da extensão Chrome exige permissão de acesso a arquivos; o algoritmo
   foi validado carregando a logo local em uma página temporária, removida depois.
 
-Credenciais reais, configurações dos motores e webhooks da Artax não foram
+Credenciais Artax, configurações dos motores e webhooks da Artax não foram
 alterados. As validações locais não substituem homologação do novo backend
 separado com o Firebase real e as credenciais existentes.
+
+## Ativação local com dados reais
+
+Posteriormente, a pedido do usuário, o localhost passou ao projeto Firebase real
+`cutroom-9104a`. Uma nova credencial Firebase foi gerada com autorização explícita;
+as chaves Artax permaneceram iguais. Cadastro real da Casa e administrador foram
+aplicados com o bootstrap idempotente, sem pessoas ou tarefas fictícias.
+
+O login real e os endpoints de perfil, propriedades, 26 quartos, limpezas ativas,
+equipe, presença, configurações e integração responderam HTTP 200. Após preparar
+os dois índices no Console, o resumo financeiro também respondeu HTTP 200.
+As regras Firestore privadas foram publicadas. A importação inicial das
+acomodações não fez nenhuma escrita Artax.
+
+O bootstrap ganhou dez testes e a proteção contra iniciar demonstração sobre
+configuração real ganhou seis testes. O Storage ainda depende da vinculação
+de cobrança escolhida pelo usuário; fotos e ativação das rotinas ficam pendentes
+dessa etapa. Estado atual em `docs/AMBIENTE-REAL.md`.
