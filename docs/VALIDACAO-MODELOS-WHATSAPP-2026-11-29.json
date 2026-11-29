@@ -1,0 +1,80 @@
+{
+  "verifiedAt": "2026-11-29T15:22:14.606Z",
+  "branch": "feat/casa-zanotto-php",
+  "sourceCommit": "26423371bee7e372b7653794700a91249b90f14e",
+  "deployment": {
+    "id": "e3109da7-da38-4c6c-89e6-2a6c2c294c14",
+    "status": "SUCCESS",
+    "api": "https://pwa-zanotto-production.up.railway.app/api"
+  },
+  "models": [
+    "servico_atribuido",
+    "demanda_direcionada",
+    "lembrete_servico_quarto",
+    "teste_conexao"
+  ],
+  "backend": {
+    "files": 38,
+    "passed": 296,
+    "failed": 0,
+    "externalFetchBlocked": true,
+    "productionCredentialsLoaded": false,
+    "notificationSendersCheckedWithFakeTransports": true
+  },
+  "interface": {
+    "passed": 14,
+    "failed": 0,
+    "widths": [
+      320,
+      390,
+      1366
+    ],
+    "apiMocked": true
+  },
+  "realVerification": {
+    "checks": [
+      {
+        "name": "Four real models, lazy catalogue, local valid/invalid variables without sends",
+        "passed": true
+      },
+      {
+        "name": "Real API preview does not persist drafts; saved models and 26 room statuses preserved",
+        "passed": true
+      },
+      {
+        "name": "Real PHP model editor usable on mobile without overflow",
+        "passed": true
+      }
+    ],
+    "apiReads": 11,
+    "previewPosts": 1,
+    "applicationWrites": 0,
+    "existingTemplatesPreserved": true,
+    "roomStatePreserved": true,
+    "messagesSent": 0,
+    "pmsRequests": 0,
+    "pageErrors": 0
+  },
+  "hosting": {
+    "frontendUploaded": false,
+    "package": "../output/pwa-frontend-hostinger-modelos-whatsapp.zip",
+    "verifiedHashes": 97,
+    "sourceFilesIdentical": 92,
+    "newTemplateAssetsIncluded": true,
+    "privateFilesExcluded": true
+  },
+  "constraints": {
+    "editingDoesNotSend": true,
+    "templateLimit": 3000,
+    "messageLimit": 4000,
+    "previewTypingRequests": 0,
+    "cacheSeconds": 60,
+    "testCooldownSeconds": 30,
+    "manualRefreshSeconds": 180,
+    "keysRotated": false
+  },
+  "limitations": [
+    "Real notification reception was not tested; operational senders were verified with fake transports.",
+    "The frontend package is prepared; no Hostinger upload was performed."
+  ]
+}

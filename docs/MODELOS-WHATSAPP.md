@@ -41,3 +41,11 @@ Editar, visualizar, salvar e restaurar não enviam mensagens, não conectam o Wh
 A prévia é calculada no navegador, sem requisições por tecla. O catálogo é consultado ao abrir a seção e ao atualizar ou revalidar a sessão; o backend usa cache de 60 segundos por propriedade, invalidado ao salvar e restaurar. Os limites de envio existentes, o intervalo de 30 segundos dos testes e a proteção contra avisos duplicados continuam em vigor.
 
 Sem modelos personalizados, o sistema usa os textos padrão. Salvar um modelo não dispara novamente demandas já atribuídas nem lembretes já processados.
+
+## Validação de 29/11/2026
+
+A suíte completa passou em **296 testes de backend**, incluindo os quatro disparos com modelos personalizados e transportes simulados. As **14 verificações da interface** cobriram telas de 320, 390 e 1366 pixels, prévia, variáveis, rascunhos, salvar, restaurar, teclado e retomada de sessão.
+
+O backend foi publicado no Railway no commit `2642337`. A conferência com acesso real aprovou três verificações no navegador: catálogo e editor, prévia pela API sem persistência e layout móvel. Os textos já salvos e os status dos 26 quartos foram preservados; nenhuma mensagem real foi enviada.
+
+O pacote do frontend está em `output/pwa-frontend-hostinger-modelos-whatsapp.zip`, ao lado do repositório, pronto para instalação na Hostinger. Evidências: [VALIDACAO-MODELOS-WHATSAPP-2026-11-29.json](VALIDACAO-MODELOS-WHATSAPP-2026-11-29.json).
