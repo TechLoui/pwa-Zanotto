@@ -1,0 +1,196 @@
+{
+  "data": "2026-11-29",
+  "escopo": "Relatório PDF por período e uma ou várias camareiras, comparação e indicadores históricos no dashboard.",
+  "implementado": {
+    "entrada": "Serviços → Relatório PDF; Início → Gerar relatório PDF",
+    "etapas": [
+      "Período",
+      "Equipe",
+      "Serviços",
+      "Conteúdo",
+      "Revisão"
+    ],
+    "datas": "America/Sao_Paulo; conclusão por padrão, solicitação opcional",
+    "graficos": [
+      "Conclusões por dia",
+      "Conclusões por serviço",
+      "Comparação de camareiras"
+    ],
+    "comparativo": "Volumes, quartos/áreas e duração real com amostra; contexto dos tipos de suíte",
+    "identidade": "Logo horizontal atual e cores da propriedade; título personalizável",
+    "financeiro": "Opcional, histórico dos concluídos e situação atual de pagamento; não fluxo de caixa do período",
+    "acesso": "Somente super_admin/gestor; escopo da propriedade; sem CPF, contato, fotos ou observações",
+    "paginacao": {
+      "periodoMaxDias": 366,
+      "selecaoMax": 50,
+      "limitePorColecao": 20000,
+      "parcial": "PDF bloqueado até reduzir período"
+    },
+    "economia": "Somente Firestore; cache/coalescência backend 60s; jsPDF local lazy; nenhum novo polling ao Artax"
+  },
+  "testes": {
+    "unitarios": {
+      "backend": 189,
+      "pdfReal": 7,
+      "apiContext": 10,
+      "total": 206,
+      "aprovados": true
+    },
+    "chrome": {
+      "cenarios": 11,
+      "larguras": [
+        320,
+        390,
+        1366
+      ],
+      "alturasIncluindo": [
+        568,
+        600,
+        844
+      ],
+      "falhas": 0,
+      "cobertura": [
+        {
+          "cenario": "Dashboard por conclusão e mesmo agregado do PDF",
+          "perfil": "gestor",
+          "largura": 320,
+          "altura": 844,
+          "aprovado": true
+        },
+        {
+          "cenario": "Dashboard por conclusão e mesmo agregado do PDF",
+          "perfil": "gestor",
+          "largura": 390,
+          "altura": 844,
+          "aprovado": true
+        },
+        {
+          "cenario": "Dashboard por conclusão e mesmo agregado do PDF",
+          "perfil": "gestor",
+          "largura": 1366,
+          "altura": 768,
+          "aprovado": true
+        },
+        {
+          "cenario": "PDF guiado com comparação de duas camareiras",
+          "perfil": "gestor",
+          "largura": 320,
+          "altura": 568,
+          "aprovado": true
+        },
+        {
+          "cenario": "PDF guiado com comparação de duas camareiras",
+          "perfil": "gestor",
+          "largura": 390,
+          "altura": 844,
+          "aprovado": true
+        },
+        {
+          "cenario": "PDF guiado com comparação de duas camareiras",
+          "perfil": "gestor",
+          "largura": 1366,
+          "altura": 600,
+          "aprovado": true
+        },
+        {
+          "cenario": "Período inválido e cobertura parcial bloqueiam download",
+          "perfil": "super_admin",
+          "largura": 390,
+          "altura": 844,
+          "aprovado": true
+        },
+        {
+          "cenario": "Suspender invalida a geração em andamento",
+          "perfil": "gestor",
+          "largura": 390,
+          "altura": 844,
+          "aprovado": true
+        },
+        {
+          "cenario": "Camareira não recebe comparativos nem exportador de gestão",
+          "perfil": "camareira",
+          "largura": 390,
+          "altura": 844,
+          "aprovado": true
+        },
+        {
+          "cenario": "Importação tardia do dashboard respeita suspensão",
+          "perfil": "gestor",
+          "largura": 390,
+          "altura": 844,
+          "aprovado": true
+        },
+        {
+          "cenario": "Histórico atualiza no comando manual e ao mudar o dia",
+          "perfil": "gestor",
+          "largura": 390,
+          "altura": 844,
+          "aprovado": true
+        }
+      ],
+      "ambiente": "PHP e módulos reais; SDK/API sintéticos isolados; não aparelho físico"
+    },
+    "pdf": "PDFs reais renderizados em PNG e conferidos: regular, vazio, 50 camareiras/366dias e snapshot real. Todas as páginas dos exemplos finais conferidas.",
+    "producao": {
+      "http": [
+        401,
+        403,
+        200,
+        200,
+        400,
+        400,
+        200
+      ],
+      "consulta": {
+        "period": {
+          "de": "2026-11-01",
+          "ate": "2026-11-29",
+          "base": "conclusao",
+          "tipo": "todos",
+          "camareiraIds": [],
+          "servicoId": null
+        },
+        "records": 0,
+        "completed": 0,
+        "durationSamples": 0,
+        "team": 5,
+        "selectedCount": 2,
+        "coverageComplete": true
+      },
+      "autenticacoes": 2,
+      "aprovado": true,
+      "artax": 0,
+      "escritasNegocio": 0,
+      "whatsapp": 0
+    }
+  },
+  "publicacao": {
+    "branch": "feat/casa-zanotto-php",
+    "backendCommit": "5e06f2ed615e41aad549983d8641cfb28da8709a",
+    "railwayDeployment": "5a186fac-016d-4687-a6e6-abaf38f65c3e",
+    "railwayStatus": "SUCCESS",
+    "sincronizacaoAutomatica": false,
+    "evidenciaJobs": "JOBS_ENABLED=false confirmado nos logs deste deployment",
+    "frontend": "Pacote preparado e auditado; upload na Hostinger não executado",
+    "pacote": {
+      "arquivo": "pwa-frontend-hostinger-relatorios-v23.zip",
+      "bytes": 2127036,
+      "sha256": "62e112a696bd458713a46365ab2dcb860ed42733c854d27e9978a922d0e9e058",
+      "arquivos": 134,
+      "hashesManifesto": 133,
+      "origensIdenticas": 128,
+      "cache": "zanotto-static-v23"
+    }
+  },
+  "dependencia": {
+    "nome": "jsPDF",
+    "versao": "4.2.1",
+    "licenca": "MIT",
+    "distribuicao": "local UMD oficial, carregada somente ao gerar PDF"
+  },
+  "pendencias": [
+    "Publicar o pacote PHP v23 na Hostinger para disponibilizar o novo frontend no domínio.",
+    "Conferir download/abertura do PDF no aparelho físico após publicação.",
+    "Métricas dependem de serviços realmente concluídos; a consulta real 01–29/11/2026 retornou zero registros."
+  ]
+}

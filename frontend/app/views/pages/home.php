@@ -34,6 +34,13 @@
     <div id="grade-quartos" class="grade-quartos"><p class="muted">Carregando…</p></div>
     <p class="dashboard-freshness" id="painel-atualizado" role="status"></p>
     </section>
+    <section class="dashboard-panel productivity-dashboard" id="productivity-dashboard" aria-labelledby="productivity-title">
+        <div class="section-heading"><h2 id="productivity-title">Produtividade da equipe</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/history.webp') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
+        <div class="productivity-periods" role="group" aria-label="Período da produtividade"><button type="button" data-productivity-period="week" aria-pressed="true">Últimos 7 dias</button><button type="button" data-productivity-period="month" aria-pressed="false">Este mês</button></div>
+        <div class="productivity-overview"><div><strong data-productivity-total>—</strong><span>Serviços concluídos</span></div><div><strong data-productivity-time>—</strong><span>Tempo médio real</span><small data-productivity-samples>—</small></div><div><strong data-productivity-team>—</strong><span>Camareiras com conclusões</span></div></div>
+        <div data-productivity-comparison aria-label="Serviços concluídos por camareira"></div>
+        <div class="productivity-dashboard-footer"><small class="muted" data-productivity-note>Consultando serviços concluídos…</small><button type="button" class="btn btn-secundario" data-productivity-report>Gerar relatório PDF</button></div>
+    </section>
     </div>
 
     <aside class="dashboard-aside" aria-label="Resumo da operação">
@@ -95,6 +102,10 @@
 
     // =================== Camareira ===================
     let minFotos = 0;
+    let productivityDashboard = null;
+    let productivitySuspended = document.hidden;
+    window.addEventListener('zanotto:suspend', () => { productivitySuspended = true; productivityDashboard?.suspend(); });
+    window.addEventListener('zanotto:resume', event => { productivitySuspended = false; if (!event.detail?.initial && state.usuario?.role !== 'camareira') productivityDashboard?.resume(); });
     let ocupada = false; // não recarrega a lista enquanto a câmera/envio está em uso
     let roomServiceStaff = null;
     let maidRoomMap = null;
@@ -484,7 +495,7 @@
         try { localStorage.setItem(manualRefreshKey, String(nextManualRefresh)); }
         catch { refreshStorageAvailable = false; }
         manualRefreshBusy = true; renderManualRefresh();
-        try { await carregarGestor(); } catch (e) { toast(e.message, true); }
+        try { await Promise.all([carregarGestor(), productivityDashboard?.load({ force: true })]); } catch (e) { toast(e.message, true); }
         finally { manualRefreshBusy = false; renderManualRefresh(); }
     }
     atualizarButton.addEventListener('click', async () => {
@@ -530,6 +541,14 @@
             if (usuario.uid && state.empresa?.id) manualRefreshKey = `zanotto:manual-refresh:${usuario.uid}:${state.empresa.id}`;
             renderManualRefresh();
             document.getElementById('view-gestor').hidden = false;
+            import(window.APP_CONFIG.productivityDashboardModuleUrl).then(({ createProductivityDashboard }) => {
+                if (state.usuario?.uid !== usuario.uid) return;
+                productivityDashboard = createProductivityDashboard({ root: document.getElementById('productivity-dashboard'), api, toast,
+                    getBrand: () => ({ logoSrc: document.querySelector('[data-brand-logo]')?.src, primaryColor: getComputedStyle(document.documentElement).getPropertyValue('--cor').trim() }),
+                });
+                if (productivitySuspended || document.getElementById('conteudo').inert) productivityDashboard.suspend();
+                else void productivityDashboard.load();
+            }).catch(() => { document.querySelector('[data-productivity-note]').textContent = 'Não foi possível carregar os indicadores.'; });
             carregarGestor().catch(e => toast(e.message, true));
             setInterval(() => { if (!document.hidden) carregarGestor().catch(() => {}); }, 60_000);
         }

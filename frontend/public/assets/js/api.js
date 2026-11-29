@@ -37,7 +37,7 @@ async function request(method, path, body, retry = true, empresaAtiva = tenantCo
     method,
     headers,
     cache: 'no-store',
-    signal: AbortSignal.timeout(path === '/integracoes/artax/sincronizar' ? 120000 : 25000),
+    signal: AbortSignal.timeout(path === '/integracoes/artax/sincronizar' ? 120000 : path.startsWith('/relatorios/produtividade?') ? 60000 : 25000),
     body: ehArquivo ? body : body !== undefined ? JSON.stringify(body) : undefined,
   });
 

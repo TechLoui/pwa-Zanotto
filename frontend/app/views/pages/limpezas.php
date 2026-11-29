@@ -1,7 +1,7 @@
 <section class="casa-page housekeeping-page services-report-page">
     <h1 class="sr-only" data-history-management>Serviços</h1>
     <h1 class="sr-only" data-history-personal hidden>Meu histórico</h1>
-    <div class="page-actions report-no-print" data-gestao hidden><div class="report-actions"><button type="button" class="btn btn-primary" id="exportar-servicos" disabled>Exportar CSV</button><button type="button" class="btn btn-secundario" id="imprimir-servicos" disabled>Imprimir / PDF</button></div></div>
+    <div class="page-actions report-no-print" data-gestao hidden><div class="report-actions"><button type="button" class="btn btn-secundario" id="exportar-servicos" disabled>Exportar CSV</button><button type="button" class="btn btn-primary" id="imprimir-servicos" aria-haspopup="dialog" disabled>Relatório PDF</button></div></div>
     <div class="report-status-cards report-no-print" role="group" aria-label="Filtrar serviços por situação">
         <?php foreach ([['', 'Todos', '', 'services'], ['pendente', 'Pendentes', 'st-sujo', 'pending'], ['em_andamento', 'Em andamento', 'st-andamento', 'progress'], ['concluida', 'Concluídos', 'st-limpo', 'clean'], ['cancelada', 'Cancelados', 'st-neutro', 'services']] as [$status, $label, $class, $icon]): ?>
         <button type="button" class="report-status-card <?= e($class) ?>" data-service-status="<?= e($status) ?>" aria-pressed="<?= $status === '' ? 'true' : 'false' ?>" disabled><span><span><?= e($label) ?></span><strong data-status-total="<?= e($status) ?>">—</strong></span><?= icon($icon) ?></button>
@@ -56,7 +56,7 @@
     const serviceName = record => record.servicoNome || 'Limpeza';
     const calendarDate = value => value ? `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}` : '';
     let manager = false, ready = false, busy = false, loaded = false, actionBusy = false, version = 0, photosVersion = 0;
-    let records = [], visibleRecords = [], users = [], catalog = [], queriedKey = '';
+    let records = [], visibleRecords = [], users = [], catalog = [], queriedKey = '', productivityReport = null, reportOpenVersion = 0, suspended = false;
     let coverage = { parcial: false, desconhecida: false, limite: 1000 }, appliedCaption = '';
     let personalPeriod = '7', periodTrigger = null;
     const periodDialog = document.getElementById('maid-history-period-dialog'), periodForm = document.getElementById('maid-history-period-form');
@@ -68,7 +68,8 @@
     function controls() {
         form.querySelectorAll('input,select,button').forEach(el => el.disabled = !ready || busy || actionBusy);
         cards.forEach(button => { button.disabled = !loaded || busy || actionBusy; button.setAttribute('aria-pressed', String(button.dataset.serviceStatus === form.status.value)); });
-        exportButton.disabled = printButton.disabled = !loaded || busy || actionBusy || queriedKey !== serverKey();
+        exportButton.disabled = !loaded || busy || actionBusy || queriedKey !== serverKey();
+        printButton.disabled = !manager || !ready || suspended;
         document.getElementById('limpar-filtro-quarto').disabled = busy || actionBusy;
         tbody.querySelectorAll('[data-trocar],[data-cancelar],[data-work-review]').forEach(el => el.disabled = busy || actionBusy);
         document.querySelector('.report-status-cards').classList.toggle('is-pending', !loaded);
@@ -227,7 +228,8 @@
     document.getElementById('maid-history-period-cancel').addEventListener('click', () => periodDialog.close());
     periodDialog.addEventListener('close', () => periodTrigger?.focus());
     const current = () => loaded && !busy && !actionBusy && queriedKey === serverKey();
-    window.addEventListener('zanotto:resume', event => { if (!event.detail?.initial && ready && !actionBusy) void carregar(); });
+    window.addEventListener('zanotto:resume', event => { suspended = false; controls(); if (!event.detail?.initial && ready && !actionBusy) void carregar(); });
+    window.addEventListener('zanotto:suspend', () => { suspended = true; reportOpenVersion++; productivityReport?.suspend(); controls(); });
     function csvCell(value) {
         let text = String(value ?? ''); if (/^[\s\uFEFF]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text)) text = "'" + text;
         return `"${text.replaceAll('"', '""')}"`;
@@ -239,9 +241,22 @@
         const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(row => row.map(csvCell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
         const link = document.createElement('a'); link.href = url; link.download = `servicos-${hojeISO()}${qualifier ? '-' + qualifier.toLowerCase() : ''}.csv`; link.hidden = true; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
     });
-    printButton.addEventListener('click', () => { if (!current()) return; document.body.classList.add('is-printing-service-report'); window.print(); });
-    window.addEventListener('beforeprint', () => { if (current()) document.body.classList.add('is-printing-service-report'); });
-    window.addEventListener('afterprint', () => document.body.classList.remove('is-printing-service-report'));
+    printButton.addEventListener('click', async () => {
+        if (!manager || !ready || suspended) return;
+        const ticket = ++reportOpenVersion; printButton.disabled = true;
+        try {
+            if (!productivityReport) {
+                const { createProductivityReport } = await import(window.APP_CONFIG.productivityReportModuleUrl);
+                if (ticket !== reportOpenVersion || suspended) return;
+                productivityReport = createProductivityReport({ api, toast, getUsers: () => users,
+                    getDefaults: () => ({ de: form.de.value, ate: form.ate.value, base: 'conclusao', tipo: 'todos', camareiraIds: form.camareiraId.value ? [form.camareiraId.value] : [], servicoId: form.servicoId.value, catalog }),
+                    getBrand: () => ({ logoSrc: document.querySelector('[data-brand-logo]')?.src, primaryColor: getComputedStyle(document.documentElement).getPropertyValue('--cor').trim() }),
+                });
+            }
+            if (ticket === reportOpenVersion && !suspended) await productivityReport.open();
+        } catch (error) { if (ticket === reportOpenVersion && !suspended) toast(error.message, true); }
+        finally { if (ticket === reportOpenVersion) controls(); }
+    });
     photosDialog.querySelector('[data-fechar]').addEventListener('click', () => { photosVersion++; photosDialog.close(); });
     photosDialog.addEventListener('cancel', () => { photosVersion++; });
     photosDialog.addEventListener('close', () => { photosVersion++; });

@@ -20,6 +20,11 @@ $clientConfig = [
     'roomServiceSoundModuleUrl' => asset('js/room-service-sound.js'),
     'roomServiceSoundUrl' => asset('audio/room-service-bell.mp3'),
     'roomWaitModuleUrl' => asset('js/room-wait.js'),
+    'wizardModuleUrl' => asset('js/wizard.js'),
+    'productivityReportModuleUrl' => asset('js/productivity-report.js'),
+    'productivityPdfModuleUrl' => asset('js/productivity-pdf.js'),
+    'productivityDashboardModuleUrl' => asset('js/productivity-dashboard.js'),
+    'pdfLibraryUrl' => asset('vendor/jspdf.umd.min.js'),
     'page' => ['public' => $public, 'roles' => $roles],
 ];
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
@@ -82,7 +87,8 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/login'): ?><link rel="stylesheet" href="<?= asset('css/login-session-choice.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/sidebar.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/property-switcher.css') ?>"><?php endif; ?>
-    <?php if (in_array($currentPath, ['/empresas', '/usuarios', '/configuracoes/servicos', '/demandas', '/servico-de-quarto', '/whatsapp'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/servicos', '/empresas', '/usuarios', '/configuracoes/servicos', '/demandas', '/servico-de-quarto', '/whatsapp'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/servicos'], true)): ?><link rel="stylesheet" href="<?= asset('css/productivity-report.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/demandas'): ?><link rel="stylesheet" href="<?= asset('css/demandas.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp-modelos.css') ?>"><?php endif; ?>

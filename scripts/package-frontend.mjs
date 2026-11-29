@@ -70,6 +70,7 @@ const sourceFiles = [
   'public/index.php', 'public/manifest.webmanifest', 'public/sw.js',
   ...await collect('public/assets', new Set(['.css', '.js', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.woff', '.woff2', '.mp3'])),
   ...await collect('public/assets/fonts', new Set(['.txt'])),
+  ...await collect('public/assets/vendor', new Set(['.txt'])),
 ];
 // Keep ImageGen masters in Git; ship only their verified UI delivery variants.
 const sourcePaths = new Set(sourceFiles);
