@@ -1,0 +1,108 @@
+{
+  "verifiedAt": "2026-11-29T13:04:34.322Z",
+  "branch": "feat/casa-zanotto-php",
+  "sourceCommit": "b1e9f502172ce872e8e34f47625baefc865b12fd",
+  "deployment": {
+    "id": "036f1ba7-f8a2-43f0-8fee-abe71e09e9a9",
+    "status": "SUCCESS",
+    "backend": "https://pwa-zanotto-production.up.railway.app/api"
+  },
+  "tests": {
+    "backend": {
+      "files": 35,
+      "passed": 276,
+      "failed": 0,
+      "externalFetchBlocked": true,
+      "productionCredentialsLoaded": false
+    },
+    "ui": {
+      "flows": 16,
+      "navigation": 4,
+      "widths": [
+        320,
+        390,
+        1366
+      ],
+      "mocked": true
+    },
+    "realBrowser": {
+      "passed": 4,
+      "apiReads": 15,
+      "applicationWrites": 0,
+      "errors": 0
+    }
+  },
+  "realAreas": [
+    {
+      "nome": "Quiosque piscina",
+      "valor": 0,
+      "tempoMinimoMin": 5,
+      "ativo": true
+    },
+    {
+      "nome": "Quiosque beira rio",
+      "valor": 0,
+      "tempoMinimoMin": 5,
+      "ativo": true
+    },
+    {
+      "nome": "Deck hidro",
+      "valor": 0,
+      "tempoMinimoMin": 5,
+      "ativo": true
+    },
+    {
+      "nome": "Deck beira rio",
+      "valor": 0,
+      "tempoMinimoMin": 5,
+      "ativo": true
+    },
+    {
+      "nome": "Restaurante",
+      "valor": 0,
+      "tempoMinimoMin": 5,
+      "ativo": true
+    },
+    {
+      "nome": "Recepção",
+      "valor": 0,
+      "tempoMinimoMin": 5,
+      "ativo": true
+    },
+    {
+      "nome": "Móveis de área externa",
+      "valor": 0,
+      "tempoMinimoMin": 5,
+      "ativo": true
+    }
+  ],
+  "realRegistration": {
+    "areaCreates": 7,
+    "apiReads": 8,
+    "rooms": 26,
+    "roomStatePreserved": true,
+    "roomHash": "c7eb1fe05aef3d88fa7a31b26990d0d0c6d470eaaab98cd2b9793e3657d2af19",
+    "pmsRequests": 0,
+    "demandWrites": 0,
+    "messagesSent": 0
+  },
+  "whatsapp": {
+    "status": "desconectado",
+    "ativo": false,
+    "deliveryTestPerformed": false
+  },
+  "hosting": {
+    "frontendUploaded": false,
+    "package": "../output/pwa-frontend-hostinger-demandas-areas.zip",
+    "verifiedHashes": 95,
+    "sourceFilesIdentical": 90,
+    "newDemandAssetsIncluded": true,
+    "generatedConfigAndHtaccessCheckedByPackager": true,
+    "privateFilesExcluded": true
+  },
+  "limitations": [
+    "Real demand execution was exercised only with emulator and mocked UI data; no fictitious production task or message was created.",
+    "WhatsApp pairing and enabled notifications are still required to verify reception on phones.",
+    "New frontend package prepared for Hostinger; no Hostinger upload performed."
+  ]
+}

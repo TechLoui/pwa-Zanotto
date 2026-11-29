@@ -42,3 +42,11 @@ Para testar o canal, primeiro pareie a sessão pelo QR Code e ative os avisos. A
 - Interface em desktop e celular, filtros em cards e cadastros em janelas guiadas.
 
 Os testes automatizados usam emuladores e dados simulados. O cadastro das áreas reais é feito separadamente, sem criar demandas fictícias nem enviar avisos para a equipe.
+
+## Validação de 29/11/2026
+
+A suíte completa aprovou **276 testes de backend**, mais **16 cenários da interface** e **4 verificações da navegação**. A checagem pelo navegador com acessos reais aprovou quatro verificações adicionais, somente de leitura.
+
+As sete áreas foram cadastradas na Casa Zanotto com valor zero e mínimo de cinco minutos. Os 26 quartos conservaram seus estados; não houve chamada ao Artax, criação de demanda fictícia ou envio real de WhatsApp. O backend foi publicado no Railway no commit `b1e9f50`. O pacote do frontend está em `output/pwa-frontend-hostinger-demandas-areas.zip`, ao lado da pasta do repositório, para instalação na Hostinger.
+
+O WhatsApp estava desconectado e com avisos pausados na conferência. O teste de recebimento depende de parear a sessão e ativar os avisos. Evidências resumidas: [VALIDACAO-DEMANDAS-AREAS-2026-11-29.json](VALIDACAO-DEMANDAS-AREAS-2026-11-29.json).
