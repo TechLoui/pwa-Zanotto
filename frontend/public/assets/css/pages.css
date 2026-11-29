@@ -41,8 +41,9 @@
 .casa-page .kpi-icon .ui-icon { width: 21px; height: 21px; }
 .casa-page .kpi-featured .kpi-icon { background: #fff; color: var(--cor); }
 .casa-page .casa-summary .kpi-clean strong, .casa-page .casa-summary .kpi-progress strong, .casa-page .casa-summary .kpi-dirty strong { color: var(--st); }
-.casa-page .casa-summary .kpi-clean, .casa-page .casa-summary .kpi-progress, .casa-page .casa-summary .kpi-dirty { border-color: var(--st-border); }
-.casa-page .casa-summary .kpi-clean .kpi-icon, .casa-page .casa-summary .kpi-progress .kpi-icon, .casa-page .casa-summary .kpi-dirty .kpi-icon { background: var(--st-bg); color: var(--st); }
+.casa-page .casa-summary .kpi-clean, .casa-page .casa-summary .kpi-progress, .casa-page .casa-summary .kpi-dirty { background: var(--st-bg); border-color: var(--st-border); }
+.casa-page .casa-summary :is(.kpi-clean, .kpi-progress, .kpi-dirty) .kpi-label { color: var(--st); }
+.casa-page .casa-summary .kpi-clean .kpi-icon, .casa-page .casa-summary .kpi-progress .kpi-icon, .casa-page .casa-summary .kpi-dirty .kpi-icon { background: #ffffffb3; color: var(--st); }
 .casa-page .rooms-toolbar { gap: 16px; margin-bottom: 18px; }
 .casa-page .room-filters { gap: 4px; }
 .casa-page .room-filters button { min-height: 42px; padding: 9px 12px; font-size: 13px; border-radius: 999px; border: 0; }
