@@ -1,5 +1,6 @@
 const { ROOM_REQUEST_STATUS } = await import(window.APP_CONFIG.roomServiceModuleUrl);
 const { createManualRefresh } = await import(window.APP_CONFIG.refreshCooldownModuleUrl);
+const { createServicePicker } = await import(window.APP_CONFIG.servicePickerModuleUrl);
 const zone = 'America/Sao_Paulo';
 const escaped = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const stamp = value => { const date = new Date(value); return value && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('pt-BR', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' }).format(date) : 'Não informado'; };
@@ -8,6 +9,7 @@ function dayAt(value = Date.now()) { const p = partsAt(value); return `${p.year}
 function plusDays(day, offset) { const [year, month, date] = day.split('-').map(Number); return new Date(Date.UTC(year, month - 1, date + offset)).toISOString().slice(0, 10); }
 export function createGuestRoomService({ apiUrl, qrToken, applyBrand }) {
   const byId = id => document.getElementById(id), verification = byId('guest-verification'), form = byId('guest-service-form');
+  const servicePicker = createServicePicker(byId('guest-service-picker'));
   const base = `/publico/quarto/${encodeURIComponent(qrToken)}`, requests = byId('guest-requests'), feedback = byId('guest-message');
   let info = null, session = null, expiresAt = 0, schedulingEnd = 0, expiryTimer = 0, services = [], agenda = null, items = [], partial = false;
   let busy = false, loading = false, refreshing = false, version = 0, draftKey = null;
@@ -18,12 +20,13 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand }) {
   function controls() {
     verification.querySelectorAll('input,button').forEach(el => el.disabled = busy || loading);
     form.querySelectorAll('input,select,textarea,button').forEach(el => el.disabled = busy || !session);
+    servicePicker.disabled = busy || !session;
     verification.setAttribute('aria-busy', String(busy)); form.setAttribute('aria-busy', String(busy));
     manualRefresh.setBusy(busy || refreshing || !session); byId('guest-new-request').disabled = busy || !session;
   }
   function endSession(reason = '') {
     version++; session = null; services = []; items = []; agenda = null; draftKey = null; expiresAt = 0; schedulingEnd = 0; clearTimeout(expiryTimer); expiryTimer = 0;
-    verification.reset(); form.reset(); form.servicoId.replaceChildren(new Option('Escolha um serviço', '')); form.horario.replaceChildren(new Option('Escolha um horário', '')); requests.replaceChildren();
+    verification.reset(); form.reset(); servicePicker.setServices([]); byId('guest-service-description').textContent = ''; form.horario.replaceChildren(new Option('Escolha um horário', '')); requests.replaceChildren();
     form.hidden = byId('guest-request-result').hidden = byId('guest-requests-section').hidden = byId('guest-no-services').hidden = true;
     verification.hidden = info?.servicoQuarto?.habilitado !== true; progress(1); message(reason); controls();
   }
@@ -54,10 +57,10 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand }) {
   function maximumDay() { const configured = plusDays(dayAt(), Number(agenda.diasAntecedenciaMax)), checkoutDay = dayAt(schedulingEnd - 1); return configured < checkoutDay ? configured : checkoutDay; }
   function updateSlots() { const previous = form.horario.value, available = slots(form.dia.value); form.horario.replaceChildren(new Option(available.length ? 'Escolha um horário' : 'Sem horários nesta data', '')); available.forEach(slot => form.horario.add(new Option(slot, slot))); if (available.includes(previous)) form.horario.value = previous; }
   function startDraft() {
-    form.reset(); draftKey = crypto.randomUUID(); form.servicoId.replaceChildren(new Option('Escolha um serviço', '')); services.forEach(service => form.servicoId.add(new Option(service.nome, service.id))); form.servicoId.value = services.some(service => service.id === 'limpeza') ? 'limpeza' : '';
+    form.reset(); draftKey = crypto.randomUUID(); servicePicker.setServices(services, { selectedId: services.some(service => service.id === 'limpeza') ? 'limpeza' : '' });
     form.dia.min = dayAt(); form.dia.max = maximumDay(); form.dia.value = dayAt(); let availableDay = false;
     for (let offset = 0; offset <= Number(agenda.diasAntecedenciaMax); offset++) { const day = plusDays(dayAt(), offset); if (slots(day).length) { form.dia.value = day; availableDay = true; break; } }
-    updateSlots(); byId('guest-service-description').textContent = services.find(service => service.id === form.servicoId.value)?.descricao || '';
+    updateSlots(); byId('guest-service-description').textContent = services.find(service => service.id === servicePicker.value)?.descricao || '';
     byId('guest-session-note').textContent = `Seu acesso está confirmado até ${stamp(new Date(expiresAt).toISOString())}.`;
     byId('guest-schedule-note').textContent = `Atendimento das ${agenda.inicio} às ${agenda.fim}, com antecedência mínima de ${agenda.antecedenciaMin} minuto(s). Horários de Brasília.`;
     form.hidden = services.length === 0 || !availableDay; byId('guest-no-services').hidden = services.length !== 0 && availableDay;
@@ -83,11 +86,11 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand }) {
     } catch (error) { if (current === version) message(error.message); }
     finally { busy = false; controls(); }
   });
-  form.servicoId.addEventListener('change', () => { byId('guest-service-description').textContent = services.find(service => service.id === form.servicoId.value)?.descricao || ''; }); form.dia.addEventListener('change', updateSlots);
+  byId('guest-service-picker').addEventListener('change', () => { byId('guest-service-description').textContent = services.find(service => service.id === servicePicker.value)?.descricao || ''; }); form.dia.addEventListener('change', updateSlots);
   form.addEventListener('submit', async event => {
     event.preventDefault(); if (busy || !session || !form.reportValidity()) return;
-    if (!services.some(service => service.id === form.servicoId.value) || !slots(form.dia.value).includes(form.horario.value)) { message('Escolha um serviço e um horário disponível para continuar.'); updateSlots(); return; }
-    const current = version, body = { servicoId: form.servicoId.value, agendadoPara: `${form.dia.value}T${form.horario.value}`, observacao: form.observacao.value.trim(), idempotencyKey: draftKey };
+    if (!services.some(service => service.id === servicePicker.value) || !slots(form.dia.value).includes(form.horario.value)) { message('Escolha um serviço e um horário disponível para continuar.'); updateSlots(); return; }
+    const current = version, body = { servicoId: servicePicker.value, agendadoPara: `${form.dia.value}T${form.horario.value}`, observacao: form.observacao.value.trim(), idempotencyKey: draftKey };
     busy = true; controls(); message('');
     try {
       const response = await call(base + '/pedidos', { method: 'POST', body, authorized: true }); if (current !== version || !session) return;

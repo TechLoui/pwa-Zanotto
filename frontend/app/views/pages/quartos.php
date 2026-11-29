@@ -23,7 +23,7 @@
     <h2 id="titulo-pedido-servico">Solicitar serviço</h2><p class="muted">Quarto <strong id="pedido-quarto-nome"></strong></p>
     <form id="form-pedido-servico">
         <input type="hidden" name="quartoId">
-        <label>Serviço<select name="servicoId" required></select></label><p class="muted" id="pedido-servico-descricao"></p>
+        <fieldset class="service-picker" id="pedido-servico-picker"><legend>Serviço</legend><div data-service-options></div><p data-service-empty role="status" hidden></p></fieldset><p class="muted" id="pedido-servico-descricao"></p>
         <label>Observação (opcional)<input name="observacao" maxlength="300" placeholder="Orientação para a equipe"></label>
         <div class="form-actions"><button class="btn btn-primary" type="submit">Solicitar serviço</button><button class="btn btn-secundario" type="button" id="cancelar-pedido-servico">Cancelar</button></div>
     </form>
@@ -31,6 +31,7 @@
 
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
+    import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { onReady, toast, esc, badge, STATUS_QUARTO, animateNumber } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-quartos');
@@ -38,6 +39,7 @@
     let situacao = '';
     let servicos = [], catalogoCarregado = false, enviandoPedido = false;
     const pedido = document.getElementById('form-pedido-servico'), dlgServico = document.getElementById('dlg-servico');
+    const seletorServico = createServicePicker(document.getElementById('pedido-servico-picker'));
     const busca = document.getElementById('quartos-busca');
     const categoriaCurta = value => String(value || '').replace(/\s*\|\s*Pousada Casa Zanotto\s*$/i, '').replace(/\s*\|\s*/g, ' · ');
     function identidadeQuarto(q) {
@@ -86,11 +88,11 @@
         document.querySelectorAll('[data-room-status]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
         renderQuartos();
     }));
-    function descreverServico() { document.getElementById('pedido-servico-descricao').textContent = servicos.find(s => s.id === pedido.servicoId.value)?.descricao || ''; }
-    pedido.servicoId.addEventListener('change', descreverServico);
+    function descreverServico() { document.getElementById('pedido-servico-descricao').textContent = servicos.find(s => s.id === seletorServico.value)?.descricao || ''; }
+    document.getElementById('pedido-servico-picker').addEventListener('change', descreverServico);
     async function carregarServicos() {
         servicos = (await api.get('/servicos')).filter(s => s.ativo); catalogoCarregado = true;
-        pedido.servicoId.innerHTML = '<option value="">Escolha o serviço</option>' + servicos.map(s => `<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('');
+        seletorServico.setServices(servicos);
         const status = document.getElementById('pedido-servico-status'); status.hidden = servicos.length > 0;
         status.innerHTML = servicos.length ? '' : 'Nenhum serviço disponível. <a href="/configuracoes/servicos">Ative ou cadastre um serviço</a> para solicitar.';
         renderQuartos();
@@ -98,12 +100,13 @@
     document.getElementById('cancelar-pedido-servico').addEventListener('click', () => { if (!enviandoPedido) dlgServico.close(); });
     dlgServico.addEventListener('cancel', ev => { if (enviandoPedido) ev.preventDefault(); });
     pedido.addEventListener('submit', async ev => {
-        ev.preventDefault(); if (enviandoPedido) return;
-        const body = { quartoId: pedido.quartoId.value, servicoId: pedido.servicoId.value, observacao: pedido.observacao.value.trim() };
+        ev.preventDefault(); if (enviandoPedido || !pedido.reportValidity() || !seletorServico.value) return;
+        const body = { quartoId: pedido.quartoId.value, servicoId: seletorServico.value, observacao: pedido.observacao.value.trim() };
+        seletorServico.disabled = true;
         enviandoPedido = true; pedido.querySelectorAll('input,select,button').forEach(el => el.disabled = true);
         try { const r = await api.post('/limpezas', body); dlgServico.close(); toast(r.criada === false ? 'Já existe um serviço solicitado para este quarto.' : 'Serviço solicitado'); await carregar(); }
         catch (e) { toast(e.message, true); }
-        finally { enviandoPedido = false; pedido.querySelectorAll('input,select,button').forEach(el => el.disabled = false); }
+        finally { enviandoPedido = false; pedido.querySelectorAll('input,select,button').forEach(el => el.disabled = false); seletorServico.disabled = false; }
     });
 
     tbody.addEventListener('click', async (ev) => {
@@ -113,7 +116,7 @@
             if (b.dataset.limpeza) {
                 const quarto = quartosAtuais.find(q => q.id === b.dataset.limpeza);
                 if (!quarto || !servicos.length) return;
-                pedido.reset(); pedido.quartoId.value = quarto.id; pedido.servicoId.value = servicos.some(s => s.id === 'limpeza') ? 'limpeza' : ''; descreverServico();
+                pedido.reset(); pedido.quartoId.value = quarto.id; seletorServico.value = servicos.some(s => s.id === 'limpeza') ? 'limpeza' : ''; descreverServico();
                 document.getElementById('pedido-quarto-nome').textContent = quarto.numero;
                 dlgServico.showModal();
             }

@@ -15,7 +15,7 @@
     <div class="guest-card" id="guest-no-services" hidden><h2>Atendimento da casa</h2><p>Não há serviços liberados para solicitação neste momento. Entre em contato com a recepção.</p></div>
     <form class="guest-card" id="guest-service-form" method="post" hidden>
         <h2>Escolha seu cuidado</h2><p class="guest-small" id="guest-session-note"></p>
-        <label>Serviço<select name="servicoId" required><option value="">Escolha um serviço</option></select></label><p class="guest-small" id="guest-service-description"></p>
+        <fieldset class="service-picker" id="guest-service-picker" disabled><legend>Serviço</legend><div data-service-options></div><p data-service-empty role="status" hidden></p></fieldset><p class="guest-small" id="guest-service-description"></p>
         <div class="guest-date-grid"><label>Data<input type="date" name="dia" required></label><label>Horário<select name="horario" required><option value="">Escolha um horário</option></select></label></div>
         <p class="guest-small" id="guest-schedule-note"></p>
         <label>Observação (opcional)<textarea name="observacao" maxlength="300" rows="3" placeholder="Ex.: trocar toalhas"></textarea></label>

@@ -1,0 +1,118 @@
+{
+  "scope": "UI with isolated auth/API in memory. No real Firebase/Artax/WhatsApp writes or calls.",
+  "private": {
+    "scope": "Isolated browser with auth/API in memory; zero real PMS/Firebase/WhatsApp writes.",
+    "passed": true,
+    "cases": [
+      {
+        "path": "/",
+        "width": 1366,
+        "single": false,
+        "passed": true,
+        "posts": 2,
+        "catalogReads": 1,
+        "selectionExtraReads": 0
+      },
+      {
+        "path": "/",
+        "width": 390,
+        "single": false,
+        "passed": true,
+        "posts": 2,
+        "catalogReads": 1,
+        "selectionExtraReads": 0
+      },
+      {
+        "path": "/quartos",
+        "width": 1366,
+        "single": false,
+        "passed": true,
+        "posts": 2,
+        "catalogReads": 1,
+        "selectionExtraReads": 0
+      },
+      {
+        "path": "/quartos",
+        "width": 320,
+        "single": false,
+        "passed": true,
+        "posts": 2,
+        "catalogReads": 1,
+        "selectionExtraReads": 0
+      },
+      {
+        "path": "/",
+        "width": 320,
+        "single": true,
+        "passed": true,
+        "posts": 2,
+        "catalogReads": 1,
+        "selectionExtraReads": 0
+      }
+    ]
+  },
+  "roomServiceRegression": {
+    "passed": 3,
+    "failed": 0,
+    "contexts": [
+      {
+        "name": "management",
+        "passed": true,
+        "checks": {
+          "statusCardsLocal": true,
+          "dirtyPeriodGuards": true,
+          "qrLazyCacheAndPrint": true,
+          "noQrRegeneration": true,
+          "phoneEmailAnd15Defaults": true,
+          "configFailurePreservesAndDuplicateGuard": true,
+          "zeroDayValid": true,
+          "cooldown180": true,
+          "partialNamed": true,
+          "catalogGuestFlagWizard": true,
+          "qrRemovedFromRooms": true
+        }
+      },
+      {
+        "name": "guest",
+        "passed": true,
+        "checks": {
+          "noAuthSDKOrCatalogBeforeMatch": true,
+          "phoneEmailModes": true,
+          "genericMismatch": true,
+          "sessionInMemoryAndCleared": true,
+          "onlyReleasedServices": true,
+          "checkoutAndHoursBounded": true,
+          "spLocalTimePayload": true,
+          "errorPreservesDraftAndIdempotency": true,
+          "duplicateGuard": true,
+          "cooldown180": true,
+          "expiryAnd401Reverify": true,
+          "guestDTOHasNoPricesOrContacts": true
+        }
+      },
+      {
+        "name": "staff",
+        "passed": true,
+        "checks": {
+          "camNoManagementReads": true,
+          "queueNearTimeOnly": true,
+          "startDisabledBeforeTime": true,
+          "conflict409ReloadsWinner": true,
+          "oneWinnerAndDuplicateGuard": true,
+          "claimAndStartMocked": true,
+          "persistedAppReminderWithUnconfirmedWpp": true,
+          "partialWarning": true,
+          "cooldown180": true,
+          "homeWidgetAndMyServices": true,
+          "noQrRegenerationOrPms": true
+        }
+      }
+    ]
+  },
+  "syntax": {
+    "php": true,
+    "modules": true,
+    "inlineScripts": 55,
+    "routes": 14
+  }
+}

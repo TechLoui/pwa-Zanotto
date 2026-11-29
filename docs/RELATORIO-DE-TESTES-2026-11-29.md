@@ -4,8 +4,8 @@
 
 ## Estado consolidado dos fluxos
 
-Revisão do código até `ac73897`, incluindo o menu lateral retrátil e o fechamento
-circular do menu Mais. Esta consolidação prevalece sobre as descrições das
+Consolidação após o menu lateral retrátil, fechamento circular do menu Mais e
+escolha de serviços em cards. Esta consolidação prevalece sobre as descrições das
 rodadas anteriores abaixo. A suíte completa não foi executada novamente para
 produzir este relatório: os resultados são os das evidências registradas, com
 revisão atual do código e conferência somente de leitura do ambiente.
@@ -20,8 +20,8 @@ PMS, alteração de dados ou mensagem foi feita para elaborar esta consolidaçã
 O frontend PHP local usa o backend publicado no Railway e os dados reais da
 Casa Zanotto. O frontend em `app.grupozanotto.com.br`, na Hostinger, ainda não
 foi homologado. O pacote mais recente preparado é
-`output/pwa-frontend-hostinger-menu-compacto.zip`, fora da pasta do repositório,
-com 78 arquivos e sem credenciais privadas.
+`output/pwa-frontend-hostinger-servicos-cards.zip`, fora da pasta do repositório,
+com 80 arquivos e sem credenciais privadas.
 
 ### Situação por fluxo
 
@@ -754,3 +754,25 @@ couberam na faixa, com altura de conteúdo igual à disponível (494 px).
 
 PHP, módulos e scripts inline passaram. Pacote PHP atualizado com os novos assets,
 sem configurações privadas. Nenhuma alteração no backend, dados ou credenciais.
+
+## Escolha de serviços em cards
+
+As solicitações do Início, de Quartos e da página do hóspede substituem o select
+por cards de seleção única, com ícones ImageGen existentes, destaque pela marca
+da propriedade, foco visível e teclado nativo. Limpeza é a escolha inicial quando
+disponível; sem ela, a seleção é obrigatória, inclusive com uma única alternativa.
+Os cards do hóspede só são preenchidos após confirmar a hospedagem e são removidos
+ao expirar o acesso. Nenhuma seleção adicional consulta a API.
+
+**5/5 contextos privados aprovados**, incluindo desktop, 320/390 px, escolha pelo
+teclado, catálogo com uma opção, preservação após erro, bloqueio durante envio,
+proteção de clique duplicado e reapertura com catálogo em cache. **3/3 contextos
+de regressão do serviço de quarto** passaram: gestão, hóspede e camareira,
+incluindo confirmação, idempotência do pedido e expiração/401. A conferência
+isolada do componente também cobriu catálogo vazio, nomes longos e FormData.
+O primeiro harness privado precisou trocar o matcher genérico de disabled do
+fieldset por verificação do atributo e do rádio; não houve falha do produto.
+
+PHP, módulos e 55 scripts inline em 14 rotas passaram. Os testes usaram dados
+somente em memória, sem escritas reais, PMS ou mensagens. Backend e credenciais
+não foram alterados. Evidência: [seleção por cards](VALIDACAO-SERVICOS-CARDS-2026-11-29.json).

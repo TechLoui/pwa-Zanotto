@@ -9,6 +9,7 @@ $clientConfig = [
     'apiModuleUrl' => asset('js/api.js'),
     'propertySwitcherModuleUrl' => asset('js/property-switcher.js'),
     'roomServiceModuleUrl' => asset('js/room-service.js'),
+    'servicePickerModuleUrl' => asset('js/service-picker.js'),
     'refreshCooldownModuleUrl' => asset('js/refresh-cooldown.js'),
     'page' => ['public' => $public, 'roles' => $roles],
 ];
@@ -63,6 +64,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/quartos'): ?><link rel="stylesheet" href="<?= asset('css/room-filters.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos', '/servico-de-quarto'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/room-service.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/quartos'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/service-picker.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-reports.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/financeiro'): ?><link rel="stylesheet" href="<?= asset('css/finance-overview.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/integracao'): ?><link rel="stylesheet" href="<?= asset('css/artax-monitor.css') ?>"><?php endif; ?>

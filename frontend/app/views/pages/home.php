@@ -76,7 +76,7 @@
     <h2 id="room-service-title">Solicitar serviço</h2><p class="muted">Quarto <strong id="room-service-name"></strong></p>
     <form id="form-room-service" method="post" action="/">
         <input type="hidden" name="quartoId">
-        <label>Serviço<select name="servicoId" required disabled></select></label>
+        <fieldset class="service-picker" id="room-service-picker" disabled><legend>Serviço</legend><div data-service-options></div><p data-service-empty role="status">Carregando serviços…</p></fieldset>
         <p class="muted" id="room-service-description" role="status"></p>
         <label>Observação (opcional)<input name="observacao" maxlength="300" placeholder="Orientação para a equipe"></label>
         <p class="erro" id="room-service-error" role="alert" hidden></p>
@@ -90,6 +90,7 @@
 
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
+    import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     import { tirarFoto } from <?= json_encode(asset('js/camera.js'), JSON_UNESCAPED_SLASHES) ?>;
 
@@ -230,6 +231,7 @@
     let servicosRapidos = null, carregandoServicos = null, enviandoServico = false;
     let versaoDialogo = 0;
     const pedidoRapido = document.getElementById('form-room-service');
+    const seletorRapido = createServicePicker(document.getElementById('room-service-picker'));
     const pedidoDialogo = document.getElementById('dlg-room-service');
     const ativoDialogo = document.getElementById('dlg-room-active');
     const ROOM_ART = <?= json_encode(['limpo' => asset('img/icons-modern/clean.png'), 'em_limpeza' => asset('img/icons-modern/progress.png'), 'sujo' => asset('img/icons-modern/pending.png')], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
@@ -294,7 +296,7 @@
     }));
 
     function descricaoRapida() {
-        document.getElementById('room-service-description').textContent = servicosRapidos?.find(s => s.id === pedidoRapido.servicoId.value)?.descricao || '';
+        document.getElementById('room-service-description').textContent = servicosRapidos?.find(s => s.id === seletorRapido.value)?.descricao || '';
     }
     function carregarServicosRapidos() {
         if (servicosRapidos) return Promise.resolve(servicosRapidos);
@@ -306,7 +308,8 @@
     async function abrirPedidoRapido(quarto) {
         const ticket = ++versaoDialogo;
         pedidoRapido.reset(); pedidoRapido.quartoId.value = quarto.id;
-        pedidoRapido.servicoId.disabled = true; pedidoRapido.servicoId.innerHTML = '<option value="">Carregando serviços…</option>';
+        seletorRapido.disabled = true; seletorRapido.setServices([]);
+        document.querySelector('#room-service-picker [data-service-empty]').textContent = 'Carregando serviços…';
         pedidoRapido.querySelector('[type=submit]').disabled = true;
         document.getElementById('room-service-error').hidden = true;
         document.getElementById('room-service-description').textContent = '';
@@ -315,24 +318,26 @@
         try {
             const lista = await carregarServicosRapidos();
             if (ticket !== versaoDialogo || !pedidoDialogo.open) return;
-            pedidoRapido.servicoId.innerHTML = '<option value="">Escolha o serviço</option>' + lista.map(s => `<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('');
-            pedidoRapido.servicoId.value = lista.some(s => s.id === 'limpeza') ? 'limpeza' : '';
-            pedidoRapido.servicoId.disabled = !lista.length;
+            seletorRapido.setServices(lista, { selectedId: lista.some(s => s.id === 'limpeza') ? 'limpeza' : '' });
+            seletorRapido.disabled = !lista.length;
+            document.querySelector('#room-service-picker [data-service-empty]').textContent = 'Nenhum serviço disponível.';
             pedidoRapido.querySelector('[type=submit]').disabled = !lista.length;
             if (!lista.length) document.getElementById('room-service-description').innerHTML = 'Nenhum serviço disponível. <a href="/configuracoes/servicos">Gerenciar catálogo</a>.';
             else descricaoRapida();
         } catch (e) {
             if (ticket !== versaoDialogo || !pedidoDialogo.open) return;
+            document.querySelector('#room-service-picker [data-service-empty]').textContent = 'Não foi possível carregar os serviços.';
             const erro = document.getElementById('room-service-error'); erro.textContent = e.message; erro.hidden = false;
         }
     }
-    pedidoRapido.servicoId.addEventListener('change', descricaoRapida);
+    document.getElementById('room-service-picker').addEventListener('change', descricaoRapida);
     pedidoDialogo.addEventListener('close', () => { versaoDialogo++; });
     pedidoDialogo.addEventListener('cancel', ev => { if (enviandoServico) ev.preventDefault(); });
     pedidoRapido.addEventListener('submit', async ev => {
-        ev.preventDefault(); if (enviandoServico || pedidoRapido.querySelector('[type=submit]').disabled) return;
-        const body = { quartoId: pedidoRapido.quartoId.value, servicoId: pedidoRapido.servicoId.value, observacao: pedidoRapido.observacao.value.trim() };
+        ev.preventDefault(); if (enviandoServico || pedidoRapido.querySelector('[type=submit]').disabled || !pedidoRapido.reportValidity() || !seletorRapido.value) return;
+        const body = { quartoId: pedidoRapido.quartoId.value, servicoId: seletorRapido.value, observacao: pedidoRapido.observacao.value.trim() };
         enviandoServico = true; pedidoRapido.setAttribute('aria-busy', 'true');
+        seletorRapido.disabled = true;
         pedidoRapido.querySelectorAll('input,select,button').forEach(el => el.disabled = true);
         const erro = document.getElementById('room-service-error'); erro.hidden = true;
         try {
@@ -344,6 +349,7 @@
         finally {
             enviandoServico = false; pedidoRapido.removeAttribute('aria-busy');
             pedidoRapido.querySelectorAll('input,select,button').forEach(el => el.disabled = false);
+            seletorRapido.disabled = false;
         }
     });
     async function abrirServicoAtivo(quarto) {

@@ -196,6 +196,12 @@ O cadastro da equipe abre pelo botão **Cadastrar camareira**. Propriedades e
 serviços também usam modais fechados por padrão; Cancelar ou Escape retorna à
 listagem. Abrir e fechar o formulário não grava dados nem consulta integrações.
 
+Ao solicitar pelo Início, por Quartos ou como hóspede validado, escolher o serviço
+pelos cards. Conferir a seleção por toque e pelas setas do teclado, destaque da
+opção atual e descrição. Trocar a escolha não consulta a API; um erro de envio
+preserva serviço e observação. Sem Limpeza disponível, é preciso selecionar uma
+alternativa, mesmo que exista somente uma.
+
 Os cadastros são guiados em três etapas:
 
 - **Propriedade:** dados → identidade visual → revisão. Sem logo, a cor é laranja;
