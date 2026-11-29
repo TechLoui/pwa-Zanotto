@@ -140,6 +140,10 @@ na Artax.
 | Gestor | Reatribuir uma tarefa pendente real | Apenas uma camareira fica responsável; a anterior deixa de vê-la como sua |
 | Camareira | Encerrar turno real sem execução em andamento | Pendentes são repassadas ou voltam à fila; execução iniciada impede a saída |
 
+O cadastro da equipe abre pelo botão **Cadastrar camareira**. Propriedades e
+serviços também usam modais fechados por padrão; Cancelar ou Escape retorna à
+listagem. Abrir e fechar o formulário não grava dados nem consulta integrações.
+
 O rodízio atual favorece quem recebeu menos tarefas no dia e sorteia em caso de
 empate. Não há escolha livre de quarto pela camareira. Com uma única camareira
 disponível não é possível comprovar a divisão entre pessoas; essa comparação

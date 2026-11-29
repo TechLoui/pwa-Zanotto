@@ -1,9 +1,9 @@
 <section class="casa-page properties-page">
-    <div class="page-heading casa-heading"><div><p class="eyebrow">NOSSAS CASAS</p><h1>Propriedades</h1><p class="muted">Entre na rotina de cada propriedade.</p></div></div>
+    <div class="page-heading casa-heading"><div><p class="eyebrow">NOSSAS CASAS</p><h1>Propriedades</h1><p class="muted">Entre na rotina de cada propriedade.</p></div><button type="button" class="btn btn-primary" id="cadastrar-propriedade" aria-haspopup="dialog" aria-controls="nova-propriedade">Cadastrar propriedade</button></div>
 
-    <details class="settings-disclosure" id="nova-propriedade">
-      <summary><strong>Cadastrar nova propriedade</strong></summary>
-      <form id="form-empresa" style="margin-top:24px;max-width:720px">
+    <dialog class="dialog registration-dialog casa-page" id="nova-propriedade" aria-labelledby="titulo-nova-propriedade">
+      <div class="dialog-heading"><h2 id="titulo-nova-propriedade">Cadastrar propriedade</h2><button type="button" class="btn btn-link" id="fechar-propriedade">Fechar</button></div>
+      <form id="form-empresa" method="post" class="settings-form">
         <div class="form-inline">
             <label>Nome da propriedade<input name="nome" maxlength="120" placeholder="Ex.: Casa Zanotto" required></label>
             <label>CNPJ (opcional)<input name="documento" maxlength="30" placeholder="00.000.000/0001-00"></label>
@@ -15,9 +15,9 @@
             <p data-brand-status class="muted" role="status">PNG, JPEG ou WebP. A logo é otimizada antes do envio.</p>
             <button data-brand-remove class="btn btn-secundario" type="button">Remover logo</button>
         </div>
-        <button class="btn btn-primary" type="submit" style="margin-top:24px">Cadastrar propriedade</button>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Cadastrar propriedade</button><button type="button" class="btn btn-secundario" id="cancelar-propriedade">Cancelar</button><span id="empresa-status" class="muted" role="status"></span></div>
       </form>
-    </details>
+    </dialog>
 
     <table class="table responsive-table property-table">
         <thead><tr><th scope="col">Propriedade</th><th scope="col">Documento</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead>
@@ -31,7 +31,20 @@
 
     const tbody = document.getElementById('lista-empresas');
     const form = document.getElementById('form-empresa');
-    const editor = createBrandEditor(document.getElementById('editor-empresa'));
+    const dialog = document.getElementById('nova-propriedade'), trigger = document.getElementById('cadastrar-propriedade');
+    const editorRoot = document.getElementById('editor-empresa'), editor = createBrandEditor(editorRoot);
+    const closeButton = document.getElementById('fechar-propriedade'), cancelButton = document.getElementById('cancelar-propriedade');
+    const status = document.getElementById('empresa-status');
+    let salvando = false;
+    const ocupado = () => salvando || editorRoot.getAttribute('aria-busy') === 'true';
+    function controles() { closeButton.disabled = cancelButton.disabled = ocupado(); trigger.disabled = salvando; }
+    function fechar() { if (!ocupado()) dialog.close(); }
+    trigger.addEventListener('click', () => { if (!dialog.open && !salvando) { status.textContent = ''; dialog.showModal(); form.elements.nome.focus(); } });
+    closeButton.addEventListener('click', fechar);
+    cancelButton.addEventListener('click', fechar);
+    dialog.addEventListener('cancel', event => { if (ocupado()) event.preventDefault(); });
+    dialog.addEventListener('close', () => trigger.focus());
+    new MutationObserver(controles).observe(editorRoot, { attributes: true, attributeFilter: ['aria-busy'] });
 
     async function carregar() {
         const lista = await api.get('/empresas');
@@ -43,13 +56,21 @@
 
     form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
-        const button = form.querySelector('[type=submit]');
-        button.disabled = true;
+        if (salvando || !form.reportValidity()) return;
+        let body;
+        try { body = { ...Object.fromEntries(new FormData(form)), branding: editor.value() }; }
+        catch (e) { status.textContent = e.message; toast(e.message, true); return; }
+        salvando = true; status.textContent = 'Cadastrando propriedade…';
+        const inputs = [...form.querySelectorAll('input,textarea,select,button')].map(el => [el, el.disabled]);
+        inputs.forEach(([el]) => el.disabled = true); controles(); form.setAttribute('aria-busy', 'true');
         try {
-            const data = await api.post('/empresas', { ...Object.fromEntries(new FormData(form)), branding: editor.value() });
+            const data = await api.post('/empresas', body);
             localStorage.setItem('empresaAtiva', data.id);
             location.href = '/propriedade';
-        } catch (e) { toast(e.message, true); button.disabled = false; }
+        } catch (e) {
+            salvando = false; inputs.forEach(([el, disabled]) => el.disabled = disabled); controles(); form.setAttribute('aria-busy', 'false');
+            status.textContent = e.message; toast(e.message, true);
+        }
     });
 
     // Super admin escolhe a empresa ativa; api.js envia como X-Empresa-Id

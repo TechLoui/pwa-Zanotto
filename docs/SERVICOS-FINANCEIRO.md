@@ -6,6 +6,9 @@ O cadastro fica em **Configurações → Catálogo de serviços**, no endereço
 `/configuracoes/servicos`. Administrador e gestor podem cadastrar, editar,
 ativar e desativar serviços da propriedade selecionada.
 
+**Novo serviço** e **Editar** abrem um modal. O cadastro permanece fora da
+listagem até o clique, com opções de preço e categorias dentro desse modal.
+
 Limpeza e Arrumação aparecem inicialmente. Consultar esses padrões não grava
 documentos nem cria propriedades de demonstração. Limpeza mantém os preços da
 configuração financeira anterior; Arrumação começa sem preço definido pelo

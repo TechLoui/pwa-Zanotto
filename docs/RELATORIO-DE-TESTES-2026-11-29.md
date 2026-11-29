@@ -374,3 +374,20 @@ gestão, com três POSTs somente em memória. Cada ação recarregou o relatóri
 controles simultâneos ficaram desabilitados e eventos duplicados não repetiram
 requisições. O erro restaurou o responsável original. Nenhuma chamada real foi
 feita nesse teste. PHP e scripts das páginas também passaram na validação.
+
+## Cadastros em modal
+
+Equipe apresenta o botão **Cadastrar camareira**; o formulário fica fechado
+até o clique. Propriedades e Catálogo de serviços seguem o mesmo padrão. Os
+modais usam foco nativo, Cancelar/Fechar/Escape, altura limitada à viewport e
+rolagem interna quando necessário. Durante o envio, não fecham nem duplicam
+requisições. Erros preservam os dados; sucesso fecha o cadastro e atualiza a lista.
+
+Equipe passou em **2/2 contextos** (1366×600 e 390×844), com validação, foco,
+erro, envio duplicado, sucesso e senha ausente da URL. A conferência visual
+estática em 390 px mostrou o formulário inteiro dentro da viewport, sem overflow.
+Propriedade e serviço foram conferidos em um contexto com escritas em memória:
+erro/sucesso de propriedade, erro/cadastro/edição de serviço e foco após recarga.
+O logo e as categorias foram preservados nos erros. Os dois modais também
+couberam em 390 px; a propriedade rola internamente. Nenhum usuário, propriedade
+ou serviço real foi criado, e nenhuma chamada real às integrações foi feita.

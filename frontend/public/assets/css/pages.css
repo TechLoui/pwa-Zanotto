@@ -188,6 +188,23 @@
 .payment-history-dialog, .service-request-dialog { width: min(560px,calc(100vw - 28px)); max-width: 100%; max-height: calc(100dvh - 40px); overflow-y: auto; }
 .service-request-dialog select, .service-request-dialog input { width: 100%; }
 .service-request-dialog label { display: block; margin: 18px 0 8px; }
+.registration-dialog { width: min(760px,calc(100vw - 32px)); max-width: 760px; max-height: calc(100dvh - 32px); padding: 28px; border: 1px solid var(--borda); border-radius: 26px; overflow-y: auto; overscroll-behavior: contain; }
+.registration-dialog .dialog-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 24px; }
+.registration-dialog .dialog-heading h2 { margin: 5px 0 0; font-size: 25px; line-height: 1.2; }
+.registration-dialog .dialog-heading > .btn { flex: 0 0 auto; margin: -6px -10px 0 0; text-decoration: none; }
+.registration-dialog .registration-form, .registration-dialog .settings-form { margin: 0; min-width: 0; }
+.registration-dialog .form-grid { align-items: start; }
+.registration-dialog .form-grid label { min-width: 0; margin-bottom: 18px; }
+.registration-dialog input, .registration-dialog select, .registration-dialog textarea { max-width: 100%; }
+.registration-dialog .registration-error { color: var(--erro); font-size: 13px; line-height: 1.6; }
+.registration-dialog .form-actions { padding-top: 20px; margin-top: 6px; border-top: 1px solid var(--borda); }
+@media (max-width:600px) {
+  .registration-dialog { padding: 22px 18px; width: calc(100vw - 24px); max-height: calc(100dvh - 24px); border-radius: 23px; }
+  .registration-dialog .dialog-heading { gap: 10px; margin-bottom: 22px; }
+  .registration-dialog .dialog-heading h2 { font-size: 23px; }
+  .registration-dialog .form-actions > .btn { flex: 1 1 auto; }
+  .team-page > .page-heading, .properties-page > .page-heading, .services-page > .page-heading { flex-wrap: wrap; }
+}
 .payment-timeline { list-style: none; margin: 20px 0 0 7px; padding: 0 0 0 22px; border-left: 2px solid var(--borda); }
 .payment-timeline > li { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding: 0 0 24px; }
 .payment-timeline > li::before { position: absolute; content: ''; width: 10px; height: 10px; top: 6px; left: -28px; border: 2px solid #fff; border-radius: 50%; background: var(--cor); box-shadow: 0 0 0 1px var(--borda); }
