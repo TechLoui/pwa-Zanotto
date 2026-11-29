@@ -14,7 +14,7 @@
     <div class="login-panel">
         <div class="login-box">
             <img class="login-logo" src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="210" height="70">
-            <form id="form-login" autocomplete="on">
+            <form id="form-login" method="post" action="/login" autocomplete="on" aria-busy="true">
                 <label for="login-email">E-mail</label>
                 <input id="login-email" type="email" name="email" required autocomplete="username" placeholder="seuemail@exemplo.com" inputmode="email" autocapitalize="none" spellcheck="false">
                 <label for="login-senha">Senha</label>
@@ -24,12 +24,15 @@
                         <span>Mostrar</span>
                     </button>
                 </div>
-                <button type="submit" class="btn btn-primary login-submit"><span>Entrar na minha área</span></button>
+                <button type="submit" class="btn btn-primary login-submit" disabled><span>Entrar na minha área</span></button>
                 <p class="erro login-error" data-bind="erro" role="alert" hidden></p>
             </form>
         </div>
     </div>
 </section>
+<script>
+    document.getElementById('form-login').addEventListener('submit', ev => ev.preventDefault());
+</script>
 <script type="module">
     import { login } from '/assets/js/auth.js';
     const form = document.getElementById('form-login');
@@ -62,4 +65,6 @@
             form.removeAttribute('aria-busy');
         }
     });
+    submit.disabled = false;
+    form.removeAttribute('aria-busy');
 </script>

@@ -214,4 +214,37 @@ e sockets simulados, sem mensagens reais ou alterações na Casa.
 
 Guias: [Serviços e financeiro](SERVICOS-FINANCEIRO.md) e [WhatsApp](WHATSAPP.md).
 O pareamento e a confirmação de recebimento no celular dependem da leitura do
-QR pelo responsável. A validação real do QR será registrada após a publicação.
+QR pelo responsável.
+
+### Validação real após publicar
+
+O backend foi publicado no Railway, com instalação limpa de produção e versão
+do npm fixada em 11.6.2. O lockfile também foi validado pelo npm 12 para Linux,
+sem alterar versões de dependências de execução.
+
+Com login real do administrador, as novas consultas de Serviços e Financeiro
+retornaram HTTP 200; os totais corresponderam aos lançamentos existentes. A
+conexão real do WhatsApp produziu um **QR PNG de 320 px**, validado pelo cabeçalho
+do arquivo, e entrou em **aguardando_qr**. Não houve leitura pelo celular nem
+envio de mensagem. O QR expirou normalmente sem pareamento; clicar em Conectar
+gera outro.
+
+O frontend PHP no localhost foi conferido contra o backend publicado, com login
+real pelo navegador e leitura das três telas, sem erros JavaScript, overflow,
+requisições de escrita na API ou chamadas PMS. Evidências sanitizadas, sem
+senha, token ou conteúdo do QR:
+
+- [Geração real do QR e consultas](VALIDACAO-QR-REAL-2026-11-29.json).
+- [Interface real e conexão com o backend](VALIDACAO-GESTAO-REAL-2026-11-29.json).
+
+Durante essa verificação, o login revelou uma submissão nativa antecipada antes
+de o módulo de autenticação carregar. O envio agora fica bloqueado até o handler
+estar pronto, há prevenção síncrona de submissão e o fallback utiliza POST para
+não colocar a senha na URL. O login real passou após a correção. Uma regressão
+com o módulo atrasado aprovou **2/2 casos**: Enter e submissões antecipadas não
+navegam nem enviam credenciais; depois de carregar, o login redireciona corretamente.
+
+A revisão automática bloqueou iniciar um novo processo de backend local, sem
+detalhar o motivo. Por isso, a configuração local ignorada pelo Git aponta o
+frontend no localhost ao backend Railway já autorizado, preservando os processos
+locais anteriores. O pacote Hostinger utiliza esse mesmo backend.

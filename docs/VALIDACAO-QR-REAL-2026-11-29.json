@@ -1,0 +1,67 @@
+{
+  "realFirebaseLogin": true,
+  "api": "https://pwa-zanotto-production.up.railway.app/api",
+  "pmsCalls": 0,
+  "messagesSent": 0,
+  "calls": [
+    {
+      "method": "GET",
+      "path": "/auth/me",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/servicos",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/financeiro/resumo?de=2026-11-01&ate=2026-11-29",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/financeiro/lancamentos?de=2026-11-01&ate=2026-11-29",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/whatsapp/config",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/whatsapp/conectar",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/whatsapp/estado",
+      "status": 200
+    }
+  ],
+  "services": [
+    {
+      "id": "arrumacao",
+      "nome": "Arrumação"
+    },
+    {
+      "id": "limpeza",
+      "nome": "Limpeza"
+    }
+  ],
+  "finance": {
+    "records": 0,
+    "totalsAgree": true,
+    "writeCalls": 0
+  },
+  "initialWhatsappState": "desconectado",
+  "whatsapp": {
+    "status": "aguardando_qr",
+    "realQrGenerated": true,
+    "pngBytes": 5697,
+    "width": 320,
+    "needsPhoneScan": true
+  },
+  "success": true
+}

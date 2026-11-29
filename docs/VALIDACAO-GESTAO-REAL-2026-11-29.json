@@ -1,0 +1,38 @@
+{
+  "origin": "http://localhost:8080",
+  "backend": "https://pwa-zanotto-production.up.railway.app/api",
+  "pages": [
+    {
+      "path": "/servicos",
+      "backend": "https://pwa-zanotto-production.up.railway.app/api",
+      "heading": "Serviços",
+      "horizontalOverflow": false,
+      "qrVisible": false,
+      "services": [
+        "Arrumação",
+        "Limpeza"
+      ]
+    },
+    {
+      "path": "/financeiro",
+      "backend": "https://pwa-zanotto-production.up.railway.app/api",
+      "heading": "Financeiro",
+      "horizontalOverflow": false,
+      "qrVisible": false,
+      "services": []
+    },
+    {
+      "path": "/whatsapp",
+      "backend": "https://pwa-zanotto-production.up.railway.app/api",
+      "heading": "WhatsApp",
+      "horizontalOverflow": false,
+      "whatsappState": "Desconectado",
+      "qrVisible": false,
+      "services": []
+    }
+  ],
+  "pmsCalls": 0,
+  "apiWrites": 0,
+  "errors": [],
+  "success": true
+}
