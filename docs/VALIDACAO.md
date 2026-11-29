@@ -46,3 +46,28 @@ O bootstrap ganhou dez testes e a proteção contra iniciar demonstração sobre
 configuração real ganhou seis testes. O Storage ainda depende da vinculação
 de cobrança escolhida pelo usuário; fotos e ativação das rotinas ficam pendentes
 dessa etapa. Estado atual em `docs/AMBIENTE-REAL.md`.
+
+## Backend publicado no Railway
+
+Em 29/11/2026, o deploy `9455b70c-c3ea-4d74-aca6-5c9876395f04`, commit
+`0263c6a` da branch separada, concluiu com sucesso em
+`https://pwa-zanotto-production.up.railway.app`. Node 24.22.3, dependências de
+produção, uma réplica; logs confirmaram `JOBS_ENABLED=false`.
+
+- Health retornou 200, `status: ok`.
+- Login Firebase real e perfil `super_admin` válidos; somente Casa Zanotto.
+- Dez consultas autenticadas retornaram 200: perfil, propriedades, 26 quartos,
+  limpezas ativas, equipe, presença, resumo/configuração financeira, regras e
+  configuração Artax. Nenhuma limpeza ou pessoa fictícia foi criada.
+- CORS de `https://app.grupozanotto.com.br` e localhost aceito; origem externa
+  sem autorização. Consulta de quartos sem token retornou 401.
+- O hostname final foi adicionado ao Firebase Auth preservando os anteriores.
+- Pacote PHP: 16 arquivos sem erro de sintaxe, 33 entradas ZIP, hashes dos
+  32 arquivos do manifesto conferidos. Backend, ambientes, service account,
+  senhas e credenciais Artax excluídos; configuração localhost preservada.
+
+Essa validação usou autenticação e consultas Firebase; não chamou Artax,
+sincronização manual ou operações de limpeza. Não comprova upload de fotos,
+WhatsApp nem o frontend na Hostinger. Storage e publicação PHP permanecem
+pendentes. A falha inicial do serviço apontando para a raiz/main é histórica;
+o deploy atual está online.

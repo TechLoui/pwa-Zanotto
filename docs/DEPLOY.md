@@ -14,8 +14,10 @@ Conectar `TechLoui/pwa-Zanotto`, escolher a branch `feat/casa-zanotto-php` e roo
 
 O serviço criado pelo usuário é `pwa-Zanotto`, no projeto
 `4536dfa8-cde8-42de-a8b4-26a59d22890a`, ambiente `production`. Seu endereço reservado
-é `https://pwa-zanotto-production.up.railway.app`. A configuração inicial foi
-preparada como alterações pendentes, sem publicação, para revisão final.
+é `https://pwa-zanotto-production.up.railway.app`. A publicação inicial foi
+autorizada pelo usuário e concluída em 29/11/2026, deployment
+`9455b70c-c3ea-4d74-aca6-5c9876395f04`, commit `0263c6a`. Health, login e
+consultas da Casa responderam corretamente. As rotinas Artax seguem pausadas.
 
 O antigo `backend/railway.json` foi removido: novos serviços não aceitam esse
 formato de configuração, segundo a [documentação Railway](https://docs.railway.com/config-as-code).
@@ -68,6 +70,12 @@ do novo backend. Novas credenciais exigem autorização explícita. A chave Web
 pública não é credencial administrativa. As chaves Artax atuais são preservadas.
 
 ## Frontend PHP
+
+Domínio confirmado pelo usuário: `https://app.grupozanotto.com.br`, na Hostinger.
+O Firebase Auth já autoriza esse hostname. O backend permite essa origem e as
+origens locais de teste; `PUBLIC_APP_URL` usa o domínio definitivo. A publicação
+dos arquivos PHP, DNS e HTTPS na Hostinger ainda precisa ser concluída.
+O pacote e a disposição dos diretórios estão em [FRONTEND-HOSTING.md](FRONTEND-HOSTING.md).
 
 Publicar `frontend/` em hospedagem PHP com document root `frontend/public/`,
 Apache com rewrite ou equivalente. `app/` deve ficar fora da raiz pública.

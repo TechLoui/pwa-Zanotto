@@ -26,7 +26,7 @@ const archive = `${destination}.zip`;
 for (const candidate of [destination, archive]) {
   if (await fs.stat(candidate).catch(() => null)) throw new Error('O destino já existe. Escolha outra subpasta de ../output com --output; nenhum arquivo foi substituído.');
 }
-const domain = args.get('--domain') || 'app-grupozanotto.com.br';
+const domain = args.get('--domain') || 'app.grupozanotto.com.br';
 if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(domain) || !domain.includes('.')) throw new Error('Informe somente o hostname público em --domain.');
 const origin = `https://${domain.toLowerCase()}`;
 let apiUrl = placeholder;
@@ -117,7 +117,7 @@ RewriteRule ^ index.php [QSA,L]
 `);
 const hostingGuide = await fs.readFile(path.join(repo, 'docs/FRONTEND-HOSTING.md'), 'utf8');
 await fs.writeFile(path.join(destination, 'INSTALACAO.md'), hostingGuide
-  .replaceAll('app-grupozanotto.com.br', domain.toLowerCase()));
+  .replaceAll('app.grupozanotto.com.br', domain.toLowerCase()));
 
 async function bundleFiles(directory = '') {
   const result = [];

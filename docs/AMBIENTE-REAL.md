@@ -61,23 +61,28 @@ O Firebase Admin funciona com a conta de serviço. A conta tem acesso aos dados 
 regras, mas não ao Service Usage e à criação de índices; essas configurações
 foram realizadas no Console pela conta já autorizada, sem ampliar permissões.
 
-## Backend Railway preparado
+## Backend Railway publicado
 
 O usuário criou o projeto `4536dfa8-cde8-42de-a8b4-26a59d22890a`, serviço
 `pwa-Zanotto`, ambiente `production`. A implantação inicial estava apontando
 para `main`, sem raiz Node definida, e falhou na detecção do projeto.
 
-Foram preparadas alterações pendentes: branch `feat/casa-zanotto-php`, root
+Foram aplicadas as configurações: branch `feat/casa-zanotto-php`, root
 `/backend`, Railpack com Node 24, healthcheck `/api/health`, uma réplica e
 as credenciais Firebase/chave de criptografia já existentes. Nenhuma chave
 Artax foi gerada ou alterada; não é necessário usuário root.
 
-Endereço reservado da API: `https://pwa-zanotto-production.up.railway.app`.
-As alterações ainda aguardam confirmação final de publicação; a reserva do
-endereço não significa que a API esteja online. `JOBS_ENABLED=false` mantém
+API publicada: `https://pwa-zanotto-production.up.railway.app`.
+O deploy `9455b70c-c3ea-4d74-aca6-5c9876395f04` concluiu com sucesso. Login,
+perfil administrativo, Casa, 26 acomodações e consultas de módulos responderam
+HTTP 200. O CORS aceitou o domínio final e localhost; uma origem externa não
+recebeu autorização. A consulta protegida sem login retornou 401.
+`JOBS_ENABLED=false` mantém
 as rotinas pausadas; sincronização manual e ações de limpeza continuam
 podendo alterar a operação Artax. O frontend local segue apontando para
-`localhost:3000`. Domínio e hospedagem PHP definitivos aguardam confirmação.
+`localhost:3000`. O domínio PHP confirmado é `app.grupozanotto.com.br`, na
+Hostinger. Esse hostname já está autorizado no Firebase Auth, preservando os
+domínios anteriores. DNS, HTTPS e envio dos arquivos PHP ainda estão pendentes.
 
 O [guia de testes](GUIA-DE-TESTES.md) separa consultas das ações que alteram
 dados ou a operação real.

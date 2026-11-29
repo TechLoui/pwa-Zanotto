@@ -1,15 +1,15 @@
 # Guia de testes após configurar o backend no Railway
 
-Atualizado em 29/11/2026. Este roteiro será executado depois de publicar o
-novo backend. A preparação deste documento não executou operações nos serviços
-reais.
+Atualizado em 29/11/2026. O novo backend foi publicado e validado com login e
+consultas reais. Esses testes não executaram sincronização nem escritas Artax.
+O roteiro completo depende da publicação do frontend e das condições abaixo.
 
 ## Ambiente e condições de início
 
 | Item | Referência |
 |---|---|
-| Frontend previsto | `https://app-grupozanotto.com.br` — confirmar publicação e HTTPS |
-| Backend | `https://pwa-zanotto-production.up.railway.app` — endereço reservado; publicação pendente |
+| Frontend previsto | `https://app.grupozanotto.com.br`, na Hostinger — confirmar publicação e HTTPS |
+| Backend | `https://pwa-zanotto-production.up.railway.app` — publicado; consultas validadas |
 | API do frontend | `https://pwa-zanotto-production.up.railway.app/api` |
 | Healthcheck | `https://pwa-zanotto-production.up.railway.app/api/health` |
 | Firebase | Projeto `cutroom-9104a` |
