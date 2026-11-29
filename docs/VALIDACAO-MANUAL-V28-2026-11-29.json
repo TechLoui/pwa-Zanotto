@@ -1,0 +1,34 @@
+{
+  "data": "2026-11-29",
+  "versao": "v28",
+  "arquivo": "../output/pdf/Manual-da-operacao-Grupo-Zanotto-v28.pdf",
+  "sha256": "e58b1d37f73e4ec552bcac8837093199a35b6720216f038a194dc99b46317a28",
+  "bytes": 24791365,
+  "paginas": 160,
+  "capturas": {"gestao": 85, "equipe": 28, "hospede": 6, "total": 119},
+  "conteudo": {"abasGestao": 14, "jornadasEquipeEHospede": 18, "blocos": 32, "textosConferidos": 755},
+  "navegacao": {"linksInternos": 166, "marcadores": 47},
+  "atualizacoes": [
+    "Aba Relatórios: indicadores, gráficos, comparativos, filtros guiados e exportação PDF no mesmo recorte.",
+    "Início sem o painel de produtividade, com cores nos cards de situação.",
+    "Quartos com prioridade e filtro dos pedidos de serviço de quarto, sem o antigo bloco visual de espera.",
+    "Layout e navegação atuais da gestão, equipe e hóspede.",
+    "Fluxo completo de Detalhes, Execução, Conferência, câmera, Ajuda e retomada da camareira."
+  ],
+  "validacao": {
+    "automatica": "aprovada",
+    "visualRoot": "aprovada: todas as páginas em sete folhas de contato e páginas principais em tamanho integral",
+    "independente": "aprovada",
+    "paginasRenderizadas": 160,
+    "hashesDeCapturasConferidos": 119,
+    "cortesOuOverflow": 0,
+    "omissoes": 0,
+    "credenciaisIncluidas": false,
+    "dados": "Capturas reais da interface com exemplos isolados identificados. Câmera de teste identificada na legenda."
+  },
+  "manifesto": "../output/pdf/manifest-manual-v28.json",
+  "auditorias": "../output/pdf/auditoria-manual-v28",
+  "artesEPrompts": "../output/manual-assets-v28.zip",
+  "revisaoAplicacao": "d33cf76a3342efc8e84e3fb146d3144d7104e9b5",
+  "operacaoReal": "Sem gravações de negócio, envio WhatsApp ou alterações Artax nesta revisão do manual."
+}
