@@ -1,0 +1,280 @@
+{
+  "data": "2026-11-29",
+  "escopo": "Espera de quartos sujos, identificação de checkout e prioridade da fila das camareiras.",
+  "dto": {
+    "esperaLimpeza": {
+      "aguardando": "boolean",
+      "desde": "ISO8601 ou null",
+      "origem": "checkout, artax, manual, hospede ou null",
+      "referencia": "deteccao, solicitacao, checkout ou null"
+    },
+    "servidorAgora": "ISO8601 do servidor"
+  },
+  "comportamento": {
+    "ordenacao": "Espera conhecida mais antiga primeiro; desconhecidos depois; demais pendentes, em execução e limpos em seguida. Empates usam número/nome.",
+    "filtro": "Pós-checkout apenas para origem confirmada; dirty não implica checkout.",
+    "visoes": "Início resume seis quartos; Quartos mostra todos. Admin e gestor também enxergam referência e tempo.",
+    "durabilidade": "Marco por ciclo; assumir/sincronizar/reatribuir/recarregar não reinicia. Início encerra a espera; encerramento só limpa o marcador do ciclo correspondente.",
+    "legado": "Sem horário registrado; sem backfill de criação/sincronização ou data prevista.",
+    "relogio": "Duração local por minuto ancorada no servidor, sem novo contador de segundos nem consultas ao Artax."
+  },
+  "limites": {
+    "checkoutArtax": "Campo observado é data YYYY-MM-DD; não há horário confiável de saída efetiva.",
+    "referencia": "Primeira identificação ou solicitação, explicitamente indicada na interface.",
+    "sincronizacaoAutomatica": false,
+    "evidenciaSync": "Mensagem JOBS_ENABLED=false confirmada nos logs do deployment atual.",
+    "coleta": "Sincronização manual; webhook somente se houver configuração existente.",
+    "retroativo": "Não há dados suficientes para recuperar o horário histórico dos 18 quartos pendentes sem marca na base conferida."
+  },
+  "testes": {
+    "backendUnitarios": {
+      "aprovados": 165,
+      "falhas": 0,
+      "incluiNovos": 8
+    },
+    "novosEmulador": {
+      "aprovados": 6,
+      "falhas": 0,
+      "arquivo": "backend/test/espera-limpeza.e2e.test.js",
+      "projeto": "demo-camareira"
+    },
+    "regressoesEmulador": {
+      "aprovados": 27,
+      "falhas": 0,
+      "escopo": "Artax outbox, execução ativa e primeiro aceite; transporte externo falso/bloqueado."
+    },
+    "frontendHelper": {
+      "aprovados": 7,
+      "falhas": 0,
+      "arquivo": "frontend/test/room-wait.test.mjs"
+    },
+    "navegador": {
+      "scope": "Actual local PHP/modules with SDK/API fixtures; device clock deliberately wrong; zero real business/PMS writes.",
+      "passed": 15,
+      "failed": 0,
+      "results": [
+        {
+          "name": "Fila por espera e filtros",
+          "role": "camareira",
+          "width": 320,
+          "path": "/",
+          "passed": true
+        },
+        {
+          "name": "Fila por espera e filtros",
+          "role": "camareira",
+          "width": 320,
+          "path": "/quartos",
+          "passed": true
+        },
+        {
+          "name": "Fila por espera e filtros",
+          "role": "camareira",
+          "width": 390,
+          "path": "/",
+          "passed": true
+        },
+        {
+          "name": "Fila por espera e filtros",
+          "role": "camareira",
+          "width": 390,
+          "path": "/quartos",
+          "passed": true
+        },
+        {
+          "name": "Fila por espera e filtros",
+          "role": "camareira",
+          "width": 1366,
+          "path": "/",
+          "passed": true
+        },
+        {
+          "name": "Fila por espera e filtros",
+          "role": "camareira",
+          "width": 1366,
+          "path": "/quartos",
+          "passed": true
+        },
+        {
+          "name": "Gestão enxerga referência sem classificar dirty como checkout",
+          "role": "gestor",
+          "width": 390,
+          "path": "/",
+          "passed": true
+        },
+        {
+          "name": "Gestão enxerga referência sem classificar dirty como checkout",
+          "role": "gestor",
+          "width": 390,
+          "path": "/quartos",
+          "passed": true
+        },
+        {
+          "name": "Gestão enxerga referência sem classificar dirty como checkout",
+          "role": "gestor",
+          "width": 1366,
+          "path": "/",
+          "passed": true
+        },
+        {
+          "name": "Gestão enxerga referência sem classificar dirty como checkout",
+          "role": "gestor",
+          "width": 1366,
+          "path": "/quartos",
+          "passed": true
+        },
+        {
+          "name": "Gestão enxerga referência sem classificar dirty como checkout",
+          "role": "super_admin",
+          "width": 390,
+          "path": "/",
+          "passed": true
+        },
+        {
+          "name": "Gestão enxerga referência sem classificar dirty como checkout",
+          "role": "super_admin",
+          "width": 390,
+          "path": "/quartos",
+          "passed": true
+        },
+        {
+          "name": "Gestão enxerga referência sem classificar dirty como checkout",
+          "role": "super_admin",
+          "width": 1366,
+          "path": "/",
+          "passed": true
+        },
+        {
+          "name": "Gestão enxerga referência sem classificar dirty como checkout",
+          "role": "super_admin",
+          "width": 1366,
+          "path": "/quartos",
+          "passed": true
+        },
+        {
+          "name": "Resposta anterior à suspensão não substitui espera recente",
+          "role": "camareira",
+          "width": 390,
+          "path": "/quartos",
+          "passed": true
+        }
+      ]
+    },
+    "visualFinal": {
+      "viewports": [
+        320,
+        390,
+        1366
+      ],
+      "aprovados": 3,
+      "falhas": 0,
+      "observacao": "Conferência após reduzir filtros a quatro cards por linha."
+    },
+    "regressaoAtendimento": {
+      "aprovados": 11,
+      "falhas": 0
+    },
+    "producaoLeitura": {
+      "passed": true,
+      "api": "https://pwa-zanotto-production.up.railway.app/api",
+      "reads": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/auth/me",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/auth/me",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/auth/execucao-ativa",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/quartos",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/quartos",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/auth/execucao-ativa",
+          "status": 403
+        },
+        {
+          "method": "GET",
+          "path": "/auth/execucao-ativa",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/limpezas/ativas",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/demandas",
+          "status": 200
+        }
+      ],
+      "backendApiWrites": 0,
+      "artaxCalls": 0,
+      "whatsappSends": 0,
+      "databaseWrites": 0,
+      "authSignIns": 2,
+      "pointerMatchesAuthMe": true,
+      "activeWorkPresent": false,
+      "roomWaiting": {
+        "total": 26,
+        "waiting": 18,
+        "postCheckout": 0,
+        "knownTime": 0,
+        "unknownTime": 18
+      },
+      "safeRoomDto": true,
+      "cleaningRecords": 0,
+      "demandRecords": 0
+    },
+    "contagem": "Conjuntos sobrepostos; não somar como casos independentes."
+  },
+  "seguranca": {
+    "artaxCallsNosTestes": 0,
+    "whatsappSends": 0,
+    "gravacoesOperacionaisProducao": 0,
+    "rotacoesDeChaves": 0,
+    "alteracaoJobs": false
+  },
+  "publicacao": {
+    "backend": {
+      "estado": "SUCCESS",
+      "deploymentId": "359b12b1-09e0-4043-8fdc-e55a8b9c7a55",
+      "revision": "01364edce0db5f849b65f58dc4494dd9243a1751",
+      "branch": "feat/casa-zanotto-php"
+    },
+    "frontend": {
+      "estado": "Pacote auditado, não enviado à Hostinger",
+      "origem": "https://app.grupozanotto.com.br",
+      "passed": true,
+      "files": 128,
+      "manifestHashes": 127,
+      "sourceIdentical": 122,
+      "bytes": 1971326,
+      "sha256": "c2cdf4647da35ce95efff181e5454350f3ab5787de5d7adb782eb24ac58b46a2",
+      "archive": "C:\\Users\\Lenovo\\Documents\\checkout-casazanotto-main\\output\\pwa-frontend-hostinger-espera-v20.zip",
+      "cache": "zanotto-static-v20",
+      "apiUrl": "https://pwa-zanotto-production.up.railway.app/api"
+    }
+  }
+}

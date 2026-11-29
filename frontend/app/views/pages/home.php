@@ -87,6 +87,7 @@
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
+    import { roomWaitMarkup, roomWaitServerNow, sortRoomsByWaiting, updateRoomWaitLabels } from '<?= asset('js/room-wait.js') ?>';
     import { createServiceTimerController, timerMarkup, formatDuration } from '<?= asset('js/service-timer.js') ?>';
     import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber, getRoomServiceFeed } from '<?= asset('js/app.js') ?>';
     import { tirarFoto } from <?= json_encode(asset('js/camera.js'), JSON_UNESCAPED_SLASHES) ?>;
@@ -286,14 +287,15 @@
             <span class="room-card-top"><span class="room-prefix">QUARTO</span><img class="room-status-art" src="${esc(ROOM_ART[q.statusLimpeza] || ROOM_ART.sujo)}" width="26" height="26" alt="" aria-hidden="true"></span><strong class="${nome.numerico ? 'room-title-number' : 'room-title-name'}" title="${esc(nome.completo)}">${esc(nome.titulo)}</strong>
             ${nome.categoria ? `<small class="room-category" title="${esc(q.tipo || q.nome || nome.completo)}">${esc(nome.categoria)}</small>` : ''}
             ${badge(STATUS_QUARTO, q.statusLimpeza)}
+            ${roomWaitMarkup(q, esc, roomWaitServerNow(getServerTimeAnchor()), { compact: true })}
             ${extra}
         </div>`;
     }
 
     function renderQuartos() {
         const busca = document.getElementById('buscar-quarto').value.trim().toLocaleLowerCase('pt-BR');
-        const quartos = quartosAtuais.filter(q => (!filtroQuarto || q.statusLimpeza === filtroQuarto)
-            && `${q.numero} ${q.tipo || ''} ${q.nome || ''}`.toLocaleLowerCase('pt-BR').includes(busca));
+        const quartos = sortRoomsByWaiting(quartosAtuais.filter(q => (!filtroQuarto || q.statusLimpeza === filtroQuarto)
+            && `${q.numero} ${q.tipo || ''} ${q.nome || ''}`.toLocaleLowerCase('pt-BR').includes(busca)), roomWaitServerNow(getServerTimeAnchor()));
         document.getElementById('grade-quartos').innerHTML = quartos.length
             ? quartos.map(q => {
                 const l = limpezasAtuais[q.id];
@@ -509,10 +511,12 @@
         } else carregarGestor().catch(() => toast('Não foi possível atualizar o painel. Confira a conexão.', true));
     });
 
+    setInterval(() => { if (!document.hidden && !document.getElementById('conteudo').inert) updateRoomWaitLabels(document.getElementById('grade-quartos'), quartosAtuais, roomWaitServerNow(getServerTimeAnchor())); }, 60_000);
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {
             document.getElementById('view-camareira').hidden = false;
             maidRoomMap = createMaidRoomMap({ root: document.getElementById('maid-room-map'), usuarioId: usuario.uid, api, esc, toast, animateNumber, compact: true, refreshHost: document.getElementById('home-maid-refresh'),
+                getServerTimeAnchor, refreshOnResume: false,
                 onBusy: value => { ocupada = value; }, onChanged: () => carregarCamareira({ forcar: true }),
                 onOpenOwn: id => { const target = document.querySelector(`[data-my-cleaning-id="${CSS.escape(id)}"]`) || document.getElementById('meus-servicos'); target.scrollIntoView({ block: 'start', behavior: 'auto' }); target.focus?.({ preventScroll: true }); },
             });

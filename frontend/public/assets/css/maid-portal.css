@@ -85,7 +85,7 @@ body[data-role="camareira"] .app-footer > span { min-width: 0; }
 /* Shared room board: three entry points plus four explicit room states. */
 body[data-role="camareira"] .maid-room-heading { margin: 0; }
 .maid-room-heading > p { max-width: 590px; font-size: 13px; line-height: 1.7; }
-body[data-role="camareira"] .maid-room-filters, body[data-role="camareira"] .maid-room-board-compact .maid-room-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+body[data-role="camareira"] .maid-room-filters, body[data-role="camareira"] .maid-room-board-compact .maid-room-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
 body[data-role="camareira"] .maid-room-filters > button { display: flex; justify-content: flex-start; text-align: left; min-height: 92px; padding: 16px; border-radius: 20px; gap: 14px; }
 body[data-role="camareira"] .maid-room-filters > button > img { display: block; width: 35px; height: 35px; flex-basis: 35px; }
 body[data-role="camareira"] .maid-room-filters > button > span { font-size: 13px; line-height: 1.4; overflow-wrap: normal; }
@@ -180,10 +180,10 @@ body[data-role="camareira"] .staff-room-service-list .form-actions > small { fon
   #view-camareira .maid-own-summary strong { font-size: 23px; }
   #view-camareira .maid-own-summary .resumo > span { font-size: 11px; line-height: 1.5; }
   body[data-role="camareira"] .maid-room-filters, body[data-role="camareira"] .maid-room-board-compact .maid-room-filters { gap: 8px; margin: 17px 0 14px; }
-  body[data-role="camareira"] .maid-room-filters > button { flex-direction: column; align-items: flex-start; padding: 13px 12px; min-height: 118px; gap: 6px; border-radius: 18px; }
+  body[data-role="camareira"] .maid-room-filters > button { flex-direction: column; align-items: flex-start; padding: 10px 7px; min-height: 94px; gap: 5px; border-radius: 16px; }
   body[data-role="camareira"] .maid-room-filters > button > img { width: 25px; height: 25px; flex-basis: 25px; }
-  body[data-role="camareira"] .maid-room-filters > button > span { font-size: 12px; }
-  body[data-role="camareira"] .maid-room-filters strong { font-size: 25px; }
+  body[data-role="camareira"] .maid-room-filters > button > span { font-size: 10px; overflow-wrap: anywhere; }
+  body[data-role="camareira"] .maid-room-filters strong { font-size: 22px; }
   .maid-room-status-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .maid-room-status-filters > button { padding: 10px 14px; }
   body[data-role="camareira"] .maid-room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
@@ -212,8 +212,8 @@ body[data-role="camareira"] .staff-room-service-list .form-actions > small { fon
   #view-camareira .service-timer-heading { grid-template-columns: minmax(0, 1fr); }
   #view-camareira .service-timer-heading > strong { font-size: 30px; }
   #view-camareira .maid-own-summary strong { font-size: 20px; }
-  body[data-role="camareira"] .maid-room-filters > button { padding: 12px 10px; }
-  body[data-role="camareira"] .maid-room-filters > button > span { font-size: 11px; }
+  body[data-role="camareira"] .maid-room-filters > button { padding: 10px 6px; }
+  body[data-role="camareira"] .maid-room-filters > button > span { font-size: 10px; }
   body[data-role="camareira"] .maid-room-card h3 { font-size: 23px; }
 }
 @media (prefers-reduced-motion: no-preference) {

@@ -37,7 +37,8 @@
 </dialog>
 
 <script type="module">
-    import { api } from '<?= asset('js/api.js') ?>';
+    import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
+    import { roomWaitMarkup, roomWaitServerNow, sortRoomsByWaiting, updateRoomWaitLabels } from '<?= asset('js/room-wait.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
     import { onReady, toast, esc, badge, STATUS_QUARTO, animateNumber } from '<?= asset('js/app.js') ?>';
@@ -73,8 +74,8 @@
 
     function renderQuartos() {
         const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
-        const quartos = quartosAtuais.filter(q => (!situacao || q.statusLimpeza === situacao)
-            && `${q.numero} ${q.tipo || ''} ${q.nome || ''}`.toLocaleLowerCase('pt-BR').includes(termo));
+        const quartos = sortRoomsByWaiting(quartosAtuais.filter(q => (!situacao || q.statusLimpeza === situacao)
+            && `${q.numero} ${q.tipo || ''} ${q.nome || ''}`.toLocaleLowerCase('pt-BR').includes(termo)), roomWaitServerNow(getServerTimeAnchor()));
         document.getElementById('quartos-resultados').textContent = `${quartos.length} de ${quartosAtuais.length} acomodações`;
         tbody.innerHTML = quartos.length ? quartos.map(q => {
             const nome = identidadeQuarto(q);
@@ -82,7 +83,7 @@
             <tr>
                 <td class="room-number" data-label="Quarto" title="${esc(nome.completo)}" aria-label="Quarto ${esc(nome.completo)}"><strong class="${nome.numerico ? 'room-title-number' : 'room-title-name'}">${esc(nome.titulo)}</strong>${q.artaxId ? ' <small class="room-source">Artax</small>' : ''}</td>
                 <td class="room-category" data-label="Categoria" title="${esc(q.tipo || '')}">${esc(nome.categoria)}</td>
-                <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}</td>
+                <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}${roomWaitMarkup(q, esc, roomWaitServerNow(getServerTimeAnchor()), { compact: true })}</td>
                 <td class="acoes room-actions">
                     <button type="button" class="btn btn-link" data-limpeza="${esc(q.id)}" ${q.limpezaAtivaId || !catalogoCarregado || !servicos.length ? 'disabled' : ''}>Solicitar serviço</button>
                 </td>
@@ -131,10 +132,12 @@
         } catch (e) { toast(e.message, true); }
     });
 
+    setInterval(() => { if (!document.hidden && !document.getElementById('conteudo').inert) updateRoomWaitLabels(tbody, quartosAtuais, roomWaitServerNow(getServerTimeAnchor())); }, 60_000);
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {
             document.getElementById('quartos-camareira').hidden = false;
             const map = createMaidRoomMap({ root: document.getElementById('maid-quartos-map'), usuarioId: usuario.uid, api, esc, toast, animateNumber, compact: true, refreshHost: document.getElementById('maid-quartos-refresh'),
+                getServerTimeAnchor, preview: false,
                 onChanged: async ({ action }) => { await map.refresh({ forcar: true }); if (action === 'start') location.href = '/#meus-servicos'; },
                 onOpenOwn: () => { location.href = '/#meus-servicos'; },
             });
