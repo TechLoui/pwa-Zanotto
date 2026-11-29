@@ -68,7 +68,7 @@ async function collect(directory, extensions) {
 const sourceFiles = [
   'app/includes/helpers.php', ...await collect('app/views', new Set(['.php'])),
   'public/index.php', 'public/manifest.webmanifest', 'public/sw.js',
-  ...await collect('public/assets', new Set(['.css', '.js', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.woff', '.woff2'])),
+  ...await collect('public/assets', new Set(['.css', '.js', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.woff', '.woff2', '.mp3'])),
   ...await collect('public/assets/fonts', new Set(['.txt'])),
 ];
 // Keep ImageGen masters in Git; ship only their verified UI delivery variants.
@@ -108,6 +108,7 @@ await fs.writeFile(path.join(destination, 'public/.htaccess'), `DirectoryIndex i
 
 <IfModule mod_mime.c>
     AddType application/manifest+json .webmanifest
+    AddType audio/mpeg .mp3
 </IfModule>
 
 RewriteEngine On
@@ -118,7 +119,7 @@ RewriteRule ^ index.php [QSA,L]
 
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
-    <FilesMatch "\\.(png|webp|jpe?g|woff2?|css|js)$">
+    <FilesMatch "\\.(png|webp|jpe?g|woff2?|css|js|mp3)$">
         Header set Cache-Control "public, max-age=604800"
     </FilesMatch>
     <FilesMatch "\\.php$">

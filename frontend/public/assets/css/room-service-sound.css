@@ -1,0 +1,5 @@
+.room-sound-activate { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: 14px; z-index: 1600; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 8px 13px; border: 1px solid #ead7c5; border-radius: 15px; background: #fffaf3; box-shadow: 0 4px 18px #3b2a1514; color: #8b4826; font: 650 13px var(--font-body, Manrope, sans-serif); cursor: pointer; }
+.room-sound-activate[hidden] { display: none !important; }
+.room-sound-activate img { display: block; object-fit: contain; }
+.room-sound-activate:focus-visible { outline: 3px solid #e9b98f; outline-offset: 3px; }
+.room-sound-activate:disabled { opacity: .6; cursor: wait; }

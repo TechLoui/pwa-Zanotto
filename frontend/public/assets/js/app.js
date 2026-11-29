@@ -26,6 +26,38 @@ export const state = { usuario: null, empresa: null };
 let bootAttempt = null, booted = false, hadSession = false, needsResume = false, lastVerified = 0, tenantWatchAdded = false;
 let recovery = null, initializationFailed = false;
 let activeWork = null;
+let roomServiceFeed = null, roomServiceSound = null, roomServiceAlertsPromise = null, alertsVerified = false, soundButton = null;
+export async function getRoomServiceFeed() { await roomServiceAlertsPromise; return roomServiceFeed; }
+function showSoundActivation(blocked) {
+  if (!blocked || !alertsVerified) { if (soundButton) soundButton.hidden = true; return; }
+  if (!soundButton) {
+    soundButton = document.createElement('button'); soundButton.type = 'button'; soundButton.className = 'room-sound-activate';
+    soundButton.setAttribute('aria-label', 'Ativar avisos sonoros dos pedidos de quarto');
+    soundButton.innerHTML = '<img src="/assets/img/icons-modern/notifications.webp" width="25" height="25" alt=""><span>Ativar som</span>';
+    soundButton.addEventListener('click', async () => {
+      if (!alertsVerified || !roomServiceSound) return;
+      soundButton.disabled = true;
+      try { await roomServiceSound.unlock(); } finally { soundButton.disabled = false; }
+    });
+    document.body.appendChild(soundButton);
+  }
+  soundButton.hidden = false;
+}
+function initializeRoomServiceAlerts() {
+  const role = state.usuario?.role, empresaId = state.empresa?.id || state.usuario?.empresaId;
+  if (!['camareira', 'gestor', 'super_admin'].includes(role) || !empresaId || roomServiceAlertsPromise || !window.APP_CONFIG.roomServiceFeedModuleUrl || !window.APP_CONFIG.roomServiceSoundModuleUrl) return;
+  roomServiceAlertsPromise = Promise.all([import(window.APP_CONFIG.roomServiceFeedModuleUrl), import(window.APP_CONFIG.roomServiceSoundModuleUrl)]).then(([feed, sound]) => {
+    roomServiceSound = sound.createRoomServiceSound({ usuarioId: state.usuario.uid, empresaId, role, soundUrl: window.APP_CONFIG.roomServiceSoundUrl, onBlocked: showSoundActivation });
+    roomServiceFeed = feed.createRoomServiceFeed({ api, usuarioId: state.usuario.uid, empresaId, role, onItems: items => roomServiceSound.observe(items) });
+    if (alertsVerified) { roomServiceSound.resume(); void roomServiceFeed.resume().catch(() => {}); }
+  }).catch(() => { roomServiceFeed = null; });
+}
+window.addEventListener('zanotto:suspend', () => {
+  alertsVerified = false; roomServiceSound?.suspend(); roomServiceFeed?.suspend(); showSoundActivation(false);
+});
+window.addEventListener('zanotto:resume', () => {
+  alertsVerified = true; roomServiceSound?.resume(); if (roomServiceFeed) void roomServiceFeed.resume().catch(() => {});
+});
 const blockedSurfaces = new Map();
 function suspendSession() {
   needsResume = true;
@@ -249,6 +281,7 @@ async function boot(resuming = false) {
   document.getElementById('conteudo')?.setAttribute('aria-busy', 'false');
   document.body.classList.remove('is-loading');
   booted = true;
+  initializeRoomServiceAlerts();
   readyResolve();
   sessionVerified(true);
 }

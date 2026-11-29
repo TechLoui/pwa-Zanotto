@@ -1,0 +1,216 @@
+{
+  "data": "2026-11-29",
+  "escopo": "Som enviado para novas solicitações de serviço de quarto; admin, gestor e camareira.",
+  "audio": {
+    "arquivo": "frontend/public/assets/audio/room-service-bell.mp3",
+    "bytes": 49920,
+    "sha256": "9deb12e527851dde688268489e25ac75d860c042e9e7213247c92319eb4c3337",
+    "preservado": true
+  },
+  "comportamento": {
+    "adminGestor": "Novos pedidos na propriedade selecionada, sem aguardar janela de aceite.",
+    "camareira": "Novos pedidos aguardando aceite, já liberados pela antecedência configurada.",
+    "primeiraLeitura": "Silenciosa; estabelece base de IDs.",
+    "repeticao": "Uma vez por lote novo; persistência por usuário/propriedade/perfil e Web Locks entre abas quando disponível.",
+    "ativacao": "Interação por clique/toque ou teclado; botão Ativar som quando há pendência bloqueada.",
+    "execucao": "Não aceita, inicia ou troca atendimento automaticamente."
+  },
+  "requisicoes": {
+    "automaticaPorPagina": "Uma consulta por 60 segundos enquanto visível e com sessão validada.",
+    "compartilhada": "Painel e som compartilham promessa e cache.",
+    "adminBackend": "Cache de 60 segundos por propriedade; últimos 100 pedidos por solicitadoEm; resposta somente ID e status.",
+    "postMutacao": "Barreira descarta leitura prévia ao POST e exige nova confirmação posterior.",
+    "falhas": "Backoff de 2/4/5 minutos; sem consultas durante suspensão, aba oculta ou offline.",
+    "artaxExtras": 0
+  },
+  "limites": [
+    "Sem áudio push com aplicativo fechado, tela bloqueada ou aba oculta.",
+    "Depende de liberação de áudio do navegador; pendência permanece disponível para Ativar som.",
+    "Gestão considera até os 100 registros mais recentes; volumes superiores entre consultas podem exceder a janela de avisos.",
+    "Áudio e instalação do PWA em aparelho físico ainda exigem conferência local."
+  ],
+  "testes": {
+    "backendUnitarios": {
+      "aprovados": 157,
+      "falhas": 0,
+      "incluiLeitorAvisos": 6
+    },
+    "feed": {
+      "aprovados": 12,
+      "falhas": 0,
+      "arquivo": "frontend/test/room-service-feed.test.mjs"
+    },
+    "som": {
+      "aprovados": 11,
+      "falhas": 0,
+      "arquivo": "frontend/test/room-service-sound.test.mjs"
+    },
+    "contextoAPI": {
+      "aprovados": 10,
+      "falhas": 0,
+      "arquivo": "frontend/test/api-context.test.mjs"
+    },
+    "chrome": {
+      "scope": "Actual local PHP/modules, native Chrome AudioContext decoding the supplied MP3; SDK/business API strictly mocked, no real API writes or Artax calls.",
+      "passed": 6,
+      "failed": 0,
+      "results": [
+        {
+          "name": "Novo pedido, áudio real, repetição e recarga",
+          "role": "camareira",
+          "passed": true,
+          "audioDecoded": true,
+          "noRepeatAfterReload": true,
+          "queueReads": 5,
+          "audioReads": 1
+        },
+        {
+          "name": "Novo pedido, áudio real, repetição e recarga",
+          "role": "gestor",
+          "passed": true,
+          "audioDecoded": true,
+          "noRepeatAfterReload": true,
+          "queueReads": 5,
+          "audioReads": 1
+        },
+        {
+          "name": "Novo pedido, áudio real, repetição e recarga",
+          "role": "super_admin",
+          "passed": true,
+          "audioDecoded": true,
+          "noRepeatAfterReload": true,
+          "queueReads": 5,
+          "audioReads": 1
+        },
+        {
+          "name": "Fila e alerta compartilham leitura e pausam com a sessão",
+          "role": "camareira",
+          "passed": true,
+          "queueReads": 3,
+          "audioReads": 0
+        },
+        {
+          "name": "Aceite espera uma leitura posterior à mutação",
+          "role": "camareira",
+          "passed": true,
+          "expectedWrites": 1,
+          "queueReads": 3,
+          "audioReads": 0
+        },
+        {
+          "name": "Duas abas reproduzem apenas um toque",
+          "role": "camareira",
+          "passed": true,
+          "queueReads": 4,
+          "audioReads": 1
+        }
+      ]
+    },
+    "regressaoAtendimento": {
+      "aprovados": 11,
+      "falhas": 0
+    },
+    "producaoConsultas": {
+      "passed": true,
+      "api": "https://pwa-zanotto-production.up.railway.app/api",
+      "reads": [
+        {
+          "method": "GET",
+          "path": "/health",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/auth/me",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/auth/me",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/auth/execucao-ativa",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/servico-quarto/avisos",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/servico-quarto/avisos",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/servico-quarto/avisos",
+          "status": 403
+        },
+        {
+          "method": "GET",
+          "path": "/servico-quarto/avisos",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/auth/execucao-ativa",
+          "status": 403
+        },
+        {
+          "method": "GET",
+          "path": "/auth/execucao-ativa",
+          "status": 401
+        },
+        {
+          "method": "GET",
+          "path": "/limpezas/ativas",
+          "status": 200
+        },
+        {
+          "method": "GET",
+          "path": "/demandas",
+          "status": 200
+        }
+      ],
+      "backendApiWrites": 0,
+      "artaxCalls": 0,
+      "whatsappSends": 0,
+      "databaseWrites": 0,
+      "authSignIns": 2,
+      "pointerMatchesAuthMe": true,
+      "activeWorkPresent": false,
+      "managementNoticesSafe": true,
+      "noticeRecords": 0,
+      "cleaningRecords": 0,
+      "demandRecords": 0
+    },
+    "observacao": "Conjuntos separados; não somar como cenários independentes. APIs de negócio do navegador foram simuladas; nenhuma escrita operacional real, chamada Artax ou envio WhatsApp."
+  },
+  "publicacao": {
+    "backend": {
+      "estado": "SUCCESS",
+      "deploymentId": "a2adcfdc-e2b9-4a87-9af0-08f1770dc571",
+      "revision": "aa00a58fe94dce90e607d1496eda8ed7fcfea590",
+      "branch": "feat/casa-zanotto-php",
+      "url": "https://pwa-zanotto-production.up.railway.app"
+    },
+    "frontend": {
+      "estado": "Pacote auditado; não enviado à Hostinger",
+      "origem": "https://app.grupozanotto.com.br",
+      "passed": true,
+      "files": 126,
+      "manifestHashes": 125,
+      "sourceIdentical": 120,
+      "bytes": 1967797,
+      "sha256": "d7fa6b8719217e6adc5ae2d569ed4b772d9468e329b1f28425a0f56f44438182",
+      "archive": "C:\\Users\\Lenovo\\Documents\\checkout-casazanotto-main\\output\\pwa-frontend-hostinger-avisos-v19.zip",
+      "cache": "zanotto-static-v19",
+      "audioBytes": 49920,
+      "audioSHA256": "9deb12e527851dde688268489e25ac75d860c042e9e7213247c92319eb4c3337",
+      "apiUrl": "https://pwa-zanotto-production.up.railway.app/api"
+    }
+  }
+}

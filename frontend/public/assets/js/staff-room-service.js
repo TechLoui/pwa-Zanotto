@@ -1,11 +1,11 @@
 const { ROOM_REQUEST_STATUS } = await import(window.APP_CONFIG.roomServiceModuleUrl);
 const { createManualRefresh } = await import(window.APP_CONFIG.refreshCooldownModuleUrl);
 const time = value => { const date = new Date(value); return value && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }).format(date) : 'Horário não informado'; };
-export function createStaffRoomService({ root, usuarioId, api, toast, esc, compact = false, onStarted }) {
+export function createStaffRoomService({ root, usuarioId, api, toast, esc, compact = false, onStarted, feed = null }) {
   if (!root) return { refresh: async () => {} };
   root.innerHTML = `<div class="staff-room-service-heading"><div><p class="muted">A primeira que aceitar atende no horário agendado.</p></div><button type="button" class="btn btn-secundario" data-staff-refresh>Atualizar pedidos</button></div><div class="staff-queue-filters" role="group" aria-label="Filtrar pedidos dos hóspedes"><button type="button" data-staff-filter="available" aria-pressed="true"><img class="context-filter-art" src="/assets/img/icons-modern/room-service.webp" width="40" height="40" alt="" aria-hidden="true"><span>Para assumir</span><strong data-staff-available-count>—</strong></button><button type="button" data-staff-filter="mine" aria-pressed="false"><img class="context-filter-art" src="/assets/img/icons-modern/schedule.webp" width="40" height="40" alt="" aria-hidden="true"><span>Meus pedidos</span><strong data-staff-mine-count>—</strong></button></div><p class="staff-room-service-status" data-staff-status role="status">Carregando pedidos…</p><section class="staff-room-service-group" data-staff-group="available"><h3>Disponíveis perto do horário</h3><div class="staff-room-service-list" data-staff-available></div></section><section class="staff-room-service-group" data-staff-group="mine" hidden><h3>Seus próximos atendimentos</h3><div class="staff-room-service-list" data-staff-mine></div></section>${compact ? '<a class="btn btn-secundario maid-all-rooms" href="/servico-de-quarto">Ver todos os pedidos dos hóspedes</a>' : '<p class="muted">Depois de iniciar, acompanhe o contador e envie as fotos em Meus serviços, no Início.</p>'}`;
   const status = root.querySelector('[data-staff-status]'), refreshButton = root.querySelector('[data-staff-refresh]');
-  let items = [], loaded = false, busy = false, loading = false, pending = null, timer = 0, filter = 'available';
+  let items = [], loaded = false, busy = false, loading = false, pending = null, timer = 0, filter = 'available', verified = !document.hidden, generation = 0;
   const manualRefresh = createManualRefresh(refreshButton, () => refresh());
   const mine = () => items.filter(item => item.camareiraId === usuarioId && ['aceito', 'em_atendimento'].includes(item.status));
   const available = () => items.filter(item => item.status === 'aguardando_aceite');
@@ -20,7 +20,7 @@ export function createStaffRoomService({ root, usuarioId, api, toast, esc, compa
     manualRefresh.setBusy(busy || loading);
     root.querySelectorAll('[data-staff-accept],[data-staff-start]').forEach(button => {
       const item = items.find(item => item.id === (button.dataset.staffAccept || button.dataset.staffStart));
-      button.disabled = busy || loading || !loaded || !item || (button.hasAttribute('data-staff-accept') ? item.podeAceitar !== true : item.podeIniciar !== true);
+      button.disabled = !verified || busy || loading || !loaded || !item || (button.hasAttribute('data-staff-accept') ? item.podeAceitar !== true : item.podeIniciar !== true);
     });
   }
   function card(item, owned) {
@@ -42,17 +42,25 @@ export function createStaffRoomService({ root, usuarioId, api, toast, esc, compa
     root.querySelectorAll('[data-staff-group]').forEach(group => { group.hidden = group.dataset.staffGroup !== filter; });
     controls(); tick();
   }
-  function refresh() {
-    if (pending) return pending; if (busy) return Promise.resolve();
+  function applyResponse(response) {
+    if (!Array.isArray(response?.itens)) throw new Error('Não foi possível interpretar a fila recebida.');
+    items = response.itens; loaded = true; render(); status.classList.remove('is-error');
+    status.textContent = response.parcial ? `Exibindo uma parte da fila: até ${response.limite || 200} pedidos. A gestão pode consultar outros períodos.` : 'Horários de Brasília · os pedidos são liberados perto da hora agendada.';
+  }
+  feed?.subscribe(response => { if (verified && !document.hidden && !busy && !loading) applyResponse(response); });
+  function refresh(options = {}) {
+    if (pending) return pending; if (busy || !verified || document.hidden) return Promise.resolve();
+    const version = generation;
     loading = true; controls(); status.textContent = 'Atualizando pedidos…'; status.classList.remove('is-error');
-    pending = (async () => {
+    let request;
+    request = (async () => {
       try {
-        const response = await api.get('/servico-quarto/fila');
-        if (!Array.isArray(response.itens)) throw new Error('Não foi possível interpretar a fila recebida.');
-        items = response.itens; loaded = true; render(); status.textContent = response.parcial ? `Exibindo uma parte da fila: até ${response.limite || 200} pedidos. A gestão pode consultar outros períodos.` : 'Horários de Brasília · os pedidos são liberados perto da hora agendada.';
-      } catch (error) { loaded = false; status.textContent = `Não foi possível atualizar a fila. ${error.message}`; status.classList.add('is-error'); }
-      finally { loading = false; pending = null; controls(); }
-    })(); return pending;
+        const response = feed ? await (options.afterMutation ? feed.refreshAfterMutation() : feed.refresh(options)) : await api.get('/servico-quarto/fila');
+        if (version !== generation || !verified || document.hidden) return;
+        applyResponse(response);
+      } catch (error) { if (version === generation && verified) { loaded = false; status.textContent = `Não foi possível atualizar a fila. ${error.message}`; status.classList.add('is-error'); } }
+      finally { if (version === generation) { loading = false; controls(); } if (pending === request) pending = null; }
+    })(); pending = request; return request;
   }
   root.addEventListener('click', async event => {
     const selection = event.target.closest('[data-staff-filter]');
@@ -69,10 +77,10 @@ export function createStaffRoomService({ root, usuarioId, api, toast, esc, compa
       toast(accepting ? 'Pedido aceito. Você é responsável por este atendimento.' : 'Confira os detalhes e toque em Iniciar para começar.');
       if (!accepting) await Promise.resolve(onStarted?.(response)).catch(() => toast('Atendimento preparado. Abra o Início para continuar.'));
     } catch (error) { status.textContent = error.message; status.classList.add('is-error'); toast(error.message, true); }
-    finally { busy = false; controls(); await refresh(); }
+    finally { busy = false; controls(); await refresh({ afterMutation: true, force: true }); }
   });
   document.addEventListener('visibilitychange', tick); window.addEventListener('pagehide', () => { clearInterval(timer); timer = 0; });
-  window.addEventListener('zanotto:suspend', () => { loaded = false; controls(); });
-  window.addEventListener('zanotto:resume', event => { if (!event.detail?.initial) void refresh(); });
+  window.addEventListener('zanotto:suspend', () => { verified = false; loaded = false; generation++; pending = null; loading = false; controls(); });
+  window.addEventListener('zanotto:resume', event => { verified = true; if (!event.detail?.initial) void refresh(); });
   return { refresh };
 }

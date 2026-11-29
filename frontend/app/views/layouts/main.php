@@ -16,6 +16,9 @@ $clientConfig = [
     'workScreenModuleUrl' => asset('js/work-screen.js'),
     'serviceTimerModuleUrl' => asset('js/service-timer.js'),
     'workHelpModuleUrl' => asset('js/work-help.js'),
+    'roomServiceFeedModuleUrl' => asset('js/room-service-feed.js'),
+    'roomServiceSoundModuleUrl' => asset('js/room-service-sound.js'),
+    'roomServiceSoundUrl' => asset('audio/room-service-bell.mp3'),
     'page' => ['public' => $public, 'roles' => $roles],
 ];
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
@@ -101,6 +104,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/work-help.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/active-work.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/work-screen.css') ?>"><?php endif; ?>
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/room-service-sound.css') ?>"><?php endif; ?>
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
 <body class="<?= $public ? 'page-public' : 'page-private is-loading' ?> <?= $currentPath === '/login' ? 'page-login' : '' ?>">

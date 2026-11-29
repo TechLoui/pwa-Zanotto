@@ -88,7 +88,7 @@
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
     import { createServiceTimerController, timerMarkup, formatDuration } from '<?= asset('js/service-timer.js') ?>';
-    import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
+    import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber, getRoomServiceFeed } from '<?= asset('js/app.js') ?>';
     import { tirarFoto } from <?= json_encode(asset('js/camera.js'), JSON_UNESCAPED_SLASHES) ?>;
     import { createWorkHelpController, workHelpMarkup, cancellationRequestMarkup } from '<?= asset('js/work-help.js') ?>';
 
@@ -516,12 +516,12 @@
                 onBusy: value => { ocupada = value; }, onChanged: () => carregarCamareira({ forcar: true }),
                 onOpenOwn: id => { const target = document.querySelector(`[data-my-cleaning-id="${CSS.escape(id)}"]`) || document.getElementById('meus-servicos'); target.scrollIntoView({ block: 'start', behavior: 'auto' }); target.focus?.({ preventScroll: true }); },
             });
-            import('<?= asset('js/staff-room-service.js') ?>').then(({ createStaffRoomService }) => {
-                roomServiceStaff = createStaffRoomService({ root: document.getElementById('home-room-service-root'), usuarioId: usuario.uid, api, toast, esc, compact: true, onStarted: () => carregarCamareira({ forcar: true }) });
+            import('<?= asset('js/staff-room-service.js') ?>').then(async ({ createStaffRoomService }) => {
+                roomServiceStaff = createStaffRoomService({ root: document.getElementById('home-room-service-root'), usuarioId: usuario.uid, api, toast, esc, compact: true, feed: await getRoomServiceFeed(), onStarted: () => carregarCamareira({ forcar: true }) });
                 roomServiceStaff.refresh();
             }).catch(() => { document.getElementById('home-room-service-root').textContent = 'Não foi possível carregar os pedidos de quarto. Atualize a página para tentar novamente.'; });
             carregarCamareira().then(() => { if (location.hash === '#meus-servicos') document.getElementById('meus-servicos').scrollIntoView({ block: 'start', behavior: 'auto' }); }).catch(e => { toast(e.message, true); maidRoomMap.refresh(); });
-            setInterval(() => { if (!document.hidden && !ocupada) { carregarCamareira().catch(() => {}); roomServiceStaff?.refresh(); } }, 60_000);
+            setInterval(() => { if (!document.hidden && !ocupada) carregarCamareira().catch(() => {}); }, 60_000);
         } else {
             if (usuario.uid && state.empresa?.id) manualRefreshKey = `zanotto:manual-refresh:${usuario.uid}:${state.empresa.id}`;
             renderManualRefresh();
