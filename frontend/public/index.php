@@ -29,7 +29,7 @@ $routes = [
     '/login'      => ['login',      ['title' => 'Entrar', 'public' => true]],
     '/quartos'    => ['quartos',    ['title' => 'Quartos']],
     '/usuarios'   => ['usuarios',   ['title' => 'Usuários', 'roles' => $gestao]],
-    '/financeiro' => ['financeiro', ['title' => 'Financeiro', 'roles' => $gestao]],
+    '/financeiro' => ['financeiro', ['title' => 'Financeiro']],
     '/servicos'   => ['limpezas',   ['title' => 'Serviços']],
     '/servico-de-quarto' => ['servico-quarto', ['title' => 'Serviço de quarto']],
     '/configuracoes' => ['configuracoes', ['title' => 'Configurações', 'roles' => $gestao]],

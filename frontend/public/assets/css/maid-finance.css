@@ -1,0 +1,96 @@
+.maid-finance-page { max-width: 1060px; margin-inline: auto; }
+.maid-finance-heading { margin: 2px 0 24px; }
+.maid-finance-heading h1 { margin: 7px 0 9px; font-size: clamp(27px,3vw,36px); line-height: 1.2; letter-spacing: -.045em; }
+.maid-finance-heading > p { max-width: 45ch; color: var(--muted); margin: 0; font-size: 14px; line-height: 1.7; }
+.maid-money-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin-bottom: 30px; }
+.maid-money-card { min-width: 0; position: relative; display: flex; flex-direction: column; gap: 0; padding: 24px; border: 1px solid var(--borda); border-radius: 25px; background: #fff; color: var(--texto); font: inherit; text-align: left; cursor: pointer; transition: border-color .2s,box-shadow .2s,transform .2s; }
+.maid-money-due { --money-ink: var(--cor); --money-tint: var(--cor-suave); }
+.maid-money-paid { --money-ink: #29614a; --money-tint: #edf5ee; }
+.maid-money-label { display: flex; justify-content: space-between; gap: 12px; align-items: center; font-size: 14px; font-weight: 650; }
+.maid-money-label .ui-icon { width: 30px; height: 30px; object-fit: contain; }
+.maid-money-card > strong { display: block; color: var(--money-ink); margin-block: 14px 8px; font-size: clamp(26px,3.2vw,39px); font-weight: 750; letter-spacing: -.055em; line-height: 1.25; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.maid-money-card > small { font-size: 13px; color: var(--muted); line-height: 1.65; }
+.maid-money-link { display: flex; align-items: center; justify-content: space-between; padding-top: 18px; margin-top: 19px; border-top: 1px solid var(--borda); font-size: 13px; font-weight: 650; color: var(--money-ink); }
+.maid-money-link > span { font-size: 20px; font-weight: 400; line-height: 1; }
+.maid-money-card[aria-pressed=true] { background: var(--money-tint); border-color: var(--money-ink); box-shadow: inset 0 0 0 1px var(--money-ink); }
+.maid-money-card:focus-visible,.maid-period-cards button:focus-visible,.maid-all-payments:focus-visible { outline: 3px solid var(--cor); outline-offset: 4px; }
+.maid-money-card:disabled { cursor: default; }
+.maid-finance-detail { padding: 24px; background: #fff; border: 1px solid var(--borda); border-radius: 26px; }
+.maid-finance-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; }
+.maid-finance-list-heading .eyebrow { font-size: 10px; letter-spacing: .12em; }
+.maid-finance-list-heading h2 { margin: 5px 0 0; font-size: 22px; line-height: 1.3; letter-spacing: -.03em; }
+.maid-all-payments { flex-shrink: 0; min-height: 44px; border: 1px solid var(--borda); background: #faf8f5; color: var(--cor); border-radius: 14px; padding: 10px 14px; font: 650 13px/1.4 var(--font-body); cursor: pointer; }
+.maid-all-payments[aria-pressed=true] { border-color: var(--cor); background: var(--cor-suave); }
+.maid-period-cards { display: flex; flex-wrap: wrap; gap: 8px; }
+.maid-period-cards button { min-height: 44px; min-width: 0; padding: 10px 14px; border: 1px solid var(--borda); border-radius: 14px; background: #fff; color: var(--muted); font: 550 13px/1.4 var(--font-body); cursor: pointer; }
+.maid-period-cards button[aria-pressed=true] { border-color: var(--cor); background: var(--cor-suave); color: var(--cor); }
+.maid-period-cards button:disabled { cursor: default; opacity: .65; }
+.maid-finance-period-caption { font-size: 12px; color: var(--muted); line-height: 1.8; margin: 14px 0 22px; }
+.maid-finance-notice { border-radius: 15px; padding: 14px 16px; background: #fff5df; color: #715524; margin-bottom: 20px; font-size: 13px; line-height: 1.8; }
+.maid-finance-notice p { margin: 0; }
+.maid-finance-notice .btn { margin-top: 12px; }
+.maid-finance-records { min-width: 0; }
+.maid-money-day { margin: 0 0 24px; }
+.maid-money-day:last-child { margin-bottom: 0; }
+.maid-money-day > h3 { margin: 0 0 10px; font-size: 13px; color: var(--muted); font-weight: 550; text-transform: none; }
+.maid-money-day > div { display: grid; gap: 10px; }
+.maid-payment-record { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 13px 18px; padding: 18px; background: #faf8f5; border: 1px solid #ede6dd; border-radius: 18px; min-width: 0; }
+.maid-payment-record-main,.maid-payment-record-value { min-width: 0; }
+.maid-payment-room { display: block; color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.maid-payment-record h4 { margin: 3px 0 7px; font-size: 17px; line-height: 1.35; font-weight: 700; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.maid-payment-done { font-size: 12px; color: var(--muted); line-height: 1.8; }
+.maid-payment-record-value { display: flex; align-items: flex-end; flex-direction: column; gap: 10px; text-align: right; }
+.maid-payment-record-value > strong { font-size: 20px; line-height: 1.3; font-weight: 750; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.maid-payment-state { display: inline-flex; min-height: 26px; align-items: center; padding: 4px 9px; border-radius: 8px; font-size: 12px; line-height: 1.5; font-weight: 600; white-space: nowrap; }
+.maid-payment-state.is-paid { background: #e7f1e8; color: #29614a; }
+.maid-payment-state.is-unpaid { background: var(--cor-suave); color: var(--cor); }
+.maid-payment-date { grid-column: 1/-1; padding-top: 11px; margin: 0; border-top: 1px solid #e9e2d8; color: #476452; font-size: 12px; line-height: 1.7; }
+.maid-finance-empty,.maid-finance-loading { min-height: 200px; padding: 35px 18px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.maid-finance-empty .ui-icon { width: 46px; height: 46px; margin-bottom: 15px; }
+.maid-finance-empty h3 { font-size: 18px; line-height: 1.45; margin: 0 0 8px; }
+.maid-finance-empty p { font-size: 13px; color: var(--muted); line-height: 1.8; max-width: 36ch; margin: 0; }
+.maid-finance-empty a { min-height: 44px; display: inline-flex; align-items: center; color: var(--cor); font-size: 13px; font-weight: 650; margin-top: 13px; }
+.maid-finance-loading { color: var(--muted); font-size: 14px; }
+.maid-finance-loading::before { content: ''; display: block; width: 30px; height: 30px; border: 2px solid var(--cor-suave); border-top-color: var(--cor); border-radius: 50%; animation: maid-finance-spin 1s linear infinite; margin-bottom: 18px; }
+.maid-finance-footnote { margin: 18px 5px 0; color: var(--muted); font-size: 12px; line-height: 1.8; max-width: 75ch; }
+.maid-period-dialog { width: min(480px,calc(100vw - 28px)); border-radius: 25px; padding: 28px; }
+.maid-period-dialog h2 { margin-top: 6px; }
+.maid-period-dialog form { margin: 0; }
+.maid-period-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 22px 0; }
+.maid-period-fields label { min-width: 0; font-size: 13px; }
+.maid-period-fields input { min-width: 0; width: 100%; font-size: 16px; }
+#maid-period-error { font-size: 13px; color: #a83b31; line-height: 1.7; }
+@keyframes maid-finance-spin { to { transform: rotate(360deg); } }
+@media (max-width:760px) {
+  .maid-finance-heading { margin-bottom: 20px; }
+  .maid-money-cards { gap: 10px; margin-bottom: 23px; }
+  .maid-money-card { padding: 17px 14px; border-radius: 21px; }
+  .maid-money-label { font-size: 13px; gap: 5px; }
+  .maid-money-label .ui-icon { width: 24px; height: 24px; }
+  .maid-money-card > strong { font-size: clamp(21px,6vw,31px); margin-block: 14px 7px; }
+  .maid-money-card > small { font-size: 13px; line-height: 1.65; }
+  .maid-money-link { font-size: 13px; padding-top: 12px; margin-top: 14px; }
+  .maid-finance-detail { padding: 19px 15px; border-radius: 23px; }
+  .maid-finance-list-heading { align-items: flex-start; gap: 8px; }
+  .maid-finance-list-heading h2 { font-size: 20px; }
+  .maid-finance-list-heading .eyebrow { font-size: 9px; letter-spacing: .08em; }
+  .maid-all-payments { padding: 10px; font-size: 13px; }
+  .maid-period-cards { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+  .maid-period-cards button { font-size: 13px; padding: 10px 7px; }
+  .maid-payment-record { padding: 15px 13px; gap: 12px; }
+  .maid-payment-record-value > strong { font-size: 18px; }
+  .maid-payment-record h4 { font-size: 16px; }
+  .maid-finance-footnote { margin-inline: 2px; }
+  .maid-finance-period-caption,.maid-payment-room,.maid-payment-done,.maid-payment-state,.maid-payment-date,.maid-finance-footnote { font-size: 13px; }
+}
+@media (max-width:360px) {
+  .maid-money-card { padding: 15px 11px; }
+  .maid-money-label .ui-icon { width: 20px; height: 20px; }
+  .maid-money-card > strong { font-size: 21px; }
+  .maid-finance-detail { padding: 17px 12px; }
+  .maid-finance-list-heading { flex-wrap: wrap; }
+  .maid-payment-record { grid-template-columns: minmax(0,1fr); }
+  .maid-payment-record-value { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; }
+  .maid-period-fields { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion:reduce) { .maid-money-card { transition: none; } .maid-finance-loading::before { animation: none; } }

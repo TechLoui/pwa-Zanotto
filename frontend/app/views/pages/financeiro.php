@@ -1,3 +1,4 @@
+<div data-roles="super_admin,gestor" hidden>
 <section class="casa-page finance-page finance-overview-page">
     <div class="page-heading casa-heading"><div><span class="eyebrow">O VALOR DE CADA CUIDADO</span><h1>Financeiro</h1><p class="muted">Acompanhe os valores da equipe e gerencie os pagamentos por aqui.</p></div></div>
     <form id="form-periodo" class="finance-filters filter-form" method="get">
@@ -30,6 +31,23 @@
     </section>
 </section>
 <dialog id="dlg-pagamentos" class="dialog payment-history-dialog" aria-labelledby="titulo-historico-pagamentos"><h2 id="titulo-historico-pagamentos">Histórico do pagamento</h2><p class="muted" id="pagamentos-contexto"></p><div id="eventos-pagamentos" role="status"></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" id="fechar-pagamentos">Fechar</button></div></dialog>
+</div>
+<section id="maid-finance" class="casa-page maid-finance-page" data-roles="camareira" hidden aria-labelledby="maid-finance-title">
+    <header class="maid-finance-heading"><span class="eyebrow">CADA CUIDADO TEM SEU VALOR</span><h1 id="maid-finance-title">Meus recebimentos</h1><p>Veja o que você tem a receber e os pagamentos já registrados.</p></header>
+    <div class="maid-money-cards" role="group" aria-label="Filtrar seus recebimentos">
+        <button type="button" class="maid-money-card maid-money-due" data-maid-payment="unpaid" aria-pressed="true" aria-controls="maid-finance-records"><span class="maid-money-label">A receber<?= icon('finance') ?></span><strong id="maid-due">—</strong><small id="maid-due-count">Carregando seus serviços</small><span class="maid-money-link">Ver pendentes <span aria-hidden="true">↗</span></span></button>
+        <button type="button" class="maid-money-card maid-money-paid" data-maid-payment="paid" aria-pressed="false" aria-controls="maid-finance-records"><span class="maid-money-label">Recebido<?= icon('clean') ?></span><strong id="maid-paid">—</strong><small id="maid-paid-count">Pagamentos registrados</small><span class="maid-money-link">Ver recebidos <span aria-hidden="true">↗</span></span></button>
+    </div>
+    <section class="maid-finance-detail" aria-labelledby="maid-finance-list-title">
+        <div class="maid-finance-list-heading"><div><span class="eyebrow">SEUS SERVIÇOS CONCLUÍDOS</span><h2 id="maid-finance-list-title">Valores a receber</h2></div><button type="button" class="maid-all-payments" data-maid-payment="all" aria-pressed="false" aria-controls="maid-finance-records">Ver todos</button></div>
+        <div class="maid-period-cards" role="group" aria-label="Período de conclusão dos serviços"><button type="button" data-maid-finance-period="all" aria-pressed="true">Todo o período</button><button type="button" data-maid-finance-period="month" aria-pressed="false">Este mês</button><button type="button" data-maid-finance-period="7" aria-pressed="false">7 dias</button><button type="button" data-maid-finance-period="custom" aria-pressed="false" aria-haspopup="dialog" aria-controls="maid-period-dialog">Escolher datas</button></div>
+        <p class="maid-finance-period-caption" id="maid-finance-caption">Consultando seus recebimentos…</p>
+        <div class="maid-finance-notice" id="maid-finance-notice" role="status" hidden><p></p><button type="button" class="btn btn-secundario" id="maid-finance-retry" hidden>Tentar novamente</button></div>
+        <div id="maid-finance-records" class="maid-finance-records" aria-busy="true"><div class="maid-finance-loading">Carregando seus serviços…</div></div>
+    </section>
+    <p class="maid-finance-footnote">Recebido indica o pagamento registrado pela gestão. Os filtros consideram a data de conclusão do serviço.</p>
+</section>
+<dialog id="maid-period-dialog" class="dialog maid-period-dialog" aria-labelledby="maid-period-title"><form id="maid-finance-period"><span class="eyebrow">SEUS RECEBIMENTOS</span><h2 id="maid-period-title">Escolher período</h2><p class="muted">Busque pela data em que você concluiu os serviços.</p><div class="maid-period-fields"><label>De<input type="date" name="de" required></label><label>Até<input type="date" name="ate" required></label></div><p id="maid-period-error" role="status" hidden></p><div class="dialog-acoes"><button type="button" class="btn btn-secundario" id="maid-period-cancel">Voltar</button><button type="submit" class="btn btn-primary">Aplicar período</button></div></form></dialog>
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, esc, moeda, dataHora, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
@@ -145,6 +163,7 @@
         ocupado = true; controles(); try { await carregar({ de: form.de.value, ate: form.ate.value }); } catch (e) { toast(e.message, true); } finally { ocupado = false; controles(); }
     });
     onReady(async ({ usuario }) => {
+        if (usuario.role === 'camareira') return;
         if (!['gestor', 'super_admin'].includes(usuario.role)) { location.replace('/'); return; }
         if (usuario.uid && usuario.nome) nomesAutores.set(usuario.uid, usuario.nome); ocupado = true; controles();
         const [catalogo, equipe] = await Promise.allSettled([api.get('/servicos'), api.get('/usuarios')]);
@@ -153,4 +172,96 @@
         if (catalogo.status === 'rejected' || equipe.status === 'rejected') toast('Alguns nomes dos filtros não puderam ser carregados.', true);
         try { await carregar({ de: form.de.value, ate: form.ate.value }); } catch (e) { toast(e.message, true); } finally { ocupado = false; controles(); }
     });
+</script>
+
+<script type="module">
+    import { api } from '<?= asset('js/api.js') ?>';
+    import { onReady, esc, moeda, animateNumber, resetAnimatedNumber } from '<?= asset('js/app.js') ?>';
+    const root = document.getElementById('maid-finance'), list = document.getElementById('maid-finance-records');
+    const rangeDialog = document.getElementById('maid-period-dialog'), rangeForm = document.getElementById('maid-finance-period');
+    const notice = document.getElementById('maid-finance-notice'), retry = document.getElementById('maid-finance-retry');
+    const dateFormat = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long' });
+    const dateTime = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
+    const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+    const isoDay = date => { const parts = Object.fromEntries(dayFormat.formatToParts(date).map(part => [part.type, part.value])); return parts.year + '-' + parts.month + '-' + parts.day; };
+    const showDate = value => value && Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Data não informada';
+    const shortDate = value => value.slice(8, 10) + '/' + value.slice(5, 7) + '/' + value.slice(0, 4);
+    const money = record => record.valor !== null && Number.isFinite(Number(record.valor)) && Number(record.valor) >= 0 ? Math.round(Number(record.valor) * 100) : null;
+    let ownUid = null, records = [], totals = null, busy = false, loaded = false, inflight = null, currentPeriod = 'all', applied = {}, periodTrigger = null;
+    let view = new URLSearchParams(location.search).get('pago') === 'true' ? 'paid' : 'unpaid';
+    function setNotice(message = '', canRetry = false) { notice.hidden = !message; notice.querySelector('p').textContent = message; retry.hidden = !canRetry; }
+    function controls() {
+        root.querySelectorAll('[data-maid-payment]').forEach(button => { button.disabled = !loaded || busy; button.setAttribute('aria-pressed', String(button.dataset.maidPayment === view)); });
+        root.querySelectorAll('[data-maid-finance-period]').forEach(button => { button.disabled = busy; button.setAttribute('aria-pressed', String(button.dataset.maidFinancePeriod === currentPeriod)); });
+        root.setAttribute('aria-busy', String(busy)); list.setAttribute('aria-busy', String(busy));
+        retry.disabled = busy;
+    }
+    function clearAmounts() { for (const id of ['maid-due', 'maid-paid']) resetAnimatedNumber(id); for (const id of ['maid-due-count', 'maid-paid-count']) document.getElementById(id).textContent = 'Aguardando consulta'; }
+    function render() {
+        if (!loaded) return controls();
+        const pending = records.filter(record => !record.pago), paid = records.filter(record => record.pago);
+        const amounts = totals || { aPagar: pending.reduce((sum, record) => sum + (money(record) ?? 0), 0) / 100, pago: paid.reduce((sum, record) => sum + (money(record) ?? 0), 0) / 100, quantidadePendentes: pending.length, quantidadePagos: paid.length };
+        animateNumber('maid-due', amounts.aPagar, { format: 'currency' }); animateNumber('maid-paid', amounts.pago, { format: 'currency' });
+        document.getElementById('maid-due-count').textContent = amounts.quantidadePendentes + (amounts.quantidadePendentes === 1 ? ' serviço aguardando pagamento' : ' serviços aguardando pagamento');
+        document.getElementById('maid-paid-count').textContent = amounts.quantidadePagos + (amounts.quantidadePagos === 1 ? ' serviço com pagamento registrado' : ' serviços com pagamento registrado');
+        document.getElementById('maid-finance-list-title').textContent = { unpaid: 'Valores a receber', paid: 'Pagamentos recebidos', all: 'Todos os recebimentos' }[view];
+        const visible = records.filter(record => view === 'all' || (view === 'paid' ? record.pago : !record.pago));
+        const groups = new Map();
+        for (const record of visible) {
+            const key = record.concluidoEm && Number.isFinite(Date.parse(record.concluidoEm)) ? isoDay(new Date(record.concluidoEm)) : '';
+            if (!groups.has(key)) groups.set(key, []); groups.get(key).push(record);
+        }
+        list.innerHTML = groups.size ? [...groups].map(([day, rows]) => '<section class="maid-money-day"><h3>' + (day ? esc(dateFormat.format(new Date(day + 'T12:00:00-03:00'))) : 'Conclusão sem data') + '</h3><div>' + rows.map(record => '<article class="maid-payment-record" data-maid-payment-record="' + esc(record.id) + '"><div class="maid-payment-record-main"><span class="maid-payment-room">Quarto ' + esc(record.quartoNumero || 'não informado') + '</span><h4>' + esc(record.servicoNome || 'Limpeza') + '</h4><span class="maid-payment-done">Concluído em ' + esc(showDate(record.concluidoEm)) + '</span></div><div class="maid-payment-record-value"><strong>' + (money(record) === null ? 'Valor não informado' : moeda(money(record) / 100)) + '</strong><span class="maid-payment-state ' + (record.pago ? 'is-paid' : 'is-unpaid') + '">' + (record.pago ? 'Recebido' : 'A receber') + '</span></div>' + (record.pago ? '<p class="maid-payment-date">' + (record.pagoEm ? 'Pagamento registrado em ' + esc(showDate(record.pagoEm)) : 'Pagamento registrado pela gestão') + '</p>' : '') + '</article>').join('') + '</div></section>').join('') : '<div class="maid-finance-empty"><?= icon('finance') ?><h3>' + ({ unpaid: 'Nenhum valor pendente por aqui', paid: 'Ainda não há pagamentos registrados', all: 'Nenhum serviço concluído neste período' }[view]) + '</h3><p>' + (currentPeriod === 'all' ? 'Seus serviços concluídos e os pagamentos registrados pela gestão aparecem aqui.' : 'Escolha outro período para consultar seus serviços.') + '</p><a href="/">Voltar ao início</a></div>';
+        controls();
+    }
+    function periodCaption() { return currentPeriod === 'all' ? 'Conclusões de todo o período' : 'Concluídos de ' + shortDate(applied.de) + ' a ' + shortDate(applied.ate); }
+    function load() {
+        if (!ownUid || document.hidden) return Promise.resolve();
+        if (inflight) return inflight;
+        busy = true; loaded = false; records = []; totals = null; clearAmounts(); setNotice(); controls();
+        list.innerHTML = '<div class="maid-finance-loading">Consultando seus recebimentos…</div>';
+        const query = new URLSearchParams({ ...applied, meta: '1' });
+        inflight = (async () => {
+            try {
+                const response = await api.get('/financeiro/lancamentos?' + query);
+                if (!response || !Array.isArray(response.itens) || typeof response.truncado !== 'boolean' || response.itens.some(record => record.camareiraId !== ownUid || record.status !== 'concluida')) throw new Error('Não foi possível confirmar seus recebimentos. Tente novamente.');
+                records = response.itens;
+                if (response.totais && ['aPagar', 'pago', 'quantidadePendentes', 'quantidadePagos'].every(key => Number.isFinite(response.totais[key]) && response.totais[key] >= 0)) totals = response.totais;
+                if (response.truncado && !totals) throw new Error('O período tem muitos registros. Escolha um intervalo menor para conferir os valores.');
+                loaded = true;
+                document.getElementById('maid-finance-caption').textContent = periodCaption() + ' · ' + response.total + (response.total === 1 ? ' serviço concluído' : ' serviços concluídos');
+                const notes = [];
+                if (response.truncado) notes.push('Os saldos incluem todo o período. A lista mostra os ' + response.limite + ' serviços mais recentes de ' + response.total + '. Escolha um período menor para consultar os demais.');
+                const invalid = totals?.quantidadeSemValor ?? records.filter(record => money(record) === null).length;
+                if (invalid) notes.push(invalid + ' registro(s) sem valor informado. Peça à gestão para conferir esses serviços.');
+                setNotice(notes.join(' ')); render();
+            } catch (error) {
+                records = []; totals = null; loaded = false; clearAmounts();
+                document.getElementById('maid-finance-caption').textContent = 'Seus valores serão exibidos após a consulta.';
+                list.innerHTML = '<div class="maid-finance-empty"><h3>Vamos tentar novamente?</h3><p>Não foi possível consultar seus recebimentos agora.</p></div>';
+                setNotice(error.message || 'Confira sua conexão e tente novamente.', true);
+            } finally { busy = false; inflight = null; controls(); }
+        })();
+        return inflight;
+    }
+    function selectPeriod(period, range = null) {
+        if (busy) return;
+        currentPeriod = period;
+        const today = isoDay(new Date());
+        applied = period === 'all' ? {} : range || { de: period === 'month' ? today.slice(0, 8) + '01' : isoDay(new Date(Date.now() - 6 * 864e5)), ate: today };
+        void load();
+    }
+    root.querySelectorAll('[data-maid-payment]').forEach(button => button.addEventListener('click', () => { if (!loaded || busy) return; view = button.dataset.maidPayment; render(); }));
+    root.querySelectorAll('[data-maid-finance-period]').forEach(button => button.addEventListener('click', () => {
+        if (busy) return;
+        if (button.dataset.maidFinancePeriod !== 'custom') return selectPeriod(button.dataset.maidFinancePeriod);
+        periodTrigger = button; const today = isoDay(new Date()); rangeForm.de.value = applied.de || today.slice(0, 8) + '01'; rangeForm.ate.value = applied.ate || today;
+        document.getElementById('maid-period-error').hidden = true; rangeDialog.showModal();
+    }));
+    rangeForm.addEventListener('submit', event => { event.preventDefault(); if (!rangeForm.reportValidity() || busy) return; if (rangeForm.de.value > rangeForm.ate.value) { const error = document.getElementById('maid-period-error'); error.textContent = 'A data inicial deve vir antes ou ser igual à data final.'; error.hidden = false; rangeForm.de.focus(); return; } const dates = { de: rangeForm.de.value, ate: rangeForm.ate.value }; rangeDialog.close(); selectPeriod('custom', dates); });
+    document.getElementById('maid-period-cancel').addEventListener('click', () => rangeDialog.close());
+    rangeDialog.addEventListener('close', () => periodTrigger?.focus());
+    retry.addEventListener('click', () => void load());
+    window.addEventListener('zanotto:resume', event => { if (!event.detail?.initial && ownUid) void load(); });
+    onReady(({ usuario }) => { if (usuario.role !== 'camareira') return; ownUid = usuario.uid; return load(); });
 </script>

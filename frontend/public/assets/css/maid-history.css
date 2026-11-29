@@ -1,0 +1,83 @@
+.maid-history-page { max-width: 1060px; margin-inline: auto; }
+.maid-history-page .page-heading { margin-bottom: 22px; }
+.maid-history-page .page-heading h1 { font-size: clamp(27px,3vw,36px); letter-spacing: -.045em; margin-top: 7px; }
+.maid-history-page .page-heading p { max-width: 45ch; font-size: 14px; line-height: 1.7; }
+.maid-history-page .report-filters,.maid-history-page .service-report-charts,.maid-history-page .cleaning-table-wrap,.maid-history-page .report-snapshot,.maid-history-page .report-actions { display: none; }
+.maid-history-page .report-status-cards { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; margin-bottom: 20px; }
+.maid-history-page .report-status-card { min-height: 92px; padding: 16px; border-radius: 20px; }
+.maid-history-page .report-status-card strong { font-size: 27px; }
+.maid-history-page .report-status-card > span > span { font-size: 13px; }
+.maid-history-page .report-status-card .ui-icon { width: 27px; height: 27px; }
+.maid-history-filters { border: 1px solid var(--borda); border-radius: 22px; padding: 20px; background: #fff; margin-bottom: 18px; }
+.maid-history-filter-label { display: block; font-size: 12px; font-weight: 650; color: var(--muted); margin-bottom: 10px; }
+.maid-history-filter-label:not(:first-child) { margin-top: 20px; }
+.maid-history-periods,.maid-history-types { display: flex; flex-wrap: wrap; gap: 8px; }
+.maid-history-periods button,.maid-history-types button { min-height: 44px; min-width: 0; padding: 10px 15px; border: 1px solid var(--borda); border-radius: 13px; background: #fff; color: var(--muted); font: 550 13px/1.5 var(--font-body); cursor: pointer; }
+.maid-history-periods button[aria-pressed=true],.maid-history-types button[aria-pressed=true] { color: var(--cor); background: var(--cor-suave); border-color: var(--cor); }
+.maid-history-periods button:disabled,.maid-history-types button:disabled { cursor: default; opacity: .6; }
+.maid-history-periods button:focus-visible,.maid-history-types button:focus-visible,.maid-history-photo-button:focus-visible { outline: 3px solid var(--cor); outline-offset: 3px; }
+.maid-history-page .list-caption { font-size: 13px; color: var(--muted); line-height: 1.8; margin-bottom: 24px; }
+.maid-history-page > .section-heading { align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+.maid-history-page > .section-heading h2 { font-size: 23px; letter-spacing: -.035em; margin: 0; }
+.maid-history-values { color: var(--cor); font-size: 13px; font-weight: 650; line-height: 1.5; min-height: 44px; display: inline-flex; align-items: center; }
+.maid-history-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.maid-history-record { min-width: 0; padding: 22px; border: 1px solid var(--borda); border-radius: 24px; background: #fff; box-shadow: 0 4px 18px -16px #3726163d; }
+.maid-history-record > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+.maid-history-room-label { color: var(--muted); font-size: 10px; letter-spacing: .15em; font-weight: 650; display: block; margin-bottom: 5px; }
+.maid-history-record h3 { font-size: 27px; line-height: 1.2; font-weight: 750; letter-spacing: -.04em; margin: 0; overflow-wrap: anywhere; }
+.maid-history-record > header .badge { flex-shrink: 0; font-size: 12px; padding: 5px 9px; line-height: 1.5; border-radius: 9px; margin-top: 2px; }
+.maid-history-service { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 10px; padding-bottom: 17px; margin-bottom: 16px; border-bottom: 1px solid var(--borda); }
+.maid-history-service > strong { font-size: 15px; font-weight: 700; }
+.maid-history-service > span { font-size: 12px; color: var(--muted); }
+.maid-history-dates { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin: 0; }
+.maid-history-dates > div { min-width: 0; }
+.maid-history-dates dt { color: var(--muted); font-size: 12px; margin-bottom: 5px; }
+.maid-history-dates dd { font-size: 13px; line-height: 1.7; margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.maid-history-record .service-timer { margin-top: 17px; margin-bottom: 0; }
+.maid-history-record .service-timer-heading > span { font-size: 13px; }
+.maid-history-record .service-timer-detail,.maid-history-record .service-timer > small { font-size: 12px; line-height: 1.75; }
+.maid-history-record > footer { margin-top: 18px; padding-top: 13px; border-top: 1px solid var(--borda); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.maid-history-photo-button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 11px; border: 1px solid var(--borda); border-radius: 12px; background: #faf8f5; color: var(--texto); font: 600 13px/1.5 var(--font-body); cursor: pointer; }
+.maid-history-photo-button .ui-icon { width: 22px; height: 22px; }
+.maid-history-no-photo { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.maid-history-continue { min-height: 44px; display: inline-flex; align-items: center; color: var(--cor); font-size: 13px; font-weight: 650; line-height: 1.5; }
+.maid-history-empty { grid-column: 1/-1; min-height: 220px; display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 32px 20px; border: 1px solid var(--borda); border-radius: 24px; background: #fff; text-align: center; }
+.maid-history-empty .ui-icon { width: 42px; height: 42px; margin-bottom: 15px; }
+.maid-history-empty h3 { font-size: 18px; line-height: 1.5; margin: 0 0 8px; }
+.maid-history-empty p { margin: 0; max-width: 40ch; font-size: 13px; line-height: 1.8; color: var(--muted); }
+.maid-history-empty a,.maid-history-empty .btn { margin-top: 16px; min-height: 44px; display: inline-flex; align-items: center; font-size: 13px; }
+.maid-history-empty a { color: var(--cor); font-weight: 650; }
+.maid-history-period-dialog { width: min(480px,calc(100vw - 28px)); padding: 28px; border-radius: 25px; }
+.maid-history-period-dialog h2 { margin-top: 6px; }
+.maid-history-period-dialog form { margin: 0; }
+.maid-history-date-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 22px 0; }
+.maid-history-date-fields label { min-width: 0; font-size: 13px; }
+.maid-history-date-fields input { min-width: 0; width: 100%; font-size: 16px; }
+#maid-history-period-error { color: #a83b31; font-size: 13px; line-height: 1.7; }
+@media (max-width:760px) {
+  .maid-history-page .report-status-cards { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+  .maid-history-page .report-status-card { min-height: 82px; padding: 14px; border-radius: 19px; }
+  .maid-history-page .report-status-card:first-child { grid-column: 1/-1; min-height: 64px; }
+  .maid-history-page .report-status-card:first-child > span { display: flex; align-items: center; gap: 15px; }
+  .maid-history-page .report-status-card:last-child { grid-column: auto; min-height: 82px; }
+  .maid-history-page .report-status-card:last-child > span { display: grid; align-items: initial; gap: 7px; }
+  .maid-history-page .report-status-card strong { font-size: 25px; }
+  .maid-history-filters { padding: 18px 15px; border-radius: 22px; }
+  .maid-history-filter-label { font-size: 13px; }
+  .maid-history-periods { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+  .maid-history-periods button,.maid-history-types button { padding: 10px 11px; }
+  .maid-history-list { grid-template-columns: minmax(0,1fr); gap: 13px; }
+  .maid-history-record { padding: 19px; border-radius: 23px; }
+  .maid-history-record > header .badge { font-size: 13px; }
+  .maid-history-room-label { font-size: 11px; }
+  .maid-history-service > span,.maid-history-dates dt,.maid-history-no-photo { font-size: 13px; }
+  .maid-history-dates { gap: 12px; }
+  .maid-history-record .service-timer-detail,.maid-history-record .service-timer > small { font-size: 13px; }
+  .maid-history-page > .section-heading h2 { font-size: 22px; }
+}
+@media (max-width:360px) {
+  .maid-history-record { padding: 17px; }
+  .maid-history-record h3 { font-size: 24px; }
+  .maid-history-date-fields { grid-template-columns: 1fr; }
+  .maid-history-record .service-timer-heading { align-items: flex-start; flex-direction: column; }
+}

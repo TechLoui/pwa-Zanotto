@@ -21,6 +21,7 @@ $primary = [
     ['/quartos', 'Quartos', 'rooms', ''],
     ['/servicos', 'Serviços', 'services', $management],
     ['/servicos', 'Histórico', 'housekeeping', 'camareira'],
+    ['/financeiro', 'Valores', 'finance', 'camareira'],
     ['/usuarios', 'Equipe', 'team', $management],
 ];
 $secondary = [
@@ -73,6 +74,9 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/financeiro'): ?><link rel="stylesheet" href="<?= asset('css/finance-overview.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/integracao'): ?><link rel="stylesheet" href="<?= asset('css/artax-monitor.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/configuracoes'): ?><link rel="stylesheet" href="<?= asset('css/settings.css') ?>"><?php endif; ?>
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/maid-portal.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/financeiro'): ?><link rel="stylesheet" href="<?= asset('css/maid-finance.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/maid-history.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/motion.css') ?>">
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
@@ -98,7 +102,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <div class="app-workspace">
     <header class="app-header">
         <a class="mobile-brand brand-lockup" data-brand-lockup href="/" aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="148" height="49"></a>
-        <div class="header-section"><span class="eyebrow">ESPAÇO DA EQUIPE</span><span><?= e($title) ?></span></div>
+        <div class="header-section"><span class="eyebrow">ESPAÇO DA EQUIPE</span><span data-page-title><?= e($title) ?></span></div>
         <div class="header-property"><a class="field-caption property-profile-link" href="/propriedade" data-roles="<?= e($management) ?>" hidden>PERFIL DA PROPRIEDADE</a><span class="field-caption" data-roles="camareira" hidden>SUA PROPRIEDADE</span><span class="field-caption" data-empty-property-caption hidden>SUAS PROPRIEDADES</span><span class="empresa property-header-context" id="header-property-context" data-bind="empresa">Carregando…</span></div>
         <time class="header-date" data-header-date aria-live="off"><span data-header-calendar></span><span class="header-clock" data-header-clock></span></time>
     </header>
@@ -114,7 +118,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php foreach ($secondary as [$href, $label, $name, $allowed, $description]): ?>
         <a href="<?= e($href) ?>" data-roles="<?= e($allowed) ?>" hidden <?= ($currentPath === $href || ($href === '/configuracoes' && str_starts_with($currentPath, '/configuracoes/'))) ? 'aria-current="page"' : '' ?>><?= icon($name) ?><span><strong><?= e($label) ?></strong><small><?= e($description) ?></small></span></a>
     <?php endforeach; ?>
-        <a href="/servicos" data-roles="camareira" hidden><?= icon('housekeeping') ?><span><strong>Meu histórico</strong><small>Seus serviços concluídos</small></span></a>
+        <a href="/financeiro" data-roles="camareira" hidden><?= icon('finance') ?><span><strong>Meus recebimentos</strong><small>A receber e já recebido pelos seus serviços</small></span></a>
     </nav>
     <div class="more-account"><span class="account-initial" data-bind="inicial" aria-hidden="true">C</span><span class="account-copy"><strong data-bind="usuario">Sua conta</strong><small data-bind="perfil">Sua equipe</small></span><button type="button" class="account-logout" data-action="logout">Sair</button></div>
 </section>

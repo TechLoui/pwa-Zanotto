@@ -1,10 +1,11 @@
 <section class="casa-page housekeeping-page services-report-page">
-    <div class="page-heading casa-heading"><div><span class="eyebrow">O CUIDADO, EM CADA ETAPA</span><h1>Serviços</h1><p class="muted">Acompanhe a equipe e os resultados de cada cuidado.</p></div><div class="report-actions report-no-print"><button type="button" class="btn btn-primary" id="exportar-servicos" disabled>Exportar CSV</button><button type="button" class="btn btn-secundario" id="imprimir-servicos" disabled>Imprimir / PDF</button></div></div>
+    <div class="page-heading casa-heading"><div data-history-management><span class="eyebrow">O CUIDADO, EM CADA ETAPA</span><h1>Serviços</h1><p class="muted">Acompanhe a equipe e os resultados de cada cuidado.</p></div><div data-history-personal hidden><span class="eyebrow">SEU CUIDADO, EM CADA QUARTO</span><h1>Meu histórico</h1><p class="muted">Consulte seus serviços, os horários e as fotos de cada atendimento.</p></div><div class="report-actions report-no-print" data-gestao hidden><button type="button" class="btn btn-primary" id="exportar-servicos" disabled>Exportar CSV</button><button type="button" class="btn btn-secundario" id="imprimir-servicos" disabled>Imprimir / PDF</button></div></div>
     <div class="report-status-cards report-no-print" role="group" aria-label="Filtrar serviços por situação">
         <?php foreach ([['', 'Todos', '', 'services'], ['pendente', 'Pendentes', 'st-sujo', 'pending'], ['em_andamento', 'Em andamento', 'st-andamento', 'progress'], ['concluida', 'Concluídos', 'st-limpo', 'clean'], ['cancelada', 'Cancelados', 'st-neutro', 'services']] as [$status, $label, $class, $icon]): ?>
         <button type="button" class="report-status-card <?= e($class) ?>" data-service-status="<?= e($status) ?>" aria-pressed="<?= $status === '' ? 'true' : 'false' ?>" disabled><span><span><?= e($label) ?></span><strong data-status-total="<?= e($status) ?>">—</strong></span><?= icon($icon) ?></button>
         <?php endforeach; ?>
     </div>
+    <div class="maid-history-filters" data-history-personal hidden><span class="maid-history-filter-label">Quando você recebeu o serviço</span><div class="maid-history-periods" role="group" aria-label="Período de solicitação dos serviços"><button type="button" data-history-period="7" aria-pressed="true">7 dias</button><button type="button" data-history-period="month" aria-pressed="false">Este mês</button><button type="button" data-history-period="all" aria-pressed="false">Todo o período</button><button type="button" data-history-period="custom" aria-pressed="false" aria-haspopup="dialog" aria-controls="maid-history-period-dialog">Escolher datas</button></div><span class="maid-history-filter-label">Tipo de cuidado</span><div id="maid-history-types" class="maid-history-types" role="group" aria-label="Tipo de serviço"><button type="button" data-history-service="" aria-pressed="true">Todos</button></div></div>
     <form id="filtros" class="report-filters report-no-print">
         <input type="hidden" name="quartoId"><input type="hidden" name="status">
         <label>Solicitados de<input type="date" name="de"></label><label>Até<input type="date" name="ate"></label>
@@ -20,16 +21,19 @@
         <section class="card report-chart"><h2>Solicitações por dia</h2><p class="muted">No período e nos filtros selecionados.</p><div id="grafico-dias"><p class="muted">Aguardando os dados.</p></div></section>
         <section class="card report-chart"><h2>Serviços por camareira</h2><p class="muted">Registros distribuídos por responsável.</p><div id="grafico-camareiras"><p class="muted">Aguardando os dados.</p></div></section>
     </div>
-    <div class="section-heading"><h2>Registros de serviços</h2></div>
+    <div class="section-heading"><h2 data-history-records-title>Registros de serviços</h2><a class="maid-history-values" href="/financeiro" data-history-personal hidden>Ver meus recebimentos</a></div>
+    <div id="maid-history-list" class="maid-history-list" data-history-personal hidden aria-busy="true"></div>
     <div class="cleaning-table-wrap" role="region" aria-label="Registros de serviços" tabindex="0"><table class="table responsive-table cleaning-table service-records-table"><thead><tr><th scope="col">Quarto e serviço</th><th scope="col">Origem</th><th scope="col">Situação</th><th scope="col">Camareira</th><th scope="col">Solicitado em</th><th scope="col">Concluído em</th><th scope="col">Fotos</th><th scope="col" class="report-no-print" data-gestao hidden>Ações</th></tr></thead><tbody id="lista"><tr><td colspan="8">Carregando…</td></tr></tbody></table></div>
 </section>
 <dialog id="dlg-fotos" class="dialog dialog-largo" aria-labelledby="titulo-fotos-servico"><h2 id="titulo-fotos-servico">Fotos do serviço</h2><div class="galeria" data-galeria></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" data-fechar>Fechar</button></div></dialog>
+<dialog id="maid-history-period-dialog" class="dialog maid-history-period-dialog" aria-labelledby="maid-history-period-title"><form id="maid-history-period-form"><span class="eyebrow">MEU HISTÓRICO</span><h2 id="maid-history-period-title">Escolher período</h2><p class="muted">Busque pela data em que o serviço foi solicitado.</p><div class="maid-history-date-fields"><label>De<input type="date" name="de" required></label><label>Até<input type="date" name="ate" required></label></div><p id="maid-history-period-error" role="status" hidden></p><div class="dialog-acoes"><button type="button" class="btn btn-secundario" id="maid-history-period-cancel">Voltar</button><button type="submit" class="btn btn-primary">Aplicar período</button></div></form></dialog>
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
     import { createServiceTimerController, timerMarkup } from '<?= asset('js/service-timer.js') ?>';
     import { onReady, state, toast, esc, badge, STATUS_LIMPEZA, ORIGEM, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('filtros'), tbody = document.getElementById('lista');
-    const reportTimers = createServiceTimerController({ root: tbody, getServerTimeAnchor });
+    const pageRoot = document.querySelector('.services-report-page'), personalList = document.getElementById('maid-history-list');
+    const reportTimers = createServiceTimerController({ root: pageRoot, getServerTimeAnchor });
     const cards = [...document.querySelectorAll('[data-service-status]')];
     const exportButton = document.getElementById('exportar-servicos'), printButton = document.getElementById('imprimir-servicos');
     const caption = document.getElementById('historico-resumo'), context = document.getElementById('relatorio-contexto'), warning = document.getElementById('relatorio-aviso');
@@ -45,6 +49,8 @@
     let manager = false, ready = false, busy = false, loaded = false, actionBusy = false, version = 0, photosVersion = 0;
     let records = [], visibleRecords = [], users = [], catalog = [], queriedKey = '';
     let coverage = { parcial: false, desconhecida: false, limite: 1000 }, appliedCaption = '';
+    let personalPeriod = '7', periodTrigger = null;
+    const periodDialog = document.getElementById('maid-history-period-dialog'), periodForm = document.getElementById('maid-history-period-form');
     const room = new URLSearchParams(location.search).get('quartoId');
     let invalidRoom = room !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(room);
     form.quartoId.value = room && !invalidRoom ? room : '';
@@ -58,6 +64,9 @@
         tbody.querySelectorAll('[data-trocar],[data-cancelar]').forEach(el => el.disabled = busy || actionBusy);
         document.querySelector('.report-status-cards').classList.toggle('is-pending', !loaded);
         form.setAttribute('aria-busy', String(busy));
+        personalList.setAttribute('aria-busy', String(busy));
+        pageRoot.querySelectorAll('[data-history-period]').forEach(button => { button.disabled = !ready || busy || actionBusy; button.setAttribute('aria-pressed', String(button.dataset.historyPeriod === personalPeriod)); });
+        pageRoot.querySelectorAll('[data-history-service]').forEach(button => { button.disabled = !loaded || busy || actionBusy; button.setAttribute('aria-pressed', String(button.dataset.historyService === form.servicoId.value)); });
     }
     function roomLabel() {
         roomContext.hidden = !form.quartoId.value && !invalidRoom;
@@ -67,6 +76,7 @@
     function emptyView(message) {
         reportTimers.sync([]);
         tbody.innerHTML = `<tr><td colspan="${manager ? 8 : 7}">${esc(message)}</td></tr>`;
+        personalList.innerHTML = `<div class="maid-history-empty"><span><?= icon('housekeeping') ?></span><h3>${busy ? 'Consultando seu histórico…' : 'Seu histórico aparece aqui'}</h3><p>${esc(message)}</p>${!busy ? '<button type="button" class="btn btn-secundario" data-history-retry>Tentar novamente</button>' : ''}</div>`;
         for (const id of ['grafico-dias', 'grafico-camareiras']) document.getElementById(id).innerHTML = `<p class="muted">${esc(message)}</p>`;
         context.textContent = ''; warning.hidden = true; caption.textContent = message; controls();
     }
@@ -78,6 +88,7 @@
         if (selectedService && !types.has(selectedService)) types.set(selectedService, serviceLabel || 'Serviço anterior');
         form.servicoId.innerHTML = '<option value="">Todos</option>' + [...types].map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('');
         form.servicoId.value = selectedService;
+        document.getElementById('maid-history-types').innerHTML = '<button type="button" data-history-service="" aria-pressed="' + String(!selectedService) + '">Todos</button>' + [...types].map(([id, name]) => `<button type="button" data-history-service="${esc(id)}" aria-pressed="${String(selectedService === id)}">${esc(name)}</button>`).join('');
         if (manager) {
             const maids = new Map(users.filter(user => user.role === 'camareira').map(user => [user.uid, user.nome]));
             records.forEach(record => { if (record.camareiraId && !maids.has(record.camareiraId)) maids.set(record.camareiraId, record.camareiraNome || 'Conta anterior'); });
@@ -133,6 +144,16 @@
             <td data-label="Fotos">${(record.fotos || []).length ? `<button type="button" class="btn btn-link report-no-print" data-ver-fotos="${esc(record.id)}">${record.fotos.length} foto(s)</button><span class="report-print-only">${record.fotos.length}</span>` : 'Sem fotos'}</td>
             ${manager ? `<td class="cell-actions report-no-print" data-label="Ações">${['pendente', 'em_andamento'].includes(record.status) ? `<button type="button" class="btn btn-link" data-cancelar="${esc(record.id)}">Cancelar</button>` : '—'}</td>` : ''}
         </tr>`).join('') : `<tr><td colspan="${manager ? 8 : 7}">Nenhum serviço para estes filtros.</td></tr>`;
+        if (!manager) {
+            tbody.innerHTML = '';
+            personalList.innerHTML = visibleRecords.length ? visibleRecords.map(record => `<article class="maid-history-record" data-history-record="${esc(record.id)}">
+                <header><div><span class="maid-history-room-label">QUARTO</span><h3>${esc(record.quartoNumero || 'Não informado')}</h3></div>${badge(STATUS_LIMPEZA, record.status)}</header>
+                <div class="maid-history-service"><strong>${esc(serviceName(record))}</strong><span>${esc(ORIGEM[record.origem] || record.origem || 'Atendimento')}</span></div>
+                <dl class="maid-history-dates"><div><dt>Solicitado</dt><dd>${eventTime(record.solicitadoEm)}</dd></div>${record.concluidoEm ? `<div><dt>Concluído</dt><dd>${eventTime(record.concluidoEm)}</dd></div>` : record.iniciadoEm ? `<div><dt>Iniciado</dt><dd>${eventTime(record.iniciadoEm)}</dd></div>` : '<div><dt>Próximo passo</dt><dd>Aguardando início</dd></div>'}</dl>
+                ${timerMarkup(record, esc)}
+                <footer>${(record.fotos || []).length ? `<button type="button" class="maid-history-photo-button" data-ver-fotos="${esc(record.id)}"><?= icon('clean') ?><span>Ver ${record.fotos.length === 1 ? 'foto do serviço' : record.fotos.length + ' fotos'}</span></button>` : '<span class="maid-history-no-photo">Sem fotos registradas</span>'}${['pendente', 'em_andamento'].includes(record.status) ? '<a href="/" class="maid-history-continue">Continuar no início</a>' : ''}</footer>
+            </article>`).join('') : '<div class="maid-history-empty"><?= icon('housekeeping') ?><h3>Nenhum serviço neste filtro</h3><p>Seus atendimentos aparecem aqui. Você pode escolher outro período ou situação.</p><a href="/">Ver quartos disponíveis</a></div>';
+        }
         controls();
         reportTimers.render();
     }
@@ -166,6 +187,28 @@
         if (busy || actionBusy) return;
         form.quartoId.value = ''; invalidRoom = false; const url = new URL(location.href); url.searchParams.delete('quartoId'); history.replaceState(null, '', url); roomLabel(); carregar();
     });
+    pageRoot.addEventListener('click', event => {
+        const serviceButton = event.target.closest('[data-history-service]');
+        if (serviceButton && !manager && loaded && !busy) { form.servicoId.value = serviceButton.dataset.historyService; render(); return; }
+        if (event.target.closest('[data-history-retry]') && !manager) { void carregar(); return; }
+        const button = event.target.closest('[data-history-period]');
+        if (!button || manager || !ready || busy) return;
+        if (button.dataset.historyPeriod === 'custom') {
+            periodTrigger = button; periodForm.de.value = form.de.value || hojeISO().slice(0, 8) + '01'; periodForm.ate.value = form.ate.value || hojeISO();
+            document.getElementById('maid-history-period-error').hidden = true; periodDialog.showModal(); return;
+        }
+        personalPeriod = button.dataset.historyPeriod;
+        form.de.value = personalPeriod === 'all' ? '' : personalPeriod === 'month' ? hojeISO().slice(0, 8) + '01' : hojeISO(-6);
+        form.ate.value = personalPeriod === 'all' ? '' : hojeISO();
+        void carregar();
+    });
+    periodForm.addEventListener('submit', event => {
+        event.preventDefault(); if (!periodForm.reportValidity() || busy) return;
+        if (periodForm.de.value > periodForm.ate.value) { const error = document.getElementById('maid-history-period-error'); error.textContent = 'A data inicial deve vir antes ou ser igual à data final.'; error.hidden = false; periodForm.de.focus(); return; }
+        personalPeriod = 'custom'; form.de.value = periodForm.de.value; form.ate.value = periodForm.ate.value; periodDialog.close(); void carregar();
+    });
+    document.getElementById('maid-history-period-cancel').addEventListener('click', () => periodDialog.close());
+    periodDialog.addEventListener('close', () => periodTrigger?.focus());
     const current = () => loaded && !busy && !actionBusy && queriedKey === serverKey();
     window.addEventListener('zanotto:resume', event => { if (!event.detail?.initial && ready && !actionBusy) void carregar(); });
     function csvCell(value) {
@@ -185,7 +228,7 @@
     photosDialog.querySelector('[data-fechar]').addEventListener('click', () => { photosVersion++; photosDialog.close(); });
     photosDialog.addEventListener('cancel', () => { photosVersion++; });
     photosDialog.addEventListener('close', () => { photosVersion++; });
-    tbody.addEventListener('click', async event => {
+    pageRoot.addEventListener('click', async event => {
         const photo = event.target.closest('[data-ver-fotos]');
         if (photo) {
             const ticket = ++photosVersion;
@@ -213,6 +256,15 @@
     });
     onReady(async ({ usuario }) => {
         manager = usuario.role !== 'camareira'; document.querySelectorAll('[data-gestao]').forEach(el => el.hidden = !manager);
+        pageRoot.classList.toggle('maid-history-page', !manager);
+        document.querySelectorAll('[data-history-personal]').forEach(el => el.hidden = manager);
+        document.querySelectorAll('[data-history-management]').forEach(el => el.hidden = !manager);
+        if (!manager) {
+            document.querySelector('[data-history-records-title]').textContent = 'Seus atendimentos';
+            if (!form.quartoId.value) form.de.value = hojeISO(-6); else personalPeriod = 'all';
+            const pending = cards.find(button => button.dataset.serviceStatus === 'pendente');
+            if (pending) pending.querySelector('span > span').textContent = 'A iniciar';
+        }
         if (manager) {
             const lookups = await Promise.allSettled([api.get('/usuarios'), api.get('/servicos')]);
             if (lookups[0].status === 'fulfilled' && Array.isArray(lookups[0].value)) users = lookups[0].value;

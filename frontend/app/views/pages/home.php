@@ -1,15 +1,14 @@
 <!-- Visão da camareira -->
 <section id="view-camareira" class="casa-page casa-dashboard" hidden>
-    <div class="page-heading casa-heading maid-page-heading"><div><span class="eyebrow">A ROTINA DA CASA</span><h1>Quartos e serviços</h1><p class="muted">Escolha uma demanda disponível para assumir.</p></div><div id="home-maid-refresh"></div></div>
-    <section class="maid-map-section" aria-label="Quartos e demandas disponíveis"><div id="maid-room-map"></div></section>
-    <div class="cards-resumo maid-own-summary">
-        <div class="resumo"><small>Meus serviços em aberto</small><strong id="qtd-pendentes">—</strong></div>
-        <div class="resumo"><small>Ganhos no mês</small><strong id="ganhos-mes">—</strong></div>
-    </div>
-    <section class="room-service-staff-section" id="home-room-service-requests" aria-labelledby="home-room-service-title"><div class="section-heading"><h2 id="home-room-service-title">Pedidos dos hóspedes</h2></div><div id="home-room-service-root"></div></section>
-    <section id="meus-servicos" class="maid-own-services" aria-labelledby="titulo-meus-servicos"><div class="section-heading"><h2 id="titulo-meus-servicos">Meus serviços</h2><span class="muted">Demandas que você assumiu</span></div>
-    <div id="lista-tarefas" class="lista-tarefas"><p class="muted">Carregando…</p></div>
+    <div class="page-heading casa-heading maid-page-heading"><div><span class="eyebrow">SEU DIA NA CASA</span><h1>Olá, <span id="maid-first-name">bem-vinda</span>.</h1><p class="muted">Cada cuidado, no seu tempo.</p></div><span class="maid-welcome-art" aria-hidden="true"><?= icon('housekeeping') ?></span></div>
+    <nav class="maid-shortcuts" aria-label="Acessos rápidos"><a href="/quartos"><?= icon('rooms') ?><span>Ver quartos</span><span class="maid-link-arrow" aria-hidden="true"></span></a><a href="/servico-de-quarto"><?= icon('services') ?><span>Pedidos dos hóspedes</span><span class="maid-link-arrow" aria-hidden="true"></span></a></nav>
+    <section id="meus-servicos" class="maid-own-services" aria-labelledby="titulo-meus-servicos"><div class="section-heading"><div><span class="eyebrow">SEUS CUIDADOS EM ABERTO</span><h2 id="titulo-meus-servicos">Meus serviços <span class="count-pill" id="qtd-pendentes">—</span></h2></div><a class="text-link" href="/servicos">Ver histórico</a></div>
+    <p class="maid-home-feedback" id="maid-home-feedback" role="status" hidden></p>
+    <div id="lista-tarefas" class="lista-tarefas" aria-busy="true"><p class="muted">Buscando seus serviços…</p></div>
     </section>
+    <section class="maid-home-finance" aria-labelledby="maid-finance-heading"><div class="section-heading"><div><h2 id="maid-finance-heading">Meus valores</h2><p class="muted">Serviços concluídos neste mês</p></div><a class="text-link" href="/financeiro">Ver detalhes</a></div><div class="cards-resumo maid-own-summary"><a class="resumo maid-money-due" href="/financeiro?pago=false"><small>A receber no mês</small><strong id="ganhos-mes">—</strong><span>Acompanhar valores <span class="maid-link-arrow" aria-hidden="true"></span></span></a><a class="resumo maid-money-paid" href="/financeiro?pago=true"><small>Recebido no mês</small><strong id="recebido-mes">—</strong><span>Ver recebimentos <span class="maid-link-arrow" aria-hidden="true"></span></span></a></div></section>
+    <section class="maid-map-section" aria-labelledby="maid-map-title"><div class="section-heading"><div><span class="eyebrow">PRÓXIMOS CUIDADOS</span><h2 id="maid-map-title">Quartos da casa</h2></div><div id="home-maid-refresh"></div></div><div id="maid-room-map"></div></section>
+    <section class="room-service-staff-section" id="home-room-service-requests" aria-labelledby="home-room-service-title"><div class="section-heading"><div><span class="eyebrow">ATENDIMENTOS AGENDADOS</span><h2 id="home-room-service-title">Pedidos dos hóspedes</h2></div></div><div id="home-room-service-root"></div></section>
 </section>
 
 <!-- Visão do gestor -->
@@ -100,11 +99,14 @@
     const serviceTimers = createServiceTimerController({ root: document.getElementById('lista-tarefas'), getServerTimeAnchor, onChange: atualizarFinalizacao });
 
     function atualizarFinalizacao() {
+        document.querySelectorAll('#lista-tarefas [data-acao="iniciar"],#lista-tarefas [data-foto],#lista-tarefas [data-remover]').forEach(button => { button.disabled = ocupada; });
         document.querySelectorAll('#lista-tarefas [data-acao="concluir"]').forEach(button => {
             const task = tarefasCamareira.get(button.dataset.id), clock = serviceTimers.state(task);
             const falta = Math.max(0, minFotos - (task?.fotos || []).length);
+            const currentStep = falta ? 1 : 2;
+            button.closest('.tarefa')?.querySelectorAll('.maid-task-steps li').forEach((step, index) => { step.classList.toggle('is-done', index < currentStep); step.classList.toggle('is-current', index === currentStep); if (index === currentStep) step.setAttribute('aria-current', 'step'); else step.removeAttribute('aria-current'); });
             button.disabled = ocupada || !clock.synchronized || !clock.canConclude || falta > 0;
-            const label = !clock.synchronized ? 'Sincronizando tempo…' : !clock.valid ? 'Horário de início indisponível' : falta ? `Tire mais ${falta} foto(s) para finalizar` : clock.remainingMs > 0 ? `Aguarde ${formatDuration(Math.ceil(clock.remainingMs / 1000) * 1000)}` : 'Finalizar limpeza';
+            const label = !clock.synchronized ? 'Sincronizando tempo…' : !clock.valid ? 'Horário de início indisponível' : falta ? `Envie ${falta === 1 ? 'mais 1 foto' : `mais ${falta} fotos`} para finalizar` : clock.remainingMs > 0 ? `Aguarde ${formatDuration(Math.ceil(clock.remainingMs / 1000) * 1000)}` : 'Finalizar serviço';
             if (button.textContent.trim() !== label) button.textContent = label;
         });
     }
@@ -115,14 +117,15 @@
         return `
             ${timerMarkup(t, esc)}
             <div class="fotos" data-fotos="${esc(t.id)}">
+                <div class="maid-photo-heading"><strong>Fotos do serviço</strong><span>${qtd}${minFotos ? ` / ${minFotos} obrigatória${minFotos === 1 ? '' : 's'}` : ` foto${qtd === 1 ? '' : 's'}`}</span></div>
                 <div class="fotos-thumbs"></div>
                 <button type="button" class="btn btn-secundario btn-grande" data-foto="${esc(t.id)}" data-quarto="${esc(t.quartoNumero)}">
-                    Tirar foto do quarto limpo
+                    ${qtd ? 'Adicionar outra foto' : 'Tirar foto do serviço'}
                 </button>
-                <small class="muted">${qtd} foto(s)${minFotos ? ` · mínimo ${minFotos}` : ''}</small>
+                <small class="muted">${falta ? 'Fotografe o cuidado realizado para concluir.' : 'Fotos enviadas. Confira antes de finalizar.'}</small>
             </div>
             <button class="btn btn-sucesso btn-grande" data-acao="concluir" data-id="${esc(t.id)}" disabled>
-                ${falta ? `Tire mais ${falta} foto(s) para finalizar` : 'Finalizar limpeza'}
+                ${falta ? 'Envie as fotos para finalizar' : 'Finalizar serviço'}
             </button>`;
     }
 
@@ -132,8 +135,8 @@
         const box = document.querySelector(`[data-fotos="${CSS.escape(t.id)}"] .fotos-thumbs`);
         if (!box) return;
         box.innerHTML = fotos.map(f => `
-            <div class="thumb"><img src="${esc(f.url)}" alt="Foto da limpeza" loading="lazy">
-            <button type="button" class="thumb-remover" data-remover="${esc(f.id)}" data-limpeza="${esc(t.id)}" aria-label="Apagar foto">Remover</button></div>`).join('');
+            <div class="thumb"><img src="${esc(f.url)}" alt="Foto enviada do serviço no quarto ${esc(t.quartoNumero)}" loading="lazy">
+            <button type="button" class="thumb-remover" data-remover="${esc(f.id)}" data-limpeza="${esc(t.id)}" aria-label="Apagar foto"><span aria-hidden="true"></span></button></div>`).join('');
     }
 
     async function carregarCamareira({ forcar = false } = {}) {
@@ -147,31 +150,31 @@
             api.get('/quartos'),
         ]);
         const tarefas = taskResponse.records;
+        document.getElementById('maid-home-feedback').hidden = true;
         tarefasCamareira = new Map(tarefas.map(task => [task.id, task]));
         maidRoomMap?.setRooms(quartos);
         minFotos = regras.minFotosConclusao || 0;
         animateNumber('qtd-pendentes', tarefas.length, { format: 'integer' });
-        animateNumber('ganhos-mes', resumo.totais.total, { format: 'currency', decimals: 2 });
+        animateNumber('ganhos-mes', resumo.totais.aPagar, { format: 'currency', decimals: 2 });
+        animateNumber('recebido-mes', resumo.totais.pago, { format: 'currency', decimals: 2 });
 
         const el = document.getElementById('lista-tarefas');
         el.innerHTML = tarefas.length ? tarefas.map(t => `
-            <div class="card tarefa" data-my-cleaning-id="${esc(t.id)}" tabindex="-1">
-                <div class="tarefa-topo">
-                    <strong>Quarto ${esc(t.quartoNumero)}</strong>
-                    ${badge(STATUS_LIMPEZA, t.status)}
-                </div>
-                <span class="service-label">${esc(t.servicoNome || 'Limpeza')}</span>
-                <small class="muted">${esc(ORIGEM[t.origem] || t.origem)} · ${dataHora(t.solicitadoEm)}</small>
+            <article class="card tarefa" data-my-cleaning-id="${esc(t.id)}" tabindex="-1">
+                <div class="maid-task-heading"><img src="/assets/img/icons-modern/${t.status === 'pendente' ? 'pending' : 'progress'}.png" width="44" height="44" alt="" aria-hidden="true"><div><span class="eyebrow">QUARTO</span><h3>${esc(t.quartoNumero)}</h3><span class="service-label">${esc(t.servicoNome || 'Limpeza')}</span></div></div>
+                <div class="maid-task-meta">${t.status === 'pendente' ? '<span class="badge st-neutro">Aguardando início</span>' : badge(STATUS_LIMPEZA, t.status)}<span>${t.origem === 'hospede' ? 'Pedido do hóspede' : 'Cuidado da casa'}</span></div>
+                <ol class="maid-task-steps" aria-label="Etapas do serviço"><li class="${t.status === 'pendente' ? 'is-current' : 'is-done'}"><span>1</span>Iniciar</li><li class="${t.status === 'em_andamento' ? 'is-current' : ''}"><span>2</span>Fotografar</li><li><span>3</span>Finalizar</li></ol>
                 ${t.observacao ? `<p class="obs">${esc(t.observacao)}</p>` : ''}
                 ${t.status === 'pendente'
-                    ? `<button class="btn btn-primary btn-grande" data-acao="iniciar" data-id="${esc(t.id)}">Iniciar limpeza</button>`
+                    ? `<p class="maid-task-hint">O quarto está sob sua responsabilidade. Toque em Iniciar quando começar o serviço.</p><button type="button" class="btn btn-primary btn-grande" data-acao="iniciar" data-id="${esc(t.id)}">Iniciar serviço</button>`
                     : blocoFotos(t)}
-            </div>`).join('')
-            : '<p class="muted">Você ainda não tem serviços em aberto. Escolha uma demanda disponível no mapa de quartos ou nos pedidos dos hóspedes.</p>';
+            </article>`).join('')
+            : '<div class="maid-task-empty"><img src="/assets/img/icons-modern/clean.png" width="48" height="48" alt="" aria-hidden="true"><div><strong>Tudo em dia por aqui</strong><p>Assuma um quarto disponível ou um pedido dos hóspedes para começar.</p></div><a class="btn btn-secundario" href="#maid-map-title">Escolher quarto</a></div>';
+        el.setAttribute('aria-busy', 'false');
         const serverEpochMs = tarefas.map(task => Date.parse(task.servidorAgora || '')).find(Number.isFinite);
         serviceTimers.sync(tarefas, { anchor: Number.isFinite(serverEpochMs) ? { serverEpochMs, performanceMs: taskResponse.receivedAt } : getServerTimeAnchor() });
         tarefas.filter(t => t.status === 'em_andamento').forEach(t => carregarMiniaturas(t).catch(() => {}));
-        })().catch(error => { serviceTimers.suspend(); throw error; }).finally(() => { carregandoCamareira = null; });
+        })().catch(error => { serviceTimers.suspend(); const feedback = document.getElementById('maid-home-feedback'); feedback.textContent = 'Não foi possível atualizar seus serviços. Confira a conexão; seus dados serão sincronizados ao reconectar.'; feedback.hidden = false; document.getElementById('lista-tarefas').setAttribute('aria-busy', 'false'); throw error; }).finally(() => { carregandoCamareira = null; });
         return carregandoCamareira;
     }
 
@@ -217,13 +220,13 @@
             const task = tarefasCamareira.get(btn.dataset.id), clock = serviceTimers.state(task);
             if (!clock.synchronized || !clock.canConclude || (task?.fotos || []).length < minFotos) { atualizarFinalizacao(); return; }
         }
-        if (btn.dataset.acao === 'concluir' && !confirm('Confirmar que a limpeza foi finalizada?')) return;
+        if (btn.dataset.acao === 'concluir' && !confirm('Confirmar que o serviço foi finalizado?')) return;
         ocupada = true; maidRoomMap?.setBusy(true);
         atualizarFinalizacao();
         btn.disabled = true;
         try {
             await api.post(`/limpezas/${btn.dataset.id}/${btn.dataset.acao}`, {});
-            toast(btn.dataset.acao === 'iniciar' ? 'Limpeza iniciada' : 'Limpeza finalizada!');
+            toast(btn.dataset.acao === 'iniciar' ? 'Serviço iniciado' : 'Serviço finalizado!');
             await carregarCamareira({ forcar: true });
         } catch (e) { toast(e.message, true); await carregarCamareira({ forcar: true }).catch(() => {}); }
         finally { ocupada = false; maidRoomMap?.setBusy(false); atualizarFinalizacao(); }
@@ -482,6 +485,7 @@
 
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {
+            document.getElementById('maid-first-name').textContent = usuario.nome?.trim().split(/\s+/)[0] || 'bem-vinda';
             document.getElementById('view-camareira').hidden = false;
             maidRoomMap = createMaidRoomMap({ root: document.getElementById('maid-room-map'), usuarioId: usuario.uid, api, esc, toast, animateNumber, compact: true, refreshHost: document.getElementById('home-maid-refresh'),
                 onBusy: value => { ocupada = value; }, onChanged: () => carregarCamareira({ forcar: true }),

@@ -4,6 +4,16 @@ const counters = new Map();
 const entrances = new Set();
 let counterBatchAt = 0, counterBatchIndex = 0;
 
+/** Clear a value during a fresh query without leaving an old animation alive. */
+export function resetAnimatedNumber(elementOrId, placeholder = '—') {
+  const element = typeof elementOrId === 'string' ? document.getElementById(elementOrId) : elementOrId;
+  if (!element) return;
+  counters.get(element)?.finish(false);
+  counters.delete(element);
+  delete element.dataset.motionNumber;
+  element.textContent = placeholder;
+}
+
 /** First render counts from zero; subsequent changes start at the current value. */
 export function animateNumber(elementOrId, value, options = {}) {
   const element = typeof elementOrId === 'string' ? document.getElementById(elementOrId) : elementOrId;
@@ -65,9 +75,11 @@ const blocks = [
   '.report-status-cards > .report-status-card', '.service-report-charts > .report-chart',
   '.finance-total-cards > .finance-total-card', '.finance-team-section',
   '.whatsapp-grid > .card', '.whatsapp-side > .card',
+  '.maid-shortcuts > a', '.maid-finance-heading', '.maid-money-cards > button',
+  '.maid-finance-detail', '.maid-history-filters', '.staff-queue-filters > button',
   '.login-box', '.login-story-logo', '.login-message', '.hospede > h1', '.hospede > .card',
 ].join(',');
-const items = '#grade-quartos > .quarto, .service-catalog > .service-card, .lista-tarefas > .tarefa, .active-cleanings-list > .active-cleaning, .table tbody > tr';
+const items = '#grade-quartos > .quarto, .service-catalog > .service-card, .lista-tarefas > .tarefa, .active-cleanings-list > .active-cleaning, .table tbody > tr, .maid-history-list > .maid-history-record, .maid-room-grid > .maid-room-card, .staff-room-service-list > .room-service-request-card, .maid-money-day > div > .maid-payment-record';
 const selector = `${blocks}, ${items}`;
 const played = new WeakSet();
 const watched = new WeakSet(), enteredLists = new WeakSet();

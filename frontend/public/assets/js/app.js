@@ -12,7 +12,11 @@ export let animateNumber = (elementOrId, value, options = {}) => {
     minimumFractionDigits: decimals, maximumFractionDigits: decimals,
   }).format(Number(value) || 0) + (options.suffix ?? (options.format === 'percent' ? '%' : ''));
 };
-import(window.APP_CONFIG.motionModuleUrl).then(motion => { animateNumber = motion.animateNumber; }).catch(() => {});
+export let resetAnimatedNumber = (elementOrId, placeholder = '—') => {
+  const element = typeof elementOrId === 'string' ? document.getElementById(elementOrId) : elementOrId;
+  if (element) element.textContent = placeholder;
+};
+import(window.APP_CONFIG.motionModuleUrl).then(motion => { animateNumber = motion.animateNumber; resetAnimatedNumber = motion.resetAnimatedNumber; }).catch(() => {});
 
 const page = window.APP_CONFIG.page;
 
@@ -191,10 +195,17 @@ async function boot(resuming = false) {
 
   const role = state.usuario.role;
   if (page.roles.length && !page.roles.includes(role)) return (location.href = '/');
+  document.body.dataset.role = role;
 
   document.querySelectorAll('[data-roles]').forEach((el) => {
     el.hidden = !el.dataset.roles.split(',').includes(role);
   });
+  if (role === 'camareira') {
+    const titles = { '/': 'Meu dia', '/quartos': 'Quartos', '/servicos': 'Meu histórico', '/financeiro': 'Meus recebimentos', '/servico-de-quarto': 'Pedidos dos hóspedes' };
+    const title = titles[location.pathname.replace(/\/$/, '') || '/'];
+    if (title) { document.querySelector('[data-page-title]').textContent = title; document.title = `${title} · ${state.empresa?.nome || 'Casa Zanotto'}`; }
+    if (document.querySelector('.bottom-nav a[aria-current="page"]:not([hidden])')) document.querySelector('.more-trigger')?.classList.remove('is-current');
+  }
   bind('usuario', state.usuario.nome);
   bind('inicial', state.usuario.nome?.trim().slice(0, 1).toLocaleUpperCase('pt-BR') || 'C');
   bind('perfil', { super_admin: 'Administrador da plataforma', gestor: 'Gestor da propriedade', camareira: 'Equipe de governança' }[role] || '');
