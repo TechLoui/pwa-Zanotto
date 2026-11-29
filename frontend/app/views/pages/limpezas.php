@@ -25,9 +25,11 @@
 </section>
 <dialog id="dlg-fotos" class="dialog dialog-largo" aria-labelledby="titulo-fotos-servico"><h2 id="titulo-fotos-servico">Fotos do serviço</h2><div class="galeria" data-galeria></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" data-fechar>Fechar</button></div></dialog>
 <script type="module">
-    import { api } from '<?= asset('js/api.js') ?>';
+    import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
+    import { createServiceTimerController, timerMarkup } from '<?= asset('js/service-timer.js') ?>';
     import { onReady, state, toast, esc, badge, STATUS_LIMPEZA, ORIGEM, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('filtros'), tbody = document.getElementById('lista');
+    const reportTimers = createServiceTimerController({ root: tbody, getServerTimeAnchor });
     const cards = [...document.querySelectorAll('[data-service-status]')];
     const exportButton = document.getElementById('exportar-servicos'), printButton = document.getElementById('imprimir-servicos');
     const caption = document.getElementById('historico-resumo'), context = document.getElementById('relatorio-contexto'), warning = document.getElementById('relatorio-aviso');
@@ -63,6 +65,7 @@
         roomDescription.textContent = invalidRoom ? 'O filtro de quarto deste link é inválido. Remova-o para continuar.' : number ? `Quarto ${number} · somente os serviços desta acomodação.` : 'Somente os serviços do quarto selecionado.';
     }
     function emptyView(message) {
+        reportTimers.sync([]);
         tbody.innerHTML = `<tr><td colspan="${manager ? 8 : 7}">${esc(message)}</td></tr>`;
         for (const id of ['grafico-dias', 'grafico-camareiras']) document.getElementById(id).innerHTML = `<p class="muted">${esc(message)}</p>`;
         context.textContent = ''; warning.hidden = true; caption.textContent = message; controls();
@@ -124,13 +127,14 @@
         const activeMaids = users.filter(user => user.role === 'camareira' && user.ativo);
         tbody.innerHTML = visibleRecords.length ? visibleRecords.map(record => `<tr>
             <td class="cell-title" data-label="Quarto e serviço"><strong>${esc(record.quartoNumero)}</strong><small class="service-label">${esc(serviceName(record))}</small></td>
-            <td data-label="Origem">${esc(ORIGEM[record.origem] || record.origem || '—')}</td><td data-label="Situação">${badge(STATUS_LIMPEZA, record.status)}</td>
+            <td data-label="Origem">${esc(ORIGEM[record.origem] || record.origem || '—')}</td><td data-label="Situação">${badge(STATUS_LIMPEZA, record.status)}${timerMarkup(record, esc)}</td>
             <td class="cell-wide" data-label="Camareira">${manager && record.status === 'pendente' ? `<select class="report-no-print" data-trocar="${esc(record.id)}" aria-label="Camareira do quarto ${esc(record.quartoNumero)}"><option value="">Na fila (sem camareira)</option>${record.camareiraId && !activeMaids.some(user => user.uid === record.camareiraId) ? `<option value="${esc(record.camareiraId)}" selected disabled>${esc(record.camareiraNome || 'Conta anterior')}</option>` : ''}${activeMaids.map(user => `<option value="${esc(user.uid)}" ${record.camareiraId === user.uid ? 'selected' : ''}>${esc(user.nome)}</option>`).join('')}</select><span class="report-print-only">${esc(record.camareiraNome || 'Sem responsável')}</span>` : esc(record.camareiraNome || 'Sem responsável')}</td>
             <td data-label="Solicitado em">${eventTime(record.solicitadoEm)}</td><td data-label="Concluído em">${eventTime(record.concluidoEm)}</td>
             <td data-label="Fotos">${(record.fotos || []).length ? `<button type="button" class="btn btn-link report-no-print" data-ver-fotos="${esc(record.id)}">${record.fotos.length} foto(s)</button><span class="report-print-only">${record.fotos.length}</span>` : 'Sem fotos'}</td>
             ${manager ? `<td class="cell-actions report-no-print" data-label="Ações">${['pendente', 'em_andamento'].includes(record.status) ? `<button type="button" class="btn btn-link" data-cancelar="${esc(record.id)}">Cancelar</button>` : '—'}</td>` : ''}
         </tr>`).join('') : `<tr><td colspan="${manager ? 8 : 7}">Nenhum serviço para estes filtros.</td></tr>`;
         controls();
+        reportTimers.render();
     }
     async function carregar() {
         if (!ready || busy) return;
@@ -142,11 +146,13 @@
         if (manager && form.camareiraId.value) query.set('camareiraId', form.camareiraId.value);
         busy = true; emptyView('Carregando serviços…');
         try {
-            const response = await api.get('/limpezas?' + query);
+            const response = await api.get('/limpezas?' + query), receivedAt = performance.now();
             if (ticket !== version) return;
             const legacy = Array.isArray(response);
             if (!legacy && (!response || !Array.isArray(response.itens) || typeof response.parcial !== 'boolean')) throw new Error('Não foi possível validar os dados do relatório. Tente novamente.');
             records = legacy ? response : response.itens;
+            const serverEpochMs = records.map(record => Date.parse(record.servidorAgora || '')).find(Number.isFinite);
+            reportTimers.sync(records, { anchor: Number.isFinite(serverEpochMs) ? { serverEpochMs, performanceMs: receivedAt } : getServerTimeAnchor() });
             coverage = { parcial: legacy ? false : response.parcial, desconhecida: legacy, limite: Number(response.limite) || 1000 };
             updateOptions(); queriedKey = key; loaded = true; render();
         } catch (error) { if (ticket === version) { loaded = false; emptyView(error.message); toast(error.message, true); } }
@@ -161,6 +167,7 @@
         form.quartoId.value = ''; invalidRoom = false; const url = new URL(location.href); url.searchParams.delete('quartoId'); history.replaceState(null, '', url); roomLabel(); carregar();
     });
     const current = () => loaded && !busy && !actionBusy && queriedKey === serverKey();
+    window.addEventListener('zanotto:resume', event => { if (!event.detail?.initial && ready && !actionBusy) void carregar(); });
     function csvCell(value) {
         let text = String(value ?? ''); if (/^[\s\uFEFF]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text)) text = "'" + text;
         return `"${text.replaceAll('"', '""')}"`;

@@ -1,10 +1,21 @@
 // Cliente da API Node: injeta o token do Firebase e a empresa ativa (super admin).
-import { getToken, logout } from './auth.js';
+const { getToken, logout } = await import(window.APP_CONFIG.authModuleUrl);
 
 const API_URL = window.APP_CONFIG.apiUrl;
 // Fix the validated property for this page. Another tab may change localStorage
 // while this page is still showing the previous property's records or forms.
 let tenantContext = null;
+let serverTimeAnchor = null;
+export const getServerTimeAnchor = () => serverTimeAnchor ? { ...serverTimeAnchor } : null;
+function observeServerTime(response, data) {
+  const source = data?.servidorAgora || data?.limpeza?.servidorAgora
+    || (Array.isArray(data) ? data.find(item => item?.servidorAgora)?.servidorAgora : data?.itens?.find?.(item => item?.servidorAgora)?.servidorAgora);
+  const epoch = Date.parse(source || response.headers?.get?.('Date') || '');
+  if (Number.isFinite(epoch) && globalThis.performance?.now) {
+    // Anchor at arrival, conservatively excluding transit time. Never use the device wall clock.
+    serverTimeAnchor = { serverEpochMs: epoch, performanceMs: performance.now() };
+  }
+}
 export function setTenantContext(empresaId) {
   if (empresaId !== null && (typeof empresaId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(empresaId))) {
     throw new TypeError('Propriedade inválida');
@@ -15,7 +26,9 @@ export function setTenantContext(empresaId) {
 async function request(method, path, body, retry = true, empresaAtiva = tenantContext) {
   const ehArquivo = body instanceof Blob;
   const headers = { 'Content-Type': ehArquivo ? (body.type || 'application/octet-stream') : 'application/json' };
-  const token = await getToken();
+  let token;
+  try { token = await getToken(); }
+  catch (error) { if (error.status === 401) { await logout(); error.sessionCleared = true; } throw error; }
   if (token) headers.Authorization = `Bearer ${token}`;
 
   if (empresaAtiva) headers['X-Empresa-Id'] = empresaAtiva;
@@ -29,15 +42,17 @@ async function request(method, path, body, retry = true, empresaAtiva = tenantCo
   });
 
   if (res.status === 401 && retry) {
-    await getToken(true); // token pode ter expirado/sido revogado
+    try { await getToken(true); }
+    catch (error) { if (error.status === 401) { await logout(); error.sessionCleared = true; } throw error; }
     return request(method, path, body, false, empresaAtiva);
   }
   if (res.status === 401) {
     await logout();
-    return;
+    const error = new Error('Sua sessão precisa ser confirmada novamente.'); error.status = 401; error.sessionCleared = true; throw error;
   }
 
   const data = res.status === 204 ? null : await res.json().catch(() => null);
+  observeServerTime(res, data);
   if (!res.ok) {
     const err = new Error(data?.error || `Erro ${res.status}`);
     err.status = res.status;

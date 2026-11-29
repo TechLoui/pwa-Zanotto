@@ -34,7 +34,7 @@
     document.getElementById('form-login').addEventListener('submit', ev => ev.preventDefault());
 </script>
 <script type="module">
-    import { login } from '/assets/js/auth.js';
+    import { login } from '<?= asset('js/auth.js') ?>';
     const form = document.getElementById('form-login');
     const erro = form.querySelector('[data-bind=erro]');
     const submit = form.querySelector('[type=submit]');

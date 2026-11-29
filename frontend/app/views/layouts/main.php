@@ -7,6 +7,7 @@ $clientConfig = [
     'brandModuleUrl' => asset('js/brand.js'),
     'motionModuleUrl' => asset('js/motion.js'),
     'apiModuleUrl' => asset('js/api.js'),
+    'authModuleUrl' => asset('js/auth.js'),
     'propertySwitcherModuleUrl' => asset('js/property-switcher.js'),
     'roomServiceModuleUrl' => asset('js/room-service.js'),
     'servicePickerModuleUrl' => asset('js/service-picker.js'),
@@ -58,12 +59,14 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/casa-ui.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/pages.css') ?>">
+    <?php if (!$public || $currentPath === '/login'): ?><link rel="stylesheet" href="<?= asset('css/session.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/sidebar.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/property-switcher.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/empresas', '/usuarios', '/configuracoes/servicos'], true)): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/quartos'): ?><link rel="stylesheet" href="<?= asset('css/room-filters.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/maid-rooms.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/servicos', '/configuracoes/servicos'], true)): ?><link rel="stylesheet" href="<?= asset('css/service-timer.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos', '/servico-de-quarto'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/room-service.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/service-picker.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-reports.css') ?>"><?php endif; ?>

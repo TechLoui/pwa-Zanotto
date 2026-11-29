@@ -1,5 +1,5 @@
 <section class="casa-page services-page">
-    <div class="page-heading"><div><span class="eyebrow">CONFIGURAÇÕES DA CASA</span><h1>Catálogo de serviços</h1><p class="muted">Configure cada serviço: descrição, disponibilidade e preços por categoria.</p></div><button type="button" class="btn btn-primary" id="novo-servico" aria-haspopup="dialog" aria-controls="editor-servico">Novo serviço</button></div>
+    <div class="page-heading"><div><span class="eyebrow">CONFIGURAÇÕES DA CASA</span><h1>Catálogo de serviços</h1><p class="muted">Configure disponibilidade, tempo mínimo e valores de cada cuidado.</p></div><button type="button" class="btn btn-primary" id="novo-servico" aria-haspopup="dialog" aria-controls="editor-servico">Novo serviço</button></div>
     <div class="section-links"><a href="/configuracoes">Configurações</a><a href="/servicos">Operação dos serviços</a></div>
     <dialog class="dialog registration-dialog wizard-dialog casa-page" id="editor-servico" aria-labelledby="titulo-editor-servico">
         <div class="dialog-heading"><h2 id="titulo-editor-servico">Cadastrar serviço</h2><button type="button" class="btn btn-link" id="fechar-servico">Fechar</button></div>
@@ -10,6 +10,8 @@
             <section data-wizard-step aria-label="Dados do serviço">
             <label>Nome do serviço<input name="nome" maxlength="100" placeholder="Ex.: Arrumação" required></label>
             <label>Descrição<textarea name="descricao" rows="3" maxlength="500" placeholder="O que está incluído neste cuidado"></textarea></label>
+            <label>Tempo mínimo para concluir (minutos)<input type="number" name="tempoMinimoMin" min="0" max="1440" step="1" value="5" required aria-describedby="servico-tempo-ajuda"></label>
+            <p class="muted" id="servico-tempo-ajuda">Contado a partir de Iniciar serviço, mesmo com o app fechado. Zero desativa o mínimo. Alterações valem para os próximos inícios.</p>
             <label class="checkbox-label"><input type="checkbox" name="ativo" checked>Disponível para novas solicitações</label>
             <label class="checkbox-label"><input type="checkbox" name="liberadoHospede">Disponível para hóspedes?</label>
             <p class="muted">O hóspede poderá solicitar este serviço após confirmar a hospedagem. Serviços não liberados ficam restritos à equipe.</p>
@@ -28,6 +30,7 @@
                     <div><dt>Disponibilidade</dt><dd id="revisao-servico-ativo"></dd></div>
                     <div><dt>Hóspedes</dt><dd id="revisao-servico-hospedes"></dd></div>
                     <div><dt>Descrição</dt><dd id="revisao-servico-descricao"></dd></div>
+                    <div><dt>Tempo mínimo</dt><dd id="revisao-servico-tempo"></dd></div>
                     <div><dt>Valor padrão</dt><dd id="revisao-servico-valor"></dd></div>
                     <div><dt>Valores por categoria</dt><dd><ul id="revisao-servico-categorias"></ul></dd></div>
                 </dl>
@@ -64,6 +67,7 @@
         document.getElementById('revisao-servico-ativo').textContent = form.elements.ativo.checked ? 'Disponível para novas solicitações' : 'Indisponível para novas solicitações';
         document.getElementById('revisao-servico-hospedes').textContent = form.elements.liberadoHospede.checked ? 'Liberado' : 'Reservado à equipe';
         document.getElementById('revisao-servico-descricao').textContent = form.elements.descricao.value.trim() || 'Sem descrição';
+        document.getElementById('revisao-servico-tempo').textContent = Number(form.elements.tempoMinimoMin.value) ? `${Number(form.elements.tempoMinimoMin.value)} minuto(s) após iniciar` : 'Sem tempo mínimo';
         document.getElementById('revisao-servico-valor').textContent = moeda(Number(form.elements.valorPadrao.value));
         const list = document.getElementById('revisao-servico-categorias'); list.replaceChildren();
         for (const row of categorias.querySelectorAll('.linha-tipo')) {
@@ -88,6 +92,7 @@
         if (salvando || editor.open) return;
         form.reset(); form.elements.id.value = servico?.id || ''; form.elements.nome.value = servico?.nome || '';
         form.elements.descricao.value = servico?.descricao || ''; form.elements.valorPadrao.value = servico?.valorPadrao ?? '';
+        form.elements.tempoMinimoMin.value = servico ? servico.tempoMinimoMin ?? 0 : 5;
         form.elements.ativo.checked = servico?.ativo !== false;
         form.elements.liberadoHospede.checked = servico?.liberadoHospede === true;
         categorias.innerHTML = ''; Object.entries(servico?.valoresPorTipo || {}).forEach(([tipo, valor]) => linhaCategoria(tipo, valor));
@@ -100,7 +105,7 @@
     async function carregar() {
         servicos = await api.get('/servicos');
         document.getElementById('servicos-resumo').textContent = `${servicos.length} serviço(s) · ${servicos.filter(s => s.ativo).length} disponível(is)`;
-        lista.innerHTML = servicos.length ? servicos.map(s => `<article class="service-card ${s.ativo ? '' : 'is-inactive'}"><div class="service-card-heading"><h2>${esc(s.nome)}</h2><span class="badge ${s.ativo ? 'st-limpo' : 'st-neutro'}">${s.ativo ? 'Ativo' : 'Inativo'}</span></div><p class="muted">${esc(s.descricao || 'Sem descrição cadastrada.')}</p><div class="service-price"><strong>${moeda(s.valorPadrao)}</strong><span>valor padrão</span></div>${Object.keys(s.valoresPorTipo || {}).length ? `<dl class="service-price-list">${Object.entries(s.valoresPorTipo).map(([tipo, valor]) => `<div><dt>${esc(tipo)}</dt><dd>${moeda(valor)}</dd></div>`).join('')}</dl>` : '<p class="muted service-price-note">Mesmo valor para todas as categorias de quarto.</p>'}<div class="form-actions"><button type="button" class="btn btn-secundario" data-editar-servico="${esc(s.id)}">Configurar serviço</button><button type="button" class="btn btn-link" data-ativar-servico="${esc(s.id)}">${s.ativo ? 'Desativar' : 'Ativar'}</button></div></article>`).join('') : '<div class="empty-state"><strong>Nenhum serviço cadastrado</strong><p>Cadastre o primeiro serviço para disponibilizá-lo à equipe e aos hóspedes.</p></div>';
+        lista.innerHTML = servicos.length ? servicos.map(s => `<article class="service-card ${s.ativo ? '' : 'is-inactive'}"><div class="service-card-heading"><h2>${esc(s.nome)}</h2><span class="badge ${s.ativo ? 'st-limpo' : 'st-neutro'}">${s.ativo ? 'Ativo' : 'Inativo'}</span></div><p class="muted">${esc(s.descricao || 'Sem descrição cadastrada.')}</p><p class="service-minimum-note">${Number(s.tempoMinimoMin) ? `Tempo mínimo: ${esc(String(s.tempoMinimoMin))} minuto(s)` : 'Sem tempo mínimo configurado'}</p><div class="service-price"><strong>${moeda(s.valorPadrao)}</strong><span>valor padrão</span></div>${Object.keys(s.valoresPorTipo || {}).length ? `<dl class="service-price-list">${Object.entries(s.valoresPorTipo).map(([tipo, valor]) => `<div><dt>${esc(tipo)}</dt><dd>${moeda(valor)}</dd></div>`).join('')}</dl>` : '<p class="muted service-price-note">Mesmo valor para todas as categorias de quarto.</p>'}<div class="form-actions"><button type="button" class="btn btn-secundario" data-editar-servico="${esc(s.id)}">Configurar serviço</button><button type="button" class="btn btn-link" data-ativar-servico="${esc(s.id)}">${s.ativo ? 'Desativar' : 'Ativar'}</button></div></article>`).join('') : '<div class="empty-state"><strong>Nenhum serviço cadastrado</strong><p>Cadastre o primeiro serviço para disponibilizá-lo à equipe e aos hóspedes.</p></div>';
     }
     function fechar() { if (!salvando) editor.close(); }
     function focarOrigem() {
@@ -124,7 +129,7 @@
             if (Object.hasOwn(valoresPorTipo, tipo)) return toast('Cada categoria pode aparecer uma única vez.', true);
             valoresPorTipo[tipo] = Number(valor);
         }
-        const body = { nome: form.elements.nome.value.trim(), descricao: form.elements.descricao.value.trim(), valorPadrao: Number(form.elements.valorPadrao.value), valoresPorTipo, ativo: form.elements.ativo.checked, liberadoHospede: form.elements.liberadoHospede.checked };
+        const body = { nome: form.elements.nome.value.trim(), descricao: form.elements.descricao.value.trim(), tempoMinimoMin: Number(form.elements.tempoMinimoMin.value), valorPadrao: Number(form.elements.valorPadrao.value), valoresPorTipo, ativo: form.elements.ativo.checked, liberadoHospede: form.elements.liberadoHospede.checked };
         salvando = true; wizard.setBusy(true); form.setAttribute('aria-busy', 'true'); document.getElementById('servico-status').textContent = 'Salvando serviço…';
         form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = true); novo.disabled = fecharButton.disabled = true;
         try {

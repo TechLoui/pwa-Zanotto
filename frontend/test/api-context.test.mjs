@@ -9,15 +9,17 @@ const deferred = () => { let resolve; const promise = new Promise(r => { resolve
 async function harness() {
   const storage = new Map(), calls = [];
   let token = async () => 'fixture-token', responder = async () => Response.json({ ok: true }), logouts = 0;
-  const context = vm.createContext({ window: { APP_CONFIG: { apiUrl: 'https://fixture.invalid/api' } }, Blob, AbortSignal,
+  const authUrl = 'https://fixture.invalid/assets/js/auth.js?v=current';
+  const context = vm.createContext({ window: { APP_CONFIG: { apiUrl: 'https://fixture.invalid/api', authModuleUrl: authUrl } }, Blob, AbortSignal, performance: { now: () => 1234 },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)), removeItem: key => storage.delete(key) },
     fetch: async (url, options) => { calls.push({ url, ...options, headers: { ...options.headers } }); return responder(calls.length); },
   });
   const auth = new vm.SyntheticModule(['getToken', 'logout'], function () {
     this.setExport('getToken', force => token(force)); this.setExport('logout', async () => { logouts++; });
   }, { context });
-  const module = new vm.SourceTextModule(source, { context, identifier: 'isolated-api.js' });
-  await module.link(specifier => { assert.equal(specifier, './auth.js'); return auth; }); await module.evaluate();
+  await auth.link(() => { throw new Error('Unexpected auth dependency'); }); await auth.evaluate();
+  const module = new vm.SourceTextModule(source, { context, identifier: 'isolated-api.js', importModuleDynamically: async specifier => { assert.equal(specifier, authUrl); return auth; } });
+  await module.link(() => { throw new Error('Unexpected static dependency'); }); await module.evaluate();
   return { ...module.namespace, storage, calls, setToken: fn => { token = fn; }, respond: fn => { responder = fn; }, logouts: () => logouts };
 }
 await test('contexto inicial nulo ignora preferência antiga do localStorage', async () => {
@@ -57,5 +59,31 @@ await test('retry401 conserva contexto original A durante refresh mesmo se módu
   h.setTenantContext('empresa-b'); refresh.resolve('fixture-refreshed-token'); await pending;
   const tenantsObserved = h.calls.map(call => call.headers['X-Empresa-Id']);
   assert.deepEqual(tenantsObserved, ['empresa-a', 'empresa-a']);
+});
+
+await test('falha de rede ao renovar token preserva sessão e não envia retry sem credencial', async () => {
+  const h = await harness(), unavailable = Object.assign(new Error('Offline'), { code: 'auth/network-request-failed' });
+  h.setTenantContext('empresa-a');
+  h.setToken(async force => { if (force) throw unavailable; return 'old-token'; });
+  h.respond(async () => Response.json({ error: 'expired' }, { status: 401 }));
+  await assert.rejects(h.api.get('/limpezas/ativas'), error => error === unavailable);
+  assert.equal(h.logouts(), 0); assert.equal(h.calls.length, 1);
+});
+
+await test('token renovado recusado encerra sessão uma vez e rejeita em vez de retornar dados vazios', async () => {
+  const h = await harness(); h.setTenantContext('empresa-a');
+  h.respond(async () => Response.json({ error: 'revoked' }, { status: 401 }));
+  await assert.rejects(h.api.get('/auth/me'), error => error.status === 401 && error.sessionCleared === true);
+  assert.equal(h.logouts(), 1);
+  assert.deepEqual(h.calls.map(call => call.headers['X-Empresa-Id']), ['empresa-a', 'empresa-a']);
+});
+
+await test('relógio usa amostra precisa do servidor e devolve cópia isolada da âncora', async () => {
+  const h = await harness(), stamp = '2026-11-29T12:00:00.789Z';
+  h.respond(async () => Response.json([{ id: 'execution', servidorAgora: stamp }], { headers: { Date: 'Sun, 29 Nov 2026 12:00:00 GMT' } }));
+  await h.api.get('/limpezas/ativas');
+  const first = h.getServerTimeAnchor(); assert.equal(first.serverEpochMs, Date.parse(stamp)); assert.equal(first.performanceMs, 1234);
+  first.serverEpochMs = 0;
+  assert.equal(h.getServerTimeAnchor().serverEpochMs, Date.parse(stamp));
 });
 

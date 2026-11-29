@@ -1,5 +1,5 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
-import { currentUser, logout } from './auth.js';
+const { currentUser, getToken, logout } = await import(window.APP_CONFIG.authModuleUrl);
 const { api, setTenantContext } = await import(window.APP_CONFIG.apiModuleUrl);
 const { applyBrand } = await import(window.APP_CONFIG.brandModuleUrl);
 // Cosmetic assets must never delay authentication or prevent reading the data.
@@ -17,6 +17,36 @@ import(window.APP_CONFIG.motionModuleUrl).then(motion => { animateNumber = motio
 const page = window.APP_CONFIG.page;
 
 export const state = { usuario: null, empresa: null };
+let bootAttempt = null, booted = false, hadSession = false, needsResume = false, lastVerified = 0, tenantWatchAdded = false;
+let recovery = null, initializationFailed = false;
+const blockedSurfaces = new Map();
+function suspendSession() {
+  needsResume = true;
+  window.dispatchEvent(new Event('zanotto:suspend'));
+}
+function recoverSession(error = null) {
+  if (!recovery) {
+    recovery = document.createElement('section'); recovery.id = 'session-recovery'; recovery.className = 'session-recovery';
+    recovery.setAttribute('aria-label', 'Reconectar acesso'); recovery.setAttribute('role', 'alert');
+    recovery.innerHTML = '<div class="session-recovery-card"><h2>Vamos retomar seu acesso</h2><p data-session-message></p><div class="form-actions"><button type="button" class="btn btn-primary" data-session-retry>Tentar novamente</button><button type="button" class="btn btn-secundario" data-session-logout>Trocar de conta</button></div></div>';
+    document.body.appendChild(recovery);
+    recovery.querySelector('[data-session-retry]').addEventListener('click', () => initializationFailed ? location.reload() : void startBoot(true));
+    recovery.querySelector('[data-session-logout]').addEventListener('click', logout);
+  }
+  initializationFailed = error?.authInitializationFailed === true;
+  recovery.querySelector('[data-session-message]').textContent = error ? (navigator.onLine === false ? 'Você está sem conexão. Sua conta continua salva neste aparelho.' : error.message || 'Não foi possível sincronizar agora. Sua conta continua conectada.') : 'Sincronizando sua sessão e seus serviços…';
+  recovery.querySelector('[data-session-retry]').disabled = !error;
+  recovery.hidden = false;
+  document.querySelectorAll('.app-workspace,.app-sidebar,.bottom-nav,.sidebar-toggle,.more-panel,#form-login').forEach(el => {
+    if (!blockedSurfaces.has(el)) blockedSurfaces.set(el, el.inert); el.inert = true;
+  });
+}
+function sessionVerified(initial = false) {
+  if (recovery) recovery.hidden = true;
+  blockedSurfaces.forEach((inert, element) => { if (element.isConnected) element.inert = inert; }); blockedSurfaces.clear();
+  needsResume = document.hidden; lastVerified = performance.now();
+  if (!document.hidden) window.dispatchEvent(new CustomEvent('zanotto:resume', { detail: { initial } }));
+}
 
 let readyResolve;
 const ready = new Promise((r) => (readyResolve = r));
@@ -111,10 +141,13 @@ async function escolherEmpresaSuperAdmin() {
   state.empresa = empresas.find((e) => e.id === ativa) || null;
   setTenantContext(ativa);
   renderHeaderProperty(state.empresa, empresas, ativa);
-  window.addEventListener('storage', event => {
-    if (event.key !== 'empresaAtiva' && event.key !== null) return;
-    if (localStorage.getItem('empresaAtiva') !== ativa) { document.body.inert = true; location.reload(); }
-  });
+  if (!tenantWatchAdded) {
+    tenantWatchAdded = true;
+    window.addEventListener('storage', event => {
+      if (event.key !== 'empresaAtiva' && event.key !== null) return;
+      if (localStorage.getItem('empresaAtiva') !== ativa) { document.body.inert = true; location.reload(); }
+    });
+  }
 
   applyBrand(state.empresa);
   if (!ativa && location.pathname !== '/empresas') {
@@ -124,28 +157,37 @@ async function escolherEmpresaSuperAdmin() {
   return true;
 }
 
-async function boot() {
+async function boot(resuming = false) {
   const user = await currentUser();
+  hadSession = Boolean(user);
+  if (resuming && user) await getToken(); // Firebase renews an expired token; no forced refresh per focus.
 
   if (page.public) {
     if (user && location.pathname === '/login') {
       try {
         const me = await api.get('/auth/me');
         location.replace(me.usuario.role === 'super_admin' ? '/empresas' : '/');
-      } catch { await logout(); }
+      } catch (error) { if (error.sessionCleared) return; if ([401, 403, 404].includes(error.status)) return logout(); throw error; }
     }
+    if (!user) sessionVerified(!booted);
     return readyResolve();
   }
   if (!user) return (location.href = '/login');
 
   try {
     const me = await api.get('/auth/me');
+    if (booted && (me.usuario.uid !== state.usuario.uid || me.usuario.role !== state.usuario.role || me.usuario.empresaId !== state.usuario.empresaId)) {
+      document.body.inert = true; location.reload(); return;
+    }
     state.usuario = me.usuario;
     state.empresa = me.empresa;
   } catch (e) {
-    alert(e.message);
-    return logout();
+    if (e.sessionCleared) return;
+    if ([401, 403, 404].includes(e.status)) return logout();
+    throw e;
   }
+
+  if (booted) { sessionVerified(false); return; }
 
   const role = state.usuario.role;
   if (page.roles.length && !page.roles.includes(role)) return (location.href = '/');
@@ -168,8 +210,32 @@ async function boot() {
   }
 
   document.body.classList.remove('is-loading');
+  booted = true;
   readyResolve();
+  sessionVerified(true);
 }
+
+function startBoot(resuming = false) {
+  if (bootAttempt) return bootAttempt;
+  if (resuming) { suspendSession(); if (hadSession || !page.public) recoverSession(); }
+  bootAttempt = boot(resuming).catch(error => {
+    suspendSession();
+    if (error.status !== 401) recoverSession(error);
+  }).finally(() => { bootAttempt = null; });
+  return bootAttempt;
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspendSession();
+  else if (needsResume) void startBoot(true);
+});
+window.addEventListener('pagehide', suspendSession);
+window.addEventListener('pageshow', event => { if (event.persisted) { suspendSession(); void startBoot(true); } });
+window.addEventListener('online', () => { if (needsResume || recovery && !recovery.hidden) void startBoot(true); });
+window.addEventListener('offline', () => {
+  suspendSession(); if (hadSession || !page.public) recoverSession(new Error('Você está sem conexão. Sua conta continua salva neste aparelho.'));
+});
+window.addEventListener('focus', () => { if (needsResume && !document.hidden && performance.now() - lastVerified > 1000) void startBoot(true); });
 
 if ('serviceWorker' in navigator) {
   const registerServiceWorker = () => navigator.serviceWorker.register('/sw.js').catch(console.warn);
@@ -177,7 +243,4 @@ if ('serviceWorker' in navigator) {
   else window.addEventListener('load', registerServiceWorker, { once: true });
 }
 
-boot().catch(e => {
-  document.body.classList.remove('is-loading');
-  toast(e.message || 'Não foi possível carregar o painel. Atualize a página.', true);
-});
+void startBoot();

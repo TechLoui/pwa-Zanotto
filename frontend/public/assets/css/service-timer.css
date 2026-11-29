@@ -1,0 +1,16 @@
+.service-timer { margin: 18px 0 15px; padding: 17px 18px; border: 1px solid #eadbc9; border-radius: 19px; background: #fbf7f1; color: var(--texto); }
+.service-timer-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
+.service-timer-heading > span { color: var(--muted); font-size: 12px; }
+.service-timer-heading > strong { font-size: 28px; line-height: 1.25; letter-spacing: -.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.service-timer-detail { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px 14px; margin-top: 11px; font-size: 11px; line-height: 1.6; color: var(--muted); }
+.service-timer-detail > [data-service-remaining] { color: var(--cor-escura); font-weight: 650; font-variant-numeric: tabular-nums; }
+.service-timer > small { display: block; margin-top: 7px; font-size: 11px; line-height: 1.6; color: var(--muted); }
+.service-timer.is-ready { border-color: #c9ddce; background: #f3f8f3; }
+.service-timer.is-ready > small { color: #317246; }
+.service-timer.is-unsynced { border-color: var(--borda); background: #f8f6f3; }
+.service-records-table .service-timer { min-width: 190px; margin: 9px 0 0; padding: 11px 12px; border-radius: 13px; }
+.service-records-table .service-timer-heading > strong { font-size: 19px; }
+.service-records-table .service-timer-heading > span, .service-records-table .service-timer-detail, .service-records-table .service-timer > small { font-size: 10px; }
+.service-minimum-note { padding: 10px 0 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 600px) { .service-timer { padding: 15px 14px; }.service-timer-heading > strong { font-size: 26px; }.service-records-table .service-timer { min-width: 0; } }
+@media print { .service-timer { display: none !important; } }

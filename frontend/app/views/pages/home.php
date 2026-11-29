@@ -84,9 +84,10 @@
 </dialog>
 
 <script type="module">
-    import { api } from '<?= asset('js/api.js') ?>';
+    import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
+    import { createServiceTimerController, timerMarkup, formatDuration } from '<?= asset('js/service-timer.js') ?>';
     import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
     import { tirarFoto } from <?= json_encode(asset('js/camera.js'), JSON_UNESCAPED_SLASHES) ?>;
 
@@ -95,11 +96,24 @@
     let ocupada = false; // não recarrega a lista enquanto a câmera/envio está em uso
     let roomServiceStaff = null;
     let maidRoomMap = null;
+    let tarefasCamareira = new Map(), carregandoCamareira = null;
+    const serviceTimers = createServiceTimerController({ root: document.getElementById('lista-tarefas'), getServerTimeAnchor, onChange: atualizarFinalizacao });
+
+    function atualizarFinalizacao() {
+        document.querySelectorAll('#lista-tarefas [data-acao="concluir"]').forEach(button => {
+            const task = tarefasCamareira.get(button.dataset.id), clock = serviceTimers.state(task);
+            const falta = Math.max(0, minFotos - (task?.fotos || []).length);
+            button.disabled = ocupada || !clock.synchronized || !clock.canConclude || falta > 0;
+            const label = !clock.synchronized ? 'Sincronizando tempo…' : !clock.valid ? 'Horário de início indisponível' : falta ? `Tire mais ${falta} foto(s) para finalizar` : clock.remainingMs > 0 ? `Aguarde ${formatDuration(Math.ceil(clock.remainingMs / 1000) * 1000)}` : 'Finalizar limpeza';
+            if (button.textContent.trim() !== label) button.textContent = label;
+        });
+    }
 
     function blocoFotos(t) {
         const qtd = (t.fotos || []).length;
         const falta = Math.max(0, minFotos - qtd);
         return `
+            ${timerMarkup(t, esc)}
             <div class="fotos" data-fotos="${esc(t.id)}">
                 <div class="fotos-thumbs"></div>
                 <button type="button" class="btn btn-secundario btn-grande" data-foto="${esc(t.id)}" data-quarto="${esc(t.quartoNumero)}">
@@ -107,7 +121,7 @@
                 </button>
                 <small class="muted">${qtd} foto(s)${minFotos ? ` · mínimo ${minFotos}` : ''}</small>
             </div>
-            <button class="btn btn-sucesso btn-grande" data-acao="concluir" data-id="${esc(t.id)}" ${falta ? 'disabled' : ''}>
+            <button class="btn btn-sucesso btn-grande" data-acao="concluir" data-id="${esc(t.id)}" disabled>
                 ${falta ? `Tire mais ${falta} foto(s) para finalizar` : 'Finalizar limpeza'}
             </button>`;
     }
@@ -123,13 +137,17 @@
     }
 
     async function carregarCamareira({ forcar = false } = {}) {
+        if (carregandoCamareira) return carregandoCamareira;
         if (ocupada && !forcar) return;
-        const [tarefas, resumo, regras, quartos] = await Promise.all([
-            api.get('/limpezas/ativas'),
+        carregandoCamareira = (async () => {
+        const [taskResponse, resumo, regras, quartos] = await Promise.all([
+            api.get('/limpezas/ativas').then(records => ({ records, receivedAt: performance.now() })),
             api.get(`/financeiro/resumo?de=${inicioDoMesISO()}&ate=${hojeISO()}`),
             api.get('/limpezas/regras'),
             api.get('/quartos'),
         ]);
+        const tarefas = taskResponse.records;
+        tarefasCamareira = new Map(tarefas.map(task => [task.id, task]));
         maidRoomMap?.setRooms(quartos);
         minFotos = regras.minFotosConclusao || 0;
         animateNumber('qtd-pendentes', tarefas.length, { format: 'integer' });
@@ -150,7 +168,11 @@
                     : blocoFotos(t)}
             </div>`).join('')
             : '<p class="muted">Você ainda não tem serviços em aberto. Escolha uma demanda disponível no mapa de quartos ou nos pedidos dos hóspedes.</p>';
+        const serverEpochMs = tarefas.map(task => Date.parse(task.servidorAgora || '')).find(Number.isFinite);
+        serviceTimers.sync(tarefas, { anchor: Number.isFinite(serverEpochMs) ? { serverEpochMs, performanceMs: taskResponse.receivedAt } : getServerTimeAnchor() });
         tarefas.filter(t => t.status === 'em_andamento').forEach(t => carregarMiniaturas(t).catch(() => {}));
+        })().catch(error => { serviceTimers.suspend(); throw error; }).finally(() => { carregandoCamareira = null; });
+        return carregandoCamareira;
     }
 
     const lista = document.getElementById('lista-tarefas');
@@ -160,6 +182,7 @@
         if (foto) {
             ocupada = true;
             maidRoomMap?.setBusy(true);
+            atualizarFinalizacao();
             try {
                 const blob = await tirarFoto({ legenda: `${state.empresa?.nome || ''} · Quarto ${foto.dataset.quarto}` });
                 if (blob) {
@@ -170,32 +193,40 @@
             } catch (e) { toast(e.message, true); }
             ocupada = false;
             maidRoomMap?.setBusy(false);
-            return carregarCamareira({ forcar: true });
+            await carregarCamareira({ forcar: true }).catch(e => toast(e.message, true));
+            atualizarFinalizacao();
+            return;
         }
 
         const rem = ev.target.closest('[data-remover]');
         if (rem) {
             if (!confirm('Apagar esta foto?')) return;
             ocupada = true; maidRoomMap?.setBusy(true);
+            atualizarFinalizacao();
             try {
                 await api.del(`/limpezas/${rem.dataset.limpeza}/fotos/${rem.dataset.remover}`);
                 await carregarCamareira({ forcar: true });
             } catch (e) { toast(e.message, true); }
-            finally { ocupada = false; maidRoomMap?.setBusy(false); }
+            finally { ocupada = false; maidRoomMap?.setBusy(false); atualizarFinalizacao(); }
             return;
         }
 
         const btn = ev.target.closest('[data-acao]');
-        if (!btn) return;
+        if (!btn || btn.disabled) return;
+        if (btn.dataset.acao === 'concluir') {
+            const task = tarefasCamareira.get(btn.dataset.id), clock = serviceTimers.state(task);
+            if (!clock.synchronized || !clock.canConclude || (task?.fotos || []).length < minFotos) { atualizarFinalizacao(); return; }
+        }
         if (btn.dataset.acao === 'concluir' && !confirm('Confirmar que a limpeza foi finalizada?')) return;
         ocupada = true; maidRoomMap?.setBusy(true);
+        atualizarFinalizacao();
         btn.disabled = true;
         try {
             await api.post(`/limpezas/${btn.dataset.id}/${btn.dataset.acao}`, {});
             toast(btn.dataset.acao === 'iniciar' ? 'Limpeza iniciada' : 'Limpeza finalizada!');
             await carregarCamareira({ forcar: true });
-        } catch (e) { toast(e.message, true); btn.disabled = false; }
-        finally { ocupada = false; maidRoomMap?.setBusy(false); }
+        } catch (e) { toast(e.message, true); await carregarCamareira({ forcar: true }).catch(() => {}); }
+        finally { ocupada = false; maidRoomMap?.setBusy(false); atualizarFinalizacao(); }
     });
 
     // =================== Gestor ===================
@@ -438,6 +469,16 @@
     window.addEventListener('pageshow', renderManualRefresh);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) renderManualRefresh(); });
     window.addEventListener('pagehide', () => { clearInterval(refreshTimer); refreshTimer = 0; });
+    window.addEventListener('zanotto:resume', event => {
+        if (event.detail?.initial || !state.usuario) return;
+        if (state.usuario.role === 'camareira') {
+            // Camera/upload completion already refreshes the task snapshot. Do not
+            // replace the list while that operation is still in progress.
+            if (ocupada) return;
+            carregarCamareira({ forcar: true }).catch(e => toast('Não foi possível sincronizar seus serviços. Confira a conexão.', true));
+            roomServiceStaff?.refresh();
+        } else carregarGestor().catch(() => toast('Não foi possível atualizar o painel. Confira a conexão.', true));
+    });
 
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {

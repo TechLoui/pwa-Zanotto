@@ -3,6 +3,8 @@ const { firebase: fbConfig, sdkVersion, authEmulatorUrl } = window.APP_CONFIG;
 const base = `https://www.gstatic.com/firebasejs/${sdkVersion}`;
 
 let sdk, initializationError;
+let refreshPending = null;
+const rejectedCodes = new Set(['auth/user-disabled', 'auth/user-token-expired', 'auth/invalid-user-token', 'auth/user-not-found', 'auth/invalid-refresh-token']);
 export let auth = null;
 try {
   if (!fbConfig.apiKey || !fbConfig.projectId) throw new Error('O acesso ainda não foi configurado. Fale com o administrador.');
@@ -13,6 +15,7 @@ try {
   await sdk.setPersistence(auth, sdk.browserLocalPersistence);
 } catch (e) {
   initializationError = e.message?.includes('configurado') ? e : new Error('Não foi possível conectar ao acesso. Confira sua conexão e atualize a página.');
+  initializationError.authInitializationFailed = true;
 }
 
 const MENSAGENS = {
@@ -36,7 +39,8 @@ export async function login(email, senha) {
     } catch { throw new Error('Não foi possível conectar ao sistema. Tente novamente em instantes.'); }
     const data = await response.json().catch(() => null);
     if (!response.ok || !data?.usuario) {
-      await sdk.signOut(auth);
+      // A temporary API/network failure must not erase the persisted Firebase session.
+      if ([401, 403, 404].includes(response.status)) await sdk.signOut(auth);
       throw new Error(data?.error || 'Não foi possível validar seu perfil. Fale com o administrador.');
     }
     return { user: cred.user, destination: data.usuario.role === 'super_admin' ? '/empresas' : '/' };
@@ -53,7 +57,9 @@ export async function logout() {
 
 /** Resolve com o usuário atual (ou null) assim que o Firebase terminar de carregar. */
 export function currentUser() {
-  if (!auth || initializationError) return Promise.resolve(null);
+  if (initializationError) return Promise.reject(initializationError);
+  if (!auth) return Promise.resolve(null);
+  if (typeof auth.authStateReady === 'function') return auth.authStateReady().then(() => auth.currentUser);
   return new Promise((resolve) => {
     const unsub = sdk.onAuthStateChanged(auth, (u) => { unsub(); resolve(u); });
   });
@@ -61,5 +67,17 @@ export function currentUser() {
 
 export async function getToken(forceRefresh = false) {
   const u = auth?.currentUser || (await currentUser());
-  return u ? u.getIdToken(forceRefresh) : null;
+  if (!u) return null;
+  try {
+    if (!forceRefresh) return await u.getIdToken();
+    if (!refreshPending || refreshPending.uid !== u.uid) {
+      const pending = { uid: u.uid };
+      pending.promise = u.getIdToken(true).finally(() => { if (refreshPending === pending) refreshPending = null; });
+      refreshPending = pending;
+    }
+    return await refreshPending.promise;
+  } catch (error) {
+    if (rejectedCodes.has(error.code)) { error.status = 401; await sdk.signOut(auth); }
+    throw error;
+  }
 }
