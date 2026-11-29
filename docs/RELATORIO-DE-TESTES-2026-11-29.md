@@ -450,3 +450,49 @@ Esses testes usaram respostas e escritas somente em memória, sem criação de
 usuários, propriedades ou serviços reais e sem consultas Artax ou outras
 integrações externas. Os resultados não substituem a futura homologação do
 Storage ou o pareamento real do WhatsApp.
+
+## Integração Artax: status, logs e métricas
+
+A tela Integração Artax passou a ser somente leitura. Foram removidos os campos
+de credenciais, configuração de webhook e acionamento da sincronização. O painel
+distingue configuração pronta, integração habilitada e rotina automática ativa
+ou pausada. A data registrada pelo backend aparece como última tentativa, sem
+ser apresentada como prova de comunicação atual.
+
+O endpoint protegido `GET /integracoes/artax/monitoramento` lê a configuração
+existente e métricas em memória. O cliente contabiliza tentativas HTTP reais,
+sucessos/falhas, 429 e latência, separando cache, deduplicação e bloqueios locais.
+Há 24 faixas horárias e até 50 eventos sanitizados por propriedade. A interface
+informa início do processo, reinício dos contadores e escopo exclusivo do PWA.
+Não inclui tráfego dos motores nem histórico anterior à instrumentação.
+
+**Backend:** 98 testes unitários aprovados, incluindo 36 focados em cliente
+Artax/telemetria; 4 testes E2E aprovados, sem skips, com emuladores isolados do
+projeto demo. Conferidos contagem de retries, economia por cache/deduplicação,
+falhas de rede, 429, limites de memória, expiração e isolamento de propriedade.
+O GET não descriptografou credenciais, criou cliente Artax, alterou documentos
+ou disparou sincronização. Testados 401 sem login, 403 camareira, seleção de
+propriedade obrigatória para administrador e impossibilidade de forjar outra
+propriedade com token de gestor.
+
+**Interface simulada:** layouts de 1366, 390 e 320 px aprovados. Conferidos
+carregamento sem zeros inventados, medições vazias, dados existentes, filtros
+locais dos eventos, textos escapados, erro inicial e erro de atualização que
+preserva dados/horário. O botão limita leituras manuais a três minutos, com
+contador, proteção contra duplicação e persistência após recarga. Não houve
+polling, PUT, POST ou tráfego externo nesses testes. O foco final de 320 px
+confirmou gráfico com largura disponível e de conteúdo iguais (258 px).
+
+**Ambiente real:** backend `446b822` publicado com sucesso no Railway,
+deploy `06de2f5d-eab9-4dc4-be19-c835267182ce`. Login real e tela localhost
+aprovados em 1366×600. A Casa Zanotto apareceu configurada e habilitada, com
+`JOBS_ENABLED=false` e rotina automática pausada. Uma leitura inicial e uma
+atualização manual retornaram HTTP 200; filtros e clique duplicado não repetiram
+consultas. Totais e logs permaneceram zerados, sem chamadas Artax, escritas na
+API, alterações de status dos quartos ou mudanças de credenciais. Consulta
+sem login retornou 401. Não houve erros JavaScript ou overflow.
+
+Evidência sanitizada: [validação real do monitoramento](VALIDACAO-ARTAX-MONITORAMENTO-REAL-2026-11-29.json).
+PHP e compilação dos 31 scripts inline passaram. Pacote Hostinger atualizado
+com 67 arquivos, sem configurações ou credenciais privadas. Detalhes do escopo
+e da retenção em [Monitoramento Artax](MONITORAMENTO-ARTAX.md).

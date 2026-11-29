@@ -72,9 +72,10 @@ As alterações de código lidas durante esta auditoria incluem:
   autenticação.
 - Bloqueio de sincronizações concorrentes/repetidas e intenções de sincronização
   gravadas no Firestore para reconciliar falhas de atualização do quarto no Artax.
-- Suporte ao modo legado `ClientId`/`ClientSecret` implementado no backend e
-  na tela de integração, reutilizando as credenciais atuais. A suíte final cobre
-  esse modo; a homologação com os serviços reais ainda está pendente.
+- Suporte ao modo legado `ClientId`/`ClientSecret` no backend, reutilizando as
+  credenciais atuais. A tela de integração apresenta somente status, logs e
+  métricas do PWA. A suíte cobre esse modo; a homologação do ciclo operacional
+  com os serviços reais ainda está pendente.
 - Associação local do Firebase ao projeto `cutroom-9104a` em `.firebaserc`.
 - Pagamento com booleano validado, limite de 200 itens, validação de conclusão
   antes de qualquer gravação e histórico em

@@ -22,7 +22,7 @@ $secondary = [
     ['/configuracoes', 'Configurações', 'settings', $management, 'Conferência, serviços e preferências'],
     ['/whatsapp', 'WhatsApp', 'whatsapp', $management, 'Conexão e avisos para a equipe'],
     ['/empresas', 'Propriedades', 'properties', 'super_admin', 'As casas do grupo'],
-    ['/integracao', 'Integração Artax', 'integration', $management, 'Conexão com a recepção'],
+    ['/integracao', 'Integração Artax', 'integration', $management, 'Monitoramento da sincronização'],
 ];
 $secondaryActive = in_array($currentPath, array_column($secondary, 0), true) || str_starts_with($currentPath, '/configuracoes/');
 $navLink = static function (array $item, string $class = '') use ($currentPath): void {
@@ -56,6 +56,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/quartos'): ?><link rel="stylesheet" href="<?= asset('css/room-filters.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-reports.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/financeiro'): ?><link rel="stylesheet" href="<?= asset('css/finance-overview.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/integracao'): ?><link rel="stylesheet" href="<?= asset('css/artax-monitor.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/configuracoes'): ?><link rel="stylesheet" href="<?= asset('css/settings.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/motion.css') ?>">
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>

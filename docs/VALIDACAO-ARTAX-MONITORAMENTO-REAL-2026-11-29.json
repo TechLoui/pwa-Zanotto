@@ -1,0 +1,76 @@
+{
+  "passed": true,
+  "phase": "complete",
+  "backend": "https://pwa-zanotto-production.up.railway.app/api",
+  "viewport": {
+    "width": 1366,
+    "height": 600
+  },
+  "apiWrites": 0,
+  "blockedPmsCalls": 0,
+  "pageErrors": 0,
+  "consoleErrors": 0,
+  "monitorReads": 2,
+  "apiReadPaths": [
+    "/api/auth/me",
+    "/api/auth/me",
+    "/api/empresas",
+    "/api/empresas",
+    "/api/auth/me",
+    "/api/empresas",
+    "/api/integracoes/artax/monitoramento",
+    "/api/integracoes/artax/monitoramento"
+  ],
+  "unauthenticatedStatus": 401,
+  "snapshots": [
+    {
+      "configurado": true,
+      "ativo": true,
+      "jobsEnabled": false,
+      "sincronizacaoAutomatica": false,
+      "limiteReqMin": 30,
+      "inicioEm": "2026-11-29T08:41:36.390Z",
+      "totais": {
+        "requisicoes": 0,
+        "sucessos": 0,
+        "falhas": 0,
+        "limite429": 0,
+        "retries": 0,
+        "cacheHits": 0,
+        "deduplicadas": 0,
+        "economizadas": 0,
+        "bloqueadasLocalmente": 0,
+        "latenciaMediaMs": null,
+        "latenciaMaxMs": null
+      },
+      "logCount": 0
+    },
+    {
+      "configurado": true,
+      "ativo": true,
+      "jobsEnabled": false,
+      "sincronizacaoAutomatica": false,
+      "limiteReqMin": 30,
+      "inicioEm": "2026-11-29T08:41:36.390Z",
+      "totais": {
+        "requisicoes": 0,
+        "sucessos": 0,
+        "falhas": 0,
+        "limite429": 0,
+        "retries": 0,
+        "cacheHits": 0,
+        "deduplicadas": 0,
+        "economizadas": 0,
+        "bloqueadasLocalmente": 0,
+        "latenciaMediaMs": null,
+        "latenciaMaxMs": null
+      },
+      "logCount": 0
+    }
+  ],
+  "noPageOverflow": true,
+  "dashboardVisible": true,
+  "metricsReadable": true,
+  "lastObservationVisible": true,
+  "cooldownVisible": true
+}

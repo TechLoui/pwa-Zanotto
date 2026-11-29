@@ -68,9 +68,9 @@ administrativo. Esconder o menu, isoladamente, não comprova autorização no se
    ser comparados a uma fotografia antiga como se fossem fixos.
 3. Usar busca e filtros dos quartos. A soma de limpos, sujos e em limpeza deve
    corresponder ao total exibido, sem duplicar acomodações.
-4. Na Integração Artax, conferir modo Client ID/Client Secret, conexão cadastrada,
-   última sincronização e eventual erro. Os campos devem preservar as credenciais
-   salvas sem exibir seus valores. **Não salvar nem mudar o modo de autenticação.**
+4. Na Integração Artax, conferir configuração, integração habilitada, situação da
+   rotina automática, última tentativa e eventual erro. A tela apresenta somente
+   status, logs e métricas, sem campos de credenciais ou acionamento da sincronização.
 5. Abrir Equipe, Serviços e Financeiro apenas para consulta. Conferir que os dados
    pertencem à Casa Zanotto e que valores/períodos exibidos fazem sentido.
 6. Abrir **Perfil da propriedade** pelo cabeçalho; o administrador também pode
@@ -89,6 +89,13 @@ somente uma propriedade cadastrada, confirmar seleção da Casa e manutenção d
 contexto. A troca entre duas marcas e o isolamento entre propriedades só podem
 ser repetidos quando houver outra propriedade real autorizada ou em homologação
 separada; não criar uma segunda propriedade fictícia na produção.
+
+Na Integração Artax, conferir o início da observação antes dos totais: as métricas
+e os últimos 50 registros são deste processo do PWA, reiniciam com o backend e
+não incluem os motores. Trocar filtros dos logs não faz consultas. **Atualizar
+painel** consulta somente o backend, uma vez a cada três minutos; em erro, mantém
+o último resultado com aviso de desatualização. Detalhes em
+[Monitoramento Artax](MONITORAMENTO-ARTAX.md).
 
 ### Camareira: consulta da operação
 
@@ -232,10 +239,10 @@ Outra camareira não deve conseguir iniciar/concluir a tarefa de quem a recebeu.
 A criação repetida deve manter uma única tarefa ativa por quarto. Conferir essas
 restrições nos emuladores se não houver uma situação real adequada na operação.
 
-**Sincronizar agora não é uma consulta inocente:** pode abrir tarefas e ordens
-para quartos sujos/check-outs detectados. Não usar repetidamente nem na etapa de
-somente leitura. O painel consulta a API do PWA; não é necessário pressionar esse
-botão para atualizar a visualização.
+**A sincronização pela API legada não é uma consulta inocente:** pode abrir
+tarefas e ordens para quartos sujos/check-outs detectados. Não executar na etapa
+de somente leitura. A tela Integração Artax não oferece esse acionamento;
+**Atualizar painel** consulta somente o monitoramento local do backend.
 
 A atualização da interface acontece aproximadamente a cada minuto; a detecção
 periódica Artax usa cinco minutos e depende de `JOBS_ENABLED=true`. Se houver

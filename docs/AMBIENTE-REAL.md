@@ -12,8 +12,9 @@ foram preservados. A validação completa desta rodada está no
 
 - Frontend PHP em `http://localhost:8080`, com a configuração Web do projeto
   Firebase `cutroom-9104a` e sem Auth Emulator.
-- Backend em `http://localhost:3000`, iniciado por `npm run dev:real` em
-  `backend/`, ou `node --env-file=.env.real src/server.js` nessa pasta.
+- Frontend local apontando para a API publicada no Railway. O backend em
+  `http://localhost:3000` é uma opção de execução local com `npm run dev:real`
+  em `backend/`; não é a API usada pela configuração ativa do frontend.
 - Configuração privada em `backend/.env.real`; configuração Web local em
   `frontend/app/config.local.php`. Ambos são ignorados pelo Git.
 - Uma única propriedade real, `Casa Zanotto`, com logo oficial e um administrador
@@ -83,9 +84,10 @@ perfil administrativo, Casa, 26 acomodações e consultas de módulos respondera
 HTTP 200. O CORS aceitou o domínio final e localhost; uma origem externa não
 recebeu autorização. A consulta protegida sem login retornou 401.
 `JOBS_ENABLED=false` mantém
-as rotinas pausadas; sincronização manual e ações de limpeza continuam
-podendo alterar a operação Artax. O frontend local segue apontando para
-`localhost:3000`. O domínio PHP confirmado é `app.grupozanotto.com.br`, na
+as rotinas pausadas; sincronização pela API legada e ações de limpeza continuam
+podendo alterar a operação Artax. A tela Integração Artax é somente de
+monitoramento e não aciona sincronizações. O frontend local aponta para a API
+Railway. O domínio PHP confirmado é `app.grupozanotto.com.br`, na
 Hostinger. Esse hostname já está autorizado no Firebase Auth, preservando os
 domínios anteriores. DNS, HTTPS e envio dos arquivos PHP ainda estão pendentes.
 
