@@ -54,7 +54,7 @@ export function createProductivityReport({ api, toast = () => {}, getUsers = () 
     syncButtons('period', value);
   }
   function serviceControls() {
-    const hidden = field('tipo').value === 'areas'; form.querySelector('[data-report-service-group]').hidden = hidden;
+    const hidden = ['areas', 'avulsas'].includes(field('tipo').value); form.querySelector('[data-report-service-group]').hidden = hidden;
     form.querySelectorAll('[data-report-scope]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.reportScope === field('tipo').value)));
   }
   function renderTeam() {
@@ -65,12 +65,12 @@ export function createProductivityReport({ api, toast = () => {}, getUsers = () 
       const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.value = user.id; checkbox.dataset.reportMaid = ''; checkbox.checked = !allTeam && selected.has(user.id); checkbox.disabled = busy;
       const avatar = document.createElement('span'); avatar.className = 'productivity-person-avatar'; avatar.setAttribute('aria-hidden', 'true'); avatar.textContent = user.nome.trim().slice(0, 1).toLocaleUpperCase('pt-BR');
       const content = document.createElement('span'); const name = document.createElement('strong'); name.textContent = user.nome;
-      const note = document.createElement('small'); note.textContent = user.ativo ? 'Camareira' : 'Histórico disponível'; content.append(name, note);
+      const note = document.createElement('small'); note.textContent = user.ativo ? user.tipoFuncionarioNome || 'Funcionário' : 'Histórico disponível'; content.append(name, note);
       label.append(checkbox, avatar, content); list.append(label);
     }
     if (!list.children.length) { const empty = document.createElement('p'); empty.className = 'productivity-empty'; empty.textContent = search ? 'Nenhum nome encontrado.' : 'A equipe será conferida ao gerar o relatório.'; list.append(empty); }
     form.querySelector('[data-report-all]').setAttribute('aria-pressed', String(allTeam));
-    form.querySelector('[data-report-team-summary]').textContent = allTeam ? 'Toda a equipe, incluindo o histórico do período.' : `${selected.size} camareira(s) selecionada(s)`;
+    form.querySelector('[data-report-team-summary]').textContent = allTeam ? 'Toda a equipe, incluindo o histórico do período.' : `${selected.size} funcionário(s) selecionado(s)`;
   }
   function renderServices(defaultId = '') {
     const list = form.querySelector('[data-report-service-list]'); list.replaceChildren();
@@ -84,7 +84,7 @@ export function createProductivityReport({ api, toast = () => {}, getUsers = () 
   }
   function reportFilters() {
     return { de: field('de').value, ate: field('ate').value, base: field('base').value, tipo: field('tipo').value,
-      camareiraIds: allTeam ? [] : [...selected].sort(), servicoId: field('tipo').value === 'areas' ? '' : field('servicoId').value };
+      camareiraIds: allTeam ? [] : [...selected].sort(), servicoId: ['areas','avulsas'].includes(field('tipo').value) ? '' : field('servicoId').value };
   }
   function validate(index) {
     if (index === 0) {
@@ -92,7 +92,7 @@ export function createProductivityReport({ api, toast = () => {}, getUsers = () 
       if (!realDate(de) || !realDate(ate) || de > ate) return 'Confira as datas do período.';
       if ((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86400000 + 1 > 366) return 'Escolha um período de até 366 dias.';
     }
-    if (index === 1 && !allTeam && (!selected.size || selected.size > 50)) return 'Selecione de 1 a 50 camareiras ou escolha toda a equipe.';
+    if (index === 1 && !allTeam && (!selected.size || selected.size > 50)) return 'Selecione de 1 a 50 funcionários ou escolha toda a equipe.';
     if (index === 3 && !field('titulo').value.trim()) return 'Dê um título ao relatório.';
     return true;
   }
@@ -102,8 +102,8 @@ export function createProductivityReport({ api, toast = () => {}, getUsers = () 
     const content = [field('graficos').checked && 'Gráficos', field('comparativo').checked && 'Comparativo', field('financeiro').checked && 'Valores e pagamentos'].filter(Boolean);
     const summary = { titulo: field('titulo').value.trim(), periodo: `${dateLabel(values.de)} a ${dateLabel(values.ate)}`,
       base: values.base === 'conclusao' ? 'Data de conclusão dos serviços' : 'Data de solicitação · situação atual dos serviços', equipe: names,
-      escopo: { todos: 'Quartos e áreas adicionais', quartos: 'Quartos', areas: 'Áreas adicionais' }[values.tipo],
-      servico: values.tipo === 'areas' ? 'Demandas das áreas' : values.servicoId ? services.find(service => service.id === values.servicoId)?.nome || 'Serviço anterior' : 'Todos os serviços', conteudo: content.join(' · ') || 'Resumo operacional' };
+      escopo: { todos: 'Quartos, áreas e tarefas avulsas', quartos: 'Quartos', areas: 'Áreas adicionais', avulsas: 'Tarefas avulsas' }[values.tipo],
+      servico: values.tipo === 'areas' ? 'Demandas das áreas' : values.tipo === 'avulsas' ? 'Tarefas avulsas' : values.servicoId ? services.find(service => service.id === values.servicoId)?.nome || 'Serviço anterior' : 'Todos os serviços', conteudo: content.join(' · ') || 'Resumo operacional' };
     form.querySelectorAll('[data-report-review]').forEach(item => { item.textContent = summary[item.dataset.reportReview]; });
   }
   function setBusy(value) {
@@ -152,8 +152,8 @@ export function createProductivityReport({ api, toast = () => {}, getUsers = () 
         <form><ol class="wizard-steps" aria-label="Etapas do relatório"><li data-wizard-label>Período</li><li data-wizard-label>Equipe</li><li data-wizard-label>Serviços</li><li data-wizard-label>Conteúdo</li><li data-wizard-label>Revisão</li></ol><p data-wizard-progress class="sr-only" aria-live="polite"></p>
         <div data-report-body class="productivity-report-body">
         <section data-wizard-step><h3>Qual período você quer ver?</h3><div class="productivity-choice-row" role="group" aria-label="Período"><button type="button" data-report-period="week">7 dias</button><button type="button" data-report-period="month">Este mês</button><button type="button" data-report-period="custom">Personalizar</button></div><div class="productivity-date-fields"><label>De<input type="date" name="de" required></label><label>Até<input type="date" name="ate" required></label></div><span class="productivity-field-label">Usar a data de</span><input name="base" type="hidden" value="conclusao"><div class="productivity-base-options" role="group" aria-label="Base do período"><button type="button" data-report-base="conclusao" aria-pressed="true"><strong>Conclusão</strong><span>Produção entregue no período</span></button><button type="button" data-report-base="solicitacao" aria-pressed="false"><strong>Solicitação</strong><span>Demandas recebidas no período</span></button></div><p class="productivity-hint" data-report-base-note>Conta somente os serviços concluídos nas datas escolhidas.</p></section>
-        <section data-wizard-step hidden><h3>Quem entra no relatório?</h3><button type="button" class="productivity-all-team" data-report-all aria-pressed="true"><span>Toda a equipe</span><span aria-hidden="true">✓</span></button><p class="productivity-hint" data-report-team-summary>Toda a equipe, incluindo o histórico do período.</p><label class="productivity-team-search">Buscar nome<input type="search" name="pesquisa" placeholder="Nome da camareira" autocomplete="off"></label><div class="productivity-team-list" data-report-team-list></div></section>
-        <section data-wizard-step hidden><h3>Quais atendimentos incluir?</h3><span class="productivity-field-label">Atendimentos</span><input type="hidden" name="tipo" value="todos"><div class="productivity-choice-row" role="group" aria-label="Tipo de atendimento"><button type="button" data-report-scope="todos" aria-pressed="true">Todos</button><button type="button" data-report-scope="quartos" aria-pressed="false">Quartos</button><button type="button" data-report-scope="areas" aria-pressed="false">Áreas</button></div><div data-report-service-group><span class="productivity-field-label">Serviço nos quartos</span><input type="hidden" name="servicoId"><div class="productivity-service-list" data-report-service-list role="group" aria-label="Serviço"></div></div></section>
+        <section data-wizard-step hidden><h3>Quem entra no relatório?</h3><button type="button" class="productivity-all-team" data-report-all aria-pressed="true"><span>Toda a equipe</span><span aria-hidden="true">✓</span></button><p class="productivity-hint" data-report-team-summary>Toda a equipe, incluindo o histórico do período.</p><label class="productivity-team-search">Buscar nome<input type="search" name="pesquisa" placeholder="Nome do funcionário" autocomplete="off"></label><div class="productivity-team-list" data-report-team-list></div></section>
+        <section data-wizard-step hidden><h3>Quais atendimentos incluir?</h3><span class="productivity-field-label">Atendimentos</span><input type="hidden" name="tipo" value="todos"><div class="productivity-choice-row" role="group" aria-label="Tipo de atendimento"><button type="button" data-report-scope="todos" aria-pressed="true">Todos</button><button type="button" data-report-scope="quartos" aria-pressed="false">Quartos</button><button type="button" data-report-scope="areas" aria-pressed="false">Áreas</button><button type="button" data-report-scope="avulsas" aria-pressed="false">Avulsas</button></div><div data-report-service-group><span class="productivity-field-label">Serviço nos quartos</span><input type="hidden" name="servicoId"><div class="productivity-service-list" data-report-service-list role="group" aria-label="Serviço"></div></div></section>
         <section data-wizard-step hidden><h3>Personalize o conteúdo</h3><label>Título do relatório<input name="titulo" maxlength="100" required value="Produtividade da equipe"></label><div class="productivity-inclusions"><label><span><strong>Gráficos</strong><small>Evolução por dia e serviços</small></span><input name="graficos" type="checkbox" checked></label><label><span><strong>Comparativo da equipe</strong><small>Produção por camareira</small></span><input name="comparativo" type="checkbox" checked></label><label><span><strong>Valores e pagamentos</strong><small>Situação atual dos valores históricos</small></span><input name="financeiro" type="checkbox"></label></div></section>
         <section data-wizard-step hidden><h3>Pronto para gerar</h3><dl class="productivity-report-review"><div class="productivity-review-title"><dt>Relatório</dt><dd data-report-review="titulo"></dd></div><div><dt>Período</dt><dd data-report-review="periodo"></dd></div><div><dt>Base</dt><dd data-report-review="base"></dd></div><div><dt>Equipe</dt><dd data-report-review="equipe"></dd></div><div><dt>Atendimentos</dt><dd data-report-review="escopo"></dd></div><div><dt>Serviço</dt><dd data-report-review="servico"></dd></div><div><dt>Conteúdo</dt><dd data-report-review="conteudo"></dd></div></dl><p class="productivity-hint">Logo e cores da propriedade no arquivo.</p></section></div>
         <footer class="wizard-actions productivity-report-actions"><p class="productivity-report-error" role="alert" hidden></p><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" data-wizard-submit hidden>Baixar relatório PDF</button></footer></form>`;
@@ -184,7 +184,7 @@ export function createProductivityReport({ api, toast = () => {}, getUsers = () 
     const version = ++generation, defaults = { ...(getDefaults() || {}), ...overrides };
     trigger = document.activeElement; await ensureDialog(); if (destroyed || version !== generation) return;
     const dates = presetDates('week'); form.reset(); field('de').value = defaults.de || dates.de; field('ate').value = defaults.ate || dates.ate;
-    field('base').value = defaults.base === 'solicitacao' ? 'solicitacao' : 'conclusao'; field('tipo').value = ['areas', 'quartos'].includes(defaults.tipo) ? defaults.tipo : 'todos';
+    field('base').value = defaults.base === 'solicitacao' ? 'solicitacao' : 'conclusao'; field('tipo').value = ['areas', 'quartos', 'avulsas'].includes(defaults.tipo) ? defaults.tipo : 'todos';
     selected = new Set((Array.isArray(defaults.camareiraIds) ? defaults.camareiraIds : []).filter(id => typeof id === 'string' && ID.test(id))); allTeam = !selected.size;
     team = []; services = []; field('pesquisa').value = ''; field('titulo').value = defaults.title?.trim().slice(0, 100) || 'Produtividade da equipe';
     syncButtons('base', field('base').value); form.querySelector('[data-report-base-note]').textContent = field('base').value === 'conclusao' ? 'Conta somente os serviços concluídos nas datas escolhidas.' : 'Mostra as demandas recebidas e a situação atual de cada uma.';
@@ -195,7 +195,7 @@ export function createProductivityReport({ api, toast = () => {}, getUsers = () 
     else if (!catalogPromise) catalogPromise = api.get('/servicos').catch(failure => { catalogPromise = null; throw failure; });
     const results = await Promise.allSettled([Promise.resolve().then(getUsers), catalogPromise]); if (!validSession(version)) return;
     const list = results[0].status === 'fulfilled' && Array.isArray(results[0].value) ? results[0].value : [];
-    const usersById = new Map(list.filter(user => (!user.role || user.role === 'camareira') && ID.test(user.uid || user.id || '')).map(user => [user.uid || user.id, { id: user.uid || user.id, nome: String(user.nome || 'Camareira'), ativo: user.ativo === true }]));
+    const usersById = new Map(list.filter(user => (!user.role || user.role === 'camareira') && ID.test(user.uid || user.id || '')).map(user => [user.uid || user.id, { id: user.uid || user.id, nome: String(user.nome || 'Funcionário'), ativo: user.ativo === true, tipoFuncionarioNome: user.tipoFuncionarioNome || 'Funcionário' }]));
     selected.forEach(id => { if (!usersById.has(id)) usersById.set(id, { id, nome: 'Conta anterior', ativo: false }); });
     team = [...usersById.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
     services = results[1].status === 'fulfilled' && Array.isArray(results[1].value) ? results[1].value.filter(service => ID.test(service.id || '')).map(service => ({ id: service.id, nome: String(service.nome || 'Serviço') })) : [];

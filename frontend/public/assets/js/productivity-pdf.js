@@ -62,7 +62,7 @@ export async function createProductivityPdf(snapshot, options = {}) {
     const logo = options.logoDataUrl || snapshot.empresa.branding?.logoDataUrl;
     const includeCharts = options.includeCharts !== false, includeComparison = options.includeComparison !== false;
     const basis = snapshot.filtros.base === 'solicitacao' ? 'Data de solicitação' : 'Data de conclusão';
-    const scope = snapshot.filtros.servicoId ? 'Serviços dos quartos' : ({ todos: 'Quartos e áreas', quartos: 'Serviços dos quartos', areas: 'Áreas adicionais' })[snapshot.filtros.tipo] || 'Quartos e áreas';
+    const scope = snapshot.filtros.servicoId ? 'Serviços dos quartos' : ({ todos: 'Quartos, áreas e tarefas avulsas', quartos: 'Serviços dos quartos', areas: 'Áreas adicionais', avulsas: 'Tarefas avulsas' })[snapshot.filtros.tipo] || 'Todos os atendimentos';
     const generated = new Date(snapshot.geradoEm);
     const generatedText = Number.isFinite(generated.getTime()) ? new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(generated) : '-';
     const M = 16, W = 178, BOTTOM = 276;
@@ -175,10 +175,10 @@ export async function createProductivityPdf(snapshot, options = {}) {
     box(M, y, W, 25, pale);
     text(`${date(snapshot.filtros.de)} a ${date(snapshot.filtros.ate)}`, M + 5, y + 8, 12, 'bold', primary);
     text(`${basis}  |  ${scope}`, M + 5, y + 15, 8.5, 'normal');
-    const selection = snapshot.filtros.camareiraIds?.length ? `${number(workers.length)} camareira(s) selecionada(s)` : 'Toda a equipe';
+    const selection = snapshot.filtros.camareiraIds?.length ? `${number(workers.length)} funcionário(s) selecionado(s)` : 'Toda a equipe';
     text(selection, M + 5, y + 21, 8, 'normal', COLORS.muted); y += 32;
     if (snapshot.filtros.camareiraIds?.length) {
-        paragraph(`Camareiras selecionadas: ${workers.map(worker => clean(worker.nome) || 'Sem nome').join('; ')}.`, W, 8.5);
+        paragraph(`Pessoas selecionadas: ${workers.map(worker => clean(worker.nome) || 'Sem nome').join('; ')}.`, W, 8.5);
         y += 4;
     }
     if (snapshot.filtros.servicoId) {
@@ -191,7 +191,7 @@ export async function createProductivityPdf(snapshot, options = {}) {
     need(37);
     metric('Serviços concluídos', number(totals.concluidos), `${number(totals.registros)} registros no recorte`, M);
     metric('Tempo médio real', productivityDuration(totals.tempoMedioMs), `${number(totals.amostrasTempo)} conclusões com duração`, M + 61);
-    metric('Camareiras com conclusão', number(activeWorkers), `${number(workers.length)} na equipe do relatório`, M + 122);
+    metric('Pessoas com conclusão', number(activeWorkers), `${number(workers.length)} na equipe do relatório`, M + 122);
     y += 37;
 
     if (snapshot.filtros.base === 'solicitacao') {
@@ -206,7 +206,7 @@ export async function createProductivityPdf(snapshot, options = {}) {
     }
     if (includeCharts && Number(totals.registros) > 0) {
         need(79);
-        heading('Evolução das conclusões', snapshot.filtros.base === 'solicitacao' ? 'Serviços do recorte agrupados pela data em que foram solicitados.' : 'Serviços finalizados em cada dia do período, incluindo quartos e áreas selecionados.', 58);
+        heading('Evolução das conclusões', snapshot.filtros.base === 'solicitacao' ? 'Serviços do recorte agrupados pela data em que foram solicitados.' : 'Serviços finalizados em cada dia do período, incluindo quartos, áreas e tarefas selecionados.', 58);
         need(58);
         const series = dailySeries(snapshot), max = Math.ceil(Math.max(2, ...series.map(row => row.value)) / 2) * 2, top = y + 2, height = 35, chartW = W - 12, left = M + 10;
         for (let index = 0; index <= 2; index++) {
@@ -228,18 +228,18 @@ export async function createProductivityPdf(snapshot, options = {}) {
     }
 
     if (includeComparison && workers.length) {
-        heading(workers.length === 1 ? 'Resumo da camareira' : 'Comparativo da equipe', Number(totals.concluidos) > 0 ? 'Volumes e duração real devem ser lidos junto ao tipo de serviço e de suíte. Não representam, isoladamente, uma avaliação de desempenho.' : '');
+        heading(workers.length === 1 ? 'Resumo do funcionário' : 'Comparativo da equipe', Number(totals.concluidos) > 0 ? 'Volumes e duração real devem ser lidos junto ao tipo de serviço e de suíte. Não representam, isoladamente, uma avaliação de desempenho.' : '');
         if (includeCharts && workers.length > 1 && Number(totals.concluidos) > 0) {
             const chartRows = [...workers].filter(worker => Number(worker.concluidos) > 0).sort((a, b) => Number(b.concluidos) - Number(a.concluidos) || clean(a.nome).localeCompare(clean(b.nome), 'pt-BR')).slice(0, 10);
             bars(chartRows);
-            if (workers.length > 10 && chartRows.length) { paragraph('Gráfico: até 10 camareiras com maior quantidade de conclusões. A tabela abaixo inclui toda a seleção.', W, 8); y += 4; }
+            if (workers.length > 10 && chartRows.length) { paragraph('Gráfico: até 10 pessoas com maior quantidade de conclusões. A tabela abaixo inclui toda a seleção.', W, 8); y += 4; }
         }
         table([
-            { label: 'Camareira', width: 58 }, { label: 'Concluídos', width: 23 }, { label: 'Reg. quartos', width: 22 }, { label: 'Reg. áreas', width: 20 }, { label: 'Média real / amostra', width: 55 },
-        ], workers.map(worker => [clean(worker.nome) || 'Sem nome', number(worker.concluidos), number(worker.quartos), number(worker.areas), worker.tempoMedioMs === null || worker.tempoMedioMs === undefined ? 'Sem duração registrada' : `${productivityDuration(worker.tempoMedioMs)} / ${number(worker.amostrasTempo)} serviços`]));
+            { label: 'Funcionário', width: 46 }, { label: 'Concluídos', width: 22 }, { label: 'Quartos', width: 18 }, { label: 'Áreas', width: 18 }, { label: 'Avulsas', width: 18 }, { label: 'Média real / amostra', width: 56 },
+        ], workers.map(worker => [clean(worker.nome) || 'Sem nome', number(worker.concluidos), number(worker.quartos), number(worker.areas), number(worker.avulsas), worker.tempoMedioMs === null || worker.tempoMedioMs === undefined ? 'Sem duração registrada' : `${productivityDuration(worker.tempoMedioMs)} / ${number(worker.amostrasTempo)} serviços`]));
         if (snapshot.filtros.base === 'solicitacao') {
-            heading('Situação por camareira');
-            table([{ label: 'Camareira', width: 73 }, { label: 'Pendentes', width: 35 }, { label: 'Em andamento', width: 35 }, { label: 'Cancelados', width: 35 }], workers.map(worker => [worker.nome, number(worker.pendentes), number(worker.emAndamento), number(worker.cancelados)]));
+            heading('Situação por funcionário');
+            table([{ label: 'Funcionário', width: 73 }, { label: 'Pendentes', width: 35 }, { label: 'Em andamento', width: 35 }, { label: 'Cancelados', width: 35 }], workers.map(worker => [worker.nome, number(worker.pendentes), number(worker.emAndamento), number(worker.cancelados)]));
         }
     }
 
@@ -259,16 +259,16 @@ export async function createProductivityPdf(snapshot, options = {}) {
         metric('Pago atualmente', amount(totals.valorPagoCentavos), 'Situação na geração do relatório', M + 61);
         metric('A pagar atualmente', amount(totals.valorPendenteCentavos), 'Situação na geração do relatório', M + 122);
         y += 37;
-        if (includeComparison && workers.length) table([{ label: 'Camareira', width: 73 }, { label: 'Valor histórico', width: 35 }, { label: 'Pago', width: 35 }, { label: 'A pagar', width: 35 }], workers.map(worker => [worker.nome, amount(worker.valorTotalCentavos), amount(worker.valorPagoCentavos), amount(worker.valorPendenteCentavos)]));
+        if (includeComparison && workers.length) table([{ label: 'Funcionário', width: 73 }, { label: 'Valor histórico', width: 35 }, { label: 'Pago', width: 35 }, { label: 'A pagar', width: 35 }], workers.map(worker => [worker.nome, amount(worker.valorTotalCentavos), amount(worker.valorPagoCentavos), amount(worker.valorPendenteCentavos)]));
     }
 
     heading('Como ler os dados');
     const notes = [
         `Período e agrupamento de dias no horário de Brasília. Critério deste relatório: ${basis.toLocaleLowerCase('pt-BR')}.`,
         `Duração média calculada entre início e conclusão, somente com datas válidas. ${number(totals.amostrasTempo)} serviços com duração e ${number(totals.semTempo)} conclusões sem duração válida. O tempo mínimo configurado não substitui a duração real.`,
-        'Pedidos de hóspedes são contados na execução do serviço, sem duplicar o pedido. Áreas adicionais são identificadas separadamente e têm valor zero.',
+        'Pedidos de hóspedes são contados pela execução, sem duplicar o pedido. Áreas adicionais têm valor zero. Tarefas avulsas usam o valor histórico da atribuição e são contadas separadamente.',
     ];
-    if (Number(snapshot.semResponsavel) > 0) notes.push(`${number(snapshot.semResponsavel)} registros não têm camareira identificada. Eles entram no total geral, mas não são atribuídos a uma pessoa no comparativo.`);
+    if (Number(snapshot.semResponsavel) > 0) notes.push(`${number(snapshot.semResponsavel)} registros não têm responsável identificado. Eles entram no total geral, mas não são atribuídos a uma pessoa no comparativo.`);
     if (options.includeFinance && Number(totals.semValor) > 0) notes.push(`${number(totals.semValor)} conclusões não têm valor histórico válido e não entram nos totais monetários.`);
     if (!Number(totals.amostrasTempo)) notes.push('Sem amostras válidas de duração neste recorte. Um traço indica dado indisponível, e não duração zero.');
     notes.forEach(note => { paragraph(note, W, 8, COLORS.muted, 4.1); y += 2.3; });

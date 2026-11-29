@@ -1,7 +1,7 @@
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { randomToken } from '../utils/crypto.js';
 import { docToJson } from '../utils/serialize.js';
-import { badRequest, notFound } from '../utils/httpError.js';
+import { badRequest, notFound, forbidden } from '../utils/httpError.js';
 import { STATUS_APP } from './artax/adapter.js';
 import { esperaDoQuarto, abrirEspera } from './esperaLimpeza.js';
 
@@ -33,6 +33,22 @@ export async function listar(empresaId, { camareira = false } = {}) {
         limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva, esperaLimpeza, servidorAgora };
     })
     .sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'pt-BR', { numeric: true }));
+}
+
+/** A changed employee type may resume only its own already-running room work. */
+export async function listarDaExecucao(empresaId, uid) {
+  const snapshot = await tenantCollection(empresaId, 'limpezas').where('camareiraId', '==', uid).where('status', '==', 'em_andamento').get();
+  if (snapshot.empty) throw forbidden('Quartos são exclusivos do tipo Camareira');
+  const own = snapshot.docs.map(docToJson), ids = [...new Set(own.map(item => item.quartoId).filter(Boolean))];
+  if (!ids.length) return [];
+  const docs = await db.getAll(...ids.map(id => quartos(empresaId).doc(id)));
+  return docs.filter(doc => doc.exists).map(doc => {
+    const room = docToJson(doc), task = own.find(item => item.quartoId === room.id && item.id === room.limpezaAtivaId);
+    return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null, ativo: room.ativo !== false,
+      statusLimpeza: task ? 'em_limpeza' : room.statusLimpeza, limpezaAtivaId: task?.id || null,
+      limpezaAtiva: task ? { id: task.id, status: task.status, camareiraId: uid, camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza', servicoNome: task.servicoNome || 'Limpeza' } : null,
+      servidorAgora: new Date().toISOString() };
+  });
 }
 
 /** Versão local ANTES da observação remota; importação de metadados não a altera. */

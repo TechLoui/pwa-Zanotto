@@ -36,6 +36,7 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
       photoDisabled: blocked || !controls.photo || controls.photo.disabled,
       finishDisabled: blocked || !controls.finish || controls.finish.disabled,
       minPhotos: minimum ? Number(minimum[1] || minimum[2]) : 0,
+      restrictionMessage: source?.dataset.workRestriction || '',
     };
   }
   function perform(action, context) {

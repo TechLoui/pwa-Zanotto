@@ -8,6 +8,7 @@ $clientConfig = [
     'motionModuleUrl' => asset('js/motion.js'),
     'apiModuleUrl' => asset('js/api.js'),
     'authModuleUrl' => asset('js/auth.js'),
+    'employeePolicyModuleUrl' => asset('js/employee-policy.js'),
     'propertySwitcherModuleUrl' => asset('js/property-switcher.js'),
     'roomServiceModuleUrl' => asset('js/room-service.js'),
     'servicePickerModuleUrl' => asset('js/service-picker.js'),
@@ -40,7 +41,7 @@ $primary = [
 $secondary = [
     ['/demandas', 'Demandas', 'demands', $management, 'Áreas e tarefas da equipe'],
     ['/servicos', 'Histórico', 'history', 'camareira', 'Seus serviços concluídos'],
-    ['/financeiro', 'Financeiro', 'finance', $management, 'Pagamentos, saldos e histórico por camareira'],
+    ['/financeiro', 'Financeiro', 'finance', $management, 'Pagamentos, saldos e histórico da equipe'],
     ['/servico-de-quarto', 'Serviço de quarto', 'room-service', 'super_admin,gestor,camareira', 'Pedidos dos hóspedes'],
     ['/configuracoes', 'Configurações', 'settings', $management, 'Conferência, serviços e preferências'],
     ['/whatsapp', 'WhatsApp', 'whatsapp', $management, 'Conexão e avisos para a equipe'],
@@ -102,9 +103,11 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/integracao'): ?><link rel="stylesheet" href="<?= asset('css/artax-monitor.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/configuracoes'): ?><link rel="stylesheet" href="<?= asset('css/settings.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/maid-portal.css') ?>"><?php endif; ?>
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/employee-scope.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/financeiro'): ?><link rel="stylesheet" href="<?= asset('css/maid-finance.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/maid-history.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/configuracoes/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-pricing.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/usuarios'): ?><link rel="stylesheet" href="<?= asset('css/employee-team.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/motion.css') ?>">
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/icon-hierarchy.css') ?>"><?php endif; ?>
     <?php if (!$public || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/mobile-flow.css') ?>"><?php endif; ?>

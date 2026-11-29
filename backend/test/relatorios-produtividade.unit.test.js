@@ -81,6 +81,17 @@ test('areas are explicitly grouped and always zero without reading room service 
   assert.ok(result.porServico.some(service => service.id === '__areas__' && service.nome === 'Áreas adicionais'));
   assert.deepEqual(result.porSuite, [{ nome: 'Suíte Gold', registros: 1, concluidos: 1 }]);
 });
+
+test('one-off tasks are separated from areas and use historical completion values', () => {
+  const result=aggregate({quartos:[job()],areas:[job({tipo:'area',valor:100}),job({tipo:'avulsa',valor:25.5,valorAplicado:99}),job({tipo:'avulsa',valor:0})]});
+  assert.equal(result.totais.concluidos,4);assert.equal(result.totais.valorTotalCentavos,3150);
+  assert.equal(result.camareiras.find(row=>row.id==='dayane').areas,1);assert.equal(result.camareiras.find(row=>row.id==='dayane').avulsas,2);
+  assert.equal(result.porServico.find(row=>row.id==='__avulsas__').concluidos,2);
+  assert.equal(aggregate({areas:[job({tipo:'area'}),job({tipo:'avulsa',valor:25})],filtros:filters({tipo:'areas'})}).totais.concluidos,1);
+  assert.equal(aggregate({areas:[job({tipo:'area'}),job({tipo:'avulsa',valor:25})],filtros:filters({tipo:'avulsas'})}).totais.valorTotalCentavos,2500);
+  assert.equal(aggregate({areas:[job({tipo:'avulsa'})],filtros:filters({servicoId:'limpeza'})}).totais.concluidos,0);
+  invalid(()=>filters({tipo:'avulsas',servicoId:'limpeza'}));
+});
 test('room service and source filters do not double count linked guest requests', () => {
   const records = [job({ origem: 'hospede', pedidoId: 'same-guest-order' }), job({ servicoId: 'arrumacao', servicoNome: 'Arrumação' })];
   const result = aggregate({ quartos: records, areas: [job()], filtros: filters({ servicoId: 'arrumacao' }) });

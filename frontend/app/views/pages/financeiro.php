@@ -4,7 +4,7 @@
     <form id="form-periodo" class="finance-filters filter-form" method="get">
         <label>Concluídos de<input type="date" name="de" required></label><label>Até<input type="date" name="ate" required></label>
         <button type="submit" class="btn btn-primary" id="filtrar-financeiro">Aplicar período</button>
-        <details class="filter-more"><summary>Mais filtros <span class="filter-more-count" hidden></span></summary><div class="filter-more-fields"><label>Camareira<select name="camareiraId"><option value="">Todas</option></select></label><label>Serviço<select name="servicoId"><option value="">Todos</option></select></label></div></details>
+        <details class="filter-more"><summary>Mais filtros <span class="filter-more-count" hidden></span></summary><div class="filter-more-fields"><label>Funcionário<select name="camareiraId"><option value="">Todas</option></select></label><label>Serviço<select name="servicoId"><option value="">Todos</option></select></label></div></details>
     </form>
     <p id="finance-aviso" class="finance-notice" role="status" hidden></p>
     <div class="finance-total-cards" aria-label="Visão geral do período">
@@ -14,7 +14,7 @@
     </div>
     <section class="finance-team-section" aria-labelledby="titulo-resumo-camareiras">
         <div class="section-heading"><div><h2 id="titulo-resumo-camareiras">Visão por camareira</h2></div></div>
-        <div class="table-scroll finance-team-wrap" role="region" aria-label="Valores por camareira" tabindex="0"><table class="table responsive-table finance-team-table"><thead><tr><th scope="col">Camareira</th><th scope="col">Serviços</th><th scope="col">Pago</th><th scope="col">A pagar</th><th scope="col">Total</th></tr></thead><tbody id="resumo"><tr><td colspan="5">Carregando…</td></tr></tbody><tfoot id="resumo-total"></tfoot></table></div>
+        <div class="table-scroll finance-team-wrap" role="region" aria-label="Valores por camareira" tabindex="0"><table class="table responsive-table finance-team-table"><thead><tr><th scope="col">Funcionário</th><th scope="col">Serviços</th><th scope="col">Pago</th><th scope="col">A pagar</th><th scope="col">Total</th></tr></thead><tbody id="resumo"><tr><td colspan="5">Carregando…</td></tr></tbody><tfoot id="resumo-total"></tfoot></table></div>
     </section>
     <section id="pagamentos" class="finance-records-section" aria-labelledby="titulo-pagamentos">
         <div class="section-heading"><div><h2 id="titulo-pagamentos">Detalhes dos pagamentos</h2></div></div>
@@ -26,7 +26,7 @@
         </div>
         <p class="muted payment-explainer">Selecione até 200 serviços. Pagamentos e reversões ficam registrados no histórico.</p>
         <div class="table-scroll finance-payments-wrap" role="region" aria-label="Serviços concluídos e pagamentos" tabindex="0"><table class="table responsive-table finance-payments-table">
-            <thead><tr><th scope="col"><span class="sr-only">Selecionar</span></th><th scope="col">Quarto e serviço</th><th scope="col">Camareira</th><th scope="col">Conclusão</th><th scope="col">Valor</th><th scope="col">Pagamento</th><th scope="col"><span class="sr-only">Histórico</span></th></tr></thead><tbody id="finance-lancamentos"><tr><td colspan="7">Carregando…</td></tr></tbody>
+            <thead><tr><th scope="col"><span class="sr-only">Selecionar</span></th><th scope="col">Atendimento</th><th scope="col">Funcionário</th><th scope="col">Conclusão</th><th scope="col">Valor</th><th scope="col">Pagamento</th><th scope="col"><span class="sr-only">Histórico</span></th></tr></thead><tbody id="finance-lancamentos"><tr><td colspan="7">Carregando…</td></tr></tbody>
         </table></div>
     </section>
 </section>
@@ -63,9 +63,11 @@
     const aviso = document.getElementById('finance-aviso'), selected = new Set(), nomesAutores = new Map();
     let lancamentos = [], usuarios = [], servicos = [], visao = 'apagar', ocupado = false, loaded = false;
     let aplicado = null, falha = '', consultaVersao = 0, historicoVersao = 0, historicoOrigem = null;
-    const cents = l => l.valor != null && Number.isFinite(Number(l.valor)) && Number(l.valor) >= 0 ? Math.round(Number(l.valor) * 100) : null;
+    const cents = l => ['string','number'].includes(typeof l.valor) && String(l.valor).trim() !== '' && Number.isFinite(Number(l.valor)) && Number(l.valor) >= 0 && Number.isSafeInteger(Math.round(Number(l.valor) * 100)) ? Math.round(Number(l.valor) * 100) : null;
     const valorLabel = l => cents(l) === null ? 'Valor não informado' : moeda(cents(l) / 100);
     const pago = l => l.pago === true;
+    const paymentRef = l => ({ tipo: l.tipoRegistro === 'demanda' ? 'demanda' : 'limpeza', id: l.registroId || l.id });
+    const localRegistro = l => l.tipoRegistro === 'demanda' ? (l.tituloTarefa || 'Tarefa avulsa') : `Quarto ${l.quartoNumero || 'não informado'}`;
     const datasAlteradas = () => !aplicado || form.de.value !== aplicado.de || form.ate.value !== aplicado.ate;
     const bloqueado = () => ocupado || !loaded || datasAlteradas();
     const base = () => lancamentos.filter(l => (!form.camareiraId.value || l.camareiraId === form.camareiraId.value) && (!form.servicoId.value || (l.servicoId || 'limpeza') === form.servicoId.value));
@@ -102,13 +104,13 @@
         animateNumber('finance-apagar', total.aPagar / 100, { format: 'currency' }); animateNumber('finance-pago', total.pago / 100, { format: 'currency' }); animateNumber('finance-total', total.total / 100, { format: 'currency' });
         document.querySelector('.finance-total-cards').classList.toggle('finance-large-values', total.total >= 1000000);
         animateNumber('finance-quantidade', total.quantidade, { format: 'integer' }); animateNumber('finance-count-apagar', total.quantidade - total.pagos, { format: 'integer' }); animateNumber('finance-count-pagos', total.pagos, { format: 'integer' });
-        document.getElementById('resumo').innerHTML = grupos.size ? [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(i => `<tr><td class="cell-title" data-label="Camareira"><strong>${esc(i.nome)}</strong></td><td data-label="Serviços">${i.quantidade}</td><td data-label="Pago" class="finance-money-paid">${moeda(i.pago / 100)}</td><td data-label="A pagar" class="finance-money-pending"><strong>${moeda(i.aPagar / 100)}</strong></td><td data-label="Total">${moeda(i.total / 100)}</td></tr>`).join('') : '<tr><td colspan="5">Nenhum serviço concluído para estes filtros.</td></tr>';
+        document.getElementById('resumo').innerHTML = grupos.size ? [...grupos.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')).map(i => `<tr><td class="cell-title" data-label="Funcionário"><strong>${esc(i.nome)}</strong></td><td data-label="Serviços">${i.quantidade}</td><td data-label="Pago" class="finance-money-paid">${moeda(i.pago / 100)}</td><td data-label="A pagar" class="finance-money-pending"><strong>${moeda(i.aPagar / 100)}</strong></td><td data-label="Total">${moeda(i.total / 100)}</td></tr>`).join('') : '<tr><td colspan="5">Nenhum serviço concluído para estes filtros.</td></tr>';
         document.getElementById('resumo-total').innerHTML = grupos.size ? `<tr><th scope="row">Total do período</th><td data-label="Serviços">${total.quantidade}</td><td data-label="Pago">${moeda(total.pago / 100)}</td><td data-label="A pagar">${moeda(total.aPagar / 100)}</td><td data-label="Total">${moeda(total.total / 100)}</td></tr>` : '';
     }
     function render() {
         const rows = visiveis(); renderResumo(base()); const label = { apagar: 'a pagar', pagos: 'pagos', todos: 'no total' }[visao];
         document.getElementById('finance-lancamentos-status').textContent = `${rows.length} registro(s) ${label}${aplicado ? ` · Conclusão de ${dataCurta(aplicado.de)} até ${dataCurta(aplicado.ate)}` : ''}.`;
-        tbody.innerHTML = rows.length ? rows.map(l => `<tr><td class="cell-selection" data-label="Selecionar"><input type="checkbox" data-finance-sel="${esc(l.id)}" ${selected.has(l.id) ? 'checked' : ''} aria-label="Selecionar ${esc(l.servicoNome || 'Limpeza')} do quarto ${esc(l.quartoNumero)}" ${cents(l) === null ? 'title="Valor não informado" disabled' : ''}></td><td class="cell-title" data-label="Quarto e serviço"><strong>${esc(l.quartoNumero)}</strong><small class="service-label">${esc(l.servicoNome || 'Limpeza')}</small></td><td data-label="Camareira">${esc(nomeCamareira(l))}</td><td data-label="Conclusão">${dataHora(l.concluidoEm)}</td><td data-label="Valor">${valorLabel(l)}</td><td data-label="Pagamento"><span class="badge ${pago(l) ? 'st-limpo' : 'st-neutro'}">${pago(l) ? 'Pago' : 'A pagar'}</span>${pago(l) && l.pagoEm ? `<small class="service-label">${dataHora(l.pagoEm)}</small>` : ''}</td><td class="cell-actions"><button type="button" class="btn btn-link" data-historico-pagamento="${esc(l.id)}">Ver histórico</button></td></tr>`).join('') : '<tr><td colspan="7">Nenhum registro nesta visualização.</td></tr>';
+        tbody.innerHTML = rows.length ? rows.map(l => `<tr><td class="cell-selection" data-label="Selecionar"><input type="checkbox" data-finance-sel="${esc(l.id)}" ${selected.has(l.id) ? 'checked' : ''} aria-label="Selecionar ${esc(localRegistro(l))}" ${cents(l) === null ? 'title="Valor não informado" disabled' : ''}></td><td class="cell-title" data-label="Atendimento"><strong>${esc(l.tipoRegistro === 'demanda' ? l.tituloTarefa || 'Tarefa avulsa' : l.quartoNumero)}</strong><small class="service-label">${esc(l.servicoNome || 'Limpeza')}</small></td><td data-label="Funcionário">${esc(nomeCamareira(l))}</td><td data-label="Conclusão">${dataHora(l.concluidoEm)}</td><td data-label="Valor">${valorLabel(l)}</td><td data-label="Pagamento"><span class="badge ${pago(l) ? 'st-limpo' : 'st-neutro'}">${pago(l) ? 'Pago' : 'A pagar'}</span>${pago(l) && l.pagoEm ? `<small class="service-label">${dataHora(l.pagoEm)}</small>` : ''}</td><td class="cell-actions"><button type="button" class="btn btn-link" data-historico-pagamento="${esc(l.id)}">Ver histórico</button></td></tr>`).join('') : '<tr><td colspan="7">Nenhum registro nesta visualização.</td></tr>';
         controles();
     }
     function opcoes() {
@@ -149,16 +151,16 @@
         if (bloqueado()) return; const destino = button.dataset.financePago === 'true', ids = elegiveis(destino); if (!ids.length) return;
         if (!confirm(`${destino ? 'Registrar' : 'Reverter'} o pagamento de ${ids.length} serviço(s)?`)) return;
         ocupado = true; controles();
-        try { const r = await api.post('/limpezas/pagamento', { ids, pago: destino }); await carregar(aplicado); toast(`${r.atualizadas} registro(s) atualizado(s).`); }
+        try { const itens = ids.map(id => paymentRef(lancamentos.find(l => l.id === id))); const r = await api.post('/financeiro/pagamentos', { itens, pago: destino }); await carregar(aplicado); toast(`${r.atualizadas} registro(s) atualizado(s).`); }
         catch (e) { toast(e.message, true); } finally { ocupado = false; controles(); }
     }));
     tbody.addEventListener('click', async ev => {
         const button = ev.target.closest('[data-historico-pagamento]'); if (!button || bloqueado() || dialog.open) return;
         const l = lancamentos.find(l => l.id === button.dataset.historicoPagamento); if (!l) return;
         const versao = ++historicoVersao; historicoOrigem = button;
-        document.getElementById('pagamentos-contexto').textContent = `${l.servicoNome || 'Limpeza'} · Quarto ${l.quartoNumero} · ${valorLabel(l)}`;
+        document.getElementById('pagamentos-contexto').textContent = `${localRegistro(l)} · ${l.servicoNome || 'Limpeza'} · ${valorLabel(l)}`;
         const target = document.getElementById('eventos-pagamentos'); target.textContent = 'Carregando histórico…'; dialog.showModal();
-        try { const eventos = await api.get(`/limpezas/${encodeURIComponent(l.id)}/pagamentos`); if (versao !== historicoVersao || !dialog.open) return; target.innerHTML = eventos.length ? `<ol class="payment-timeline">${eventos.map(e => `<li><strong>${e.pagoNovo ? 'Pagamento registrado' : 'Pagamento revertido'}</strong><span>${dataHora(e.registradoEm)}</span><small title="${esc(e.autorId || '')}">Responsável: ${esc(nomesAutores.get(e.autorId) || 'Conta anterior')}</small></li>`).join('')}</ol>` : '<p class="muted">Nenhuma alteração de pagamento registrada para este serviço.</p>'; }
+        try { const ref = paymentRef(l); const eventos = await api.get(`/financeiro/registros/${ref.tipo}/${encodeURIComponent(ref.id)}/pagamentos`); if (versao !== historicoVersao || !dialog.open) return; target.innerHTML = eventos.length ? `<ol class="payment-timeline">${eventos.map(e => `<li><strong>${e.pagoNovo ? 'Pagamento registrado' : 'Pagamento revertido'}</strong><span>${dataHora(e.registradoEm)}</span><small title="${esc(e.autorId || '')}">Responsável: ${esc(nomesAutores.get(e.autorId) || 'Conta anterior')}</small></li>`).join('')}</ol>` : '<p class="muted">Nenhuma alteração de pagamento registrada para este serviço.</p>'; }
         catch (e) { if (versao === historicoVersao && dialog.open) target.textContent = e.message; }
     });
     document.getElementById('fechar-pagamentos').addEventListener('click', () => dialog.close());
@@ -194,7 +196,7 @@
     const isoDay = date => { const parts = Object.fromEntries(dayFormat.formatToParts(date).map(part => [part.type, part.value])); return parts.year + '-' + parts.month + '-' + parts.day; };
     const showDate = value => value && Number.isFinite(Date.parse(value)) ? dateTime.format(new Date(value)) : 'Data não informada';
     const shortDate = value => value.slice(8, 10) + '/' + value.slice(5, 7) + '/' + value.slice(0, 4);
-    const money = record => record.valor !== null && Number.isFinite(Number(record.valor)) && Number(record.valor) >= 0 ? Math.round(Number(record.valor) * 100) : null;
+    const money = record => ['string','number'].includes(typeof record.valor) && String(record.valor).trim() !== '' && Number.isFinite(Number(record.valor)) && Number(record.valor) >= 0 && Number.isSafeInteger(Math.round(Number(record.valor) * 100)) ? Math.round(Number(record.valor) * 100) : null;
     let ownUid = null, records = [], totals = null, busy = false, loaded = false, inflight = null, currentPeriod = 'all', applied = {}, periodTrigger = null;
     let view = new URLSearchParams(location.search).get('pago') === 'true' ? 'paid' : 'unpaid';
     function setNotice(message = '', canRetry = false) { notice.hidden = !message; notice.querySelector('p').textContent = message; retry.hidden = !canRetry; }
@@ -219,7 +221,7 @@
             const key = record.concluidoEm && Number.isFinite(Date.parse(record.concluidoEm)) ? isoDay(new Date(record.concluidoEm)) : '';
             if (!groups.has(key)) groups.set(key, []); groups.get(key).push(record);
         }
-        list.innerHTML = groups.size ? [...groups].map(([day, rows]) => '<section class="maid-money-day"><h3>' + (day ? esc(dateFormat.format(new Date(day + 'T12:00:00-03:00'))) : 'Conclusão sem data') + '</h3><div>' + rows.map(record => '<article class="maid-payment-record" data-maid-payment-record="' + esc(record.id) + '"><div class="maid-payment-record-main"><span class="maid-payment-room">Quarto ' + esc(record.quartoNumero || 'não informado') + '</span><h4>' + esc(record.servicoNome || 'Limpeza') + '</h4><span class="maid-payment-done">Concluído em ' + esc(showDate(record.concluidoEm)) + '</span></div><div class="maid-payment-record-value"><strong>' + (money(record) === null ? 'Valor não informado' : moeda(money(record) / 100)) + '</strong><span class="maid-payment-state ' + (record.pago ? 'is-paid' : 'is-unpaid') + '">' + (record.pago ? 'Recebido' : 'A receber') + '</span></div>' + (record.pago ? '<p class="maid-payment-date">' + (record.pagoEm ? 'Pagamento registrado em ' + esc(showDate(record.pagoEm)) : 'Pagamento registrado pela gestão') + '</p>' : '') + '</article>').join('') + '</div></section>').join('') : '<div class="maid-finance-empty"><?= icon('finance') ?><h3>' + ({ unpaid: 'Nenhum valor pendente por aqui', paid: 'Ainda não há pagamentos registrados', all: 'Nenhum serviço concluído neste período' }[view]) + '</h3><p>' + (currentPeriod === 'all' ? 'Seus serviços concluídos e os pagamentos registrados pela gestão aparecem aqui.' : 'Escolha outro período para consultar seus serviços.') + '</p><a href="/">Voltar ao início</a></div>';
+        list.innerHTML = groups.size ? [...groups].map(([day, rows]) => '<section class="maid-money-day"><h3>' + (day ? esc(dateFormat.format(new Date(day + 'T12:00:00-03:00'))) : 'Conclusão sem data') + '</h3><div>' + rows.map(record => '<article class="maid-payment-record" data-maid-payment-record="' + esc(record.id) + '"><div class="maid-payment-record-main"><span class="maid-payment-room">' + (record.tipoRegistro === 'demanda' ? 'Tarefa avulsa' : 'Quarto ' + esc(record.quartoNumero || 'não informado')) + '</span><h4>' + esc(record.tituloTarefa || record.servicoNome || 'Limpeza') + '</h4><span class="maid-payment-done">Concluído em ' + esc(showDate(record.concluidoEm)) + '</span></div><div class="maid-payment-record-value"><strong>' + (money(record) === null ? 'Valor não informado' : moeda(money(record) / 100)) + '</strong><span class="maid-payment-state ' + (record.pago ? 'is-paid' : 'is-unpaid') + '">' + (record.pago ? 'Recebido' : 'A receber') + '</span></div>' + (record.pago ? '<p class="maid-payment-date">' + (record.pagoEm ? 'Pagamento registrado em ' + esc(showDate(record.pagoEm)) : 'Pagamento registrado pela gestão') + '</p>' : '') + '</article>').join('') + '</div></section>').join('') : '<div class="maid-finance-empty"><?= icon('finance') ?><h3>' + ({ unpaid: 'Nenhum valor pendente por aqui', paid: 'Ainda não há pagamentos registrados', all: 'Nenhum serviço concluído neste período' }[view]) + '</h3><p>' + (currentPeriod === 'all' ? 'Seus serviços concluídos e os pagamentos registrados pela gestão aparecem aqui.' : 'Escolha outro período para consultar seus serviços.') + '</p><a href="/">Voltar ao início</a></div>';
         controls();
     }
     function periodCaption() { return currentPeriod === 'all' ? 'Conclusões de todo o período' : 'Concluídos de ' + shortDate(applied.de) + ' a ' + shortDate(applied.ate); }

@@ -20,9 +20,9 @@ router.get(
 router.post(
   '/',
   asyncHandler(async (req, res) => {
-    const { nome, email, senha, role, telefone } = req.body || {};
+    const { nome, email, senha, role, telefone, tipoFuncionarioId } = req.body || {};
     if (role === ROLES.SUPER_ADMIN) throw badRequest('Não é possível criar super admin por aqui');
-    const usuario = await svc.criarUsuario({ nome, email, senha, role, telefone, empresaId: req.empresaId });
+    const usuario = await svc.criarUsuario({ nome, email, senha, role, telefone, tipoFuncionarioId, empresaId: req.empresaId });
     res.status(201).json(usuario);
   })
 );

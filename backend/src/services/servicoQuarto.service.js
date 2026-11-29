@@ -7,6 +7,7 @@ import { resolverQr } from './quartos.service.js';
 import { listar as listarServicos, resolverSnapshot } from './servicos.service.js';
 import { prepararPedidoQuarto, iniciarPedidoQuarto, buscar as buscarLimpeza, cancelar as cancelarLimpeza } from './limpezas.service.js';
 import { configAtual, validarConfig, validarId, validarAgendamento, normalizarIdentificador, PEDIDO_STATUS as S, ATIVOS, FUSO } from './servicoQuarto.validation.js';
+import { exigirPermissaoOperacional } from './tiposFuncionario.service.js';
 
 const hash = value => createHash('sha256').update(String(value)).digest('hex');
 const toMillis = value => value?.toMillis?.() ?? (value ? new Date(value).getTime() : NaN);
@@ -144,9 +145,8 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
   }
   async function disponibilidade(empresaId, user, tx) {
     if (user.role !== ROLES.CAMAREIRA) return false;
-    const read = ref => tx ? tx.get(ref) : ref.get();
-    const profile = await read(db.collection('usuarios').doc(user.uid));
-    return profile.exists && profile.data().empresaId === empresaId && profile.data().role === ROLES.CAMAREIRA && profile.data().ativo !== false;
+    try { await exigirPermissaoOperacional(empresaId, user.uid, 'servicoQuarto', { tx }); return true; }
+    catch (error) { if ([400,403].includes(error.status)) return false; throw error; }
   }
   async function listar(empresaId, user, { de, ate, status } = {}) {
     for (const date of [de, ate]) {
@@ -162,6 +162,13 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
   }
   async function fila(empresaId, user) {
     const config = await obterConfig(empresaId);
+    if (!await disponibilidade(empresaId, user)) {
+      const running = await tenantCollection(empresaId, 'limpezas').where('camareiraId', '==', user.uid).where('status', '==', 'em_andamento').get();
+      if (running.empty) throw forbidden('Pedidos de hóspedes são exclusivos do tipo Camareira');
+      const ids = [...new Set(running.docs.map(doc => doc.data().pedidoQuartoId).filter(Boolean))];
+      const docs = ids.length ? await db.getAll(...ids.map(id => pedidos(empresaId).doc(id))) : [];
+      return { itens: docs.filter(doc => doc.exists && doc.data().camareiraId === user.uid && doc.data().status === S.EM_ATENDIMENTO).map(doc => decorate(doc, user, false, config)), parcial: false, limite: 200 };
+    }
     const [pending, assigned, disponivel] = await Promise.all([
       pedidos(empresaId).where('filaAgendadoPara', '<=', new Date(now() + config.aceiteAntecedenciaMin * 60_000)).orderBy('filaAgendadoPara', 'asc').limit(201).get(),
       pedidos(empresaId).where('filaCamareiraId', '==', user.uid).limit(201).get(), disponibilidade(empresaId, user),
@@ -175,6 +182,7 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
   async function aceitar(empresaId, id, user) {
     validarId(id, 'Pedido');
     if (user.role !== ROLES.CAMAREIRA) throw forbidden('Somente camareiras podem aceitar pedidos');
+    if (!await disponibilidade(empresaId, user)) throw forbidden('Pedidos de hóspedes são exclusivos do tipo Camareira');
     const ref = pedidos(empresaId).doc(id);
     const before = await ref.get();
     if (!before.exists) throw notFound('Pedido não encontrado');
@@ -211,6 +219,7 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
     const p = doc.data();
     if (user.role !== ROLES.CAMAREIRA || p.camareiraId !== user.uid) throw forbidden('Este pedido está atribuído a outra camareira');
     if (p.status === S.EM_ATENDIMENTO && p.limpezaId) return doc;
+    if (!await disponibilidade(empresaId, user)) throw forbidden('Pedidos de hóspedes são exclusivos do tipo Camareira');
     if (p.status !== S.ACEITO) throw badRequest('O pedido precisa estar aceito antes de iniciar');
     if (toMillis(p.agendadoPara) > now()) throw badRequest('Aguarde o horário agendado para iniciar');
     if (toMillis(p.expiraEm) <= now()) throw badRequest('A hospedagem deste pedido não está mais válida');

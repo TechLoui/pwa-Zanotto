@@ -10,7 +10,7 @@ export function contextoServicoAtribuido(dados, publicAppUrl) {
 }
 
 export function contextoDemandaDirecionada(camareira, demanda, publicAppUrl) {
-  return { ...pessoa(camareira.nome), area: demanda.areaNome || '', demanda: demanda.titulo || '',
+  return { ...pessoa(camareira.nome), area: demanda.tipo === 'avulsa' ? demanda.local || 'Tarefa avulsa' : demanda.areaNome || '', demanda: demanda.titulo || '',
     descricao: demanda.descricao || '', link: new URL('/demandas', publicAppUrl).href };
 }
 

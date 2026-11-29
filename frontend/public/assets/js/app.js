@@ -1,9 +1,11 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
-const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext }, { applyBrand }] = await Promise.all([
+const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext }, { applyBrand }, { employeePermissions, employeeTypeName, canSeeEmployeeRoute }] = await Promise.all([
   import(window.APP_CONFIG.authModuleUrl),
   import(window.APP_CONFIG.apiModuleUrl),
   import(window.APP_CONFIG.brandModuleUrl),
+  import(window.APP_CONFIG.employeePolicyModuleUrl || new URL('./employee-policy.js', import.meta.url).href),
 ]);
+export { employeePermissions, employeeTypeName };
 // Cosmetic assets must never delay authentication or prevent reading the data.
 export let animateNumber = (elementOrId, value, options = {}) => {
   const element = typeof elementOrId === 'string' ? document.getElementById(elementOrId) : elementOrId;
@@ -22,7 +24,7 @@ import(window.APP_CONFIG.motionModuleUrl).then(motion => { animateNumber = motio
 
 const page = window.APP_CONFIG.page;
 
-export const state = { usuario: null, empresa: null };
+export const state = { usuario: null, empresa: null, atendimentoAtual: null };
 let bootAttempt = null, booted = false, hadSession = false, needsResume = false, lastVerified = 0, tenantWatchAdded = false;
 let recovery = null, initializationFailed = false;
 let activeWork = null;
@@ -45,6 +47,7 @@ function showSoundActivation(blocked) {
 }
 function initializeRoomServiceAlerts() {
   const role = state.usuario?.role, empresaId = state.empresa?.id || state.usuario?.empresaId;
+  if (role === 'camareira' && !employeePermissions(state.usuario).servicoQuarto) return;
   if (!['camareira', 'gestor', 'super_admin'].includes(role) || !empresaId || roomServiceAlertsPromise || !window.APP_CONFIG.roomServiceFeedModuleUrl || !window.APP_CONFIG.roomServiceSoundModuleUrl) return;
   roomServiceAlertsPromise = Promise.all([import(window.APP_CONFIG.roomServiceFeedModuleUrl), import(window.APP_CONFIG.roomServiceSoundModuleUrl)]).then(([feed, sound]) => {
     roomServiceSound = sound.createRoomServiceSound({ usuarioId: state.usuario.uid, empresaId, role, soundUrl: window.APP_CONFIG.roomServiceSoundUrl, onBlocked: showSoundActivation });
@@ -56,7 +59,9 @@ window.addEventListener('zanotto:suspend', () => {
   alertsVerified = false; roomServiceSound?.suspend(); roomServiceFeed?.suspend(); showSoundActivation(false);
 });
 window.addEventListener('zanotto:resume', () => {
-  alertsVerified = true; roomServiceSound?.resume(); if (roomServiceFeed) void roomServiceFeed.resume().catch(() => {});
+  alertsVerified = state.usuario?.role !== 'camareira' || employeePermissions(state.usuario).servicoQuarto;
+  if (!alertsVerified) { roomServiceSound?.suspend(); roomServiceFeed?.suspend(); showSoundActivation(false); return; }
+  roomServiceSound?.resume(); if (roomServiceFeed) void roomServiceFeed.resume().catch(() => {});
 });
 const blockedSurfaces = new Map();
 function suspendSession() {
@@ -91,6 +96,21 @@ let readyResolve;
 const ready = new Promise((r) => (readyResolve = r));
 /** Executa cb depois que o usuário e a empresa foram carregados. */
 export const onReady = (cb) => ready.then(() => cb(state));
+function applyEmployeeScope() {
+  if (state.usuario?.role !== 'camareira') return true;
+  const policy = employeePermissions(state.usuario);
+  document.body.dataset.employeeType = state.usuario.tipoFuncionarioId || 'camareira';
+  document.body.dataset.employeeRooms = String(policy.quartos);
+  document.querySelectorAll('a[href="/quartos"],a[href="/servicos"],a[href="/servico-de-quarto"]').forEach(link => {
+    link.hidden = !canSeeEmployeeRoute(state.usuario, link.getAttribute('href'));
+  });
+  document.querySelectorAll('[data-requires-rooms]').forEach(element => element.hidden = !policy.quartos);
+  document.querySelectorAll('[data-requires-room-service]').forEach(element => element.hidden = !policy.servicoQuarto);
+  bind('perfil', employeeTypeName(state.usuario));
+  // An already running service is restored by the coordinator before any route gate.
+  if (!canSeeEmployeeRoute(state.usuario, location.pathname) && !state.atendimentoAtual?.execucao?.id) { location.replace('/'); return false; }
+  return true;
+}
 
 export function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => (
@@ -226,11 +246,12 @@ async function boot(resuming = false) {
   let verifiedWork;
   try {
     const me = await api.get('/auth/me');
-    if (booted && (me.usuario.uid !== state.usuario.uid || me.usuario.role !== state.usuario.role || me.usuario.empresaId !== state.usuario.empresaId)) {
+    if (booted && (me.usuario.uid !== state.usuario.uid || me.usuario.role !== state.usuario.role || me.usuario.empresaId !== state.usuario.empresaId || me.usuario.tipoFuncionarioId !== state.usuario.tipoFuncionarioId || JSON.stringify(employeePermissions(me.usuario)) !== JSON.stringify(employeePermissions(state.usuario)))) {
       document.body.inert = true; location.reload(); return;
     }
     state.usuario = me.usuario;
     state.empresa = me.empresa;
+    state.atendimentoAtual = me.atendimentoAtual;
     verifiedWork = me.atendimentoAtual;
   } catch (e) {
     if (e.sessionCleared) return;
@@ -246,7 +267,7 @@ async function boot(resuming = false) {
     }
     return activeWork.verify(verifiedWork);
   }
-  if (booted) { if (!await verifyCurrentWork()) return; sessionVerified(false); return; }
+  if (booted) { if (!await verifyCurrentWork() || !applyEmployeeScope()) return; initializeRoomServiceAlerts(); sessionVerified(false); return; }
 
   const role = state.usuario.role;
   if (page.roles.length && !page.roles.includes(role)) return (location.href = '/');
@@ -263,7 +284,7 @@ async function boot(resuming = false) {
   }
   bind('usuario', state.usuario.nome);
   bind('inicial', state.usuario.nome?.trim().slice(0, 1).toLocaleUpperCase('pt-BR') || 'C');
-  bind('perfil', { super_admin: 'Administrador do grupo', gestor: 'Gestor da propriedade', camareira: 'Equipe de governança' }[role] || '');
+  bind('perfil', { super_admin: 'Administrador do grupo', gestor: 'Gestor da propriedade', camareira: employeeTypeName(state.usuario) }[role] || '');
   document.querySelectorAll('[data-action="logout"]').forEach((b) => b.addEventListener('click', logout));
 
   if (role === 'super_admin') {
@@ -275,7 +296,7 @@ async function boot(resuming = false) {
     applyBrand(state.empresa);
   }
 
-  if (!await verifyCurrentWork()) return;
+  if (!await verifyCurrentWork() || !applyEmployeeScope()) return;
 
   document.getElementById('conteudo')?.removeAttribute('inert');
   document.getElementById('conteudo')?.setAttribute('aria-busy', 'false');

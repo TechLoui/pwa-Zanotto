@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { badRequest } from '../utils/httpError.js';
-import { validarTempoMinimo } from './servicos.validation.js';
+import { validarTempoMinimo, validarValor } from './servicos.validation.js';
 
 export const STATUS_DEMANDA = Object.freeze(['pendente', 'em_andamento', 'concluida', 'cancelada']);
 export const ABERTAS = Object.freeze(['pendente', 'em_andamento']);
@@ -37,12 +37,19 @@ export function validarArea(input, { parcial = false } = {}) {
 }
 export function validarDemanda(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw badRequest('Demanda inválida');
-  valorZerado(input);
+  const tipo = input.tipo === undefined ? 'area' : input.tipo;
+  if (!['area', 'avulsa'].includes(tipo)) throw badRequest('Tipo de demanda inválido');
+  if (tipo === 'area') valorZerado(input);
+  if (tipo === 'avulsa' && input.areaId != null && input.areaId !== '') throw badRequest('Tarefa avulsa não depende de uma área cadastrada');
   return {
-    areaId: validarId(input.areaId, 'Área'),
+    tipo,
+    areaId: tipo === 'area' ? validarId(input.areaId, 'Área') : null,
+    local: tipo === 'avulsa' ? texto(input.local, 'Local', 200, { optional: true }) : null,
     titulo: texto(input.titulo, 'Título da demanda', 120),
     descricao: texto(input.descricao, 'Descrição da demanda', 2000),
-    camareiraId: validarId(input.camareiraId, 'Camareira responsável'),
+    camareiraId: validarId(input.camareiraId, 'Funcionário responsável'),
+    valorAplicado: tipo === 'avulsa' ? validarValor(input.valor ?? 0) : 0,
+    tempoMinimoMin: tipo === 'avulsa' ? validarTempoMinimo(input.tempoMinimoMin ?? 5) : null,
     chaveUnica: input.chaveUnica == null ? null : validarId(input.chaveUnica, 'Chave da solicitação'),
   };
 }
@@ -53,5 +60,6 @@ export function validarFiltros(input = {}) {
     out.status = input.status;
   }
   for (const key of ['areaId', 'camareiraId']) if (input[key]) out[key] = validarId(input[key]);
+  if (input.tipo !== undefined) { if (!['area', 'avulsa'].includes(input.tipo)) throw badRequest('Tipo de demanda inválido'); out.tipo = input.tipo; }
   return out;
 }

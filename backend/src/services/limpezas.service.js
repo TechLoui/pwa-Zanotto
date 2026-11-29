@@ -29,6 +29,7 @@ import { camposInicioComTempo, comRelogioExecucao, exigirTempoParaConcluir } fro
 import { prepararInicioExecucao, prepararFimExecucao, prepararFocoTrabalho, prepararEntradaFila } from './execucaoAtiva.service.js';
 import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamento as registrarRecusaCancelamento, encerrarPedidoCancelamento } from './cancelamento.service.js';
 import { abrirEspera, preservarEspera, confirmarCheckoutEspera } from './esperaLimpeza.js';
+import { exigirPermissaoOperacional } from './tiposFuncionario.service.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -236,12 +237,14 @@ export async function assumir(empresaId, quartoId, user) {
         gravarFoco();
         return { id: ref.id, criada: false, assumida: false };
       }
+      await exigirPermissaoOperacional(empresaId, user.uid, 'quartos', { tx });
       if (atual.camareiraId || atual.status !== STATUS.PENDENTE) throw new HttpError(409, 'Outra camareira já assumiu esta demanda');
       const gravarFoco = await prepararFocoTrabalho(tx, empresaId, user.uid, { tipo: 'limpeza', id: ref.id, status: atual.status });
       tx.update(ref, camposAtribuicao({ uid: user.uid, nome: camareira.nome }, 'aceite'));
       gravarFoco();
       return { id: ref.id, criada: false, assumida: true };
     }
+    await exigirPermissaoOperacional(empresaId, user.uid, 'quartos', { tx });
     if (quarto.statusLimpeza !== STATUS_APP.SUJO) throw badRequest('Este quarto não tem demanda de limpeza disponível');
     const servico = await resolverSnapshot(empresaId, 'limpeza', quarto, tx, { permitirInativo: true });
     const gravarFoco = await prepararFocoTrabalho(tx, empresaId, user.uid, { tipo: 'limpeza', id: novaRef.id, status: STATUS.PENDENTE });
@@ -310,6 +313,7 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
     const l = { id: doc.id, ...doc.data() };
     garantirAcesso(user, l);
     if (!de.includes(l.status)) throw badRequest(`Limpeza está "${l.status}"`);
+    if (para === STATUS.EM_ANDAMENTO && user.role === ROLES.CAMAREIRA) await exigirPermissaoOperacional(empresaId, user.uid, l.pedidoQuartoId ? 'servicoQuarto' : 'quartos', { tx });
     validar?.(l);
 
     const quartoRef = quartos(empresaId).doc(l.quartoId);
@@ -383,6 +387,7 @@ export async function prepararPedidoQuarto(empresaId, pedidoId, user) {
     const pedido = pedidoDoc.data();
     if (pedido.camareiraId !== user.uid) throw forbidden('Este pedido está atribuído a outra camareira');
     if (pedido.status === 'em_atendimento' && existente.exists && pedido.limpezaId === limpezaRef.id) return;
+    await exigirPermissaoOperacional(empresaId, user.uid, 'servicoQuarto', { tx });
     validarAgendaPedido(pedido, user);
     const quartoRef = quartos(empresaId).doc(pedido.quartoId);
     const [quartoDoc, profile] = await Promise.all([tx.get(quartoRef), tx.get(db.collection('usuarios').doc(user.uid))]);
@@ -424,6 +429,7 @@ export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
     if (pedido.camareiraId !== user.uid) throw forbidden('Este pedido está atribuído a outra camareira');
     const existente = await tx.get(limpezaRef);
     if (pedido.status === 'em_atendimento' && existente.exists && pedido.limpezaId === limpezaRef.id) return { criada: false, quartoId: pedido.quartoId };
+    await exigirPermissaoOperacional(empresaId, user.uid, 'servicoQuarto', { tx });
     validarAgendaPedido(pedido, user);
     const quartoRef = quartos(empresaId).doc(pedido.quartoId);
     const [quartoDoc, usuarioDoc] = await Promise.all([
@@ -546,6 +552,7 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId } = {}) {
     if (!doc.exists) throw notFound('Limpeza não encontrada');
     const atual = doc.data();
     if (atual.status !== STATUS.PENDENTE) throw badRequest('Só dá para trocar a camareira antes de a limpeza começar');
+    if (camareiraId) camareira = await exigirPermissaoOperacional(empresaId, camareiraId, 'quartos', { tx });
     if (atual.pedidoQuartoId && ((camareiraId !== undefined && camareiraId !== atual.camareiraId)
       || (servicoId !== undefined && servicoId !== atual.servicoId))) throw badRequest('Pedidos de hóspede preservam a camareira e o serviço do aceite original');
     const servico = servicoId !== undefined && servicoId !== (atual.servicoId || 'limpeza')

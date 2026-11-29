@@ -1,14 +1,15 @@
 <!-- Visão da camareira -->
 <section id="view-camareira" class="casa-page casa-dashboard" hidden>
     <h1 class="sr-only">Meu dia</h1>
-    <nav class="maid-shortcuts" aria-label="Acessos rápidos"><a href="/quartos"><?= icon('rooms') ?><span>Ver quartos</span><span class="maid-link-arrow" aria-hidden="true"></span></a><a href="/demandas"><?= icon('demands') ?><span>Demandas das áreas</span><span class="maid-link-arrow" aria-hidden="true"></span></a><a href="/servico-de-quarto"><?= icon('room-service') ?><span>Pedidos dos hóspedes</span><span class="maid-link-arrow" aria-hidden="true"></span></a></nav>
+    <nav class="maid-shortcuts" aria-label="Acessos rápidos"><a href="/quartos" data-requires-rooms><?= icon('rooms') ?><span>Ver quartos</span><span class="maid-link-arrow" aria-hidden="true"></span></a><a href="/demandas"><?= icon('demands') ?><span>Minhas demandas</span><span class="maid-link-arrow" aria-hidden="true"></span></a><a href="/servico-de-quarto" data-requires-room-service><?= icon('room-service') ?><span>Pedidos dos hóspedes</span><span class="maid-link-arrow" aria-hidden="true"></span></a></nav>
     <section id="meus-servicos" class="maid-own-services" aria-labelledby="titulo-meus-servicos"><div class="section-heading"><div><h2 id="titulo-meus-servicos">Meus serviços <span class="count-pill" id="qtd-pendentes">—</span></h2></div><a class="text-link" href="/servicos">Ver histórico</a></div>
     <p class="maid-home-feedback" id="maid-home-feedback" role="status" hidden></p>
     <div id="lista-tarefas" class="lista-tarefas" aria-busy="true"><p class="muted">Buscando seus serviços…</p></div>
     </section>
+    <section class="employee-home-demands" id="employee-home-demands" aria-labelledby="employee-home-demands-title"><div class="section-heading"><h2 id="employee-home-demands-title">Minha fila <span class="count-pill" id="employee-home-demands-count">—</span></h2><a class="text-link" href="/demandas">Ver todas</a></div><div id="employee-home-demands-list" class="employee-home-demands-list"><p class="muted">Buscando suas demandas…</p></div></section>
     <section class="maid-home-finance" aria-labelledby="maid-finance-heading"><div class="section-heading"><div><h2 id="maid-finance-heading">Meus valores</h2><p class="muted">Serviços concluídos neste mês</p></div><a class="text-link" href="/financeiro">Ver detalhes</a></div><div class="cards-resumo maid-own-summary"><a class="resumo maid-money-due" href="/financeiro?pago=false"><?= icon('finance', 'summary-context-art') ?><small>A receber no mês</small><strong id="ganhos-mes">—</strong><span>Acompanhar valores <span class="maid-link-arrow" aria-hidden="true"></span></span></a><a class="resumo maid-money-paid" href="/financeiro?pago=true"><?= icon('payment-received', 'summary-context-art') ?><small>Recebido no mês</small><strong id="recebido-mes">—</strong><span>Ver recebimentos <span class="maid-link-arrow" aria-hidden="true"></span></span></a></div></section>
-    <section class="maid-map-section" aria-labelledby="maid-map-title"><div class="section-heading"><div><h2 id="maid-map-title">Quartos da casa</h2></div><div id="home-maid-refresh"></div></div><div id="maid-room-map"></div></section>
-    <section class="room-service-staff-section" id="home-room-service-requests" aria-labelledby="home-room-service-title"><div class="section-heading"><div><h2 id="home-room-service-title">Pedidos dos hóspedes</h2></div></div><div id="home-room-service-root"></div></section>
+    <section class="maid-map-section" data-requires-rooms aria-labelledby="maid-map-title"><div class="section-heading"><div><h2 id="maid-map-title">Quartos da casa</h2></div><div id="home-maid-refresh"></div></div><div id="maid-room-map"></div></section>
+    <section class="room-service-staff-section" data-requires-room-service id="home-room-service-requests" aria-labelledby="home-room-service-title"><div class="section-heading"><div><h2 id="home-room-service-title">Pedidos dos hóspedes</h2></div></div><div id="home-room-service-root"></div></section>
 </section>
 
 <!-- Visão do gestor -->
@@ -96,7 +97,7 @@
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
     import { roomWaitMarkup, roomWaitServerNow, sortRoomsByWaiting, updateRoomWaitLabels } from '<?= asset('js/room-wait.js') ?>';
     import { createServiceTimerController, timerMarkup, formatDuration } from '<?= asset('js/service-timer.js') ?>';
-    import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber, getRoomServiceFeed } from '<?= asset('js/app.js') ?>';
+    import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber, getRoomServiceFeed, employeePermissions } from '<?= asset('js/app.js') ?>';
     import { tirarFoto } from <?= json_encode(asset('js/camera.js'), JSON_UNESCAPED_SLASHES) ?>;
     import { createWorkHelpController, workHelpMarkup, cancellationRequestMarkup } from '<?= asset('js/work-help.js') ?>';
 
@@ -114,7 +115,7 @@
     const serviceTimers = createServiceTimerController({ root: document.getElementById('lista-tarefas'), getServerTimeAnchor, onChange: atualizarFinalizacao });
 
     function atualizarFinalizacao() {
-        document.querySelectorAll('#lista-tarefas [data-acao="iniciar"],#lista-tarefas [data-foto],#lista-tarefas [data-remover],#lista-tarefas [data-work-help],#lista-tarefas [data-work-select]').forEach(button => { button.disabled = ocupada; });
+        document.querySelectorAll('#lista-tarefas [data-acao="iniciar"],#lista-tarefas [data-foto],#lista-tarefas [data-remover],#lista-tarefas [data-work-help],#lista-tarefas [data-work-select]').forEach(button => { button.disabled = ocupada || ((button.dataset.acao === 'iniciar' || button.hasAttribute('data-work-select')) && !employeePermissions(state.usuario).quartos); });
         document.querySelectorAll('#lista-tarefas [data-acao="concluir"]').forEach(button => {
             const task = tarefasCamareira.get(button.dataset.id), clock = serviceTimers.state(task);
             const falta = Math.max(0, minFotos - (task?.fotos || []).length);
@@ -161,11 +162,13 @@
         if (ocupada && !forcar) return;
         const versao = versaoCamareira;
         carregandoCamareira = (async () => {
-        const [taskResponse, resumo, regras, quartos] = await Promise.all([
-            api.get('/limpezas/ativas').then(records => ({ records, receivedAt: performance.now() })),
+        const policy = employeePermissions(state.usuario), currentRoomWork = [state.atendimentoAtual?.execucao,state.atendimentoAtual?.trabalho].some(pointer => pointer?.tipo === 'limpeza');
+        const [taskResponse, resumo, regras, quartos, demandas] = await Promise.all([
+            policy.quartos || currentRoomWork ? api.get('/limpezas/ativas').then(records => ({ records, receivedAt: performance.now() })) : Promise.resolve({ records: [], receivedAt: performance.now() }),
             api.get(`/financeiro/resumo?de=${inicioDoMesISO()}&ate=${hojeISO()}`),
             api.get('/limpezas/regras'),
-            api.get('/quartos'),
+            policy.quartos ? api.get('/quartos') : Promise.resolve([]),
+            api.get('/demandas'),
         ]);
         if (versao !== versaoCamareira || document.hidden) { precisaSincronizarCamareira = true; return; }
         precisaSincronizarCamareira = false;
@@ -174,19 +177,21 @@
         tarefasCamareira = new Map(tarefas.map(task => [task.id, task]));
         maidRoomMap?.setRooms(quartos);
         minFotos = regras.minFotosConclusao || 0;
+        document.getElementById('meus-servicos').hidden = !policy.quartos && !tarefas.length;
+        renderFilaPessoal(demandas);
         animateNumber('qtd-pendentes', tarefas.length, { format: 'integer' });
         animateNumber('ganhos-mes', resumo.totais.aPagar, { format: 'currency', decimals: 2 });
         animateNumber('recebido-mes', resumo.totais.pago, { format: 'currency', decimals: 2 });
 
         const el = document.getElementById('lista-tarefas');
         el.innerHTML = tarefas.length ? tarefas.map(t => `
-            <article class="card tarefa" data-my-cleaning-id="${esc(t.id)}" tabindex="-1">
+            <article class="card tarefa" data-my-cleaning-id="${esc(t.id)}" ${!policy.quartos && t.status === 'pendente' ? 'data-work-restriction="Seu tipo de acesso mudou. Use Ajuda para revisar esta demanda antes de iniciar."' : ''} tabindex="-1">
                 <div class="maid-task-heading"><img src="/assets/img/icons-modern/${(t.servicoId || 'limpeza') === 'limpeza' ? 'housekeeping' : t.servicoId === 'arrumacao' ? 'arrumacao' : 'services'}.webp" width="44" height="44" alt="" aria-hidden="true"><div><h3 class="maid-task-service-name">${esc(t.servicoNome || 'Limpeza')}</h3><p class="maid-task-room"><span>Quarto</span> <strong>${esc(t.quartoNumero)}</strong></p></div></div>
                 <div class="maid-task-meta">${t.status === 'pendente' ? '<span class="badge st-neutro">Aguardando início</span>' : badge(STATUS_LIMPEZA, t.status)}<span>${t.origem === 'hospede' ? 'Pedido do hóspede' : 'Cuidado da casa'}</span></div>
                 <ol class="maid-task-steps" aria-label="Etapas do serviço"><li class="${t.status === 'pendente' ? 'is-current' : 'is-done'}"><span>1</span>Iniciar</li><li class="${t.status === 'em_andamento' ? 'is-current' : ''}"><span>2</span>Fotografar</li><li><span>3</span>Finalizar</li></ol>
                 ${t.observacao ? `<p class="obs">${esc(t.observacao)}</p>` : ''}
                 ${t.status === 'pendente'
-                    ? `<p class="maid-task-hint">O quarto está sob sua responsabilidade. Confira os detalhes antes de começar.</p><button type="button" class="btn btn-primary btn-grande" data-work-select data-work-kind="limpeza" data-work-id="${esc(t.id)}">Ver detalhes</button><button type="button" data-acao="iniciar" data-id="${esc(t.id)}" hidden>Iniciar serviço</button>`
+                    ? `<p class="maid-task-hint">O quarto está sob sua responsabilidade. Confira os detalhes antes de começar.</p><button type="button" class="btn btn-primary btn-grande" data-work-select data-work-kind="limpeza" data-work-id="${esc(t.id)}" ${!policy.quartos ? 'disabled' : ''}>Ver detalhes</button><button type="button" data-acao="iniciar" data-id="${esc(t.id)}" ${!policy.quartos ? 'disabled' : ''} hidden>Iniciar serviço</button>`
                     : blocoFotos(t)}
             </article>`).join('')
             : '<div class="maid-task-empty"><img src="/assets/img/icons-modern/clean.webp" width="48" height="48" alt="" aria-hidden="true"><div><strong>Tudo em dia por aqui</strong><p>Assuma um quarto disponível ou um pedido dos hóspedes para começar.</p></div><a class="btn btn-secundario" href="#maid-map-title">Escolher quarto</a></div>';
@@ -197,6 +202,14 @@
         tarefas.filter(t => t.status === 'em_andamento').forEach(t => carregarMiniaturas(t).catch(() => {}));
         })().catch(error => { if (versao !== versaoCamareira || document.hidden) { precisaSincronizarCamareira = true; return; } serviceTimers.suspend(); const feedback = document.getElementById('maid-home-feedback'); feedback.textContent = 'Não foi possível atualizar seus serviços. Confira a conexão; seus dados serão sincronizados ao reconectar.'; feedback.hidden = false; document.getElementById('lista-tarefas').setAttribute('aria-busy', 'false'); throw error; }).finally(() => { carregandoCamareira = null; });
         return carregandoCamareira;
+    }
+
+    function renderFilaPessoal(records) {
+        const own = (Array.isArray(records) ? records : []).filter(record => record.camareiraId === state.usuario.uid && ['pendente','em_andamento'].includes(record.status)).sort((a,b) => String(a.solicitadoEm || '').localeCompare(String(b.solicitadoEm || '')));
+        animateNumber('employee-home-demands-count',own.length,{format:'integer'});
+        const list = document.getElementById('employee-home-demands-list');
+        list.innerHTML = own.length ? own.slice(0,3).map(record => `<article class="employee-home-demand" data-demand-id="${esc(record.id)}"><div><span class="employee-home-demand-kind">${record.tipo === 'avulsa' ? 'Tarefa avulsa' : esc(record.areaNome || 'Área adicional')}</span><h3>${esc(record.titulo)}</h3>${record.local ? `<p>${esc(record.local)}</p>` : ''}<span class="badge ${record.status === 'em_andamento' ? 'st-andamento' : 'st-neutro'}">${record.status === 'em_andamento' ? 'Em execução' : 'Na sua fila'}</span></div>${record.status === 'pendente' ? `<button type="button" class="btn btn-primary" data-work-select data-work-kind="demanda" data-work-id="${esc(record.id)}">Ver detalhes</button>` : '<a class="btn btn-secundario" href="/demandas">Continuar</a>'}</article>`).join('') : '<div class="maid-task-empty"><img src="/assets/img/icons-modern/clean.webp" width="42" height="42" alt=""><div><strong>Sua fila está em dia</strong><p>As tarefas direcionadas para você aparecem aqui.</p></div></div>';
+        window.dispatchEvent(new CustomEvent('zanotto:work-updated',{detail:{kind:'demanda',records:own}}));
     }
 
     const lista = document.getElementById('lista-tarefas');
@@ -518,7 +531,7 @@
             // replace the list while that operation is still in progress.
             if (ocupada) return;
             carregarCamareira({ forcar: true }).catch(e => toast('Não foi possível sincronizar seus serviços. Confira a conexão.', true));
-            roomServiceStaff?.refresh();
+            if (employeePermissions(state.usuario).servicoQuarto) roomServiceStaff?.refresh();
         } else carregarGestor().catch(() => toast('Não foi possível atualizar o painel. Confira a conexão.', true));
     });
 
@@ -526,16 +539,18 @@
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {
             document.getElementById('view-camareira').hidden = false;
-            maidRoomMap = createMaidRoomMap({ root: document.getElementById('maid-room-map'), usuarioId: usuario.uid, api, esc, toast, animateNumber, compact: true, refreshHost: document.getElementById('home-maid-refresh'),
+            const policy = employeePermissions(usuario);
+            document.getElementById('meus-servicos').hidden = !policy.quartos && ![state.atendimentoAtual?.execucao,state.atendimentoAtual?.trabalho].some(pointer => pointer?.tipo === 'limpeza');
+            if (policy.quartos) maidRoomMap = createMaidRoomMap({ root: document.getElementById('maid-room-map'), usuarioId: usuario.uid, api, esc, toast, animateNumber, compact: true, refreshHost: document.getElementById('home-maid-refresh'),
                 getServerTimeAnchor, refreshOnResume: false,
                 onBusy: value => { ocupada = value; }, onChanged: () => carregarCamareira({ forcar: true }),
                 onOpenOwn: id => { const target = document.querySelector(`[data-my-cleaning-id="${CSS.escape(id)}"]`) || document.getElementById('meus-servicos'); target.scrollIntoView({ block: 'start', behavior: 'auto' }); target.focus?.({ preventScroll: true }); },
             });
-            import('<?= asset('js/staff-room-service.js') ?>').then(async ({ createStaffRoomService }) => {
+            if (policy.servicoQuarto) import('<?= asset('js/staff-room-service.js') ?>').then(async ({ createStaffRoomService }) => {
                 roomServiceStaff = createStaffRoomService({ root: document.getElementById('home-room-service-root'), usuarioId: usuario.uid, api, toast, esc, compact: true, feed: await getRoomServiceFeed(), onStarted: () => carregarCamareira({ forcar: true }) });
                 roomServiceStaff.refresh();
             }).catch(() => { document.getElementById('home-room-service-root').textContent = 'Não foi possível carregar os pedidos de quarto. Atualize a página para tentar novamente.'; });
-            carregarCamareira().then(() => { if (location.hash === '#meus-servicos') document.getElementById('meus-servicos').scrollIntoView({ block: 'start', behavior: 'auto' }); }).catch(e => { toast(e.message, true); maidRoomMap.refresh(); });
+            carregarCamareira().then(() => { if (location.hash === '#meus-servicos') document.getElementById('meus-servicos').scrollIntoView({ block: 'start', behavior: 'auto' }); }).catch(e => { toast(e.message, true); maidRoomMap?.refresh(); });
             setInterval(() => { if (!document.hidden && !ocupada) carregarCamareira().catch(() => {}); }, 60_000);
         } else {
             if (usuario.uid && state.empresa?.id) manualRefreshKey = `zanotto:manual-refresh:${usuario.uid}:${state.empresa.id}`;

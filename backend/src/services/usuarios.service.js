@@ -1,6 +1,8 @@
 import { auth, db, FieldValue } from '../config/firebase.js';
 import { ROLES, ROLE_LIST } from '../config/roles.js';
 import { badRequest, notFound } from '../utils/httpError.js';
+import * as tipos from './tiposFuncionario.service.js';
+import { isOperational, tipoIdDoUsuario } from './tiposFuncionario.validation.js';
 
 const usuarios = () => db.collection('usuarios');
 
@@ -8,51 +10,69 @@ const usuarios = () => db.collection('usuarios');
  * Cria o usuário no Firebase Auth, grava as custom claims (role/empresaId)
  * e o perfil em usuarios/{uid}.
  */
-export async function criarUsuario({ nome, email, senha, role, empresaId, telefone }) {
+export async function criarUsuario({ nome, email, senha, role, empresaId, telefone, tipoFuncionarioId }) {
   if (!nome || !email || !senha) throw badRequest('nome, email e senha são obrigatórios');
   if (!ROLE_LIST.includes(role)) throw badRequest(`role inválida. Use: ${ROLE_LIST.join(', ')}`);
   if (role !== ROLES.SUPER_ADMIN && !empresaId) throw badRequest('empresaId obrigatório');
 
-  const userRecord = await auth.createUser({ email, password: senha, displayName: nome });
+  if (!isOperational({ role }) && tipoFuncionarioId != null) throw badRequest('Somente funcionários operacionais recebem um tipo de funcionário');
   const claims = { role, empresaId: role === ROLES.SUPER_ADMIN ? null : empresaId };
-  await auth.setCustomUserClaims(userRecord.uid, claims);
-
-  const perfil = { nome, email, telefone: telefone || null, ...claims, ativo: true };
-  await usuarios().doc(userRecord.uid).set({ ...perfil, criadoEm: FieldValue.serverTimestamp() });
-  return { uid: userRecord.uid, ...perfil };
+  const perfil = { nome, email, telefone: telefone || null, ...claims, ativo: true,
+    ...(isOperational({ role }) ? { tipoFuncionarioId: tipoFuncionarioId ?? 'camareira' } : {}) };
+  // Validate the tenant/type before creating an Auth account. Recheck in the commit.
+  if (isOperational(perfil)) await tipos.obter(empresaId, tipoIdDoUsuario(perfil), { exigirAtivo: true });
+  const userRecord = await auth.createUser({ email, password: senha, displayName: nome });
+  try {
+    await auth.setCustomUserClaims(userRecord.uid, claims);
+    await db.runTransaction(async tx => {
+      const vinculo = await tipos.prepararVinculo(tx, empresaId, perfil);
+      tx.create(usuarios().doc(userRecord.uid), { ...perfil, ...vinculo.campos, criadoEm: FieldValue.serverTimestamp() });
+      vinculo.gravar();
+    });
+  } catch (error) { await auth.deleteUser(userRecord.uid).catch(() => {}); throw error; }
+  return buscarUsuario(userRecord.uid);
 }
 
 export async function listarUsuariosDaEmpresa(empresaId) {
   const snap = await usuarios().where('empresaId', '==', empresaId).get();
-  return snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+  return tipos.anexarTipos(empresaId, snap.docs.map((d) => ({ uid: d.id, ...d.data() })));
 }
 
 export async function buscarUsuario(uid) {
   const doc = await usuarios().doc(uid).get();
   if (!doc.exists) throw notFound('Usuário não encontrado');
-  return { uid: doc.id, ...doc.data() };
+  return tipos.anexarTipo({ uid: doc.id, ...doc.data() });
 }
 
-export async function atualizarUsuario(uid, { nome, ativo, role, telefone }) {
+export async function atualizarUsuario(uid, { nome, ativo, role, telefone, tipoFuncionarioId }) {
   const atual = await buscarUsuario(uid);
   const patch = {};
   if (nome !== undefined) patch.nome = nome;
   if (telefone !== undefined) patch.telefone = telefone || null;
-  if (ativo !== undefined) patch.ativo = Boolean(ativo);
+  if (ativo !== undefined) { if (typeof ativo !== 'boolean') throw badRequest('Ativo deve ser verdadeiro ou falso'); patch.ativo = ativo; }
   if (role !== undefined) {
     if (!ROLE_LIST.includes(role) || role === ROLES.SUPER_ADMIN) throw badRequest('role inválida');
     patch.role = role;
-    await auth.setCustomUserClaims(uid, { role, empresaId: atual.empresaId });
   }
+  if (tipoFuncionarioId !== undefined) patch.tipoFuncionarioId = tipoFuncionarioId;
+  const proximo = { ...atual, ...patch };
+  if (!isOperational(proximo) && tipoFuncionarioId != null) throw badRequest('Somente funcionários operacionais recebem um tipo de funcionário');
+  if (isOperational(proximo)) await tipos.obter(atual.empresaId, tipoIdDoUsuario(proximo), { exigirAtivo: proximo.ativo === true });
 
   const authPatch = {};
   if (patch.nome !== undefined) authPatch.displayName = patch.nome;
   if (patch.ativo !== undefined) authPatch.disabled = !patch.ativo;
+  await db.runTransaction(async tx => {
+    const ref = usuarios().doc(uid), doc = await tx.get(ref);
+    if (!doc.exists) throw notFound('Usuário não encontrado');
+    const next = { ...doc.data(), ...patch };
+    const vinculo = await tipos.prepararVinculo(tx, next.empresaId, next);
+    tx.update(ref, { ...patch, ...vinculo.campos, atualizadoEm: FieldValue.serverTimestamp() });
+    vinculo.gravar();
+  });
+  // An invalid or concurrently disabled type must never enable an Auth account.
+  if (patch.role !== undefined) await auth.setCustomUserClaims(uid, { role, empresaId: atual.empresaId });
   if (Object.keys(authPatch).length) await auth.updateUser(uid, authPatch);
-
-  // Força o usuário a renovar o token com as novas permissões
   if (patch.role !== undefined || patch.ativo === false) await auth.revokeRefreshTokens(uid);
-
-  await usuarios().doc(uid).update({ ...patch, atualizadoEm: FieldValue.serverTimestamp() });
   return buscarUsuario(uid);
 }

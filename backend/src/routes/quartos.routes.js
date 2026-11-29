@@ -5,12 +5,17 @@ import { ROLES } from '../config/roles.js';
 import { env } from '../config/env.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as svc from '../services/quartos.service.js';
+import { exigirPermissaoOperacional } from '../services/tiposFuncionario.service.js';
 
 // Everyone can inspect the shared operation map; only management changes rooms/QR.
 const router = Router();
 router.use(authenticate, resolveTenant);
 
 router.get('/', asyncHandler(async (req, res) => {
+  if (req.user.role === ROLES.CAMAREIRA) {
+    const user = await exigirPermissaoOperacional(req.empresaId, req.user.uid, null);
+    if (!user.permissoesOperacionais.quartos) return res.json(await svc.listarDaExecucao(req.empresaId, req.user.uid));
+  }
   res.json(await svc.listar(req.empresaId, { camareira: req.user.role === ROLES.CAMAREIRA }));
 }));
 

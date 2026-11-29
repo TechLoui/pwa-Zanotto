@@ -45,16 +45,20 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     const minimum = record.tempoMinimoMinAplicado ?? record.tempoMinimoMin;
     return Number.isInteger(minimum) && minimum >= 0 ? minimum ? `${minimum} minuto${minimum === 1 ? '' : 's'}` : 'Sem tempo mínimo' : 'Confirmado ao iniciar';
   }
-  function identity() { return current.kind === 'demanda' ? { prefix: 'ÁREA DA CASA', place: current.record.areaNome || 'Área adicional', title: current.record.titulo || 'Demanda' } : { prefix: 'QUARTO', place: current.record.quartoNumero || 'Não informado', title: current.record.servicoNome || 'Limpeza' }; }
+  function identity() {
+    if (current.kind !== 'demanda') return { label: 'Quarto', place: current.record.quartoNumero || 'Não informado', title: current.record.servicoNome || 'Limpeza' };
+    return current.record.tipo === 'avulsa' ? { label: 'Tarefa avulsa', place: current.record.local || null, title: current.record.titulo || 'Tarefa' } : { label: 'Área', place: current.record.areaNome || 'Área adicional', title: current.record.titulo || 'Demanda' };
+  }
   const artwork = name => new URL(`../img/icons-modern/${name}.webp`, import.meta.url).href;
   function areaArtwork() {
+    if (current.record.tipo === 'avulsa') return 'demands';
     const name = String(current.record.areaNome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     return /restaurante/.test(name) ? 'restaurant' : /recepcao/.test(name) ? 'reception' : /deck/.test(name) ? 'deck' : /moveis|mobiliario/.test(name) ? 'outdoor-furniture' : 'areas';
   }
   function renderDetails() {
     if (!current) return;
     const place = identity(), record = current.record;
-    detailsDialog.querySelector('[data-work-details-content]').innerHTML = `<div class="work-details-service"><img src="${artwork(current.kind === 'demanda' ? areaArtwork() : record.servicoId === 'arrumacao' ? 'arrumacao' : 'housekeeping')}" width="46" height="46" alt=""><div><small>${current.kind === 'demanda' ? 'Área' : 'Quarto'} ${esc(place.place)}</small><strong>${esc(place.title)}</strong></div></div><dl class="work-details-summary"><div><dt>Tempo mínimo</dt><dd>${esc(minimumLabel())}</dd></div><div><dt>Situação</dt><dd>${record.status === 'em_andamento' ? 'Em execução' : 'Aguardando início'}</dd></div></dl>${record.descricao || record.observacao ? `<section class="work-screen-note"><h3>Orientações</h3><p>${esc(record.descricao || record.observacao)}</p></section>` : ''}`;
+    detailsDialog.querySelector('[data-work-details-content]').innerHTML = `<div class="work-details-service"><img src="${artwork(current.kind === 'demanda' ? areaArtwork() : record.servicoId === 'arrumacao' ? 'arrumacao' : 'housekeeping')}" width="46" height="46" alt=""><div><small>${esc(place.label)}${place.place ? ` ${esc(place.place)}` : ''}</small><strong>${esc(place.title)}</strong></div></div><dl class="work-details-summary"><div><dt>Tempo mínimo</dt><dd>${esc(minimumLabel())}</dd></div><div><dt>Situação</dt><dd>${record.status === 'em_andamento' ? 'Em execução' : 'Aguardando início'}</dd></div></dl>${record.descricao || record.observacao ? `<section class="work-screen-note"><h3>Orientações</h3><p>${esc(record.descricao || record.observacao)}</p></section>` : ''}`;
   }
   function openDetails() {
     if (!trusted || !current || actions().busy) return;
@@ -76,7 +80,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     root.innerHTML = `<section class="work-screen" aria-labelledby="work-screen-title">
       <header class="work-screen-header">
         <div class="work-screen-identity">
-          <div><p>${current.kind === 'demanda' ? 'Área' : 'Quarto'} <strong class="work-screen-place">${esc(place.place)}</strong></p><h1 id="work-screen-title">${esc(place.title)}</h1></div>
+          <div><p>${esc(place.label)}${place.place ? ` <strong class="work-screen-place">${esc(place.place)}</strong>` : ''}</p><h1 id="work-screen-title">${esc(place.title)}</h1></div>
           <img class="work-screen-service-icon" src="${artwork(current.kind === 'demanda' ? areaArtwork() : serviceArtwork)}" alt="" width="60" height="60">
         </div>
         <ol class="work-screen-steps" aria-label="Etapas do atendimento">${['Detalhes', 'Execução', 'Conferência'].map((name, index) => `<li class="${stage === index + 1 ? 'is-current' : stage > index + 1 ? 'is-done' : ''}" ${stage === index + 1 ? 'aria-current="step"' : ''}><span>${index + 1}</span>${name}</li>`).join('')}</ol>
@@ -85,6 +89,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
         ${stage === 1 ? `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Detalhes do atendimento</h2>
           <dl class="work-screen-details"><div><dt><img src="${artwork('history')}" alt="" width="28" height="28">Tempo mínimo</dt><dd>${esc(minimumLabel())}</dd></div></dl>
           ${record.descricao || record.observacao ? `<div class="work-screen-note"><h3>Orientações</h3><p>${esc(record.descricao || record.observacao)}</p></div>` : ''}
+          ${actions().restrictionMessage ? `<p class="work-screen-note" role="status">${esc(actions().restrictionMessage)}</p>` : ''}
           <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="advance">Avançar</button>${workHelpMarkup(record, esc, current.kind)}</div>`
         : stage === 2 ? `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Execução do atendimento</h2>
           <div class="work-clock" data-work-clock><div class="work-clock-ring" aria-hidden="true"></div>${record.status === 'pendente' ? '<button type="button" class="work-clock-center work-start-button" data-work-screen-action="start"><strong>Iniciar</strong></button>' : '<div class="work-clock-center" role="timer" aria-label="Tempo de execução"><span class="work-clock-caption">TEMPO EM EXECUÇÃO</span><strong data-work-elapsed>—:—:—</strong><small data-work-clock-label>Conferindo horário…</small></div>'}</div>
@@ -193,7 +198,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
   function suspend() { trusted = false; if (detailsDialog.open) detailsDialog.close(); detailsDialog.querySelector('[data-work-details-content]').replaceChildren(); update(); }
   function signature() {
     const record = current?.record;
-    return record ? JSON.stringify([current.kind, record.id, record.status, stage, record.quartoNumero, record.areaNome, record.servicoNome, record.titulo, record.descricao, record.observacao, record.tempoMinimoMin, record.tempoMinimoMinAplicado, record.pedidoCancelamento]) : null;
+    return record ? JSON.stringify([current.kind, record.id, record.status, stage, record.tipo, record.local, record.quartoNumero, record.areaNome, record.servicoNome, record.titulo, record.descricao, record.observacao, record.tempoMinimoMin, record.tempoMinimoMinAplicado, record.pedidoCancelamento]) : null;
   }
   function show({ kind, record, source = null, anchor = null, fresh = true }) {
     if (!record || !['pendente', 'em_andamento'].includes(record.status)) return;

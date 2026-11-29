@@ -1,135 +1,35 @@
-<section class="casa-page team-page">
-    <h1 class="sr-only">Nossa equipe</h1>
-    <div class="page-actions"><button type="button" class="btn btn-primary" id="abrir-cadastro-camareira" aria-haspopup="dialog" aria-controls="dialog-cadastro-camareira" disabled>Cadastrar camareira</button></div>
-
-    <table class="table responsive-table team-directory">
-        <thead><tr><th scope="col">Nome</th><th scope="col">E-mail</th><th scope="col">WhatsApp</th><th scope="col">Perfil</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
-        <tbody id="lista-usuarios"><tr><td colspan="6">Carregando…</td></tr></tbody>
-    </table>
+<section class="casa-page team-page employee-team-page" id="employee-team-page">
+    <h1 class="sr-only">Equipe da propriedade</h1>
+    <div class="employee-team-topline">
+        <div class="employee-team-tabs" role="tablist" aria-label="Gestão da equipe"><button type="button" role="tab" id="team-tab-people" data-team-tab="people" aria-selected="true" aria-controls="team-panel-people"><?= icon('team') ?>Pessoas</button><button type="button" role="tab" id="team-tab-types" data-team-tab="types" aria-selected="false" aria-controls="team-panel-types" tabindex="-1"><?= icon('services') ?>Tipos de funcionário</button></div>
+        <div class="employee-team-actions"><button type="button" class="btn btn-secundario" id="team-refresh" disabled>Atualizar</button><button type="button" class="btn btn-primary" id="abrir-cadastro-camareira" aria-haspopup="dialog" aria-controls="dialog-cadastro-camareira" disabled>Cadastrar funcionário</button><button type="button" class="btn btn-primary" id="team-new-type" aria-haspopup="dialog" aria-controls="team-type-dialog" hidden disabled>Cadastrar tipo</button></div>
+    </div>
+    <p class="employee-team-feedback" id="team-feedback" role="status" hidden></p>
+    <section id="team-panel-people" role="tabpanel" aria-labelledby="team-tab-people">
+        <div class="employee-team-filters"><label><span class="sr-only">Buscar pessoa</span><input type="search" id="team-search" placeholder="Buscar pessoa" autocomplete="off"></label><label><span class="sr-only">Filtrar por tipo de funcionário</span><select id="team-type-filter"><option value="">Todos os tipos</option></select></label></div>
+        <p class="list-caption" id="team-caption" role="status">Carregando a equipe…</p>
+        <table class="table responsive-table team-directory"><thead><tr><th scope="col">Pessoa</th><th scope="col">WhatsApp</th><th scope="col">Acesso</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody id="lista-usuarios"><tr><td colspan="5">Carregando…</td></tr></tbody></table>
+    </section>
+    <section id="team-panel-types" role="tabpanel" aria-labelledby="team-tab-types" hidden><p class="list-caption">Organize as pessoas pelo trabalho que realizam na propriedade.</p><div class="employee-types-grid" id="team-types-list"></div></section>
 </section>
 <dialog class="dialog registration-dialog wizard-dialog casa-page" id="dialog-cadastro-camareira" aria-labelledby="titulo-cadastro-camareira">
-    <div class="dialog-heading"><div><span class="eyebrow">NOVO ACESSO</span><h2 id="titulo-cadastro-camareira">Cadastrar camareira</h2></div><button type="button" class="btn btn-link" id="fechar-cadastro-camareira">Fechar</button></div>
+    <div class="dialog-heading"><div><span class="eyebrow">NOVO ACESSO</span><h2 id="titulo-cadastro-camareira">Cadastrar funcionário</h2></div><button type="button" class="btn btn-link" id="fechar-cadastro-camareira">Fechar</button></div>
     <form id="form-usuario" class="registration-form" method="post" action="/usuarios">
-        <ol class="wizard-steps" aria-label="Etapas do cadastro"><li data-wizard-label>Dados</li><li data-wizard-label>Acesso</li><li data-wizard-label>Revisão</li></ol>
-        <p class="wizard-progress muted" data-wizard-progress aria-live="polite">Etapa 1 de 3</p>
-        <section data-wizard-step aria-labelledby="titulo-dados-usuario">
-            <h3 id="titulo-dados-usuario">Dados da pessoa</h3>
-            <div class="form-grid">
-                <label>Nome completo<input name="nome" maxlength="120" placeholder="Nome da pessoa" autocomplete="name" required></label>
-                <label>E-mail de acesso<input name="email" type="email" placeholder="nome@exemplo.com" autocomplete="email" required></label>
-                <label>WhatsApp<input name="telefone" type="tel" placeholder="DDD + número" autocomplete="tel"></label>
-            </div>
-        </section>
-        <section data-wizard-step aria-labelledby="titulo-acesso-usuario" hidden>
-            <h3 id="titulo-acesso-usuario">Acesso ao sistema</h3>
-            <div class="form-grid">
-                <label>Perfil de acesso<select name="role"><option value="camareira">Camareira</option><option value="gestor">Gestor</option></select></label>
-                <label>Senha inicial<input name="senha" type="password" placeholder="No mínimo 6 caracteres" minlength="6" autocomplete="new-password" required></label>
-            </div>
-        </section>
-        <section data-wizard-step aria-labelledby="titulo-revisao-usuario" hidden>
-            <h3 id="titulo-revisao-usuario">Confira antes de cadastrar</h3>
-            <dl class="wizard-review">
-                <div><dt>Nome</dt><dd data-user-review="nome">—</dd></div>
-                <div><dt>E-mail</dt><dd data-user-review="email">—</dd></div>
-                <div><dt>WhatsApp</dt><dd data-user-review="telefone">—</dd></div>
-                <div><dt>Perfil</dt><dd data-user-review="role">—</dd></div>
-                <div><dt>Acesso</dt><dd>Senha definida</dd></div>
-            </dl>
-        </section>
-        <div class="form-actions wizard-actions"><p class="registration-error" id="erro-cadastro-camareira" role="alert" hidden></p><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="salvar-usuario" data-wizard-submit hidden>Cadastrar camareira</button><button type="button" class="btn btn-secundario" data-wizard-cancel id="cancelar-cadastro-camareira">Cancelar</button></div>
+        <ol class="wizard-steps" aria-label="Etapas do cadastro"><li data-wizard-label>Dados</li><li data-wizard-label>Acesso</li><li data-wizard-label>Revisão</li></ol><p class="wizard-progress muted" data-wizard-progress aria-live="polite"></p>
+        <section data-wizard-step aria-labelledby="titulo-dados-usuario"><h3 id="titulo-dados-usuario">Dados da pessoa</h3><div class="form-grid"><label>Nome completo<input name="nome" maxlength="120" placeholder="Nome da pessoa" autocomplete="name" required></label><label>E-mail de acesso<input name="email" type="email" placeholder="nome@exemplo.com" autocomplete="email" required></label><label>WhatsApp<input name="telefone" type="tel" placeholder="DDD + número" autocomplete="tel"></label></div></section>
+        <section data-wizard-step aria-labelledby="titulo-acesso-usuario" hidden><h3 id="titulo-acesso-usuario">Como a pessoa vai acessar?</h3><div class="form-grid"><label>Perfil de acesso<select name="role"><option value="camareira">Funcionário</option><option value="gestor">Gestor</option></select></label><label data-team-type-field>Tipo de funcionário<select name="tipoFuncionarioId" required><option value="">Escolha o tipo</option></select></label><label>Senha inicial<input name="senha" type="password" placeholder="No mínimo 6 caracteres" minlength="6" autocomplete="new-password" required></label></div></section>
+        <section data-wizard-step aria-labelledby="titulo-revisao-usuario" hidden><h3 id="titulo-revisao-usuario">Confira antes de cadastrar</h3><dl class="wizard-review"><div><dt>Nome</dt><dd data-user-review="nome">—</dd></div><div><dt>E-mail</dt><dd data-user-review="email">—</dd></div><div><dt>WhatsApp</dt><dd data-user-review="telefone">—</dd></div><div><dt>Perfil</dt><dd data-user-review="role">—</dd></div><div data-team-type-review><dt>Tipo de funcionário</dt><dd data-user-review="tipoFuncionarioId">—</dd></div><div><dt>Acesso</dt><dd>Senha definida</dd></div></dl></section>
+        <div class="form-actions wizard-actions"><p class="registration-error" id="erro-cadastro-camareira" role="alert" hidden></p><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="salvar-usuario" data-wizard-submit hidden>Cadastrar funcionário</button><button type="button" class="btn btn-secundario" data-wizard-cancel id="cancelar-cadastro-camareira">Cancelar</button></div>
     </form>
 </dialog>
+<dialog class="dialog casa-page employee-edit-dialog" id="team-person-dialog" aria-labelledby="team-person-title"><div class="dialog-heading"><h2 id="team-person-title">Dados do funcionário</h2><button type="button" class="btn btn-link" data-team-close="team-person-dialog">Fechar</button></div><form id="team-person-form" method="post" action="/usuarios"><p class="employee-edit-person" id="team-person-name"></p><label>WhatsApp<input type="tel" name="telefone" maxlength="24" placeholder="DDD + número" autocomplete="tel"></label><label data-team-person-type>Tipo de funcionário<select name="tipoFuncionarioId" required></select></label><p class="erro" id="team-person-error" role="alert" hidden></p><footer class="form-actions"><button type="submit" class="btn btn-primary">Salvar alterações</button><button type="button" class="btn btn-secundario" data-team-close="team-person-dialog">Cancelar</button></footer></form></dialog>
+<dialog class="dialog registration-dialog wizard-dialog casa-page" id="team-type-dialog" aria-labelledby="team-type-title"><div class="dialog-heading"><h2 id="team-type-title">Cadastrar tipo de funcionário</h2><button type="button" class="btn btn-link" data-team-close="team-type-dialog">Fechar</button></div><form id="team-type-form" method="post" action="/usuarios"><ol class="wizard-steps" aria-label="Etapas do tipo"><li data-wizard-label>Dados</li><li data-wizard-label>Revisão</li></ol><p data-wizard-progress aria-live="polite"></p><section data-wizard-step><label>Nome do tipo<input name="nome" maxlength="100" placeholder="Ex.: Jardineiro, cozinheira" required></label><label class="checkbox-label"><input type="checkbox" name="ativo" checked>Disponível para novos cadastros</label></section><section data-wizard-step hidden><h3>Confira o tipo de funcionário</h3><dl class="wizard-review"><div><dt>Nome</dt><dd data-team-type-review-value="nome"></dd></div><div><dt>Disponibilidade</dt><dd data-team-type-review-value="ativo"></dd></div></dl></section><footer class="form-actions wizard-actions"><p class="erro" id="team-type-error" role="alert" hidden></p><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" data-wizard-submit hidden>Salvar tipo</button><button type="button" class="btn btn-secundario" data-wizard-cancel data-team-close="team-type-dialog">Cancelar</button></footer></form></dialog>
+<dialog class="dialog casa-page employee-confirm-dialog" id="team-confirm-dialog" aria-labelledby="team-confirm-title"><h2 id="team-confirm-title">Confirmar alteração de acesso</h2><p id="team-confirm-description"></p><p class="erro" id="team-confirm-error" role="alert" hidden></p><div class="form-actions"><button type="button" class="btn btn-primary" id="team-confirm-submit">Confirmar</button><button type="button" class="btn btn-secundario" data-team-close="team-confirm-dialog">Voltar</button></div></dialog>
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, esc } from '<?= asset('js/app.js') ?>';
     import { createWizard } from '<?= asset('js/wizard.js') ?>';
-
-    const tbody = document.getElementById('lista-usuarios');
-    const form = document.getElementById('form-usuario');
-    const dialog = document.getElementById('dialog-cadastro-camareira');
-    const trigger = document.getElementById('abrir-cadastro-camareira');
-    const error = document.getElementById('erro-cadastro-camareira');
-    const save = document.getElementById('salvar-usuario');
-    let saving = false, listVersion = 0;
-    const PERFIL = { camareira: 'Camareira', gestor: 'Gestor' };
-    const wizard = createWizard(form, { dialog, errorElement: error, onReview() {
-        for (const name of ['nome', 'email', 'telefone', 'role']) {
-            const value = name === 'role' ? PERFIL[form.role.value] : form.elements.namedItem(name).value.trim();
-            dialog.querySelector(`[data-user-review="${name}"]`).textContent = value || (name === 'telefone' ? 'Não informado' : '—');
-        }
-    } });
-
-    async function carregar() {
-        const version = ++listVersion;
-        const lista = await api.get('/usuarios');
-        if (version !== listVersion) return;
-        tbody.innerHTML = lista.length
-            ? lista.map(u => `<tr>
-                <td class="cell-title" data-label="Nome">${esc(u.nome)}</td><td class="cell-wide" data-label="E-mail">${esc(u.email)}</td>
-                <td class="cell-wide" data-label="WhatsApp">${esc(u.telefone || 'Não informado')} <button class="btn btn-link" data-tel="${esc(u.uid)}">Editar</button></td>
-                <td data-label="Perfil">${esc(PERFIL[u.role] || u.role)}</td>
-                <td data-label="Acesso"><span class="badge ${u.ativo ? 'st-limpo' : 'st-neutro'}">${u.ativo ? 'Ativo' : 'Inativo'}</span></td>
-                <td class="cell-actions"><button class="btn btn-link" data-ativo="${esc(u.uid)}" data-valor="${u.ativo ? 'false' : 'true'}">${u.ativo ? 'Desativar acesso' : 'Reativar acesso'}</button></td>
-              </tr>`).join('')
-            : '<tr><td colspan="6">Nenhum usuário</td></tr>';
-    }
-
-    function updateTitle() {
-        const title = form.role.value === 'gestor' ? 'Cadastrar gestor' : 'Cadastrar camareira';
-        document.getElementById('titulo-cadastro-camareira').textContent = title;
-        save.textContent = saving ? 'Cadastrando…' : title;
-    }
-    function close() { if (!saving) dialog.close(); }
-    trigger.addEventListener('click', () => {
-        if (saving) return;
-        form.reset(); wizard.reset(); error.hidden = true; updateTitle(); dialog.showModal(); form.nome.focus();
-    });
-    document.getElementById('fechar-cadastro-camareira').addEventListener('click', close);
-    document.getElementById('cancelar-cadastro-camareira').addEventListener('click', close);
-    dialog.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
-    dialog.addEventListener('close', () => {
-        form.reset(); wizard.reset(); error.hidden = true; updateTitle();
-        if (!saving) trigger.focus({ preventScroll: true });
-    });
-    form.role.addEventListener('change', updateTitle);
-    form.addEventListener('submit', async (ev) => {
-        ev.preventDefault(); if (saving || !wizard.isLast()) return;
-        const body = Object.fromEntries(new FormData(form));
-        saving = true; error.hidden = true; form.setAttribute('aria-busy', 'true');
-        wizard.setBusy(true);
-        dialog.querySelectorAll('input,select,button').forEach(el => el.disabled = true);
-        trigger.disabled = true; updateTitle();
-        try {
-            await api.post('/usuarios', body);
-            form.reset(); dialog.close(); toast(body.role === 'gestor' ? 'Gestor cadastrado' : 'Camareira cadastrada');
-            await carregar().catch(() => toast('Cadastro criado. Atualize a lista para conferir.', true));
-        } catch (e) { error.textContent = e.message; error.hidden = false; }
-        finally {
-            saving = false; form.removeAttribute('aria-busy');
-            dialog.querySelectorAll('input,select,button').forEach(el => el.disabled = false);
-            wizard.setBusy(false);
-            trigger.disabled = false; updateTitle();
-            if (!dialog.open) trigger.focus({ preventScroll: true });
-        }
-    });
-
-    tbody.addEventListener('click', async (ev) => {
-        const b = ev.target.closest('button');
-        if (!b) return;
-        try {
-            if (b.dataset.tel) {
-                const telefone = prompt('WhatsApp (DDD + número):');
-                if (telefone === null) return;
-                await api.patch(`/usuarios/${b.dataset.tel}`, { telefone });
-            }
-            if (b.dataset.ativo) {
-                await api.patch(`/usuarios/${b.dataset.ativo}`, { ativo: b.dataset.valor === 'true' });
-            }
-            toast('Usuário atualizado');
-            carregar();
-        } catch (e) { toast(e.message, true); }
-    });
-
-    onReady(() => { trigger.disabled = false; return carregar().catch(e => toast(e.message, true)); });
+    import { createManualRefresh } from '<?= asset('js/refresh-cooldown.js') ?>';
+    import { createEmployeeTeam } from '<?= asset('js/employee-team.js') ?>';
+    onReady(() => createEmployeeTeam({ api, toast, esc, createWizard, createManualRefresh }));
 </script>

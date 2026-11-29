@@ -19,9 +19,16 @@ router.put('/config', gestao, asyncHandler(async (req, res) => {
 }));
 
 // ?de=YYYY-MM-DD&ate=YYYY-MM-DD — camareira vê só o próprio
-router.get('/resumo', asyncHandler(async (req, res) => {
+router.get('/resumo', leitura, asyncHandler(async (req, res) => {
   const camareiraId = req.user.role === ROLES.CAMAREIRA ? req.user.uid : req.query.camareiraId;
   res.json(await svc.resumo(req.empresaId, { de: req.query.de, ate: req.query.ate, camareiraId, servicoId: req.query.servicoId, pago: req.query.pago }));
+}));
+
+router.post('/pagamentos', gestao, asyncHandler(async (req, res) => {
+  res.json(await svc.marcarPagamentoRegistros(req.empresaId, req.body?.itens, req.body?.pago, req.user.uid));
+}));
+router.get('/registros/:tipo/:id/pagamentos', gestao, asyncHandler(async (req, res) => {
+  res.json(await svc.historicoPagamento(req.empresaId, req.params.tipo, req.params.id));
 }));
 
 router.get('/lancamentos', leitura, asyncHandler(async (req, res) => {

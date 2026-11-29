@@ -5,7 +5,7 @@ const DAY_MS = 86_400_000;
 export const REPORT_LIMIT = 20_000;
 export const REPORT_FIELDS = Object.freeze([
   'status', 'camareiraId', 'camareiraNome', 'solicitadoEm', 'iniciadoEm', 'concluidoEm',
-  'servicoId', 'servicoNome', 'quartoTipo', 'valor', 'valorAplicado', 'pago',
+  'servicoId', 'servicoNome', 'quartoTipo', 'valor', 'valorAplicado', 'pago', 'tipo',
 ]);
 const STATUS = new Set(['pendente', 'em_andamento', 'concluida', 'cancelada']);
 const dateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -25,7 +25,7 @@ export function validarFiltrosProdutividade(input = {}) {
   const base = input.base === undefined ? 'conclusao' : input.base;
   const tipo = input.tipo === undefined ? 'todos' : input.tipo;
   if (!['conclusao', 'solicitacao'].includes(base)) throw badRequest('Base do período inválida');
-  if (!['todos', 'quartos', 'areas'].includes(tipo)) throw badRequest('Tipo de demanda inválido');
+  if (!['todos', 'quartos', 'areas', 'avulsas'].includes(tipo)) throw badRequest('Tipo de demanda inválido');
   let camareiraIds = [];
   if (input.camareiraIds !== undefined) {
     if (typeof input.camareiraIds !== 'string') throw badRequest('Seleção de camareiras inválida');
@@ -42,7 +42,7 @@ export function validarFiltrosProdutividade(input = {}) {
   }
   // Even the empty optional value must not be an array or object.
   if (input.servicoId !== undefined && typeof input.servicoId !== 'string') throw badRequest('Serviço inválido');
-  if (tipo === 'areas' && servicoId) throw badRequest('O filtro de serviço é exclusivo dos quartos');
+  if (['areas','avulsas'].includes(tipo) && servicoId) throw badRequest('O filtro de serviço é exclusivo dos quartos');
   return { de: input.de, ate: input.ate, base, tipo, camareiraIds, servicoId };
 }
 
@@ -98,11 +98,12 @@ function finish(metrics) {
 
 /** Pure aggregation: only explicitly selected output fields may leave this boundary. */
 export function agregarProdutividade({ empresaId, empresa = {}, quartos = [], areas = [], usuarios = [], filtros, nowMs = Date.now(), cobertura }) {
-  const all = [...quartos.map(record => ({ ...record, _tipo: 'quartos' })), ...areas.map(record => ({ ...record, _tipo: 'areas' }))];
+  const all = [...quartos.map(record => ({ ...record, _tipo: 'quartos' })), ...areas.map(record => ({ ...record, _tipo: record.tipo === 'avulsa' ? 'avulsas' : 'areas' }))];
   const team = new Map();
   for (const user of usuarios) {
     if (!ownerId(user.id) || user.role !== 'camareira') continue;
-    team.set(user.id, { id: user.id, nome: safeName(user.nome, 'Camareira'), ativo: user.ativo === true });
+    team.set(user.id, { id: user.id, nome: safeName(user.nome, 'Funcionário'), ativo: user.ativo === true,
+      tipoFuncionarioId: ownerId(user.tipoFuncionarioId) || 'camareira', tipoFuncionarioNome: safeName(user.tipoFuncionarioNome, 'Camareira') });
   }
   for (const record of all) {
     const id = ownerId(record.camareiraId);
@@ -111,7 +112,7 @@ export function agregarProdutividade({ empresaId, empresa = {}, quartos = [], ar
   if (filtros.camareiraIds.some(id => !team.has(id))) throw badRequest('Há camareira indisponível nesta propriedade e período');
   const selected = new Set(filtros.camareiraIds);
   const workers = new Map([...team.values()].filter(worker => !selected.size || selected.has(worker.id))
-    .map(worker => [worker.id, { ...worker, ...emptyMetrics(), quartos: 0, areas: 0 }]));
+    .map(worker => [worker.id, { ...worker, ...emptyMetrics(), quartos: 0, areas: 0, avulsas: 0 }]));
   const totals = emptyMetrics(), days = new Map(), services = new Map(), suites = new Map();
   for (let day = Date.parse(`${filtros.de}T12:00:00Z`), last = Date.parse(`${filtros.ate}T12:00:00Z`); day <= last; day += DAY_MS) {
     const date = new Date(day).toISOString().slice(0, 10);
@@ -126,7 +127,7 @@ export function agregarProdutividade({ empresaId, empresa = {}, quartos = [], ar
     if (when === null || when < begin || when > end) continue;
     if (filtros.tipo !== 'todos' && record._tipo !== filtros.tipo) continue;
     const serviceId = ownerId(record.servicoId) || 'limpeza';
-    if (filtros.servicoId && (record._tipo === 'areas' || serviceId !== filtros.servicoId)) continue;
+    if (filtros.servicoId && (record._tipo !== 'quartos' || serviceId !== filtros.servicoId)) continue;
     const workerId = ownerId(record.camareiraId);
     if (selected.size && !selected.has(workerId)) continue;
     increment(totals, record, nowMs);
@@ -136,9 +137,10 @@ export function agregarProdutividade({ empresaId, empresa = {}, quartos = [], ar
     } else semResponsavel++;
     const date = dayInBrasilia(when), day = days.get(date);
     if (day) { day.registros++; if (record.status === 'concluida') day.concluidos++; }
-    const serviceName = record._tipo === 'areas' ? 'Áreas adicionais' : safeName(record.servicoNome, serviceId === 'limpeza' ? 'Limpeza' : serviceId === 'arrumacao' ? 'Arrumação' : 'Serviço');
-    const serviceKey = JSON.stringify([record._tipo === 'areas' ? '__areas__' : serviceId, serviceName]);
-    if (!services.has(serviceKey)) services.set(serviceKey, { id: record._tipo === 'areas' ? '__areas__' : serviceId, nome: serviceName, registros: 0, concluidos: 0 });
+    const serviceName = record._tipo === 'areas' ? 'Áreas adicionais' : record._tipo === 'avulsas' ? 'Tarefas avulsas' : safeName(record.servicoNome, serviceId === 'limpeza' ? 'Limpeza' : serviceId === 'arrumacao' ? 'Arrumação' : 'Serviço');
+    const groupedId = record._tipo === 'areas' ? '__areas__' : record._tipo === 'avulsas' ? '__avulsas__' : serviceId;
+    const serviceKey = JSON.stringify([groupedId, serviceName]);
+    if (!services.has(serviceKey)) services.set(serviceKey, { id: groupedId, nome: serviceName, registros: 0, concluidos: 0 });
     const service = services.get(serviceKey); service.registros++; if (record.status === 'concluida') service.concluidos++;
     if (record._tipo === 'quartos') {
       const name = safeName(record.quartoTipo, 'Categoria não informada');
@@ -198,7 +200,7 @@ export function createProductivityReportReader({ collectionFor, companyFor, user
       entry.pending = Promise.resolve().then(async () => {
         const empty = { records: [], complete: true };
         const [rooms, areas, empresa, usuarios] = await Promise.all([
-          filtros.tipo !== 'areas' ? readProductivityCollection(collectionFor(empresaId, 'limpezas'), filtros) : empty,
+          !['areas','avulsas'].includes(filtros.tipo) ? readProductivityCollection(collectionFor(empresaId, 'limpezas'), filtros) : empty,
           filtros.tipo !== 'quartos' && !filtros.servicoId ? readProductivityCollection(collectionFor(empresaId, 'demandas'), filtros) : empty,
           companyFor(empresaId), usersFor(empresaId),
         ]);

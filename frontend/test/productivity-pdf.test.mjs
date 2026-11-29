@@ -52,7 +52,7 @@ test('generates a real PDF with explicit dates, criterion and samples; finance s
     assert.equal(JSON.stringify(snapshot), before);
     const body = calls.map(call => call.value).join('\n');
     assert.match(body, /01\/11\/2026 a 29\/11\/2026/); assert.match(body, /Data de solicitação/);
-    assert.match(body, /10 min \/ 2 serviços/); assert.match(body, /Reg\. quartos/); assert.match(body, /Contexto das acomodações/);
+    assert.match(body, /10 min \/ 2 serviços/); assert.match(body, /Quartos\nÁreas\nAvulsas/); assert.match(body, /Contexto das acomodações/);
     assert.doesNotMatch(body, /Valores dos serviços concluídos/);
     for (const call of calls) { assert.ok(call.x >= 15.5, JSON.stringify(call)); assert.ok(call.right <= 194.5, JSON.stringify(call)); assert.ok(call.y <= 287.1, JSON.stringify(call)); }
 });
@@ -84,9 +84,9 @@ test('content switches omit comparisons and charts without dropping service and 
     const snapshot = fixture(); snapshot.filtros.servicoId = 'clean';
     await createProductivityPdf(snapshot, { jsPDF: RecordedPDF, includeCharts: false, includeComparison: false, includeFinance: true });
     const body = calls.map(call => call.value).join('\n');
-    assert.doesNotMatch(body, /Resumo da camareira|Comparativo da equipe|Evolução das conclusões/);
+    assert.doesNotMatch(body, /Resumo do funcionário|Comparativo da equipe|Evolução das conclusões/);
     assert.match(body, /Tipos de serviço/); assert.match(body, /Contexto das acomodações/); assert.match(body, /Valores dos serviços concluídos/);
-    assert.match(body, /Camareiras selecionadas: Nome de validação/); assert.match(body, /Serviço selecionado: Limpeza/); assert.match(body, /Data de solicitação \| Serviços dos quartos/);
+    assert.match(body, /Pessoas selecionadas: Nome de validação/); assert.match(body, /Serviço selecionado: Limpeza/); assert.match(body, /Data de solicitação \| Serviços dos quartos/);
 });
 
 test('selected service remains identifiable in a zero-record report using catalog name or ID', async () => {
