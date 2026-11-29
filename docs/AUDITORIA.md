@@ -9,8 +9,9 @@ registra o estado atual e as pendências que continuam abertas.
 **Atualização do ambiente real:** o localhost foi conectado ao projeto
 `cutroom-9104a`, com uma única Casa Zanotto, administrador real e 26 acomodações
 da Artax. O usuário autorizou uma nova credencial Firebase; as credenciais Artax
-foram preservadas. O Storage aguarda a vinculação de cobrança escolhida pelo
-usuário. Estado atual em [AMBIENTE-REAL.md](AMBIENTE-REAL.md); as observações
+foram preservadas. O Blaze foi concluído e o Storage real passou em upload,
+leitura privada, exclusão e conclusão pela camareira, em dados temporários sem
+Artax. Estado atual em [AMBIENTE-REAL.md](AMBIENTE-REAL.md); as observações
 iniciais de configuração abaixo registram o diagnóstico anterior à implantação.
 
 Data: 29/11/2026. Repositório: `TechLoui/pwa-Zanotto`.

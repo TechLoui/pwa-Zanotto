@@ -1,0 +1,473 @@
+{
+  "scope": "Production Firebase/Storage and deployed Railway API, temporary isolated property and users without PMS integration. Browser uses fake native camera and real upload; no real hotel room mutation.",
+  "bucket": {
+    "name": "cutroom-9104a.firebasestorage.app",
+    "location": "US-EAST1",
+    "publicIamBindings": 0,
+    "directClientAccess": "denied",
+    "rulesReadback": {
+      "project": "cutroom-9104a",
+      "bucket": "cutroom-9104a.firebasestorage.app",
+      "checkedAt": "2026-11-29T10:29:54.431Z",
+      "policy": "deny all direct client reads/writes; backend and signed URLs only",
+      "alreadyEquivalent": true,
+      "changed": false,
+      "ruleset": "projects/cutroom-9104a/rulesets/f99bd21c-6103-44a1-a5d3-4dd7d532f42e",
+      "readbackVerified": true,
+      "privateRulesSha256": "9179cca1b388bd8c18c9bde1ec6ed51c397ba3c970f0f0e01e81e1d7be0f2dc7",
+      "pmsRequests": 0
+    }
+  },
+  "deployment": {
+    "commit": "1556015",
+    "id": "7036c650-851f-46fb-b0cf-05c240d41936",
+    "status": "SUCCESS"
+  },
+  "globalEmulatedSuite": {
+    "mode": "full",
+    "project": "demo-camareira",
+    "files": [
+      "artax-auth.e2e.test.js",
+      "artax-client-monitoring.unit.test.js",
+      "artax-monitoring.e2e.test.js",
+      "artax-monitoring.unit.test.js",
+      "artax-reconciliation.e2e.test.js",
+      "artax-reconciliation.unit.test.js",
+      "artax.unit.test.js",
+      "branding.e2e.test.js",
+      "branding.unit.test.js",
+      "demo-config.unit.test.js",
+      "financial-audit.e2e.test.js",
+      "fluxo.e2e.test.js",
+      "fotos-concorrencia.e2e.test.js",
+      "limpezas-listagem.e2e.test.js",
+      "servico-quarto-reminders.e2e.test.js",
+      "servico-quarto-reminders.unit.test.js",
+      "servico-quarto.e2e.test.js",
+      "servico-quarto.unit.test.js",
+      "servicoQuarto-identity.e2e.test.js",
+      "servicoQuarto-identity.unit.test.js",
+      "servicos.e2e.test.js",
+      "servicos.unit.test.js",
+      "setupCasa.unit.test.js",
+      "whatsapp-auth-store.unit.test.js",
+      "whatsapp-lease.unit.test.js",
+      "whatsapp-session.unit.test.js",
+      "whatsapp.e2e.test.js"
+    ],
+    "started": "2026-11-29T10:30:15.047Z",
+    "finished": "2026-11-29T10:31:17.738Z",
+    "elapsedMs": 62691,
+    "exitCode": 0,
+    "tests": 208,
+    "pass": 208,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "isolation": {
+      "firestore": "127.0.0.1:18085",
+      "auth": "127.0.0.1:19099",
+      "storage": "127.0.0.1:19199",
+      "jobs": false,
+      "productionCredentialsLoaded": false,
+      "externalFetchBlocked": true
+    },
+    "fakePolicyOverrides": null
+  },
+  "real": {
+    "runId": "d51004c1-d8b7-4c05-a31f-999396e7546c",
+    "startedAt": "2026-11-29T10:39:20.976Z",
+    "project": "cutroom-9104a",
+    "api": "https://pwa-zanotto-production.up.railway.app/api",
+    "checks": [
+      {
+        "name": "01 snapshot e login admin",
+        "status": "PASS",
+        "durationMs": 1725
+      },
+      {
+        "name": "02 propriedade temporária sem integração",
+        "status": "PASS",
+        "durationMs": 1697
+      },
+      {
+        "name": "03 duas camareiras temporárias sem telefone",
+        "status": "PASS",
+        "durationMs": 3987
+      },
+      {
+        "name": "04 quarto virtual, preço e mínimo de uma foto",
+        "status": "PASS",
+        "durationMs": 2605
+      },
+      {
+        "name": "05 turno, distribuição e início sem PMS",
+        "status": "PASS",
+        "durationMs": 4121
+      },
+      {
+        "name": "06 permissões e conclusão sem foto bloqueada",
+        "status": "PASS",
+        "durationMs": 2255
+      },
+      {
+        "name": "07 rejeitar conteúdo inválido sem guardar objeto",
+        "status": "PASS",
+        "durationMs": 596
+      },
+      {
+        "name": "08 upload real e metadados privados",
+        "status": "PASS",
+        "durationMs": 2167,
+        "bytes": 79,
+        "contentType": "image/png"
+      },
+      {
+        "name": "09 assinatura, download íntegro e acesso anônimo negado",
+        "status": "PASS",
+        "durationMs": 1708,
+        "signedStatus": 200,
+        "anonymousStatus": 403,
+        "firebaseAnonymousStatus": 403,
+        "bytesMatch": true
+      },
+      {
+        "name": "10 exclusão autorizada e mínimo continua exigido",
+        "status": "PASS",
+        "durationMs": 2879
+      },
+      {
+        "name": "11 reenviar foto e concluir pela camareira",
+        "status": "PASS",
+        "durationMs": 19599
+      },
+      {
+        "name": "12 fotos preservadas após conclusão e edição bloqueada",
+        "status": "PASS",
+        "durationMs": 1275
+      },
+      {
+        "name": "13 financeiro histórico correto sem marcar pagamento",
+        "status": "PASS",
+        "durationMs": 1739,
+        "total": 42,
+        "aPagar": 42,
+        "pago": 0
+      }
+    ],
+    "requests": [
+      {
+        "actor": "admin",
+        "method": "GET",
+        "path": "/auth/me",
+        "status": 200
+      },
+      {
+        "actor": "admin",
+        "method": "POST",
+        "path": "/empresas",
+        "status": 201
+      },
+      {
+        "actor": "admin",
+        "method": "GET",
+        "path": "/integracoes/artax/monitoramento",
+        "status": 200
+      },
+      {
+        "actor": "admin",
+        "method": "POST",
+        "path": "/usuarios",
+        "status": 201
+      },
+      {
+        "actor": "admin",
+        "method": "POST",
+        "path": "/usuarios",
+        "status": 201
+      },
+      {
+        "actor": "admin",
+        "method": "POST",
+        "path": "/quartos",
+        "status": 201
+      },
+      {
+        "actor": "admin",
+        "method": "PATCH",
+        "path": "/servicos/limpeza",
+        "status": 200
+      },
+      {
+        "actor": "admin",
+        "method": "PUT",
+        "path": "/limpezas/regras",
+        "status": 200
+      },
+      {
+        "actor": "ana",
+        "method": "POST",
+        "path": "/presenca/checkin",
+        "status": 200
+      },
+      {
+        "actor": "admin",
+        "method": "POST",
+        "path": "/limpezas",
+        "status": 201
+      },
+      {
+        "actor": "ana",
+        "method": "POST",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/iniciar",
+        "status": 200
+      },
+      {
+        "actor": "anonymous",
+        "method": "GET",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos",
+        "status": 401
+      },
+      {
+        "actor": "bia",
+        "method": "GET",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos",
+        "status": 403
+      },
+      {
+        "actor": "bia",
+        "method": "POST",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos",
+        "status": 403
+      },
+      {
+        "actor": "ana",
+        "method": "POST",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/concluir",
+        "status": 400
+      },
+      {
+        "actor": "ana",
+        "method": "POST",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos",
+        "status": 400
+      },
+      {
+        "actor": "ana",
+        "method": "POST",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos",
+        "status": 201
+      },
+      {
+        "actor": "ana",
+        "method": "GET",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos",
+        "status": 200
+      },
+      {
+        "actor": "bia",
+        "method": "DELETE",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos/SXw2h1_UQMlD",
+        "status": 403
+      },
+      {
+        "actor": "ana",
+        "method": "DELETE",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos/SXw2h1_UQMlD",
+        "status": 200
+      },
+      {
+        "actor": "ana",
+        "method": "GET",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos",
+        "status": 200
+      },
+      {
+        "actor": "ana",
+        "method": "POST",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/concluir",
+        "status": 400
+      },
+      {
+        "actor": "ana",
+        "method": "POST",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos",
+        "status": 201
+      },
+      {
+        "actor": "ana",
+        "method": "GET",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos",
+        "status": 200
+      },
+      {
+        "actor": "ana",
+        "method": "DELETE",
+        "path": "/limpezas/MMs3DTeauXqGVaC78gAK/fotos/OcLChJsVzmgR",
+        "status": 400
+      },
+      {
+        "actor": "admin",
+        "method": "GET",
+        "path": "/financeiro/resumo?de=2026-11-29&ate=2026-11-29",
+        "status": 200
+      },
+      {
+        "actor": "ana",
+        "method": "POST",
+        "path": "/presenca/checkout",
+        "status": 200
+      }
+    ],
+    "pmsRequestsForTestTenant": 0,
+    "cleanup": {
+      "status": "PASS",
+      "removedUsers": 2,
+      "removedQRs": 1,
+      "removedObjects": 1,
+      "tenantRemoved": true
+    },
+    "bucket": "cutroom-9104a.firebasestorage.app",
+    "before": {
+      "counts": {
+        "authUsers": 1,
+        "profiles": 1,
+        "companies": 1,
+        "qrcodes": 26,
+        "casaRooms": 26,
+        "casaCleanings": 0
+      },
+      "hashes": {
+        "authUsers": "afc47d7728c016682ac1620fdda81150252825dc5fae9a57f9daf2a46b1f53a5",
+        "profiles": "eea2c903bfa7a5dee16b8969abd1e65ac5c8f3bc1a26820171f70cca9fc7e111",
+        "companies": "cc384e261df59972dd5620f46e8d57a11b2ca1b58d0db04d64e17ca3aa71ebf9",
+        "qrcodes": "865e82841fc3b9c1d02c6fe421c126a9335179e38ecb60699a76ab2a19d2acc3",
+        "casaRooms": "6d2520491785292197e4ef386bd8df47e0cef514d1f1144467c93458366f336c",
+        "casaCleanings": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "browser": {
+      "passed": true,
+      "fakeCamera": true,
+      "checks": [
+        {
+          "name": "Only target task rendered",
+          "passed": true
+        },
+        {
+          "name": "Original private photo decoded",
+          "passed": true
+        },
+        {
+          "name": "Preview and dated stamp created",
+          "passed": true
+        },
+        {
+          "name": "Actual browser JPEG uploaded",
+          "passed": true
+        },
+        {
+          "name": "Both private photos decoded",
+          "passed": true,
+          "count": 2
+        },
+        {
+          "name": "Only new camera photo removed",
+          "passed": true
+        },
+        {
+          "name": "Maid completed through UI",
+          "passed": true
+        },
+        {
+          "name": "One proof retained in history",
+          "passed": true
+        },
+        {
+          "name": "No blocked unexpected operations",
+          "passed": true
+        },
+        {
+          "name": "No JavaScript errors",
+          "passed": true
+        },
+        {
+          "name": "Signed image loads successful",
+          "passed": true
+        },
+        {
+          "name": "Exact scoped write count",
+          "passed": true
+        }
+      ],
+      "apiReadCount": 25,
+      "apiWrites": [
+        {
+          "kind": "upload",
+          "method": "POST",
+          "status": 201
+        },
+        {
+          "kind": "remove-new-photo",
+          "method": "DELETE",
+          "status": 200
+        },
+        {
+          "kind": "conclude",
+          "method": "POST",
+          "status": 200
+        }
+      ],
+      "uploaded": {
+        "mime": "image/jpeg",
+        "bytes": 36430
+      },
+      "newPhotoRemoved": true,
+      "knownPhotoPreserved": true,
+      "completion": {
+        "status": "concluida",
+        "valor": 42,
+        "pago": false,
+        "artaxPendente": false,
+        "photoCount": 1
+      },
+      "signedImageLoads": 5,
+      "pmsRequests": 0,
+      "blockedOperations": 0,
+      "pageErrors": 0
+    },
+    "after": {
+      "counts": {
+        "authUsers": 1,
+        "profiles": 1,
+        "companies": 1,
+        "qrcodes": 26,
+        "casaRooms": 26,
+        "casaCleanings": 0
+      },
+      "hashes": {
+        "authUsers": "afc47d7728c016682ac1620fdda81150252825dc5fae9a57f9daf2a46b1f53a5",
+        "profiles": "eea2c903bfa7a5dee16b8969abd1e65ac5c8f3bc1a26820171f70cca9fc7e111",
+        "companies": "cc384e261df59972dd5620f46e8d57a11b2ca1b58d0db04d64e17ca3aa71ebf9",
+        "qrcodes": "865e82841fc3b9c1d02c6fe421c126a9335179e38ecb60699a76ab2a19d2acc3",
+        "casaRooms": "6d2520491785292197e4ef386bd8df47e0cef514d1f1144467c93458366f336c",
+        "casaCleanings": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    },
+    "baselineRestored": true,
+    "finishedAt": "2026-11-29T10:40:14.157Z",
+    "apiRequests": 27,
+    "totals": {
+      "PASS": 13
+    }
+  },
+  "backendApiRequests": {
+    "driver": 27,
+    "browserReads": 25,
+    "browserWrites": 3,
+    "total": 55,
+    "excludes": "Auth sign-ins, preflights, static assets and direct Storage proof reads"
+  },
+  "physicalCameraVerified": false,
+  "artaxOperationalCycleVerified": false
+}

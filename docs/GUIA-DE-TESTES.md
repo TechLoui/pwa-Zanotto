@@ -23,9 +23,10 @@ credenciais nos resultados.
 
 Pendências que condicionam o roteiro:
 
-- **Fotos:** o Firebase Storage aguarda a conclusão da vinculação de cobrança
-  Blaze pelo usuário e a configuração do bucket. O envio real e a finalização
-  pela camareira ficam pendentes até o armazenamento estar funcional.
+- **Fotos:** Blaze/bucket privados conferidos e fluxo real de upload, leitura,
+  exclusão e conclusão pela camareira aprovado em propriedade temporária. O
+  Chrome usou câmera simulada; conferir também o aparelho físico no HTTPS final.
+  Evidência: [fotos e Storage](VALIDACAO-FOTOS-STORAGE-2026-11-29.json).
 - **Automação Artax:** as rotinas foram pausadas durante a configuração inicial.
   Confirmar com o responsável quando forem habilitadas, com intervalo de cinco
   minutos e orçamento padrão de 30 chamadas/minuto.
@@ -282,11 +283,11 @@ desfazer teste: essa ação pode marcar a acomodação limpa na Artax.
 | Camareira inicia sua tarefa real | Estado em andamento no app e responsabilidade preservada | A execução começa no app; esse estado intermediário é local |
 | Camareira conclui serviço real com fotos | Tarefa concluída, valor registrado e acomodação limpa nos dois sistemas | Encerramento de ordem ou atualização para limpo |
 
-Antes da conclusão com fotos, o Storage precisa estar funcional. Conferir abertura
-da câmera, foto com carimbo, envio e visualização privada. O mínimo padrão é uma
-foto; o limite atual é dez, embora o áudio tenha solicitado até três. Não reduzir
-a exigência de fotos ou usar conclusão de gestor para contornar a pendência do
-Storage durante a homologação.
+O Storage real já passou no fluxo isolado. Durante o serviço operacional, conferir
+abertura da câmera física, foto com carimbo, envio e visualização privada. O mínimo
+padrão é uma foto; o limite atual é dez, embora o áudio tenha solicitado até três.
+Manter a exigência de fotos na homologação da camareira; a conclusão pelo gestor
+é uma permissão distinta e não substitui essa conferência.
 
 Outra camareira não deve conseguir iniciar/concluir a tarefa de quem a recebeu.
 A criação repetida deve manter uma única tarefa ativa por quarto. Conferir essas

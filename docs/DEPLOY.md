@@ -58,8 +58,8 @@ Projeto identificado: `cutroom-9104a` (PWA Zanotto). `.firebaserc` apenas associ
 CLI ao projeto. Estado e conferências do ambiente real:
 
 1. Login por e-mail/senha já habilitado; incluir o domínio final do frontend entre os autorizados.
-2. Firestore e conta de serviço funcionais; Storage aguarda a vinculação de cobrança e criação do bucket.
-3. Regras privadas Firestore e índices já publicados. Publicar/verificar as regras Storage após criar o bucket. A conta de serviço atual não possui permissão de Service Usage nem de criação de índices; não ampliar acesso para repetir passos já concluídos.
+2. Firestore e conta de serviço funcionais; Blaze concluído e bucket `cutroom-9104a.firebasestorage.app` em US-EAST1. Upload, URLs assinadas, exclusão e conclusão pela camareira validados no backend publicado, em dados temporários sem Artax.
+3. Regras privadas Firestore/Storage e índices conferidos. O Storage nega acesso direto e não tem IAM público. A conta de serviço atual não possui permissão de Service Usage nem de criação de índices; não ampliar acesso para repetir passos já concluídos. A política Storage foi conferida pela Rules API, sem alterar a regra já equivalente.
 4. O primeiro administrador e a Casa já foram criados no projeto real pelo
    bootstrap idempotente `setupCasa.js`. Para revisar/reaplicar, usar
    `CASA_ADMIN_EMAIL` e `CASA_ADMIN_PASSWORD` privados e `npm run setup:casa`;

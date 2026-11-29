@@ -43,18 +43,32 @@ Foram aprovados dez testes unitários específicos deste bootstrap.
 
 ## Conclusão do armazenamento
 
-O projeto estava no plano Spark e não tinha bucket. O usuário escolheu usar
-Firebase Storage. A vinculação de cobrança do plano Blaze precisa ser concluída
-pelo usuário no Console. Depois disso:
+O usuário concluiu o Blaze e provisionou o bucket
+`cutroom-9104a.firebasestorage.app`, em US-EAST1. A conferência real de 29/11/2026
+aprovou upload, metadados, URL assinada, download íntegro e exclusão. As regras
+publicadas já eram equivalentes ao `storage.rules` privado do repositório:
+leitura/escrita direta negadas, sem bindings IAM públicos. Não foi preciso gerar
+credenciais nem ampliar permissões. O CLI tentou consultar Service Usage e recebeu
+403; a Rules API permitiu verificar a política existente, sem alterar regras.
 
-1. Criar/conferir o bucket e seu nome em `FIREBASE_STORAGE_BUCKET`.
-2. Publicar regras privadas e verificar gravação, leitura assinada e exclusão de
-   um objeto de verificação, sem alterar uma limpeza real.
-3. Validar o fluxo de fotos e habilitar `JOBS_ENABLED=true`, com intervalo de
-   cinco minutos e orçamento padrão de 30 chamadas/minuto.
+**13/13 verificações reais aprovadas**, mais o fluxo da interface em Chrome com
+câmera nativa simulada: captura/carimbo JPEG, upload real, miniaturas privadas,
+remoção, conclusão pela camareira e galeria do histórico. A regra mínima de uma
+foto foi exigida, outra camareira e acesso anônimo foram recusados, e o Financeiro
+preservou R$ 42 pendentes no serviço temporário. O teste usou quarto virtual sem
+Artax; 55 consultas/ações na API do PWA, zero PMS. Todos os recursos temporários
+foram removidos e os hashes/contagens originais ficaram iguais.
 
-A sincronização automática Artax está temporariamente pausada durante essa
-configuração; os módulos administrativos e consultas reais já estão acessíveis.
+A correção de concorrência das fotos está publicada no backend `1556015`, deploy
+`7036c650-851f-46fb-b0cf-05c240d41936` SUCCESS, com **208/208 testes emulados**
+aprovados. Evidência: [fotos e Storage](VALIDACAO-FOTOS-STORAGE-2026-11-29.json).
+O nome do bucket configurado já atendia o backend, sem mudança de variáveis.
+
+O bloqueio de Storage foi resolvido. A câmera física no domínio HTTPS final e o
+ciclo completo com governança Artax ainda exigem homologação operacional. A
+sincronização automática PMS permanece pausada (`JOBS_ENABLED=false`): habilitá-la
+pode criar tarefas/ordens para quartos reais e não faz parte do teste isolado.
+Os módulos administrativos e consultas reais já estão acessíveis.
 O disparador próprio WhatsApp por QR está implementado e já gerou um QR real;
 o pareamento e o recebimento no celular continuam pendentes. A rotina de
 lembretes de serviço de quarto é independente da sincronização PMS.

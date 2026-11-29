@@ -68,7 +68,9 @@ o atendimento revalidam o vínculo com a hospedagem atual.
    governança Artax pelo fluxo existente.
 5. Fotos, conclusão, relatórios e Financeiro seguem o fluxo das execuções.
    Concluir/cancelar a execução atualiza também o pedido vinculado. A falta do
-   Storage continua impedindo a comprovação real por fotos; não foi contornada.
+   Storage foi resolvida: o envio real e a conclusão pela camareira passaram em
+   propriedade temporária sem Artax. O ciclo com hospedagem e quarto reais ainda
+   exige homologação operacional; [evidência](VALIDACAO-FOTOS-STORAGE-2026-11-29.json).
 
 ## Lembretes
 

@@ -4,18 +4,17 @@
 
 ## Estado consolidado dos fluxos
 
-Consolidação após o menu lateral retrátil, fechamento circular do menu Mais e
-escolha de serviços em cards. Esta consolidação prevalece sobre as descrições das
-rodadas anteriores abaixo. A suíte completa não foi executada novamente para
-produzir este relatório: os resultados são os das evidências registradas, com
-revisão atual do código e conferência somente de leitura do ambiente.
+Consolidação após o menu lateral retrátil, fechamento circular do menu Mais,
+escolha de serviços em cards e liberação do Storage real. Esta consolidação
+prevalece sobre as descrições das rodadas anteriores abaixo. Após o usuário
+concluir o Blaze, a suíte global foi executada novamente e os fluxos antes
+bloqueados por fotos foram testados no Firebase/Storage reais, em dados temporários.
 
-**Ambiente conferido às 07:05 de 29/11/2026:** localhost `/login` HTTP 200;
-Railway `/api/health` HTTP 200, `status: ok`. O Railway confirmou o deploy
-`19f6022f-c84b-4405-b8ac-8f706064b6f9` em SUCCESS, uma réplica rodando, nenhuma
-em crash e nenhuma alteração pendente. Os dois deploys com falha no histórico
-são anteriores ao deploy ativo. Backend publicado: `bd72779`. Nenhuma consulta
-PMS, alteração de dados ou mensagem foi feita para elaborar esta consolidação.
+**Ambiente de 29/11/2026:** backend `1556015`, deploy Railway
+`7036c650-851f-46fb-b0cf-05c240d41936` SUCCESS, uma réplica. O frontend PHP local
+usou essa API publicada para câmera, fotos, finalização e histórico. A rodada
+real terminou às 07:40, horário de Brasília. Nenhuma consulta PMS, alteração de
+quarto da Casa ou mensagem foi feita para essa validação.
 
 O frontend PHP local usa o backend publicado no Railway e os dados reais da
 Casa Zanotto. O frontend em `app.grupozanotto.com.br`, na Hostinger, ainda não
@@ -33,7 +32,7 @@ com 80 arquivos e sem credenciais privadas.
 | Quartos | Importação Artax; busca e filtros em cards; Limpo verde, Sujo vermelho, Limpando amarelo | 26 acomodações reais consultadas; filtros locais; sem cadastro manual nem QR nesta aba |
 | Equipe e turnos | Cadastro guiado, telefone, perfis e ativação; entrada/saída de turno; rodízio e fila quando ninguém está disponível | Fluxos isolados e propriedade temporária Firebase aprovados; saída durante execução é bloqueada |
 | Limpeza interna | Solicitar, atribuir por rodízio, iniciar, concluir/cancelar; uma execução ativa por quarto; reatribuir enquanto pendente | Concorrência, acesso e persistência aprovados; ciclo completo Casa + Artax + fotos reais ainda pendente |
-| Fotos e conferência | Câmera, prévia, carimbo, redução, envio privado e URLs temporárias; mínimo geral configurável em Configurações | Câmera e Storage emulado aprovados; upload real bloqueado por Storage sem bucket/Blaze incompleto |
+| Fotos e conferência | Câmera, prévia, carimbo, redução, envio privado e URLs temporárias; mínimo geral configurável em Configurações | Upload real, leitura assinada, exclusão e finalização pela camareira aprovados em propriedade temporária; câmera Chrome simulada; aparelho físico no HTTPS final ainda a conferir |
 | Serviços e relatórios | Período, camareira, serviço e situação; gráficos, CSV e impressão; gestão operacional separada dos pagamentos | Interface e leitura real aprovadas; limite de 1000 registros com aviso de resultado parcial, inclusive na exportação |
 | Catálogo | Limpeza/Arrumação; cadastro/edição em etapas; ativação, preços por serviço/categoria e opção de liberar para hóspede | Preço histórico preservado; definir valores reais, especialmente Arrumação, cujo padrão inicial é zero |
 | Financeiro | A pagar/Pagos/Total, valores por camareira, filtros, registrar/reverter até 200 concluídos por lote; histórico com autor e data | Consultas reais aprovadas; pagamentos/reversões testados isoladamente e em propriedade temporária; não efetua transferência bancária |
@@ -48,8 +47,8 @@ com 80 arquivos e sem credenciais privadas.
 
 ### O que falta para usar a operação completa
 
-1. **Fotos:** concluir Blaze, provisionar bucket, conferir regras/permissões e
-   homologar upload, visualização privada e conclusão real pela camareira.
+1. **Dispositivo físico:** Storage resolvido e fluxo aprovado; conferir a câmera
+   do aparelho da equipe no domínio HTTPS final durante um serviço operacional.
 2. **WhatsApp:** parear o celular da propriedade, conferir telefones/avisos e
    confirmar o recebimento de uma mensagem real.
 3. **Frontend público:** publicar o pacote PHP na Hostinger e conferir DNS,
@@ -100,20 +99,22 @@ ou pagamentos fictícios na Casa.
 
 ### Resultado dos testes disponíveis
 
-- **Última suíte global backend: 199/199 aprovados**, 26 arquivos, zero falhas,
-  ignorados ou cancelados; 59,7 segundos. Auth/Firestore/Storage emulados e tráfego
-  externo bloqueado. Substitui as contagens históricas de 71/87/136.
+- **Última suíte global backend: 208/208 aprovados**, 27 arquivos, zero falhas,
+  ignorados ou cancelados; 62,7 segundos. Auth/Firestore/Storage emulados e tráfego
+  externo bloqueado. Substitui as contagens históricas de 71/87/136/199.
 - **Serviço de quarto:** 3/3 fluxos de UI isolados (gestão, hóspede e camareira),
   2/2 verificações focais, consultas reais e vínculo real da hospedagem aprovados.
 - **Menu lateral retrátil:** 8/8 cenários aprovados; o último ajuste do menu Mais
   foi conferido em 320/390 px, com fechamento, foco, Escape e toque externo,
   sem consultas adicionais.
-- **Rodadas reais anteriores:** login, consultas administrativas e persistência
-  em propriedade temporária aprovados; upload real foi bloqueado por Storage.
-  Aprovação em emulador não equivale a aprovação de fotos/entrega WhatsApp reais.
+- **Fotos reais após Blaze: 13/13 verificações aprovadas**, incluindo o fluxo de
+  câmera/captura, upload, miniaturas privadas, exclusão, conclusão e histórico na
+  interface. O Chrome usou câmera simulada; armazenamento, autenticação e API
+  eram reais. WhatsApp/serviço operacional com Artax não foram homologados nessa rodada.
 
 As contagens de rodadas históricas e regressões não são somadas entre si.
-Evidências: [suíte final](VALIDACAO-SERVICO-QUARTO-TESTES-2026-11-29.json),
+Evidências: [suíte atual e Storage real](VALIDACAO-FOTOS-STORAGE-2026-11-29.json),
+[suíte anterior de serviço de quarto](VALIDACAO-SERVICO-QUARTO-TESTES-2026-11-29.json),
 [serviço de quarto real](VALIDACAO-SERVICO-QUARTO-REAL-2026-11-29.json),
 [vínculo de hospedagem](VALIDACAO-HOSPEDAGEM-REAL-2026-11-29.json) e
 [menu retrátil](VALIDACAO-MENU-RETRATIL-2026-11-29.json).
@@ -122,7 +123,7 @@ O [guia de testes](GUIA-DE-TESTES.md) separa consultas das ações operacionais.
 ## Registro histórico das rodadas
 
 As seções seguintes preservam a evolução dos testes. Descrições de QR anônimo,
-agenda ausente, QR no Início, telas antigas ou contagens anteriores foram
+agenda ausente, QR no Início, Storage bloqueado, telas antigas ou contagens anteriores foram
 substituídas pelas implementações e pela consolidação acima.
 
 O administrador foi atualizado para **zanotto@admin.com**, com a senha solicitada.
@@ -776,3 +777,50 @@ fieldset por verificação do atributo e do rádio; não houve falha do produto.
 PHP, módulos e 55 scripts inline em 14 rotas passaram. Os testes usaram dados
 somente em memória, sem escritas reais, PMS ou mensagens. Backend e credenciais
 não foram alterados. Evidência: [seleção por cards](VALIDACAO-SERVICOS-CARDS-2026-11-29.json).
+
+## Storage real após a conclusão do Blaze
+
+Bucket `cutroom-9104a.firebasestorage.app`, US-EAST1, conferido com a conta de
+serviço existente. Nenhuma credencial foi gerada/rotacionada. As regras vigentes
+já eram semanticamente iguais ao arquivo privado do repositório; a leitura pela
+Rules API confirmou o deny-all e o IAM não apresentou membros públicos. Não foi
+necessário modificar permissões do projeto nem variáveis do Railway.
+
+Uma corrida real de autorização foi corrigida: upload e exclusão revalidam o
+documento, a responsável e a situação aberta dentro da transação. Assim, uma
+reatribuição/conclusão durante a operação não permite anexar/remover comprovação
+com base numa leitura antiga. O upload rejeitado elimina o objeto novo.
+**208/208 testes emulados passaram**, incluindo nove testes da nova suíte de fotos,
+sem credenciais de produção ou fetch externo. A correção `1556015` foi publicada
+no Railway, deploy `7036c650-851f-46fb-b0cf-05c240d41936` SUCCESS.
+
+**13/13 verificações reais passaram:** autenticação; propriedade temporária sem
+PMS; duas camareiras sem telefone; quarto virtual e regra mínima; turno/início;
+acesso negado a anônimo/outra camareira; conteúdo inválido; upload e metadados;
+URL assinada com bytes íntegros e leituras diretas HTTP 403; exclusão e nova
+cobrança do mínimo; reenvio/finalização; evidência preservada após conclusão;
+Financeiro com R$ 42 a pagar e zero pagos.
+
+A interface executou **12 conferências** em 390×844, com login temporário real:
+miniatura privada; câmera nativa simulada; captura/carimbo/data; JPEG de 36.430
+bytes enviado ao Storage real; duas miniaturas abertas; remoção somente da foto
+nova; conclusão pela camareira; imagem restante aberta no histórico. Sem erros
+JavaScript ou operações fora do escopo. A câmera física não foi simulada como
+homologação de aparelho: deve ser conferida no domínio HTTPS final.
+
+Foram **55 requisições à API do PWA**: 27 do driver, 25 leituras e três escritas
+do navegador. Esse número exclui login Auth, preflights, assets e downloads diretos
+do Storage. **Zero chamadas PMS e zero mensagens reais.** A sincronização Artax
+permaneceu pausada; o quarto virtual não tinha `artaxId` nem integração.
+
+No fim, foram removidos os dois usuários/perfis, a propriedade com seu quarto,
+execução/financeiro/configurações, o QR temporário e todos os objetos ativos do
+prefixo QA. Contagens e hashes dos dados originais ficaram idênticos: 1 usuário,
+1 perfil, 1 propriedade, 26 QR Codes, 26 quartos e zero limpezas da Casa. A política
+de soft delete padrão do bucket foi preservada. Nenhuma foto de cliente foi usada.
+
+Limites desta aprovação: hardware físico/Hostinger e ciclo operacional com
+governança Artax continuam separados. Falha do serviço Storage após remover os
+metadados ainda não possui retentativa persistida de exclusão de objeto; o caminho
+normal foi comprovado, mas não foi implementada uma fila de recuperação nessa
+rodada. Evidência sanitizada: [fotos e Storage](VALIDACAO-FOTOS-STORAGE-2026-11-29.json).
