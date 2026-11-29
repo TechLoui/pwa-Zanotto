@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import { createFirestoreAuthStore } from './whatsapp/auth-store.js';
 import { createFirestoreLease } from './whatsapp/lease.js';
 import { createWebSessionManager, normalizarTelefone } from './whatsapp/web-session.js';
+import { renderizarModelo } from './whatsapp/modelos.service.js';
 
 const ref = empresaId => tenantCollection(empresaId, 'config').doc('whatsapp');
 let sdkPromise;
@@ -19,6 +20,7 @@ export function createWhatsappService(overrides = {}) {
   const createAuthStore = overrides.createAuthStore || (empresaId => createFirestoreAuthStore(empresaId, { db, encrypt, decrypt }));
   const manager = createWebSessionManager({
     readConfig, writeConfig, createAuthStore,
+    testMessage: empresaId => renderizarModelo(empresaId, 'teste_conexao', { link: new URL('/', env.publicAppUrl).href }),
     lease: overrides.lease || createFirestoreLease({ db }),
     qrToDataURL: overrides.qrToDataURL || (qr => QRCode.toDataURL(qr, { type: 'image/png', width: 320, margin: 2, errorCorrectionLevel: 'M' })),
     createSocket: overrides.createSocket || (async options => {

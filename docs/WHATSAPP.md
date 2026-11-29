@@ -6,15 +6,18 @@ servidor nem contratar um disparador externo.
 
 ## Conectar e testar
 
-A tela é dividida em três seções, selecionadas por cards: **Conexão**,
-**Avisos** e **Teste de envio**. O resumo do número, do estado, dos avisos e da
+A tela é dividida em quatro seções, selecionadas por cards: **Conexão**,
+**Avisos**, **Modelos** e **Teste de envio**. O resumo do número, do estado, dos avisos e da
 última atividade continua visível ao trocar de seção. A próxima ação aparece
 somente quando aponta para outra seção, sem repetir o controle já aberto.
 
 **Conexão** reúne pareamento, QR, instruções no celular e desconexão.
 **Avisos** concentra a preferência de envio, destinatários e conteúdo das
-notificações. **Teste de envio** tem somente o telefone de destino e a conferência
-do recebimento. Trocar de seção não faz consultas nem envia mensagens. Os cards
+notificações. **Modelos** permite editar os textos com variáveis `{camareira}`, conferir uma
+prévia e restaurar o padrão. **Teste de envio** tem somente o telefone de destino e a conferência
+do recebimento. Abrir Modelos consulta o catálogo uma vez; editar e alternar entre os
+modelos não faz requisições por tecla nem envia mensagens. As outras seções
+continuam sem consultar a conexão apenas por uma troca de aba. Os cards
 aceitam navegação por setas, Home e End, além de clique/toque.
 
 1. Entrar como administrador ou gestor e escolher a propriedade correta.
@@ -33,6 +36,11 @@ O QR expira e se renova durante o pareamento, e sai da tela ao conectar.
 O aviso operacional informa quarto, serviço e observações. Um retorno de envio
 não comprova leitura ou recebimento no aparelho: confira o WhatsApp de destino.
 Os testes automatizados usam sockets e destinatários simulados.
+
+Os textos dos serviços atribuídos, demandas de áreas, lembretes e teste manual
+são configurados em **Modelos**. Cada propriedade tem seus próprios textos e
+variáveis disponíveis. Salvar e restaurar não disparam avisos nem modificam a
+conexão. Veja [Modelos de WhatsApp](MODELOS-WHATSAPP.md) para exemplos.
 
 Alterações na preferência ficam identificadas como pendentes até salvar.
 Trocar de seção ou consultar o estado não apaga essa edição. A atualização

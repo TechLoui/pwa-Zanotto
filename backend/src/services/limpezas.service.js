@@ -17,7 +17,9 @@ import { docToJson, inicioDoDia, fimDoDia } from '../utils/serialize.js';
 import { badRequest, forbidden, notFound, HttpError } from '../utils/httpError.js';
 import { STATUS_APP, agoraArtax } from './artax/adapter.js';
 import { artaxAbrirLimpeza, artaxCriarOrdem, artaxConcluirLimpeza } from './integracao.service.js';
-import { enviarWhatsApp, mensagemNovaLimpeza } from './notificacao.service.js';
+import { enviarMensagemModelo } from './notificacao.service.js';
+import { contextoServicoAtribuido } from './whatsapp/contextos.js';
+import { env } from '../config/env.js';
 import { valorDaLimpeza } from './financeiro.service.js';
 import { obterConfig as obterConfigOperacao } from './operacao.service.js';
 import { createRoomQueue, reconciliationAction } from './artax/reconciliation.js';
@@ -114,10 +116,10 @@ const camposAtribuicao = (camareira, modo) => ({
 
 async function avisar(empresaId, limpezaId, camareira, limpeza) {
   if (camareira?.telefone) {
-    await enviarWhatsApp(camareira.telefone, mensagemNovaLimpeza({
+    await enviarMensagemModelo(empresaId, camareira.telefone, 'servico_atribuido', contextoServicoAtribuido({
       nomeCamareira: camareira.nome, quarto: { numero: limpeza.quartoNumero }, origem: limpeza.origem,
       servicoNome: normalizarServicoLimpeza(limpeza).servicoNome, observacao: limpeza.observacao, limpezaId,
-    }), { empresaId, limpezaId });
+    }, env.publicAppUrl));
   }
 }
 

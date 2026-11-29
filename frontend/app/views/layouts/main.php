@@ -68,6 +68,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (in_array($currentPath, ['/empresas', '/usuarios', '/configuracoes/servicos', '/demandas'], true)): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/demandas'): ?><link rel="stylesheet" href="<?= asset('css/demandas.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp-modelos.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/quartos'): ?><link rel="stylesheet" href="<?= asset('css/room-filters.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/maid-rooms.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/servicos', '/configuracoes/servicos', '/demandas'], true)): ?><link rel="stylesheet" href="<?= asset('css/service-timer.css') ?>"><?php endif; ?>

@@ -7,7 +7,8 @@ import { docToJson } from '../utils/serialize.js';
 import { badRequest, forbidden, notFound, HttpError } from '../utils/httpError.js';
 import { camposInicioComTempo, comRelogioExecucao, exigirTempoParaConcluir } from './tempoExecucao.js';
 import { validarTempoMinimo } from './servicos.validation.js';
-import { enviarWhatsApp } from './notificacao.service.js';
+import { enviarMensagemModelo } from './notificacao.service.js';
+import { contextoDemandaDirecionada } from './whatsapp/contextos.js';
 import { ABERTAS, validarDemanda, validarId, validarFiltros, texto } from './demandas.validation.js';
 
 const demandas = empresaId => tenantCollection(empresaId, 'demandas');
@@ -42,8 +43,7 @@ async function avisar(empresaId,id,camareira,demanda,versao) {
   let resultado;
   if (!camareira.telefone) resultado = { enviado: false, motivo: 'Camareira sem WhatsApp cadastrado' };
   else {
-    const mensagem = `Olá, ${camareira.nome}!\n*Demanda direcionada*\nÁrea: *${demanda.areaNome}*\nServiço: *${demanda.titulo}*\n${demanda.descricao}\nAbra o app: ${env.publicAppUrl}/demandas`;
-    try { resultado = await enviarWhatsApp(camareira.telefone, mensagem, { empresaId }); }
+    try { resultado = await enviarMensagemModelo(empresaId, camareira.telefone, 'demanda_direcionada', contextoDemandaDirecionada(camareira, demanda, env.publicAppUrl)); }
     catch { resultado = { enviado: false, motivo: 'Não foi possível enviar o aviso' }; }
   }
   const notificacao = { enviado: resultado.enviado === true, motivo: resultado.enviado ? null : String(resultado.motivo || 'Aviso não enviado').slice(0,250), em: FieldValue.serverTimestamp() };

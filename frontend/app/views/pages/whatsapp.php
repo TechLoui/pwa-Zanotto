@@ -10,6 +10,7 @@
     <div class="whatsapp-sections" role="tablist" aria-label="Seções do WhatsApp">
         <button type="button" role="tab" id="whatsapp-tab-conexao" data-whatsapp-tab="conexao" aria-controls="whatsapp-panel-conexao" aria-selected="true"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('whatsapp') ?></span><span><strong>Conexão</strong><small>Número e QR Code</small></span></button>
         <button type="button" role="tab" id="whatsapp-tab-avisos" data-whatsapp-tab="avisos" aria-controls="whatsapp-panel-avisos" aria-selected="false" tabindex="-1"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('team') ?></span><span><strong>Avisos</strong><small>Envios para a equipe</small></span></button>
+        <button type="button" role="tab" id="whatsapp-tab-modelos" data-whatsapp-tab="modelos" aria-controls="whatsapp-panel-modelos" aria-selected="false" tabindex="-1"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('services') ?></span><span><strong>Modelos</strong><small>Textos e variáveis</small></span></button>
         <button type="button" role="tab" id="whatsapp-tab-teste" data-whatsapp-tab="teste" aria-controls="whatsapp-panel-teste" aria-selected="false" tabindex="-1"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('services') ?></span><span><strong>Teste de envio</strong><small>Conferir recebimento</small></span></button>
     </div>
     <section id="whatsapp-panel-conexao" class="whatsapp-section-panel" data-whatsapp-panel="conexao" role="tabpanel" aria-labelledby="whatsapp-tab-conexao" tabindex="0">
@@ -45,6 +46,24 @@
         </aside>
     </div>
     </section>
+    <section id="whatsapp-panel-modelos" class="whatsapp-section-panel" data-whatsapp-panel="modelos" role="tabpanel" aria-labelledby="whatsapp-tab-modelos" tabindex="0" hidden>
+        <div class="whatsapp-models-heading"><div><h2>Modelos de mensagem</h2><p>Escolha o aviso e personalize o texto usado pela propriedade.</p></div></div>
+        <p class="whatsapp-models-status" id="whatsapp-modelos-status" role="status" hidden></p>
+        <div class="whatsapp-models-list" id="whatsapp-modelos-lista" role="group" aria-label="Escolher modelo de mensagem"></div>
+        <div class="whatsapp-model-editor" id="whatsapp-modelo-editor" hidden>
+            <form class="whatsapp-model-writing" id="form-whatsapp-modelo" method="post" action="/whatsapp">
+                <div class="whatsapp-model-title-row"><h3 id="whatsapp-modelo-titulo">Mensagem</h3><span class="whatsapp-model-draft" id="whatsapp-modelo-rascunho" role="status"></span></div>
+                <p class="whatsapp-model-description" id="whatsapp-modelo-descricao"></p>
+                <label for="whatsapp-modelo-conteudo">Texto da mensagem<textarea name="conteudo" id="whatsapp-modelo-conteudo" maxlength="3000" rows="9" spellcheck="true" disabled aria-describedby="whatsapp-modelo-contagem whatsapp-modelo-validacao"></textarea></label>
+                <small class="whatsapp-model-counter" id="whatsapp-modelo-contagem">0 / 3.000</small>
+                <p class="whatsapp-model-variable-heading">Variáveis disponíveis</p><p class="whatsapp-model-variable-help">Toque para inserir no texto. Os dados reais entram automaticamente em cada aviso.</p>
+                <div class="whatsapp-model-variables" id="whatsapp-modelo-variaveis" role="group" aria-label="Inserir variável na mensagem"></div>
+                <p class="whatsapp-model-validation" id="whatsapp-modelo-validacao" role="alert" hidden></p>
+                <div class="whatsapp-model-actions"><button type="submit" class="btn btn-primary" id="whatsapp-modelo-salvar" disabled>Salvar modelo</button><button type="button" class="btn btn-secundario" id="whatsapp-modelo-restaurar" disabled>Restaurar padrão</button></div>
+            </form>
+            <aside class="whatsapp-model-preview" aria-labelledby="whatsapp-modelo-preview-title"><h3 id="whatsapp-modelo-preview-title">Prévia da mensagem</h3><p>Exemplo com dados ilustrativos, atualizado enquanto você escreve.</p><div class="whatsapp-message-sample" id="whatsapp-modelo-previa" role="region" aria-label="Prévia do modelo"></div><p class="whatsapp-model-sample-note"><?= icon('clean') ?>Editar e salvar não envia mensagens.</p></aside>
+        </div>
+    </section>
     <section id="whatsapp-panel-teste" class="whatsapp-section-panel" data-whatsapp-panel="teste" role="tabpanel" aria-labelledby="whatsapp-tab-teste" tabindex="0" hidden>
     <div class="whatsapp-panel-heading"><div><span class="eyebrow">ANTES DE USAR NA ROTINA</span><h2>Teste de recebimento</h2><p>Confira uma mensagem no celular antes de usar os avisos com a equipe.</p></div></div>
     <div class="whatsapp-panel-grid">
@@ -58,10 +77,12 @@
     </div>
     </section>
 </section>
+<dialog class="dialog whatsapp-model-restore-dialog" id="whatsapp-modelo-restaurar-dialog" aria-labelledby="whatsapp-modelo-restaurar-title"><h2 id="whatsapp-modelo-restaurar-title">Restaurar o modelo padrão?</h2><p>O texto de <strong id="whatsapp-modelo-restaurar-nome"></strong> voltará à versão padrão. O rascunho deste modelo será substituído.</p><div class="form-actions"><button type="button" class="btn btn-primary" id="whatsapp-modelo-restaurar-confirmar" disabled>Restaurar padrão</button><button type="button" class="btn btn-secundario" data-close-model-restore>Manter meu texto</button></div></dialog>
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
-    import { onReady, toast, dataHora } from '<?= asset('js/app.js') ?>';
+    import { onReady, toast, dataHora, esc } from '<?= asset('js/app.js') ?>';
     import { createManualRefresh } from '<?= asset('js/refresh-cooldown.js') ?>';
+    import { createWhatsappModelos } from '<?= asset('js/whatsapp-modelos.js') ?>';
     const form = document.getElementById('form-whatsapp'), fields = document.getElementById('whatsapp-campos');
     const connectButton = document.getElementById('whatsapp-conectar'), disconnectButton = document.getElementById('whatsapp-desconectar');
     const refreshButton = document.getElementById('whatsapp-atualizar'), testButton = document.getElementById('whatsapp-testar');
@@ -72,16 +93,17 @@
     const nextButton = document.getElementById('whatsapp-next-action');
     const pending = new Set(['conectando', 'aguardando_qr', 'reconectando', 'ocupado']);
     const labels = { desconectado: ['Desconectado', 'st-neutro'], conectando: ['Conectando', 'st-andamento'], aguardando_qr: ['Aguardando leitura do QR', 'st-andamento'], conectado: ['Conectado', 'st-limpo'], reconectando: ['Reconectando', 'st-andamento'], ocupado: ['Conexão em uso', 'st-andamento'], erro: ['Falha na conexão', 'st-sujo'] };
-    let config = null, action = false, testing = false, loading = false, disposed = false, version = 0;
+    let config = null, action = false, testing = false, loading = false, disposed = false, version = 0, modelos = null;
     let pollTimer, qrTimer, cooldownTimer, cooldownUntil = 0, failures = 0, activeRead = null;
     let qr = null, expiresAt = null, preferenceDirty = false, verified = false, suspended = false, reloadPending = false;
     const text = (id, value) => document.getElementById(id).textContent = value;
-    const manualRefresh = createManualRefresh(refreshButton, () => load(), { label: 'Atualizar status' });
+    const manualRefresh = createManualRefresh(refreshButton, () => pageRoot.dataset.section === 'modelos' ? modelos?.refresh() : load(), { label: 'Atualizar' });
     function selectTab(name, focus = false) {
         if (!tabs.some(tab => tab.dataset.whatsappTab === name)) return;
         tabs.forEach(tab => { const selected = tab.dataset.whatsappTab === name; tab.setAttribute('aria-selected', String(selected)); tab.tabIndex = selected ? 0 : -1; if (selected && focus) tab.focus({ preventScroll: true }); });
         panels.forEach(panel => { panel.hidden = panel.dataset.whatsappPanel !== name; });
         pageRoot.dataset.section = name;
+        modelos?.setActive(name === 'modelos');
     }
     tabs.forEach((tab, index) => {
         tab.addEventListener('click', () => selectTab(tab.dataset.whatsappTab));
@@ -95,7 +117,7 @@
     selectTab('conexao');
     function stopPolling() { clearTimeout(pollTimer); pollTimer = null; }
     function controls() {
-        const connected = config?.status === 'conectado', waiting = pending.has(config?.status), busy = action || loading || testing || suspended;
+        const connected = config?.status === 'conectado', waiting = pending.has(config?.status), busy = action || loading || testing || suspended || modelos?.busy;
         manualRefresh.setBusy(busy);
         fields.disabled = !config || !verified || busy;
         document.getElementById('whatsapp-salvar').disabled = busy || !verified || !preferenceDirty;
@@ -122,7 +144,7 @@
         summary.textContent = !verified ? 'Aguardando consulta' : config?.ativo ? connected ? 'Avisos ativados' : 'Avisos aguardando conexão' : 'Avisos pausados';
         summary.className = `whatsapp-overview-preference ${verified && config?.ativo && connected ? 'is-enabled' : ''}`;
         text('whatsapp-next-title', !verified ? 'Confira o estado da conexão' : !connected ? waiting ? 'Finalize a conexão pelo celular' : 'Conecte o número da propriedade' : !config.ativo ? 'Escolha quando avisar a equipe' : 'Tudo pronto para conferir o envio');
-        text('whatsapp-next-description', !verified ? 'Use Atualizar status para consultar a situação do número.' : !connected ? waiting ? 'Abra Conexão para acompanhar o pareamento e ler o QR Code.' : 'O primeiro passo é conectar o WhatsApp usado pela casa.' : !config.ativo ? 'O número está conectado. Abra Avisos para ativar as notificações.' : 'Envie um teste ao seu número e confirme o recebimento no celular.');
+        text('whatsapp-next-description', !verified ? 'Use Atualizar para consultar a situação do número.' : !connected ? waiting ? 'Abra Conexão para acompanhar o pareamento e ler o QR Code.' : 'O primeiro passo é conectar o WhatsApp usado pela casa.' : !config.ativo ? 'O número está conectado. Abra Avisos para ativar as notificações.' : 'Envie um teste ao seu número e confirme o recebimento no celular.');
         nextButton.textContent = !verified || !connected ? 'Ver conexão' : !config.ativo ? 'Configurar avisos' : 'Abrir teste de envio';
         text('whatsapp-teste-disponibilidade', !connected ? 'Conecte o número antes de enviar um teste.' : !config.ativo ? 'Ative os avisos e salve a preferência para testar.' : Date.now() < cooldownUntil ? 'Aguarde 30 segundos entre mensagens de teste.' : 'O teste será enviado apenas ao número informado.');
     }
@@ -141,7 +163,7 @@
         const state = config?.status;
         text('whatsapp-qr-titulo', state === 'conectado' ? 'WhatsApp conectado' : expired && waiting ? 'O QR Code expirou' : pending.has(state) ? 'Preparando a conexão' : state === 'erro' ? 'Vamos tentar novamente?' : 'Conecte o WhatsApp da sua casa');
         text('whatsapp-qr-mensagem', state === 'conectado' ? 'Este número está pronto para enviar os avisos desta propriedade.' : state === 'ocupado' ? 'Esta sessão está sendo acompanhada. Aguarde a atualização do estado da conexão.' : expired && waiting ? 'Aguarde a renovação automática do código.' : pending.has(state) ? 'Mantenha esta página aberta. O QR Code aparecerá aqui assim que estiver disponível.' : state === 'erro' ? 'Confira a conexão de internet e inicie o pareamento novamente.' : 'Inicie a conexão para gerar o QR Code e escaneá-lo pelo celular.');
-        if (!verified || suspended) { text('whatsapp-qr-titulo', loading || suspended ? 'Consultando a conexão' : 'Confira o estado da conexão'); text('whatsapp-qr-mensagem', loading || suspended ? 'Aguarde a confirmação do número para continuar.' : 'Use Atualizar status para consultar novamente.'); }
+        if (!verified || suspended) { text('whatsapp-qr-titulo', loading || suspended ? 'Consultando a conexão' : 'Confira o estado da conexão'); text('whatsapp-qr-mensagem', loading || suspended ? 'Aguarde a confirmação do número para continuar.' : 'Use Atualizar para consultar novamente.'); }
         text('whatsapp-qr-validade', valid && Number.isFinite(expiration) ? `QR válido até ${new Date(expiration).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.` : waiting && verified && !suspended ? 'A renovação do QR é automática.' : '');
         if (valid && Number.isFinite(expiration)) qrTimer = setTimeout(() => { if (!disposed) renderQr(); }, Math.min(2_147_000_000, expiration - Date.now() + 20));
     }
@@ -186,7 +208,7 @@
             } catch (e) {
                 if (disposed || ticket !== version) return;
                 failures++; error.textContent = e.message; error.hidden = false;
-                if (failures >= 3) { verified = false; renderQr(); controls(); text('whatsapp-poll-status', 'Não foi possível acompanhar a conexão. Toque em Atualizar status para tentar novamente.'); }
+                if (failures >= 3) { verified = false; renderQr(); controls(); text('whatsapp-poll-status', 'Não foi possível acompanhar a conexão. Toque em Atualizar para tentar novamente.'); }
             } finally {
                 if (activeRead?.version === ticket) activeRead = null;
                 if (!disposed && ticket === version) schedule();
@@ -250,5 +272,5 @@
     window.addEventListener('pagehide', dispose);
     window.addEventListener('beforeunload', dispose);
     window.addEventListener('pageshow', event => { if (event.persisted) { disposed = false; suspended = true; verified = false; loading = false; action = false; testing = false; reloadPending = true; controls(); } });
-    onReady(() => load());
+    onReady(() => { modelos = createWhatsappModelos({ api, esc, toast, onBusy: () => controls() }); modelos.setActive(pageRoot.dataset.section === 'modelos'); return load(); });
 </script>

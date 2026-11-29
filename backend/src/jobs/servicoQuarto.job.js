@@ -2,8 +2,11 @@ import { db } from '../config/firebase.js';
 import { env } from '../config/env.js';
 import { enviar } from '../services/whatsapp.service.js';
 import { createRoomServiceReminderRunner } from '../services/servicoQuarto.reminders.js';
+import { renderizarModelo } from '../services/whatsapp/modelos.service.js';
+import { contextoLembretePedido } from '../services/whatsapp/contextos.js';
 
-const runner = createRoomServiceReminderRunner({ db, notify: enviar, publicAppUrl: env.publicAppUrl });
+export const renderizarLembrete = (empresaId, pedido) => renderizarModelo(empresaId, 'lembrete_servico_quarto', contextoLembretePedido(pedido, env.publicAppUrl));
+const runner = createRoomServiceReminderRunner({ db, notify: enviar, publicAppUrl: env.publicAppUrl, renderMessage: renderizarLembrete });
 let running = false, timer = null, startTimer = null;
 async function tick() {
   if (running) return; running = true;

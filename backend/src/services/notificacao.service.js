@@ -8,6 +8,17 @@
  */
 import { env } from '../config/env.js';
 import { enviar as enviarPelaPropriedade } from './whatsapp.service.js';
+import { renderizarModelo } from './whatsapp/modelos.service.js';
+
+/** Notification failure must not undo an already committed assignment. */
+export async function enviarMensagemModelo(empresaId, telefone, modeloId, variaveis) {
+  try {
+    const mensagem = await renderizarModelo(empresaId, modeloId, variaveis);
+    return await enviarWhatsApp(telefone, mensagem, { empresaId });
+  } catch {
+    return { enviado: false, motivo: 'Não foi possível preparar a mensagem de WhatsApp. Confira o modelo da propriedade.' };
+  }
+}
 
 function normalizarTelefone(tel) {
   const digitos = String(tel || '').replace(/\D/g, '');

@@ -14,7 +14,7 @@ export function mensagemLembretePedido(pedido, publicAppUrl) {
 }
 
 /** Durable app notices and one automatic WhatsApp attempt. No PMS dependency. */
-export function createRoomServiceReminderRunner({ db, notify, publicAppUrl, now = Date.now, leaseMs = 90_000 } = {}) {
+export function createRoomServiceReminderRunner({ db, notify, publicAppUrl, renderMessage = async (_empresaId, pedido) => mensagemLembretePedido(pedido, publicAppUrl), now = Date.now, leaseMs = 90_000 } = {}) {
   const collection = empresaId => db.collection('empresas').doc(empresaId).collection('pedidos_quarto');
   async function expire(ref) {
     return db.runTransaction(async tx => {
@@ -61,7 +61,7 @@ export function createRoomServiceReminderRunner({ db, notify, publicAppUrl, now 
       && millis(current.expiraEm) > now() && millis(current.agendadoPara) > now()
       && user.exists && owner.ativo === true && owner.empresaId === empresaId && owner.role === 'camareira' && owner.telefone === claim.telefone && empresa.exists && empresa.data().ativo === true;
     let sent = false;
-    if (live) { try { sent = (await notify(empresaId, claim.telefone, mensagemLembretePedido(claim, publicAppUrl)))?.enviado === true; } catch {} }
+    if (live) { try { sent = (await notify(empresaId, claim.telefone, await renderMessage(empresaId, { ...claim, camareiraNome: owner.nome || claim.camareiraNome })))?.enviado === true; } catch {} }
     await db.runTransaction(async tx => {
       const doc = await tx.get(ref); if (!doc.exists) return;
       const p = doc.data(); if (p.lembreteLeaseId !== leaseId || p.status !== 'aceito' || p.limpezaId) return;

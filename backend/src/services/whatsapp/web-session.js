@@ -16,7 +16,8 @@ const timestamp = value => value?.toDate ? value.toDate().toISOString() : value 
 /** No SDK/Firebase/network at import; all sockets, clocks and storage are injected. */
 export function createWebSessionManager({ createSocket, createAuthStore, lease, qrToDataURL, readConfig, writeConfig,
   now = Date.now, timers = globalThis, ownerId = randomUUID(), heartbeatMs = 40_000, occupiedRetryMs = 125_000,
-  sendTimeoutMs = 15_000, messageIntervalMs = 2_000, maxQueue = 30 } = {}) {
+  sendTimeoutMs = 15_000, messageIntervalMs = 2_000, maxQueue = 30,
+  testMessage = async () => 'Casa Zanotto · Teste de conexão da plataforma de gestão.' } = {}) {
   const entries = new Map();
   let shuttingDown = false;
   const entry = id => {
@@ -280,7 +281,10 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
     const e = entry(empresaId);
     if (e.lastTest !== undefined && now() - e.lastTest < 30_000) throw new HttpError(429, 'Aguarde 30 segundos antes de enviar outro teste');
     e.lastTest = now();
-    const result = await enviar(empresaId, telefone, 'Casa Zanotto · Teste de conexão da plataforma de gestão.');
+    let mensagem;
+    try { mensagem = await testMessage(empresaId); }
+    catch { return { enviado: false, motivo: 'Não foi possível preparar a mensagem de teste. Confira o modelo da propriedade.', configuracao: await obter(empresaId) }; }
+    const result = await enviar(empresaId, telefone, mensagem);
     return { ...result, configuracao: await obter(empresaId) };
   }
   async function shutdown() {
