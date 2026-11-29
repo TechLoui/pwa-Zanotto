@@ -320,3 +320,57 @@ America/Sao_Paulo. O relógio atualiza localmente a cada segundo e retoma a hora
 atual ao voltar à página. Conferência em 1366×600 aprovada, inclusive com o
 navegador configurado em UTC: data/hora corretas, avanço dos segundos, sem
 overflow, erros JavaScript ou consultas adicionais à API.
+
+## Organização de Quartos, Configurações e Serviços
+
+Quartos utiliza cards Todos, Limpo, Limpando e Sujo, com contagens da coleção
+carregada e busca combinável. O cadastro manual de quartos foi retirado. As
+acomodações vêm da Artax; nenhum cadastro, status ou credencial real foi alterado.
+
+Configurações reúne a conferência geral da propriedade e o acesso ao Catálogo
+de serviços. O mínimo de 0 a 10 fotos vale para todos os quartos e serviços da
+propriedade selecionada. O catálogo fica em `/configuracoes/servicos`; a aba
+`/servicos` é destinada ao acompanhamento e relatórios. `/limpezas` redireciona
+preservando os filtros. Pagamentos são gerenciados no Financeiro.
+
+- Quartos: **3/3 verificações aprovadas** em 320, 390 e 1366 px. Contagens,
+  combinação de busca/status, teclado, solicitação e QR conferidos com mocks,
+  sem GET de regras, POST de cadastro ou consultas extras ao trocar os cards.
+- Configurações/navegação: **5/5 verificações aprovadas**. Testados 0/3/10 fotos,
+  rejeição de 11, erro e retentativa, preservação do campo e envio duplicado.
+  Gestão e superadministrador tiveram contexto correto; camareiras não acessaram
+  Configurações nem o catálogo. Conferidos mobile, desktop e notebook de 520 px
+  de altura, com menu completo visível e sem overflow.
+- API: **6/6 testes nos emuladores aprovados** para o modo opcional `meta=1`,
+  que informa `{itens, parcial, limite}`. A leitura continua limitada; um registro
+  adicional detecta truncamento antes dos filtros por camareira/quarto. O modo
+  antigo permanece em array. Datas, autenticação e isolamento foram conferidos.
+- O backend foi publicado no Railway (commit `7efe743`). Login real e duas
+  consultas de leitura confirmaram o contrato: zero registros no período
+  consultado, `parcial: false`, limite 1000. Sem escritas na API ou chamadas PMS.
+
+Serviços foi conferido em **3/3 contextos**: gestão em 1366×600 e 390 px, e
+camareira em 390 px. Status e tipo filtram os dados carregados sem GET adicional;
+datas e camareira exigem Aplicar filtros e impedem exportar dados antigos.
+Tabela, somas dos gráficos e linhas CSV corresponderam ao mesmo conjunto.
+Conferidos BOM UTF-8, acentos, aspas, separadores, quebras e proteção contra
+fórmulas de planilha. Uma resposta parcial com apenas um item foi identificada
+na tela, no arquivo CSV e na impressão/PDF. Os PDFs foram gerados e a
+visibilidade de tabela, gráficos e aviso foi verificada, sem controles de gestão
+ou navegação. Filtro de quarto incluiu um registro antigo e preservou tipo e
+situação ao remover o contexto. Camareira não consultou usuários ou catálogo e
+não recebeu ações de gestão ou financeiras.
+
+O teste real de leitura da interface no localhost, conectada ao Railway,
+também passou: login real, tela
+Serviços, zero registros atuais e gráficos vazios corretos, sem erros ou
+overflow. Houve somente os GETs normais da tela e autenticação, incluindo uma
+única consulta de relatório; nenhuma escrita ou chamada PMS. Evidências
+sanitizadas: [contrato da API](VALIDACAO-RELATORIOS-REAL-2026-11-29.json) e
+[interface local com backend publicado](VALIDACAO-SERVICOS-UI-REAL-2026-11-29.json).
+
+Um foco adicional validou atribuição, cancelamento e erro 503 em um contexto de
+gestão, com três POSTs somente em memória. Cada ação recarregou o relatório;
+controles simultâneos ficaram desabilitados e eventos duplicados não repetiram
+requisições. O erro restaurou o responsável original. Nenhuma chamada real foi
+feita nesse teste. PHP e scripts das páginas também passaram na validação.

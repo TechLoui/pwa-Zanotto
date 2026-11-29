@@ -1,6 +1,6 @@
 <section class="casa-page services-page">
-    <div class="page-heading"><div><span class="eyebrow">CADA CUIDADO TEM SEU VALOR</span><h1>Serviços</h1><p class="muted">Gerencie limpeza, arrumação e os valores da equipe.</p></div><button type="button" class="btn btn-primary" id="novo-servico">Novo serviço</button></div>
-    <div class="section-links"><a href="/financeiro">Pagamentos e financeiro</a><a href="/quartos">Solicitar um serviço</a></div>
+    <div class="page-heading"><div><span class="eyebrow">CONFIGURAÇÕES DA CASA</span><h1>Catálogo de serviços</h1><p class="muted">Cadastre os tipos de serviço e defina os valores da equipe.</p></div><button type="button" class="btn btn-primary" id="novo-servico">Novo serviço</button></div>
+    <div class="section-links"><a href="/configuracoes">Configurações</a><a href="/financeiro">Pagamentos e financeiro</a><a href="/servicos">Relatórios de serviços</a></div>
     <details class="settings-disclosure" id="editor-servico">
         <summary id="titulo-editor-servico">Cadastrar serviço</summary>
         <form id="form-servico" class="settings-form service-form">

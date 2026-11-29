@@ -1,205 +1,217 @@
-<section class="casa-page housekeeping-page">
-    <div class="page-heading casa-heading"><div><span class="eyebrow">O CUIDADO, EM CADA ETAPA</span><h1>Limpezas e arrumações</h1><p class="muted">Acompanhe os serviços e os registros da equipe.</p></div><a class="btn btn-secundario" href="/financeiro" data-gestao>Gerenciar pagamentos</a></div>
-
-    <div class="barra-acoes" id="contexto-filtro-quarto" hidden><span class="muted" id="descricao-filtro-quarto" role="status"></span><button type="button" class="btn btn-link" id="limpar-filtro-quarto">Limpar filtro de quarto</button></div>
-    <details class="settings-disclosure filter-disclosure"><summary>Período e filtros</summary>
-    <form id="filtros" class="form-inline filter-form">
-        <input type="hidden" name="quartoId">
-        <label>De <input type="date" name="de"></label>
-        <label>Até <input type="date" name="ate"></label>
-        <label>Status
-            <select name="status">
-                <option value="">Todos</option>
-                <option value="pendente">Pendente</option>
-                <option value="em_andamento">Em andamento</option>
-                <option value="concluida">Concluída</option>
-                <option value="cancelada">Cancelada</option>
-            </select>
-        </label>
-        <label data-gestao>Camareira <select name="camareiraId"><option value="">Todas</option></select></label>
-        <button class="btn btn-primary">Filtrar</button>
+<section class="casa-page housekeeping-page services-report-page">
+    <div class="page-heading casa-heading"><div><span class="eyebrow">O CUIDADO, EM CADA ETAPA</span><h1>Serviços</h1><p class="muted">Acompanhe a equipe e os resultados de cada cuidado.</p></div><div class="report-actions report-no-print"><button type="button" class="btn btn-primary" id="exportar-servicos" disabled>Exportar CSV</button><button type="button" class="btn btn-secundario" id="imprimir-servicos" disabled>Imprimir / PDF</button></div></div>
+    <div class="report-status-cards report-no-print" role="group" aria-label="Filtrar serviços por situação">
+        <?php foreach ([['', 'Todos', '', 'services'], ['pendente', 'Pendentes', 'st-sujo', 'pending'], ['em_andamento', 'Em andamento', 'st-andamento', 'progress'], ['concluida', 'Concluídos', 'st-limpo', 'clean'], ['cancelada', 'Cancelados', 'st-neutro', 'services']] as [$status, $label, $class, $icon]): ?>
+        <button type="button" class="report-status-card <?= e($class) ?>" data-service-status="<?= e($status) ?>" aria-pressed="<?= $status === '' ? 'true' : 'false' ?>" disabled><span><span><?= e($label) ?></span><strong data-status-total="<?= e($status) ?>">—</strong></span><?= icon($icon) ?></button>
+        <?php endforeach; ?>
+    </div>
+    <form id="filtros" class="report-filters report-no-print">
+        <input type="hidden" name="quartoId"><input type="hidden" name="status">
+        <label>Solicitados de<input type="date" name="de"></label><label>Até<input type="date" name="ate"></label>
+        <label data-gestao hidden>Camareira<select name="camareiraId"><option value="">Todas</option></select></label>
+        <label>Tipo de serviço<select name="servicoId"><option value="">Todos</option></select></label>
+        <button type="submit" class="btn btn-primary" id="aplicar-filtros-servicos">Aplicar filtros</button>
     </form>
-    </details>
-
-    <p class="list-caption" id="historico-resumo" role="status">Carregando histórico…</p>
-    <div class="barra-acoes payment-toolbar" data-gestao>
-        <span id="selecionadas" class="muted">0 selecionadas</span>
-        <label class="select-all-control"><input type="checkbox" id="sel-todas">Selecionar concluídas</label>
-        <button class="btn btn-link" data-pagar="true">Marcar como pago</button>
-        <button class="btn btn-link" data-pagar="false">Marcar como não pago</button>
-        <button type="button" class="btn btn-link" id="limpar-selecao">Limpar seleção</button>
+    <div class="barra-acoes report-no-print" id="contexto-filtro-quarto" hidden><span class="muted" id="descricao-filtro-quarto" role="status"></span><button type="button" class="btn btn-link" id="limpar-filtro-quarto">Limpar filtro de quarto</button></div>
+    <p class="list-caption" id="historico-resumo" role="status">Carregando serviços…</p>
+    <p class="report-coverage" id="relatorio-aviso" role="status" hidden></p>
+    <p class="report-snapshot muted" id="relatorio-contexto"></p>
+    <div class="service-report-charts">
+        <section class="card report-chart"><h2>Solicitações por dia</h2><p class="muted">No período e nos filtros selecionados.</p><div id="grafico-dias"><p class="muted">Aguardando os dados.</p></div></section>
+        <section class="card report-chart"><h2>Serviços por camareira</h2><p class="muted">Registros distribuídos por responsável.</p><div id="grafico-camareiras"><p class="muted">Aguardando os dados.</p></div></section>
     </div>
-
-    <div class="cleaning-table-wrap" role="region" aria-label="Histórico de limpezas" tabindex="0">
-    <table class="table responsive-table cleaning-table">
-        <thead><tr>
-            <th scope="col" data-gestao><span class="sr-only">Selecionar</span></th>
-            <th scope="col">Quarto</th><th scope="col">Origem</th><th scope="col">Status</th><th scope="col">Camareira</th>
-            <th scope="col">Solicitada</th><th scope="col">Concluída</th><th scope="col">Valor</th><th scope="col">Pago</th><th scope="col">Fotos</th><th scope="col" data-gestao><span class="sr-only">Ações</span></th>
-        </tr></thead>
-        <tbody id="lista"><tr><td colspan="11">Carregando…</td></tr></tbody>
-    </table>
-    </div>
+    <div class="section-heading"><h2>Registros de serviços</h2></div>
+    <div class="cleaning-table-wrap" role="region" aria-label="Registros de serviços" tabindex="0"><table class="table responsive-table cleaning-table service-records-table"><thead><tr><th scope="col">Quarto e serviço</th><th scope="col">Origem</th><th scope="col">Situação</th><th scope="col">Camareira</th><th scope="col">Solicitado em</th><th scope="col">Concluído em</th><th scope="col">Fotos</th><th scope="col" class="report-no-print" data-gestao hidden>Ações</th></tr></thead><tbody id="lista"><tr><td colspan="8">Carregando…</td></tr></tbody></table></div>
 </section>
-
-<dialog id="dlg-fotos" class="dialog dialog-largo">
-    <h2 data-titulo>Fotos</h2>
-    <div class="galeria" data-galeria></div>
-    <div class="dialog-acoes"><button class="btn btn-link" data-fechar>Fechar</button></div>
-</dialog>
-<dialog id="dlg-pagamentos-limpeza" class="dialog payment-history-dialog" aria-labelledby="titulo-pagamentos-limpeza"><h2 id="titulo-pagamentos-limpeza">Histórico do pagamento</h2><p class="muted" id="contexto-pagamentos-limpeza"></p><div id="eventos-pagamentos-limpeza" role="status"></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" id="fechar-pagamentos-limpeza">Fechar</button></div></dialog>
+<dialog id="dlg-fotos" class="dialog dialog-largo" aria-labelledby="titulo-fotos-servico"><h2 id="titulo-fotos-servico">Fotos do serviço</h2><div class="galeria" data-galeria></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" data-fechar>Fechar</button></div></dialog>
 <script type="module">
     import { api } from '/assets/js/api.js';
-    import { onReady, toast, esc, badge, moeda, dataHora, STATUS_LIMPEZA, ORIGEM, hojeISO } from '<?= asset('js/app.js') ?>';
-
-    const form = document.getElementById('filtros');
-    const tbody = document.getElementById('lista');
-    let gestor = false;
-    let camareiras = [];
-    let registros = [], pagando = false, historicoVersao = 0;
-    const nomesAutores = new Map();
-    const opcoesCamareira = (sel) => `<option value="" ${sel ? '' : 'selected'}>Na fila (sem camareira)</option>` + camareiras
-        .map(c => `<option value="${esc(c.uid)}" ${c.uid === sel ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
-
-    const contextoQuarto = document.getElementById('contexto-filtro-quarto');
-    const descricaoQuarto = document.getElementById('descricao-filtro-quarto');
-    const quartoSolicitado = new URLSearchParams(location.search).get('quartoId');
-    let filtroQuartoInvalido = quartoSolicitado !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(quartoSolicitado);
-    form.quartoId.value = quartoSolicitado && !filtroQuartoInvalido ? quartoSolicitado : '';
-    // O contexto do card também deve encontrar serviços antigos ainda abertos.
-    form.de.value = form.quartoId.value ? '' : hojeISO(-7);
-    form.ate.value = form.quartoId.value ? '' : hojeISO();
-    function mostrarContextoQuarto(lista = []) {
-        contextoQuarto.hidden = !form.quartoId.value && !filtroQuartoInvalido;
-        const numero = lista.find(l => l.quartoId === form.quartoId.value)?.quartoNumero;
-        descricaoQuarto.textContent = filtroQuartoInvalido ? 'O filtro de quarto deste link é inválido. Remova-o para consultar o histórico.'
-            : numero ? `Quarto ${numero} · exibindo somente os serviços deste quarto.` : 'Exibindo somente os serviços do quarto selecionado.';
+    import { onReady, state, toast, esc, badge, STATUS_LIMPEZA, ORIGEM, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
+    const form = document.getElementById('filtros'), tbody = document.getElementById('lista');
+    const cards = [...document.querySelectorAll('[data-service-status]')];
+    const exportButton = document.getElementById('exportar-servicos'), printButton = document.getElementById('imprimir-servicos');
+    const caption = document.getElementById('historico-resumo'), context = document.getElementById('relatorio-contexto'), warning = document.getElementById('relatorio-aviso');
+    const roomContext = document.getElementById('contexto-filtro-quarto'), roomDescription = document.getElementById('descricao-filtro-quarto');
+    const photosDialog = document.getElementById('dlg-fotos');
+    const zone = 'America/Sao_Paulo';
+    const timeFormat = new Intl.DateTimeFormat('pt-BR', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' });
+    const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' });
+    const eventTime = value => value && Number.isFinite(new Date(value).getTime()) ? timeFormat.format(new Date(value)) : '—';
+    const serviceId = record => record.servicoId || 'limpeza';
+    const serviceName = record => record.servicoNome || 'Limpeza';
+    const calendarDate = value => value ? `${value.slice(8, 10)}/${value.slice(5, 7)}/${value.slice(0, 4)}` : '';
+    let manager = false, ready = false, busy = false, loaded = false, actionBusy = false, version = 0, photosVersion = 0;
+    let records = [], visibleRecords = [], users = [], catalog = [], queriedKey = '';
+    let coverage = { parcial: false, desconhecida: false, limite: 1000 }, appliedCaption = '';
+    const room = new URLSearchParams(location.search).get('quartoId');
+    let invalidRoom = room !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(room);
+    form.quartoId.value = room && !invalidRoom ? room : '';
+    form.de.value = form.quartoId.value ? '' : hojeISO(-7); form.ate.value = form.quartoId.value ? '' : hojeISO();
+    function serverKey() { return JSON.stringify([form.de.value, form.ate.value, manager ? form.camareiraId.value : '', form.quartoId.value]); }
+    function controls() {
+        form.querySelectorAll('input,select,button').forEach(el => el.disabled = !ready || busy || actionBusy);
+        cards.forEach(button => { button.disabled = !loaded || busy || actionBusy; button.setAttribute('aria-pressed', String(button.dataset.serviceStatus === form.status.value)); });
+        exportButton.disabled = printButton.disabled = !loaded || busy || actionBusy || queriedKey !== serverKey();
+        document.getElementById('limpar-filtro-quarto').disabled = busy || actionBusy;
+        tbody.querySelectorAll('[data-trocar],[data-cancelar]').forEach(el => el.disabled = busy || actionBusy);
+        document.querySelector('.report-status-cards').classList.toggle('is-pending', !loaded);
+        form.setAttribute('aria-busy', String(busy));
     }
-    mostrarContextoQuarto();
-    document.getElementById('limpar-filtro-quarto').addEventListener('click', () => {
-        form.quartoId.value = ''; filtroQuartoInvalido = false; mostrarContextoQuarto();
-        const url = new URL(location.href); url.searchParams.delete('quartoId'); history.replaceState(null, '', url);
-        carregar().catch(e => toast(e.message, true));
-    });
-
+    function roomLabel() {
+        roomContext.hidden = !form.quartoId.value && !invalidRoom;
+        const number = records.find(record => record.quartoId === form.quartoId.value)?.quartoNumero;
+        roomDescription.textContent = invalidRoom ? 'O filtro de quarto deste link é inválido. Remova-o para continuar.' : number ? `Quarto ${number} · somente os serviços desta acomodação.` : 'Somente os serviços do quarto selecionado.';
+    }
+    function emptyView(message) {
+        tbody.innerHTML = `<tr><td colspan="${manager ? 8 : 7}">${esc(message)}</td></tr>`;
+        for (const id of ['grafico-dias', 'grafico-camareiras']) document.getElementById(id).innerHTML = `<p class="muted">${esc(message)}</p>`;
+        context.textContent = ''; warning.hidden = true; caption.textContent = message; controls();
+    }
+    function updateOptions() {
+        const selectedService = form.servicoId.value, selectedUser = form.camareiraId.value;
+        const serviceLabel = form.servicoId.selectedOptions[0]?.textContent, userLabel = form.camareiraId.selectedOptions[0]?.textContent;
+        const types = new Map(catalog.map(item => [item.id, item.nome]));
+        records.forEach(record => { if (!types.has(serviceId(record))) types.set(serviceId(record), serviceName(record)); });
+        if (selectedService && !types.has(selectedService)) types.set(selectedService, serviceLabel || 'Serviço anterior');
+        form.servicoId.innerHTML = '<option value="">Todos</option>' + [...types].map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('');
+        form.servicoId.value = selectedService;
+        if (manager) {
+            const maids = new Map(users.filter(user => user.role === 'camareira').map(user => [user.uid, user.nome]));
+            records.forEach(record => { if (record.camareiraId && !maids.has(record.camareiraId)) maids.set(record.camareiraId, record.camareiraNome || 'Conta anterior'); });
+            if (selectedUser && !maids.has(selectedUser)) maids.set(selectedUser, userLabel || 'Conta anterior');
+            form.camareiraId.innerHTML = '<option value="">Todas</option>' + [...maids].map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('');
+            form.camareiraId.value = selectedUser;
+        }
+    }
+    function selectedText(name) { return form[name].selectedOptions[0]?.textContent || 'Todos'; }
+    function filterCaption() {
+        return `Solicitações: ${calendarDate(form.de.value) || 'sem início definido'} a ${calendarDate(form.ate.value) || 'sem fim definido'} · ${manager ? `Camareira: ${selectedText('camareiraId')} · ` : 'Meus serviços · '}Tipo: ${selectedText('servicoId')} · Situação: ${STATUS_LIMPEZA[form.status.value]?.label || 'Todas'}${form.quartoId.value ? ' · Quarto selecionado' : ''}`;
+    }
+    function bars(id, entries) {
+        const max = Math.max(1, ...entries.map(entry => entry[1]));
+        document.getElementById(id).innerHTML = entries.length ? `<ol class="report-bars">${entries.map(([label, count]) => `<li><span class="report-bar-label" title="${esc(label)}">${esc(label)}</span><span class="report-bar-track" aria-hidden="true"><span style="width:${count / max * 100}%"></span></span><strong>${count}</strong></li>`).join('')}</ol>` : '<p class="muted">Nenhum serviço para estes filtros.</p>';
+    }
+    function charts(list) {
+        const days = new Map(), maids = new Map();
+        for (const record of list) {
+            let day = 'Sem data'; const date = new Date(record.solicitadoEm);
+            if (record.solicitadoEm && Number.isFinite(date.getTime())) {
+                const parts = Object.fromEntries(dayFormat.formatToParts(date).map(part => [part.type, part.value]));
+                day = `${parts.year}-${parts.month}-${parts.day}`;
+            }
+            days.set(day, (days.get(day) || 0) + 1);
+            const id = record.camareiraId || '__fila__';
+            const item = maids.get(id) || { name: record.camareiraNome || users.find(user => user.uid === id)?.nome || 'Sem responsável', count: 0 };
+            item.count++; maids.set(id, item);
+        }
+        let daily = [...days].sort(([a], [b]) => a.localeCompare(b));
+        if (daily.length > 14) daily = [['Dias anteriores', daily.slice(0, -13).reduce((sum, [, count]) => sum + count, 0)], ...daily.slice(-13)];
+        bars('grafico-dias', daily.map(([day, count]) => [/^\d{4}-\d{2}-\d{2}$/.test(day) ? calendarDate(day) : day, count]));
+        let staff = [...maids.values()].sort((a, b) => b.count - a.count).map(item => [item.name, item.count]);
+        if (staff.length > 8) staff = [...staff.slice(0, 7), ['Outras camareiras', staff.slice(7).reduce((sum, [, count]) => sum + count, 0)]];
+        bars('grafico-camareiras', staff);
+    }
+    function render() {
+        if (!loaded) return;
+        const byType = records.filter(record => !form.servicoId.value || serviceId(record) === form.servicoId.value);
+        cards.forEach(button => animateNumber(button.querySelector('[data-status-total]'), button.dataset.serviceStatus ? byType.filter(record => record.status === button.dataset.serviceStatus).length : byType.length));
+        visibleRecords = byType.filter(record => !form.status.value || record.status === form.status.value);
+        caption.textContent = `${visibleRecords.length} serviço(s) solicitado(s) nos filtros selecionados.`;
+        warning.hidden = !coverage.parcial && !coverage.desconhecida;
+        warning.textContent = coverage.parcial ? `Relatório parcial: a consulta atingiu o limite de ${coverage.limite} registros do período. Reduza o período para obter todos os serviços. Os gráficos e arquivos também são parciais.` : 'Cobertura não confirmada pelo backend. O relatório contém somente os registros retornados e será identificado como limitado.';
+        appliedCaption = filterCaption(); context.textContent = `${state.empresa?.nome || 'Propriedade'} · ${appliedCaption}`;
+        roomLabel(); charts(visibleRecords);
+        const activeMaids = users.filter(user => user.role === 'camareira' && user.ativo);
+        tbody.innerHTML = visibleRecords.length ? visibleRecords.map(record => `<tr>
+            <td class="cell-title" data-label="Quarto e serviço"><strong>${esc(record.quartoNumero)}</strong><small class="service-label">${esc(serviceName(record))}</small></td>
+            <td data-label="Origem">${esc(ORIGEM[record.origem] || record.origem || '—')}</td><td data-label="Situação">${badge(STATUS_LIMPEZA, record.status)}</td>
+            <td class="cell-wide" data-label="Camareira">${manager && record.status === 'pendente' ? `<select class="report-no-print" data-trocar="${esc(record.id)}" aria-label="Camareira do quarto ${esc(record.quartoNumero)}"><option value="">Na fila (sem camareira)</option>${record.camareiraId && !activeMaids.some(user => user.uid === record.camareiraId) ? `<option value="${esc(record.camareiraId)}" selected disabled>${esc(record.camareiraNome || 'Conta anterior')}</option>` : ''}${activeMaids.map(user => `<option value="${esc(user.uid)}" ${record.camareiraId === user.uid ? 'selected' : ''}>${esc(user.nome)}</option>`).join('')}</select><span class="report-print-only">${esc(record.camareiraNome || 'Sem responsável')}</span>` : esc(record.camareiraNome || 'Sem responsável')}</td>
+            <td data-label="Solicitado em">${eventTime(record.solicitadoEm)}</td><td data-label="Concluído em">${eventTime(record.concluidoEm)}</td>
+            <td data-label="Fotos">${(record.fotos || []).length ? `<button type="button" class="btn btn-link report-no-print" data-ver-fotos="${esc(record.id)}">${record.fotos.length} foto(s)</button><span class="report-print-only">${record.fotos.length}</span>` : 'Sem fotos'}</td>
+            ${manager ? `<td class="cell-actions report-no-print" data-label="Ações">${['pendente', 'em_andamento'].includes(record.status) ? `<button type="button" class="btn btn-link" data-cancelar="${esc(record.id)}">Cancelar</button>` : '—'}</td>` : ''}
+        </tr>`).join('') : `<tr><td colspan="${manager ? 8 : 7}">Nenhum serviço para estes filtros.</td></tr>`;
+        controls();
+    }
     async function carregar() {
-        if (filtroQuartoInvalido) {
-            registros = []; tbody.innerHTML = '<tr><td colspan="11">Remova o filtro de quarto inválido para continuar.</td></tr>';
-            document.getElementById('historico-resumo').textContent = 'Nenhuma consulta executada com este filtro inválido.';
-            atualizarSelecao(); return;
+        if (!ready || busy) return;
+        loaded = false; records = []; visibleRecords = []; roomLabel();
+        if (invalidRoom) { emptyView('Remova o filtro de quarto inválido para continuar.'); return; }
+        if (!form.reportValidity() || (form.de.value && form.ate.value && form.de.value > form.ate.value)) { emptyView('Confira o período: a data inicial deve ser anterior ou igual à final.'); return; }
+        const ticket = ++version, key = serverKey(), query = new URLSearchParams({ meta: '1' });
+        for (const name of ['de', 'ate', 'quartoId']) if (form[name].value) query.set(name, form[name].value);
+        if (manager && form.camareiraId.value) query.set('camareiraId', form.camareiraId.value);
+        busy = true; emptyView('Carregando serviços…');
+        try {
+            const response = await api.get('/limpezas?' + query);
+            if (ticket !== version) return;
+            const legacy = Array.isArray(response);
+            if (!legacy && (!response || !Array.isArray(response.itens) || typeof response.parcial !== 'boolean')) throw new Error('Não foi possível validar os dados do relatório. Tente novamente.');
+            records = legacy ? response : response.itens;
+            coverage = { parcial: legacy ? false : response.parcial, desconhecida: legacy, limite: Number(response.limite) || 1000 };
+            updateOptions(); queriedKey = key; loaded = true; render();
+        } catch (error) { if (ticket === version) { loaded = false; emptyView(error.message); toast(error.message, true); } }
+        finally { if (ticket === version) { busy = false; controls(); } }
+    }
+    function invalidate() { version++; busy = false; loaded = false; visibleRecords = []; records = []; emptyView('Aplique os filtros para consultar o período e a camareira selecionados.'); }
+    form.addEventListener('submit', event => { event.preventDefault(); carregar(); });
+    form.addEventListener('change', event => event.target.name === 'servicoId' ? render() : invalidate());
+    cards.forEach(button => button.addEventListener('click', () => { if (!loaded || busy || actionBusy) return; form.status.value = button.dataset.serviceStatus; render(); }));
+    document.getElementById('limpar-filtro-quarto').addEventListener('click', () => {
+        if (busy || actionBusy) return;
+        form.quartoId.value = ''; invalidRoom = false; const url = new URL(location.href); url.searchParams.delete('quartoId'); history.replaceState(null, '', url); roomLabel(); carregar();
+    });
+    const current = () => loaded && !busy && !actionBusy && queriedKey === serverKey();
+    function csvCell(value) {
+        let text = String(value ?? ''); if (/^[\s\uFEFF]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text)) text = "'" + text;
+        return `"${text.replaceAll('"', '""')}"`;
+    }
+    exportButton.addEventListener('click', () => {
+        if (!current()) return;
+        const qualifier = coverage.parcial ? 'PARCIAL' : coverage.desconhecida ? 'LIMITADO' : '';
+        const rows = [[`Relatório de serviços${qualifier ? ' — ' + qualifier : ''}`], ['Propriedade', state.empresa?.nome || ''], ['Filtros', appliedCaption], ['Cobertura', qualifier ? warning.textContent : 'Todos os registros retornados para o período consultado.'], [], ['Quarto', 'Serviço', 'Origem', 'Situação', 'Camareira', 'Solicitado em', 'Concluído em', 'Fotos', 'Observação'], ...visibleRecords.map(record => [record.quartoNumero, serviceName(record), ORIGEM[record.origem] || record.origem, STATUS_LIMPEZA[record.status]?.label || record.status, record.camareiraNome || 'Sem responsável', eventTime(record.solicitadoEm), eventTime(record.concluidoEm), (record.fotos || []).length, record.observacao || ''])];
+        const url = URL.createObjectURL(new Blob(['\uFEFF' + rows.map(row => row.map(csvCell).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+        const link = document.createElement('a'); link.href = url; link.download = `servicos-${hojeISO()}${qualifier ? '-' + qualifier.toLowerCase() : ''}.csv`; link.hidden = true; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    });
+    printButton.addEventListener('click', () => { if (!current()) return; document.body.classList.add('is-printing-service-report'); window.print(); });
+    window.addEventListener('beforeprint', () => { if (current()) document.body.classList.add('is-printing-service-report'); });
+    window.addEventListener('afterprint', () => document.body.classList.remove('is-printing-service-report'));
+    photosDialog.querySelector('[data-fechar]').addEventListener('click', () => { photosVersion++; photosDialog.close(); });
+    photosDialog.addEventListener('cancel', () => { photosVersion++; });
+    photosDialog.addEventListener('close', () => { photosVersion++; });
+    tbody.addEventListener('click', async event => {
+        const photo = event.target.closest('[data-ver-fotos]');
+        if (photo) {
+            const ticket = ++photosVersion;
+            photo.disabled = true;
+            try {
+                const photos = await api.get(`/limpezas/${encodeURIComponent(photo.dataset.verFotos)}/fotos`);
+                if (ticket !== photosVersion || !photo.isConnected) return;
+                const record = records.find(item => item.id === photo.dataset.verFotos);
+                document.getElementById('titulo-fotos-servico').textContent = `Fotos · Quarto ${record?.quartoNumero || ''}`;
+                photosDialog.querySelector('[data-galeria]').innerHTML = photos.length ? photos.map(item => /^https?:\/\//.test(item.url) ? `<a href="${esc(item.url)}" target="_blank" rel="noopener"><img src="${esc(item.url)}" alt="Registro do serviço" loading="lazy"><small>${eventTime(item.enviadoEm)}</small></a>` : '').join('') : '<p>Nenhuma foto disponível.</p>';
+                photosDialog.showModal();
+            } catch (error) { if (ticket === photosVersion) toast(error.message, true); } finally { photo.disabled = false; }
+            return;
         }
-        const qs = new URLSearchParams([...new FormData(form)].filter(([, v]) => v)).toString();
-        const lista = await api.get('/limpezas?' + qs);
-        registros = lista;
-        mostrarContextoQuarto(lista);
-        document.getElementById('historico-resumo').textContent = `${lista.length} serviço(s) solicitado(s) no período selecionado`;
-        tbody.innerHTML = lista.length ? lista.map(l => `
-            <tr>
-                ${gestor ? `<td class="cell-selection" data-label="Selecionar"><input type="checkbox" data-sel="${esc(l.id)}" aria-label="Selecionar limpeza do quarto ${esc(l.quartoNumero)}" ${l.status !== 'concluida' ? 'disabled' : ''}></td>` : ''}
-                <td class="cell-title" data-label="Quarto e serviço"><strong>${esc(l.quartoNumero)}</strong><small class="service-label">${esc(l.servicoNome || 'Limpeza')}</small></td>
-                <td data-label="Origem">${esc(ORIGEM[l.origem] || l.origem)}</td>
-                <td data-label="Situação">${badge(STATUS_LIMPEZA, l.status)}</td>
-                <td class="cell-wide" data-label="Responsável">${gestor && l.status === 'pendente'
-                    ? `<select data-trocar="${esc(l.id)}" aria-label="Camareira responsável pelo quarto ${esc(l.quartoNumero)}">${opcoesCamareira(l.camareiraId)}</select>`
-                    : esc(l.camareiraNome || (l.status === 'pendente' ? 'Na fila' : '-'))}</td>
-                <td data-label="Solicitada em">${dataHora(l.solicitadoEm)}</td>
-                <td data-label="Concluída em">${dataHora(l.concluidoEm)}</td>
-                <td data-label="Valor">${l.valor != null || l.valorAplicado != null ? moeda(l.valor ?? l.valorAplicado) : '-'}</td>
-                <td data-label="Pagamento">${l.status === 'concluida' ? (l.pago ? 'Pago' : 'A pagar') : '-'}</td>
-                <td data-label="Registro">${(l.fotos || []).length ? `<button class="btn btn-link" data-ver-fotos="${esc(l.id)}">${(l.fotos || []).length} foto(s)</button>` : 'Sem fotos'}</td>
-                ${gestor ? `<td class="cell-actions">${['pendente', 'em_andamento'].includes(l.status)
-                    ? `<button class="btn btn-link" data-cancelar="${esc(l.id)}">Cancelar</button>` : ''}${l.status === 'concluida' ? `<button type="button" class="btn btn-link" data-pagamentos="${esc(l.id)}">Ver pagamentos</button>` : ''}</td>` : ''}
-            </tr>`).join('')
-            : '<tr><td colspan="11">Nenhuma limpeza no período</td></tr>';
-        atualizarSelecao();
-    }
-
-    const selecionadas = () => [...tbody.querySelectorAll('[data-sel]:checked:not(:disabled)')].map(c => c.dataset.sel);
-    function atualizarSelecao() {
-        const aptas = [...tbody.querySelectorAll('[data-sel]:not(:disabled)')];
-        const quantidade = selecionadas().length;
-        const todas = document.getElementById('sel-todas');
-        todas.checked = aptas.length > 0 && quantidade === aptas.length;
-        todas.indeterminate = quantidade > 0 && quantidade < aptas.length;
-        todas.disabled = pagando || aptas.length === 0;
-        document.getElementById('selecionadas').textContent = `${quantidade} selecionadas`;
-        document.querySelectorAll('[data-pagar]').forEach(button => button.disabled = pagando || quantidade === 0);
-    }
-
-    form.addEventListener('submit', (ev) => { ev.preventDefault(); carregar().catch(e => toast(e.message, true)); });
-    tbody.addEventListener('change', async (ev) => {
-        const id = ev.target.dataset?.trocar;
-        if (!id) { if (selecionadas().length > 200) { ev.target.checked = false; toast('Selecione até 200 serviços por vez.', true); } return atualizarSelecao(); }
-        try {
-            await api.post(`/limpezas/${id}/atribuir`, { camareiraId: ev.target.value || null });
-            toast('Camareira trocada');
-            carregar();
-        } catch (e) { toast(e.message, true); carregar(); }
+        const cancel = event.target.closest('[data-cancelar]'); if (!cancel || !manager || actionBusy || !confirm('Cancelar este serviço?')) return;
+        actionBusy = true; cancel.disabled = true; controls();
+        try { await api.post(`/limpezas/${encodeURIComponent(cancel.dataset.cancelar)}/cancelar`, {}); toast('Serviço cancelado'); }
+        catch (error) { toast(error.message, true); } finally { actionBusy = false; await carregar(); }
     });
-    document.getElementById('sel-todas').addEventListener('change', (ev) => {
-        const aptas = [...tbody.querySelectorAll('[data-sel]:not(:disabled)')];
-        aptas.forEach((c, index) => (c.checked = ev.target.checked && index < 200));
-        if (ev.target.checked && aptas.length > 200) toast('Selecionados os primeiros 200 serviços.');
-        atualizarSelecao();
+    tbody.addEventListener('change', async event => {
+        const select = event.target.closest('[data-trocar]'); if (!select || !manager || actionBusy) return;
+        actionBusy = true; select.disabled = true; controls();
+        try { await api.post(`/limpezas/${encodeURIComponent(select.dataset.trocar)}/atribuir`, { camareiraId: select.value || null }); toast('Responsável atualizado'); }
+        catch (error) { toast(error.message, true); } finally { actionBusy = false; await carregar(); }
     });
-    document.getElementById('limpar-selecao').addEventListener('click', () => { tbody.querySelectorAll('[data-sel]').forEach(c => c.checked = false); atualizarSelecao(); });
-
-    document.querySelectorAll('[data-pagar]').forEach(b => b.addEventListener('click', async () => {
-        if (pagando) return; const ids = selecionadas();
-        if (!ids.length) return toast('Selecione limpezas concluídas', true);
-        if (!confirm(`${b.dataset.pagar === 'true' ? 'Registrar' : 'Reverter'} o pagamento de ${ids.length} serviço(s)?`)) return;
-        pagando = true; atualizarSelecao();
-        try {
-            await api.post('/limpezas/pagamento', { ids, pago: b.dataset.pagar === 'true' });
-            toast('Pagamento atualizado');
-            await carregar();
-        } catch (e) { toast(e.message, true); }
-        finally { pagando = false; atualizarSelecao(); }
-    }));
-    const pagamentosDialog = document.getElementById('dlg-pagamentos-limpeza');
-    document.getElementById('fechar-pagamentos-limpeza').addEventListener('click', () => { historicoVersao++; pagamentosDialog.close(); });
-    tbody.addEventListener('click', async ev => {
-        const button = ev.target.closest('[data-pagamentos]'); if (!button || !gestor) return;
-        const registro = registros.find(l => l.id === button.dataset.pagamentos); if (!registro) return;
-        const versao = ++historicoVersao, target = document.getElementById('eventos-pagamentos-limpeza');
-        document.getElementById('contexto-pagamentos-limpeza').textContent = `${registro.servicoNome || 'Limpeza'} · Quarto ${registro.quartoNumero}`;
-        target.textContent = 'Carregando histórico…'; pagamentosDialog.showModal();
-        try { const eventos = await api.get(`/limpezas/${encodeURIComponent(registro.id)}/pagamentos`); if (versao !== historicoVersao) return; target.innerHTML = eventos.length ? `<ol class="payment-timeline">${eventos.map(e => `<li><strong>${e.pagoNovo ? 'Pagamento registrado' : 'Pagamento revertido'}</strong><span>${dataHora(e.registradoEm)}</span><small title="${esc(e.autorId || '')}">Responsável: ${esc(nomesAutores.get(e.autorId) || 'Conta anterior')}</small></li>`).join('')}</ol>` : '<p class="muted">Nenhuma alteração de pagamento registrada.</p>'; }
-        catch (e) { if (versao === historicoVersao) target.textContent = e.message; }
-    });
-
-    const dlgFotos = document.getElementById('dlg-fotos');
-    dlgFotos.querySelector('[data-fechar]').addEventListener('click', () => dlgFotos.close());
-    tbody.addEventListener('click', async (ev) => {
-        const ver = ev.target.closest('[data-ver-fotos]');
-        if (!ver) return;
-        try {
-            const fotos = await api.get(`/limpezas/${ver.dataset.verFotos}/fotos`);
-            dlgFotos.querySelector('[data-galeria]').innerHTML = fotos.map(f => `
-                <a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="Foto da limpeza" loading="lazy">
-                <small>${dataHora(f.enviadoEm)}</small></a>`).join('');
-            dlgFotos.showModal();
-        } catch (e) { toast(e.message, true); }
-    });
-
-    tbody.addEventListener('click', async (ev) => {
-        const id = ev.target.dataset?.cancelar;
-        if (!id || !confirm('Cancelar esta limpeza?')) return;
-        try { await api.post(`/limpezas/${id}/cancelar`, {}); toast('Cancelada'); carregar(); }
-        catch (e) { toast(e.message, true); }
-    });
-
     onReady(async ({ usuario }) => {
-        if (usuario.uid && usuario.nome) nomesAutores.set(usuario.uid, usuario.nome);
-        gestor = usuario.role !== 'camareira';
-        document.querySelectorAll('[data-gestao]').forEach(el => (el.hidden = !gestor));
-        if (gestor) {
-            const usuarios = await api.get('/usuarios');
-            usuarios.forEach(u => { if (u.uid && u.nome) nomesAutores.set(u.uid, u.nome); });
-            camareiras = usuarios.filter(u => u.role === 'camareira' && u.ativo);
-            form.camareiraId.innerHTML += usuarios.filter(u => u.role === 'camareira')
-                .map(u => `<option value="${esc(u.uid)}">${esc(u.nome)}</option>`).join('');
+        manager = usuario.role !== 'camareira'; document.querySelectorAll('[data-gestao]').forEach(el => el.hidden = !manager);
+        if (manager) {
+            const lookups = await Promise.allSettled([api.get('/usuarios'), api.get('/servicos')]);
+            if (lookups[0].status === 'fulfilled' && Array.isArray(lookups[0].value)) users = lookups[0].value;
+            if (lookups[1].status === 'fulfilled' && Array.isArray(lookups[1].value)) catalog = lookups[1].value;
+            if (lookups.some(item => item.status === 'rejected')) toast('Algumas opções de filtro não carregaram. Os registros continuam disponíveis.', true);
         }
-        carregar().catch(e => toast(e.message, true));
+        ready = true; updateOptions(); roomLabel(); await carregar();
     });
 </script>

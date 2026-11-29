@@ -1,5 +1,5 @@
 <section class="casa-page finance-page">
-    <div class="page-heading casa-heading"><div><span class="eyebrow">O VALOR DE CADA CUIDADO</span><h1>Financeiro</h1><p class="muted">Gerencie pagamentos e acompanhe os registros da equipe.</p></div><a class="btn btn-secundario" href="/servicos">Serviços e preços</a></div>
+    <div class="page-heading casa-heading"><div><span class="eyebrow">O VALOR DE CADA CUIDADO</span><h1>Financeiro</h1><p class="muted">Gerencie pagamentos e acompanhe os registros da equipe.</p></div><a class="btn btn-secundario" href="/configuracoes/servicos">Serviços e preços</a></div>
     <form id="form-periodo" class="finance-filters filter-form">
         <label>Concluídos de<input type="date" name="de" required></label>
         <label>Até<input type="date" name="ate" required></label>
@@ -13,7 +13,7 @@
         <p class="muted"><span id="finance-quantidade">—</span> serviço(s) concluído(s) <span aria-hidden="true">·</span> <span id="finance-pago">—</span> já pagos</p>
     </div>
     <section id="pagamentos" aria-labelledby="titulo-pagamentos">
-        <div class="section-heading"><h2 id="titulo-pagamentos">Gerenciar pagamentos</h2><a class="text-link" href="/limpezas">Histórico dos serviços</a></div>
+        <div class="section-heading"><h2 id="titulo-pagamentos">Gerenciar pagamentos</h2><a class="text-link" href="/servicos">Histórico dos serviços</a></div>
         <p class="list-caption" id="finance-lancamentos-status" role="status">Carregando registros…</p>
         <div class="barra-acoes payment-toolbar">
             <label class="select-all-control"><input type="checkbox" id="finance-selecionar-todas" disabled>Selecionar registros</label>

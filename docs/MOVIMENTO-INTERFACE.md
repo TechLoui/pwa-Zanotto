@@ -11,7 +11,7 @@ autenticação também recebe a entrada. Atualizações automáticas não repete
 animação da lista inteira. O CSS base não oculta elementos para animá-los.
 
 `animateNumber(elementOrId, value, options)` é exportado por `app.js` para os
-indicadores de Início, Quartos e Financeiro. O primeiro valor parte de zero;
+indicadores de Início, Quartos, Serviços e Financeiro. O primeiro valor parte de zero;
 mudanças posteriores partem do valor atual. Valores iguais não reiniciam o
 contador. As opções `format: 'integer' | 'currency' | 'percent'`, `decimals` e
 `suffix` mantêm a formatação brasileira; percentuais usam escala de 0 a 100.

@@ -12,7 +12,7 @@
         <div class="resumo"><small>Ganhos no mês</small><strong id="ganhos-mes">—</strong></div>
     </div>
 
-    <div class="section-heading"><h2>Minhas limpezas</h2><span class="muted">Distribuídas por rodízio</span></div>
+    <div class="section-heading"><h2>Meus serviços</h2><span class="muted">Distribuídos por rodízio</span></div>
     <div id="lista-tarefas" class="lista-tarefas"><p class="muted">Carregando…</p></div>
 </section>
 
@@ -63,9 +63,9 @@
         <a class="text-link panel-link" href="/usuarios">Ver equipe</a>
     </section>
     <section class="dashboard-panel active-cleanings-panel" aria-labelledby="titulo-limpezas-abertas">
-        <div class="section-heading"><h2 id="titulo-limpezas-abertas">Limpezas em aberto</h2><span class="count-pill" id="dashboard-ativas-count">—</span></div>
+        <div class="section-heading"><h2 id="titulo-limpezas-abertas">Serviços em aberto</h2><span class="count-pill" id="dashboard-ativas-count">—</span></div>
         <div id="dashboard-ativas" class="active-cleanings-list"><p class="muted">Carregando limpezas…</p></div>
-        <a class="text-link panel-link" href="/limpezas">Ver limpezas</a>
+        <a class="text-link panel-link" href="/servicos">Ver serviços</a>
     </section>
     </aside>
     </div>
@@ -84,7 +84,7 @@
 </dialog>
 <dialog id="dlg-room-active" class="dialog service-request-dialog" aria-labelledby="room-active-title">
     <h2 id="room-active-title">Serviço do quarto</h2><div id="room-active-content"></div>
-    <div class="form-actions"><a class="btn btn-primary" id="room-manage-service" href="/limpezas">Gerenciar serviço</a><button type="button" class="btn btn-secundario" data-close-room-dialog>Fechar</button></div>
+    <div class="form-actions"><a class="btn btn-primary" id="room-manage-service" href="/servicos">Gerenciar serviço</a><button type="button" class="btn btn-secundario" data-close-room-dialog>Fechar</button></div>
 </dialog>
 <dialog id="dlg-room-qr" class="dialog room-quick-qr" aria-labelledby="room-qr-title">
     <div class="qr-print"><h2 id="room-qr-title">QR do quarto <span id="room-qr-name"></span></h2>
@@ -274,7 +274,7 @@
                 const acoes = `<div class="room-quick-actions"><button type="button" class="room-quick-primary" data-room-action="${ativo ? 'active' : 'request'}" data-room-id="${esc(q.id)}" aria-label="${ativo ? 'Ver serviço' : 'Solicitar serviço'} do quarto ${esc(q.numero)}">${ativo ? 'Ver serviço' : 'Solicitar'}</button><button type="button" data-room-action="qr" data-room-id="${esc(q.id)}" aria-label="Ver QR Code do quarto ${esc(q.numero)}">QR Code</button></div>`;
                 return cardQuarto(q, `<small class="room-assignee">${resumo}</small>${acoes}`);
             }).join('')
-            : `<div class="empty-state"><strong>${quartosAtuais.length ? 'Nenhum quarto encontrado' : 'Sua operação começa aqui'}</strong><p>${quartosAtuais.length ? 'Experimente outro número ou filtro.' : 'Cadastre seus quartos ou conecte o Artax para começar a acompanhar a propriedade.'}</p>${quartosAtuais.length ? '' : '<a class="btn btn-primary" href="/quartos">Cadastrar quartos</a>'}</div>`;
+            : `<div class="empty-state"><strong>${quartosAtuais.length ? 'Nenhum quarto encontrado' : 'Sua operação começa aqui'}</strong><p>${quartosAtuais.length ? 'Experimente outro número ou filtro.' : 'Conecte o Artax para importar os quartos da propriedade.'}</p>${quartosAtuais.length ? '' : '<a class="btn btn-primary" href="/integracao">Conectar Artax</a>'}</div>`;
     }
     function mostrarDistribuicao(quartos) {
         const total = quartos.length;
@@ -326,7 +326,7 @@
             pedidoRapido.servicoId.value = lista.some(s => s.id === 'limpeza') ? 'limpeza' : '';
             pedidoRapido.servicoId.disabled = !lista.length;
             pedidoRapido.querySelector('[type=submit]').disabled = !lista.length;
-            if (!lista.length) document.getElementById('room-service-description').innerHTML = 'Nenhum serviço disponível. <a href="/servicos">Gerenciar serviços</a>.';
+            if (!lista.length) document.getElementById('room-service-description').innerHTML = 'Nenhum serviço disponível. <a href="/configuracoes/servicos">Gerenciar catálogo</a>.';
             else descricaoRapida();
         } catch (e) {
             if (ticket !== versaoDialogo || !pedidoDialogo.open) return;
@@ -358,7 +358,7 @@
         const ticket = ++versaoDialogo;
         document.getElementById('room-active-title').textContent = `Quarto ${quarto.numero}`;
         document.getElementById('room-active-content').textContent = 'Carregando atendimento…';
-        document.getElementById('room-manage-service').href = `/limpezas?quartoId=${encodeURIComponent(quarto.id)}`;
+        document.getElementById('room-manage-service').href = `/servicos?quartoId=${encodeURIComponent(quarto.id)}`;
         ativoDialogo.showModal();
         try {
             if (!servico) {

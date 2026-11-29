@@ -13,22 +13,22 @@ $management = 'super_admin,gestor';
 $primary = [
     ['/', 'Início', 'overview', ''],
     ['/quartos', 'Quartos', 'rooms', $management],
-    ['/limpezas', 'Limpezas', 'housekeeping', $management],
-    ['/limpezas', 'Histórico', 'housekeeping', 'camareira'],
+    ['/servicos', 'Serviços', 'services', $management],
+    ['/servicos', 'Histórico', 'housekeeping', 'camareira'],
     ['/usuarios', 'Equipe', 'team', $management],
 ];
 $secondary = [
     ['/financeiro', 'Financeiro', 'finance', $management, 'Valores e pagamentos'],
-    ['/servicos', 'Serviços', 'services', $management, 'Limpeza, arrumação e preços'],
+    ['/configuracoes', 'Configurações', 'settings', $management, 'Conferência, serviços e preferências'],
     ['/whatsapp', 'WhatsApp', 'whatsapp', $management, 'Conexão e avisos para a equipe'],
     ['/empresas', 'Propriedades', 'properties', 'super_admin', 'As casas do grupo'],
     ['/integracao', 'Integração Artax', 'integration', $management, 'Conexão com a recepção'],
 ];
-$secondaryActive = in_array($currentPath, array_column($secondary, 0), true);
+$secondaryActive = in_array($currentPath, array_column($secondary, 0), true) || str_starts_with($currentPath, '/configuracoes/');
 $navLink = static function (array $item, string $class = '') use ($currentPath): void {
     [$href, $label, $name, $allowed] = $item;
     ?>
-    <a class="<?= e($class) ?>" href="<?= e($href) ?>" <?= $allowed ? 'data-roles="' . e($allowed) . '" hidden' : '' ?> <?= $currentPath === $href ? 'aria-current="page"' : '' ?>>
+    <a class="<?= e($class) ?>" href="<?= e($href) ?>" <?= $allowed ? 'data-roles="' . e($allowed) . '" hidden' : '' ?> <?= ($currentPath === $href || ($href === '/configuracoes' && str_starts_with($currentPath, '/configuracoes/'))) ? 'aria-current="page"' : '' ?>>
         <?= icon($name) ?><span><?= e($label) ?></span>
     </a>
     <?php
@@ -52,6 +52,9 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <link rel="stylesheet" href="<?= asset('css/casa-ui.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/pages.css') ?>">
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/quartos'): ?><link rel="stylesheet" href="<?= asset('css/room-filters.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-reports.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/configuracoes'): ?><link rel="stylesheet" href="<?= asset('css/settings.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/motion.css') ?>">
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
@@ -90,9 +93,9 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <div class="more-panel-heading"><div><span class="eyebrow">SEU ESPAÇO</span><h2>Outros acessos</h2></div><button class="more-close" type="button" data-close-more>Fechar</button></div>
     <nav class="more-links" aria-label="Outros acessos">
     <?php foreach ($secondary as [$href, $label, $name, $allowed, $description]): ?>
-        <a href="<?= e($href) ?>" data-roles="<?= e($allowed) ?>" hidden <?= $currentPath === $href ? 'aria-current="page"' : '' ?>><?= icon($name) ?><span><strong><?= e($label) ?></strong><small><?= e($description) ?></small></span></a>
+        <a href="<?= e($href) ?>" data-roles="<?= e($allowed) ?>" hidden <?= ($currentPath === $href || ($href === '/configuracoes' && str_starts_with($currentPath, '/configuracoes/'))) ? 'aria-current="page"' : '' ?>><?= icon($name) ?><span><strong><?= e($label) ?></strong><small><?= e($description) ?></small></span></a>
     <?php endforeach; ?>
-        <a href="/limpezas" data-roles="camareira" hidden><?= icon('housekeeping') ?><span><strong>Meu histórico</strong><small>Seus serviços concluídos</small></span></a>
+        <a href="/servicos" data-roles="camareira" hidden><?= icon('housekeeping') ?><span><strong>Meu histórico</strong><small>Seus serviços concluídos</small></span></a>
     </nav>
     <div class="more-account"><span class="account-initial" data-bind="inicial" aria-hidden="true">C</span><span class="account-copy"><strong data-bind="usuario">Sua conta</strong><small data-bind="perfil">Sua equipe</small></span><button type="button" class="account-logout" data-action="logout">Sair</button></div>
 </section>

@@ -1,29 +1,17 @@
 <section class="casa-page quarters-page">
     <div class="page-heading casa-heading"><div><span class="eyebrow">ACOMODAÇÕES</span><h1>Quartos da casa</h1><p class="muted"><span id="quartos-total">—</span> acomodações, cada uma com seu cuidado.</p></div></div>
 
-    <div class="list-toolbar">
+    <div class="room-status-cards" role="group" aria-label="Filtrar quartos por situação">
+        <button type="button" class="room-status-card room-status-all" data-room-status="" aria-pressed="true"><span class="room-status-copy"><span>Todos</span><strong id="quartos-status-total">—</strong></span><span class="room-status-icon"><?= icon('rooms') ?></span></button>
+        <button type="button" class="room-status-card st-limpo" data-room-status="limpo" aria-pressed="false"><span class="room-status-copy"><span>Limpo</span><strong id="quartos-status-limpo">—</strong></span><span class="room-status-icon"><?= icon('clean') ?></span></button>
+        <button type="button" class="room-status-card st-andamento" data-room-status="em_limpeza" aria-pressed="false"><span class="room-status-copy"><span>Limpando</span><strong id="quartos-status-limpando">—</strong></span><span class="room-status-icon"><?= icon('progress') ?></span></button>
+        <button type="button" class="room-status-card st-sujo" data-room-status="sujo" aria-pressed="false"><span class="room-status-copy"><span>Sujo</span><strong id="quartos-status-sujo">—</strong></span><span class="room-status-icon"><?= icon('pending') ?></span></button>
+    </div>
+    <div class="list-toolbar room-search-toolbar">
         <label class="list-search"><span class="sr-only">Buscar quarto ou categoria</span><input id="quartos-busca" type="search" placeholder="Buscar quarto ou categoria" autocomplete="off"></label>
-        <label class="list-status"><span class="sr-only">Filtrar situação dos quartos</span><select id="quartos-status"><option value="">Todas as situações</option><option value="limpo">Limpo</option><option value="em_limpeza">Limpando</option><option value="sujo">Sujo</option></select></label>
     </div>
     <p id="pedido-servico-status" class="page-note" role="status">Carregando serviços disponíveis…</p>
-    <details class="settings-disclosure">
-        <summary>Cadastro e regras dos quartos</summary>
-        <p class="muted">Os quartos conectados ao Artax são importados automaticamente. As limpezas seguem o rodízio da equipe em turno.</p>
-        <div class="management-forms">
-            <form id="form-quarto" class="settings-form">
-                <h2>Adicionar quarto</h2>
-                <label>Número ou nome<input name="numero" placeholder="Ex.: 101" required></label>
-                <label>Categoria<input name="tipo" placeholder="Ex.: Standard, Gold"></label>
-                <button class="btn btn-primary">Adicionar quarto</button>
-            </form>
-            <form id="form-regras" class="settings-form">
-                <h2>Registro da limpeza</h2>
-                <label>Fotos obrigatórias para finalizar<input type="number" name="minFotosConclusao" min="0" max="10" step="1" required></label>
-                <p class="muted">Quantidade mínima de fotos que a camareira envia ao concluir.</p>
-                <button class="btn btn-primary">Salvar regra</button>
-            </form>
-        </div>
-    </details>
+    <p class="list-caption" id="quartos-resultados" role="status">Carregando quartos…</p>
 
     <table class="table responsive-table room-table">
         <thead><tr><th scope="col">Quarto</th><th scope="col">Categoria</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
@@ -59,14 +47,13 @@
     import { onReady, toast, esc, badge, STATUS_QUARTO, animateNumber } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-quartos');
-    const form = document.getElementById('form-quarto');
     const dlg = document.getElementById('dlg-qr');
     let qrAtual = null;
     let quartosAtuais = [];
+    let situacao = '';
     let servicos = [], catalogoCarregado = false, enviandoPedido = false;
     const pedido = document.getElementById('form-pedido-servico'), dlgServico = document.getElementById('dlg-servico');
     const busca = document.getElementById('quartos-busca');
-    const situacao = document.getElementById('quartos-status');
     const categoriaCurta = value => String(value || '').replace(/\s*\|\s*Pousada Casa Zanotto\s*$/i, '').replace(/\s*\|\s*/g, ' · ');
     function identidadeQuarto(q) {
         const completo = String(q.numero ?? q.nome ?? '').trim() || 'Quarto';
@@ -82,13 +69,18 @@
     async function carregar() {
         quartosAtuais = await api.get('/quartos');
         animateNumber('quartos-total', quartosAtuais.length, { format: 'integer' });
+        animateNumber('quartos-status-total', quartosAtuais.length, { format: 'integer' });
+        animateNumber('quartos-status-limpo', quartosAtuais.filter(q => q.statusLimpeza === 'limpo').length, { format: 'integer' });
+        animateNumber('quartos-status-limpando', quartosAtuais.filter(q => q.statusLimpeza === 'em_limpeza').length, { format: 'integer' });
+        animateNumber('quartos-status-sujo', quartosAtuais.filter(q => q.statusLimpeza === 'sujo').length, { format: 'integer' });
         renderQuartos();
     }
 
     function renderQuartos() {
         const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
-        const quartos = quartosAtuais.filter(q => (!situacao.value || q.statusLimpeza === situacao.value)
+        const quartos = quartosAtuais.filter(q => (!situacao || q.statusLimpeza === situacao)
             && `${q.numero} ${q.tipo || ''} ${q.nome || ''}`.toLocaleLowerCase('pt-BR').includes(termo));
+        document.getElementById('quartos-resultados').textContent = `${quartos.length} de ${quartosAtuais.length} acomodações`;
         tbody.innerHTML = quartos.length ? quartos.map(q => {
             const nome = identidadeQuarto(q);
             return `
@@ -102,17 +94,21 @@
                 </td>
             </tr>`;
         }).join('')
-            : `<tr><td colspan="4">${quartosAtuais.length ? 'Nenhum quarto para esta busca. Experimente outro filtro.' : 'Nenhum quarto cadastrado.'}</td></tr>`;
+            : `<tr><td colspan="4">${quartosAtuais.length ? 'Nenhum quarto para esta busca. Experimente outro filtro.' : 'Os quartos aparecerão aqui após a sincronização com o Artax.'}</td></tr>`;
     }
     busca.addEventListener('input', renderQuartos);
-    situacao.addEventListener('change', renderQuartos);
+    document.querySelectorAll('[data-room-status]').forEach(button => button.addEventListener('click', () => {
+        situacao = button.dataset.roomStatus;
+        document.querySelectorAll('[data-room-status]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        renderQuartos();
+    }));
     function descreverServico() { document.getElementById('pedido-servico-descricao').textContent = servicos.find(s => s.id === pedido.servicoId.value)?.descricao || ''; }
     pedido.servicoId.addEventListener('change', descreverServico);
     async function carregarServicos() {
         servicos = (await api.get('/servicos')).filter(s => s.ativo); catalogoCarregado = true;
         pedido.servicoId.innerHTML = '<option value="">Escolha o serviço</option>' + servicos.map(s => `<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('');
         const status = document.getElementById('pedido-servico-status'); status.hidden = servicos.length > 0;
-        status.innerHTML = servicos.length ? '' : 'Nenhum serviço disponível. <a href="/servicos">Ative ou cadastre um serviço</a> para solicitar.';
+        status.innerHTML = servicos.length ? '' : 'Nenhum serviço disponível. <a href="/configuracoes/servicos">Ative ou cadastre um serviço</a> para solicitar.';
         renderQuartos();
     }
     document.getElementById('cancelar-pedido-servico').addEventListener('click', () => { if (!enviandoPedido) dlgServico.close(); });
@@ -124,16 +120,6 @@
         try { const r = await api.post('/limpezas', body); dlgServico.close(); toast(r.criada === false ? 'Já existe um serviço solicitado para este quarto.' : 'Serviço solicitado'); await carregar(); }
         catch (e) { toast(e.message, true); }
         finally { enviandoPedido = false; pedido.querySelectorAll('input,select,button').forEach(el => el.disabled = false); }
-    });
-
-    form.addEventListener('submit', async (ev) => {
-        ev.preventDefault();
-        try {
-            await api.post('/quartos', Object.fromEntries(new FormData(form)));
-            form.reset();
-            toast('Quarto criado');
-            carregar();
-        } catch (e) { toast(e.message, true); }
     });
 
     async function abrirQr(id) {
@@ -172,17 +158,5 @@
         }
     });
 
-    const formRegras = document.getElementById('form-regras');
-    formRegras.addEventListener('submit', async (ev) => {
-        ev.preventDefault();
-        try {
-            await api.put('/limpezas/regras', { minFotosConclusao: Number(formRegras.minFotosConclusao.value) });
-            toast('Regra salva');
-        } catch (e) { toast(e.message, true); }
-    });
-    async function carregarRegras() {
-        formRegras.minFotosConclusao.value = (await api.get('/limpezas/regras')).minFotosConclusao;
-    }
-
-    onReady(() => Promise.all([carregar(), carregarRegras(), carregarServicos()]).catch(e => { if (!catalogoCarregado) document.getElementById('pedido-servico-status').textContent = 'Não foi possível carregar os serviços. Atualize a página para tentar novamente.'; toast(e.message, true); }));
+    onReady(() => Promise.all([carregar(), carregarServicos()]).catch(e => { if (!catalogoCarregado) document.getElementById('pedido-servico-status').textContent = 'Não foi possível carregar os serviços. Atualize a página para tentar novamente.'; toast(e.message, true); }));
 </script>

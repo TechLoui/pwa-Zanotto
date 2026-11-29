@@ -10,6 +10,11 @@ if ($path === '/identidade') {
     header('Location: /propriedade', true, 302);
     exit;
 }
+if ($path === '/limpezas') {
+    $query = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY);
+    header('Location: /servicos' . ($query ? '?' . $query : ''), true, 302);
+    exit;
+}
 
 /**
  * Rotas: caminho => [página, meta]
@@ -23,10 +28,11 @@ $routes = [
     '/'           => ['home',       ['title' => 'Início']],
     '/login'      => ['login',      ['title' => 'Entrar', 'public' => true]],
     '/quartos'    => ['quartos',    ['title' => 'Quartos', 'roles' => $gestao]],
-    '/limpezas'   => ['limpezas',   ['title' => 'Limpezas']],
     '/usuarios'   => ['usuarios',   ['title' => 'Usuários', 'roles' => $gestao]],
     '/financeiro' => ['financeiro', ['title' => 'Financeiro', 'roles' => $gestao]],
-    '/servicos'   => ['servicos',   ['title' => 'Serviços', 'roles' => $gestao]],
+    '/servicos'   => ['limpezas',   ['title' => 'Serviços']],
+    '/configuracoes' => ['configuracoes', ['title' => 'Configurações', 'roles' => $gestao]],
+    '/configuracoes/servicos' => ['servicos', ['title' => 'Catálogo de serviços', 'roles' => $gestao]],
     '/whatsapp'   => ['whatsapp',   ['title' => 'WhatsApp', 'roles' => $gestao]],
     '/integracao' => ['integracao', ['title' => 'Integração Artax', 'roles' => $gestao]],
     '/empresas'   => ['empresas',   ['title' => 'Empresas', 'roles' => ['super_admin']]],

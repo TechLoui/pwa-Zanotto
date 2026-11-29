@@ -61,6 +61,8 @@ const blocks = [
   '.casa-page > .table', '.casa-page > .table-scroll', '.casa-page > .cleaning-table-wrap',
   '.casa-page > .card', '.casa-summary > .kpi', '.cards-resumo > .resumo',
   '.dashboard-panel', '.finance-page > #pagamentos',
+  '.room-status-cards > .room-status-card', '.settings-layout > .conference-settings', '.settings-links > .settings-link',
+  '.report-status-cards > .report-status-card', '.service-report-charts > .report-chart',
   '.whatsapp-grid > .card', '.whatsapp-side > .card',
   '.login-box', '.login-story-logo', '.login-message', '.hospede > h1', '.hospede > .card',
 ].join(',');

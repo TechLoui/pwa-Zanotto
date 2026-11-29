@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "phase": "complete",
+  "backend": "https://pwa-zanotto-production.up.railway.app/api",
+  "pmsCalls": 0,
+  "apiWrites": 0,
+  "legacyArray": true,
+  "legacyCount": 0,
+  "metaArray": true,
+  "count": 0,
+  "parcial": false,
+  "limite": 1000
+}

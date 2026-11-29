@@ -1,0 +1,36 @@
+{
+  "passed": true,
+  "phase": "complete",
+  "viewport": {
+    "width": 1366,
+    "height": 900
+  },
+  "backend": "https://pwa-zanotto-production.up.railway.app/api",
+  "apiWrites": 0,
+  "pmsCalls": 0,
+  "pageErrors": 0,
+  "consoleErrors": 0,
+  "reportReads": 1,
+  "apiReadPaths": [
+    "/api/auth/me",
+    "/api/auth/me",
+    "/api/empresas",
+    "/api/empresas",
+    "/api/auth/me",
+    "/api/empresas",
+    "/api/usuarios",
+    "/api/servicos",
+    "/api/limpezas"
+  ],
+  "metadata": {
+    "count": 0,
+    "parcial": false,
+    "limite": 1000
+  },
+  "warningHidden": true,
+  "zeroCaption": true,
+  "emptyTable": true,
+  "emptyCharts": true,
+  "noChartOverflow": true,
+  "noPageOverflow": true
+}

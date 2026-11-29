@@ -50,7 +50,7 @@ de conta. A mesma página `/login` deve atender a todos.
 | Perfil | Verificação | Resultado esperado |
 |---|---|---|
 | Administrador da plataforma (`super_admin`) | Entrar pelo login geral | Abre Propriedades; permite abrir a Casa Zanotto e acessar sua operação |
-| Gestor (`gestor`) | Entrar pelo mesmo login | Abre o painel da propriedade vinculada, com Quartos, Limpezas, Equipe, Financeiro e Integração |
+| Gestor (`gestor`) | Entrar pelo mesmo login | Abre o painel da propriedade vinculada, com Quartos, Serviços, Equipe, Financeiro, Configurações e Integração |
 | Camareira (`camareira`) | Entrar pelo mesmo login | Abre sua operação, com turno, tarefas próprias e ganhos; não apresenta administração de propriedades |
 | Todos os perfis autenticados | Recarregar a página e depois sair | Sessão válida mantém o contexto; após sair, páginas protegidas voltam ao login |
 | Visitante sem sessão | Abrir `/quartos` ou `/financeiro` | Não obtém dados administrativos; é encaminhado ao login |
@@ -71,7 +71,7 @@ administrativo. Esconder o menu, isoladamente, não comprova autorização no se
 4. Na Integração Artax, conferir modo Client ID/Client Secret, conexão cadastrada,
    última sincronização e eventual erro. Os campos devem preservar as credenciais
    salvas sem exibir seus valores. **Não salvar nem mudar o modo de autenticação.**
-5. Abrir Equipe, Limpezas e Financeiro apenas para consulta. Conferir que os dados
+5. Abrir Equipe, Serviços e Financeiro apenas para consulta. Conferir que os dados
    pertencem à Casa Zanotto e que valores/períodos exibidos fazem sentido.
 6. Abrir **Perfil da propriedade** pelo cabeçalho; o administrador também pode
    usar **Editar perfil** na lista de Propriedades. A logo define a cor
@@ -116,7 +116,7 @@ Conferir login, painel, navegação e tabelas em celular, incluindo viewport de
 390 × 844. Botões devem permanecer acessíveis e o conteúdo legível. O frontend
 deve abrir em HTTPS; a câmera depende de HTTPS e da permissão do aparelho.
 
-A navegação no celular fica na barra inferior. Início, Quartos, Limpezas e
+A navegação no celular fica na barra inferior. Início, Quartos, Serviços e
 Equipe aparecem diretamente para gestão; os demais acessos ficam em Mais,
 que abre para cima. Camareiras veem somente Início, Histórico e Mais.
 Conferir abertura, fechamento por toque externo/Escape e os acessos de cada
@@ -150,7 +150,7 @@ turnos de pessoas ausentes apenas para testar o rodízio.
 
 ### Financeiro e reversão
 
-1. Em **Serviços**, conferir Limpeza e Arrumação e seus valores por serviço ou
+1. Em **Configurações → Catálogo de serviços**, conferir Limpeza e Arrumação e seus valores por serviço ou
    categoria de quarto, sem alterar a tabela real apenas para testar.
 2. Em **Financeiro**, consultar um período de conclusões e conferir total,
    pago e a pagar por camareira. Novos pedidos preservam o preço registrado na
@@ -168,9 +168,23 @@ Não marcar uma conta real como paga apenas para experimentar a reversão. Esse
 ciclo artificial, a concorrência e a atomicidade já possuem testes nos emuladores
 em `backend/test/financial-audit.e2e.test.js`.
 
-Os eventos com autor, data e estados anterior/novo ficam preservados no backend.
-A tela mostra o estado atual e o histórico de execuções; a visualização da
-sequência de eventos financeiros ainda não foi implementada.
+Os eventos com autor, data e estados anterior/novo ficam preservados no backend
+e podem ser consultados em Ver histórico no Financeiro.
+
+### Configurações e relatórios operacionais
+
+1. Em Quartos, combinar a busca com os cards Todos, Limpo, Limpando e Sujo.
+   Trocar o card não deve gerar novas consultas. Não há cadastro manual.
+2. Em Configurações, conferir o mínimo de fotos sem salvar mudanças reais apenas
+   para testar. A regra é geral para a propriedade, não por quarto.
+3. Em Serviços, selecionar período de solicitação, camareira, tipo e situação.
+   Tabela, gráficos e exportação devem corresponder ao mesmo conjunto filtrado.
+4. Exportar CSV ou imprimir o relatório e comparar seus registros com a tela.
+   A tela de Serviços não possui seleção ou registro de pagamentos.
+5. Quando houver indicação de dados parciais, reduzir o período antes de usar o
+   relatório como completo. A indicação de parcial também deve constar no arquivo.
+6. Com a camareira, confirmar que o histórico contém somente serviços próprios
+   e que Configurações e Financeiro continuam restritos à gestão.
 
 ## Etapa C — ações que alteram a operação real na Artax
 

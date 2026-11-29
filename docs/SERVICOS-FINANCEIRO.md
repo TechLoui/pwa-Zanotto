@@ -1,10 +1,10 @@
 # Gestão de serviços e financeiro
 
-## Serviços
+## Catálogo de serviços
 
-O acesso **Serviços** fica em Gestão da casa no desktop e no menu **Mais** no
-celular. Administrador e gestor podem cadastrar, editar, ativar e desativar
-serviços da propriedade selecionada.
+O cadastro fica em **Configurações → Catálogo de serviços**, no endereço
+`/configuracoes/servicos`. Administrador e gestor podem cadastrar, editar,
+ativar e desativar serviços da propriedade selecionada.
 
 Limpeza e Arrumação aparecem inicialmente. Consultar esses padrões não grava
 documentos nem cria propriedades de demonstração. Limpeza mantém os preços da
@@ -22,6 +22,18 @@ aplicado. Editar o catálogo não muda registros anteriores. Registros antigos s
 tipo explícito continuam identificados como Limpeza, preservando os valores.
 Quartos, solicitação por QR, tarefas da equipe e histórico mostram o serviço.
 
+## Acompanhamento e relatórios
+
+**Serviços**, na navegação principal (`/servicos`), reúne o acompanhamento das
+execuções, filtros, gráficos e relatórios operacionais. O endereço anterior
+`/limpezas` redireciona para essa tela e preserva os filtros do link.
+Pagamentos são gerenciados no Financeiro.
+
+**Configurações → Conferência dos serviços** define o mínimo de fotos para
+concluir qualquer Limpeza ou Arrumação da propriedade. A mesma regra vale para
+todos os quartos. Os quartos são importados da Artax; a tela Quartos não possui
+cadastro manual e usa cards de situação combinados com busca local.
+
 ## Financeiro
 
 **Financeiro** reúne totais, valores por camareira, lançamentos, pagamentos e
@@ -36,8 +48,8 @@ efetua transferência bancária.
 
 A opção **Ver histórico** apresenta registros e reversões. Os nomes dos
 responsáveis são resolvidos pelas contas disponíveis; contas removidas aparecem
-como Conta anterior. Os preços são gerenciados em Serviços, separados da gestão
-dos pagamentos.
+como Conta anterior. Os preços são gerenciados em Configurações → Catálogo de
+serviços, separados da gestão dos pagamentos.
 
 ## Validação
 
