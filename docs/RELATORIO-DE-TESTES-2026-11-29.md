@@ -312,3 +312,11 @@ persistência, isolamento por usuário/propriedade, erro 503 e avanço do relóg
 Os nove GETs observados durante três minutos virtuais vieram somente do polling
 existente de 60 segundos. Sem overflow ou erros JavaScript inesperados; todas
 as consultas foram simuladas, com zero chamadas reais ao Artax/PMS.
+
+## Relógio do cabeçalho
+
+Data e horário HH:mm:ss aparecem em duas linhas compactas, no fuso
+America/Sao_Paulo. O relógio atualiza localmente a cada segundo e retoma a hora
+atual ao voltar à página. Conferência em 1366×600 aprovada, inclusive com o
+navegador configurado em UTC: data/hora corretas, avanço dos segundos, sem
+overflow, erros JavaScript ou consultas adicionais à API.

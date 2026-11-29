@@ -78,7 +78,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
         <a class="mobile-brand brand-lockup" data-brand-lockup href="/" aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="148" height="49"></a>
         <div class="header-section"><span class="eyebrow">ESPAÇO DA EQUIPE</span><span><?= e($title) ?></span></div>
         <div class="header-property"><a class="field-caption property-profile-link" href="/propriedade" data-roles="<?= e($management) ?>" hidden>PERFIL DA PROPRIEDADE</a><span class="field-caption" data-roles="camareira" hidden>SUA PROPRIEDADE</span><span class="empresa" data-bind="empresa">Carregando…</span></div>
-        <time class="header-date" data-header-date></time>
+        <time class="header-date" data-header-date aria-live="off"><span data-header-calendar></span><span class="header-clock" data-header-clock></span></time>
     </header>
 <?php endif; ?>
 <main class="container" id="conteudo" tabindex="-1"><?= $content ?></main>
@@ -103,11 +103,29 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <?php endif; ?>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script>
-document.querySelectorAll('[data-header-date]').forEach(el => {
-    const date = new Date();
-    el.dateTime = date.toISOString().slice(0, 10);
-    el.textContent = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'long' }).format(date);
-});
+(() => {
+    const el = document.querySelector('[data-header-date]');
+    if (!el) return;
+    const timeZone = 'America/Sao_Paulo';
+    const calendar = new Intl.DateTimeFormat('pt-BR', { timeZone, weekday: 'short', day: 'numeric', month: 'long' });
+    const clock = new Intl.DateTimeFormat('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+    let timer = 0;
+    function update() {
+        const now = new Date();
+        el.dateTime = now.toISOString();
+        el.querySelector('[data-header-calendar]').textContent = calendar.format(now);
+        el.querySelector('[data-header-clock]').textContent = clock.format(now);
+    }
+    function stop() { clearInterval(timer); timer = 0; }
+    function resume() {
+        update();
+        if (!document.hidden && !timer) timer = setInterval(update, 1000);
+    }
+    document.addEventListener('visibilitychange', () => document.hidden ? stop() : resume());
+    window.addEventListener('pagehide', stop);
+    window.addEventListener('pageshow', resume);
+    resume();
+})();
 </script>
 <script type="module" src="<?= asset('js/navigation.js') ?>"></script>
 <script type="module" src="<?= asset('js/motion.js') ?>"></script>
