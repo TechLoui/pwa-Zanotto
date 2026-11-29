@@ -9,25 +9,41 @@
   background-color: #fffaf5;
 }
 .has-room-service-pending { animation: room-request-pulse 2.6s ease-in-out infinite; }
+.room-request-room { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; min-width: 0; }
+.room-request-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 4px 8px; min-width: 0; }
+.room-request-identity > span { color: var(--muted); font-size: 11px; line-height: 1.4; }
+.room-request-identity :is(h3, strong) { margin: 0; min-width: 0; font: 750 28px/1.15 var(--font-body); letter-spacing: -.04em; color: var(--texto); overflow-wrap: anywhere; }
+.room-request-identity :is(.maid-room-category, .room-category) { grid-column: 1 / -1; min-height: 0; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.room-request-room > .badge { flex: 0 0 auto; align-self: flex-start; margin: 0; }
+body[data-role="camareira"] .maid-room-card.has-room-service,
+.casa-page .quarto.has-room-service { gap: 12px; padding: 16px; }
+body[data-role="camareira"] .maid-room-card.has-room-service .room-request-identity h3 { margin: 0; font-size: 28px; line-height: 1.15; }
+body[data-role="camareira"] .maid-room-card.has-room-service .maid-room-ownership { min-height: 0; margin: 0; padding: 0; border: 0; }
+.maid-room-card.has-room-service .maid-room-action,
+.casa-page .quarto.has-room-service .room-quick-actions { margin-top: auto; padding-top: 0; }
 .room-service-signal {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  margin-top: 12px;
-  padding: 10px;
-  border-radius: 13px;
+  margin-top: 0;
+  padding: 12px;
+  border-radius: 15px;
   background: var(--cor-suave);
   color: var(--cor-escura);
   text-align: left;
 }
-.room-service-signal > img { flex: 0 0 28px; width: 28px; height: 28px; object-fit: contain; }
-.room-service-signal > :not(img) { min-width: 0; }
-.room-service-signal :is(small, strong, time, p) { display: block; margin: 0; overflow-wrap: anywhere; }
-.room-service-signal :is(small, div > span) { display: block; font-size: 10px; font-weight: 650; }
-.room-service-signal strong { font-size: 14px; line-height: 1.4; margin-top: 3px; letter-spacing: -.02em; }
-.room-service-signal time { margin-top: 4px; font-size: 11px; font-weight: 650; }
-.room-service-signal p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 5px; font-size: 11px; line-height: 1.5; color: var(--texto); }
+.room-service-signal > * { min-width: 0; }
+.room-request-service { display: flex; align-items: center; gap: 8px; }
+.room-request-service > img { flex: 0 0 28px; width: 28px; height: 28px; object-fit: contain; }
+.room-request-service > div { min-width: 0; }
+.room-request-service span { display: block; font-size: 10px; font-weight: 550; line-height: 1.4; }
+.room-service-signal strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 3px; font-size: 16px; font-weight: 750; line-height: 1.3; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.room-service-signal > time { display: flex; flex-direction: column; gap: 3px; align-items: center; justify-self: start; margin: 0; padding: 7px 9px; border-radius: 11px; background: #ffffffbd; line-height: 1.2; white-space: nowrap; }
+.room-service-signal > time > span { font-size: 10px; color: var(--muted); }
+.room-service-signal > time > b { font-size: 16px; font-weight: 750; }
+.room-service-signal > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; grid-column: 1 / -1; overflow: hidden; margin: 0; font-size: 12px; line-height: 1.5; color: var(--texto); overflow-wrap: anywhere; }
 .casa-page .room-map-panel .room-filters { flex-wrap: wrap; justify-content: flex-start; gap: 6px 12px; }
 .room-filters .room-service-filter { display: inline-flex; align-items: center; gap: 6px; }
 .room-service-filter .ui-icon { width: 23px; height: 23px; flex: 0 0 23px; }
@@ -49,12 +65,23 @@
 .casa-page .quarto.has-room-service .room-quick-primary:focus-visible { outline: 2px solid var(--cor); outline-offset: 3px; }
 .quarters-page .room-status-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .maid-room-filters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.room-table .room-service-signal { max-width: 360px; }
+.room-table .room-service-signal { grid-template-columns: minmax(0, 1fr) auto; max-width: 360px; margin-top: 10px; }
 @keyframes room-request-pulse {
   0%, 100% { box-shadow: 0 0 0 0 #b9470b0a; outline-color: var(--cor); }
   50% { box-shadow: 0 0 0 4px #b9470b20; outline-color: #db8c56; }
 }
 @media (max-width: 760px) {
+  body[data-role="camareira"] .maid-room-grid > .maid-room-card.has-room-service,
+  .casa-page .room-map-panel .grade-quartos > .quarto.has-room-service { grid-column: 1 / -1; }
+  .maid-room-card.has-room-service .room-service-signal,
+  .quarto.has-room-service .room-service-signal { grid-template-columns: minmax(0, 1fr) auto; }
+  .room-service-signal > time { justify-self: end; }
+  .casa-page .room-table tr.has-room-service { grid-template-areas: "name name" "category category" "state state" "actions actions"; }
+  .casa-page .room-table tr.has-room-service .room-state { justify-self: stretch; min-width: 0; }
+  .casa-page .room-table tr.has-room-service .room-service-signal { max-width: none; }
+  .casa-page .room-table tr.has-room-service .room-actions { grid-template-columns: minmax(0, 1fr); }
+  .maid-room-card.has-room-service .room-service-signal strong,
+  .quarto.has-room-service .room-service-signal strong { font-size: 18px; }
   .casa-page .room-map-panel .room-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 18px; }
   .casa-page .room-map-panel .room-filters .room-service-filter { grid-column: 1 / -1; gap: 8px; color: var(--cor); }
   .casa-page .room-map-panel .room-filters .room-service-filter:is([aria-pressed=true], :hover) { background: var(--cor-suave); color: var(--cor); }
@@ -66,10 +93,6 @@
   .maid-room-board .maid-room-filters > [data-maid-room-filter="servico_quarto"] { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; }
   .maid-room-filters > [data-maid-room-filter="servico_quarto"] > span { display: flex; align-items: center; gap: 10px; }
   .maid-room-filters > [data-maid-room-filter="servico_quarto"] > img { display: block; }
-}
-@media (max-width: 380px) {
-  .room-service-signal { flex-direction: column; gap: 5px; padding: 9px; }
-  .room-service-signal > img { width: 25px; height: 25px; flex-basis: 25px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .has-room-service-pending { animation: none !important; }

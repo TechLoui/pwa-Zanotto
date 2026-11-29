@@ -299,10 +299,13 @@
         const st = STATUS_QUARTO[q.statusLimpeza] || {};
         const nome = identidadeQuarto(q);
         const request = roomServiceRequest(q, roomServiceIndex);
+        const category = nome.categoria ? `<small class="room-category" title="${esc(q.tipo || q.nome || nome.completo)}">${esc(nome.categoria)}</small>` : '';
+        const identity = `<strong class="${nome.numerico ? 'room-title-number' : 'room-title-name'}" title="${esc(nome.completo)}">${esc(nome.titulo)}</strong>`;
+        const header = request
+            ? `<div class="room-request-room"><div class="room-request-identity"><span>Quarto</span>${identity}${category}</div>${badge(STATUS_QUARTO, q.statusLimpeza)}</div>`
+            : `<span class="room-card-top"><span class="room-prefix">QUARTO</span><img class="room-status-art" src="${esc(ROOM_ART[q.statusLimpeza] || ROOM_ART.sujo)}" width="26" height="26" alt="" aria-hidden="true"></span>${identity}${category}${badge(STATUS_QUARTO, q.statusLimpeza)}`;
         return `<div class="quarto ${st.classe || ''}${request ? ' has-room-service' : ''}${request && request.status !== 'em_atendimento' ? ' has-room-service-pending' : ''}" data-room-card-id="${esc(q.id)}" role="group" aria-label="Quarto ${esc(nome.completo)}${request ? ', com serviço de quarto' : ''}">
-            <span class="room-card-top"><span class="room-prefix">QUARTO</span><img class="room-status-art" src="${esc(ROOM_ART[q.statusLimpeza] || ROOM_ART.sujo)}" width="26" height="26" alt="" aria-hidden="true"></span><strong class="${nome.numerico ? 'room-title-number' : 'room-title-name'}" title="${esc(nome.completo)}">${esc(nome.titulo)}</strong>
-            ${nome.categoria ? `<small class="room-category" title="${esc(q.tipo || q.nome || nome.completo)}">${esc(nome.categoria)}</small>` : ''}
-            ${badge(STATUS_QUARTO, q.statusLimpeza)}
+            ${header}
             ${roomServiceMarkup(q, roomServiceIndex, esc)}
             ${extra}
         </div>`;

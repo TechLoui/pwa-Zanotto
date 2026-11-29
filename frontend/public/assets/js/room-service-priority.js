@@ -38,7 +38,7 @@ export function roomServiceMarkup(room, index, esc) {
   const request = roomServiceRequest(room, index);
   if (!request) return '';
   const date = request.agendadoParaISO || request.agendadoPara, epoch = stamp(date);
-  const time = Number.isFinite(epoch) ? `<time datetime="${esc(date)}">${esc(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(epoch)))}</time>` : '';
+  const time = Number.isFinite(epoch) ? `<time datetime="${esc(date)}"><span>${esc(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(new Date(epoch)))}</span><b>${esc(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(new Date(epoch)))}</b></time>` : '';
   const observation = text(request.observacao);
-  return `<div class="room-service-signal"><img src="/assets/img/icons-modern/room-service.webp" width="32" height="32" alt="" aria-hidden="true"><div><span>Serviço de quarto</span><strong>${esc(text(request.servicoNome) || 'Serviço solicitado')}</strong>${time}${observation ? `<p>${esc(observation)}</p>` : ''}</div></div>`;
+  return `<div class="room-service-signal"><div class="room-request-service"><img src="/assets/img/icons-modern/room-service.webp" width="32" height="32" alt="" aria-hidden="true"><div><span>Serviço de quarto</span><strong title="${esc(text(request.servicoNome) || 'Serviço solicitado')}">${esc(text(request.servicoNome) || 'Serviço solicitado')}</strong></div></div>${time}${observation ? `<p>${esc(observation)}</p>` : ''}</div>`;
 }
