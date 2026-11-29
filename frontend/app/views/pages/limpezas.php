@@ -83,9 +83,15 @@
         atualizarSelecao();
     }
 
-    const selecionadas = () => [...tbody.querySelectorAll('[data-sel]:checked')].map(c => c.dataset.sel);
+    const selecionadas = () => [...tbody.querySelectorAll('[data-sel]:checked:not(:disabled)')].map(c => c.dataset.sel);
     function atualizarSelecao() {
-        document.getElementById('selecionadas').textContent = `${selecionadas().length} selecionadas`;
+        const aptas = [...tbody.querySelectorAll('[data-sel]:not(:disabled)')];
+        const quantidade = selecionadas().length;
+        const todas = document.getElementById('sel-todas');
+        todas.checked = aptas.length > 0 && quantidade === aptas.length;
+        todas.indeterminate = quantidade > 0 && quantidade < aptas.length;
+        todas.disabled = aptas.length === 0;
+        document.getElementById('selecionadas').textContent = `${quantidade} selecionadas`;
     }
 
     form.addEventListener('submit', (ev) => { ev.preventDefault(); carregar().catch(e => toast(e.message, true)); });

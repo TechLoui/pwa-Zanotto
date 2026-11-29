@@ -1,0 +1,154 @@
+# Relatório de testes — Casa Zanotto
+
+29/11/2026, horário de Brasília. Branch `feat/casa-zanotto-php`.
+
+O administrador foi atualizado para **zanotto@admin.com**, com a senha solicitada.
+O mesmo UID, perfil e permissões foram preservados. A senha não faz parte deste
+relatório nem do repositório.
+
+**Os 26 quartos terminaram com os mesmos status que tinham antes dos testes no
+Artax: 18 sujos e 8 limpos. Nenhuma ordem de serviço foi criada ou encerrada.**
+
+## Ambientes e significado dos resultados
+
+- **Real:** Firebase `cutroom-9104a`, login e consultas locais, mais um teste
+  limitado de status no Artax usando as credenciais atuais.
+- **Emulado:** Auth, Firestore e Storage locais, projeto `demo-camareira`, Artax
+  e WhatsApp falsos. Nenhuma credencial de produção foi carregada nessa suíte.
+- **Interface simulada:** PHP e JavaScript reais em Chrome isolado, com SDK de
+  autenticação/API substituídos por respostas em memória. A câmera usa dispositivo
+  falso do navegador. Isso valida a interface, sem aprovar os serviços externos.
+
+As rotinas automáticas permaneceram desligadas no localhost e no Railway para
+evitar alterações fora do teste controlado. A Casa não recebeu contas, tarefas
+ou pagamentos fictícios.
+
+## Testes automatizados e navegador real
+
+| Camada | Resultado | Evidência |
+|---|---|---|
+| Backend: unitários e E2E emulados | **87/87 aprovados**, sem ignorados; 47 unitários + 40 E2E | Dez arquivos de `backend/test/`; execução de aproximadamente 73 segundos |
+| Interface com serviços simulados | **28/28 cenários aprovados**, após corrigir dois defeitos | PHP e módulos reais; login, perfis, cadastros, limpeza, fotos/câmera, financeiro, QR, integração e erros |
+| Login e painel com Firebase real | **14/14 verificações aprovadas** | Senha errada recusada, novo acesso aceito, redirecionamento, Casa real, 26 quartos, gráfico, filtros, busca, Mais, recarga, saída e proteção de páginas |
+| API local + Firebase real em dados temporários isolados | **23 aprovados, 1 bloqueado, 0 falhas** | 62 chamadas à API local, zero PMS; upload real bloqueado por Storage ausente |
+| Câmera após a correção | **7/7 cenários aprovados** | Captura normal, trocar/refazer/descartar, permissão negada, cancelamento durante abertura, respostas fora de ordem, callback de imagem atrasado e falha ao gerar imagem |
+| Sintaxe | Aprovada | PHP e scripts inline renderizados; módulos JavaScript alterados |
+
+Os 47 unitários já estão incluídos nos 87: não são 134 testes distintos.
+Os sete testes de câmera também estão incluídos nos 28 cenários de interface.
+As evidências de UI foram consolidadas pelo último resultado de cada cenário;
+os casos inalterados não foram repetidos depois de correções localizadas.
+
+## Fluxos exercitados
+
+| Fluxo | Resultado e ambiente | Limite da conclusão |
+|---|---|---|
+| Login geral e redirecionamento por perfil | Admin real aprovado; gestor e camareiras validados também com contas temporárias no Firebase real | Nenhuma pessoa fictícia permaneceu cadastrada na Casa |
+| Sessão, renovação de token, saída e bloqueio sem login | Aprovados no navegador; caso de 401/renovação exercitado com API simulada | Não foram revogadas sessões administrativas apenas para provocar erro |
+| Propriedades e troca rápida | Cadastro, seleção, marca por contexto e restrições exercitados | Propriedades de teste não são hotéis reais |
+| Logo, cores e identidade | Prévia, extração de cor, salvar/remover, formatos inválidos e persistência exercitados | Não foi substituída a marca da Casa |
+| Quartos | Cadastro, busca, filtros, nomes longos, status e regras exercitados | Os testes administrativos usam dados isolados |
+| Turnos e distribuição | Check-in/out, rodízio, fila, troca de responsável e encerramento pelo gestor exercitados | Sem enviar mensagens a funcionários reais |
+| Limpeza | Solicitação, idempotência, início, conclusão, cancelamento e acesso por responsável exercitados | Ciclo completo com Artax real e fotos continua pendente |
+| Fotos e câmera | Captura, JPEG, prévia, carimbo, remoção, mínimo de fotos e encerramento de stream testados | Upload no Storage real está bloqueado pela configuração descrita abaixo |
+| Financeiro | Valores por categoria, resumo, pagamento, reversão, seleção, atomicidade e eventos exercitados | Marcar pago registra o estado; não realiza transferência bancária |
+| QR público | Consulta, solicitação única, repetição, erro, código inválido e propriedade inativa exercitados | Não valida CPF ou ocupação atual |
+| Artax | Autenticação atual, cache, fila, quota, 429/backoff, falhas e reconciliação nos testes isolados; leitura/escrita de status reais aprovadas | Não foi provocada uma sobrecarga na API real nem executada sincronização geral |
+| Layout e navegação | Menus por perfil, Mais/dropup, teclado, celular e desktop conferidos | Dispositivos físicos e hospedagem final não foram homologados nesta rodada |
+
+## Firebase real: operação isolada e limpeza
+
+Uma propriedade temporária, sem integração Artax, foi criada para exercitar
+persistência real sem operar os quartos da Casa. Foram usados um gestor, duas
+camareiras e quatro quartos virtuais com `artaxId=null`, sem telefones de equipe.
+
+Passaram cadastro e marca, permissões, regras, valores, fila/idempotência,
+atribuição, rodízio 2/2, isolamento de tarefas, início, bloqueio de saída em
+execução, exigência de fotos, conclusão pelo gestor, financeiro, pagamento e
+reversão idempotentes, rejeição atômica de lote inválido, cancelamento, repasse de
+fila, headers forjados e bloqueio de propriedade/QR inativos.
+
+O upload de imagem válida retornou HTTP 500 por Storage não provisionado.
+A camareira **não** concluiu sem as fotos exigidas; a regra não foi reduzida
+para obter uma aprovação artificial. A conclusão pelo gestor foi testada como
+uma permissão própria e separada.
+
+Ao final foram removidos os três usuários e perfis de teste, os quatro índices
+QR e toda a propriedade temporária, incluindo tarefas e eventos financeiros.
+Nenhuma foto foi armazenada.
+
+| Recurso | Antes | Depois |
+|---|---:|---:|
+| Usuários Auth | 1 | 1 |
+| Perfis | 1 | 1 |
+| Propriedades | 1 | 1 |
+| Índices QR | 26 | 26 |
+| Quartos da Casa | 26 | 26 |
+| Limpezas da Casa | 0 | 0 |
+
+Além das contagens, os hashes dos dados funcionais desses seis grupos ficaram
+iguais. No Auth, foram comparados UID, e-mail, permissões e ativação; metadados
+normais de login foram excluídos. O administrador solicitado permanece ativo.
+
+## Artax: fotografia inicial, teste e restauração
+
+Foi obtido um snapshot novo das duas páginas de governança, antes de alterar
+qualquer status. O teste usou somente **Suíte Standard(01), ID 25142**, inicialmente
+limpa, sem ordens futuras e sem limpeza ativa no aplicativo.
+
+| Etapa | Resultado |
+|---|---|
+| Snapshot inicial | 26 quartos: 18 `dirty`, 8 `clean` |
+| Verificação imediatamente anterior | Quarto continuava `clean`, sem ordens |
+| Alteração de teste | `clean → dirty`, confirmada por nova leitura |
+| Restauração | `dirty → clean`, confirmada por nova leitura |
+| Conferência final de todas as páginas | **26/26 iguais ao snapshot inicial**, diferença zero |
+| Ordens | Zero criadas/encerradas; ordens do quarto preservadas |
+
+**Consumo desta rodada:** 8 chamadas Artax, sendo 6 GETs e 2 PATCHes. O pico
+medido foi de **6 requisições em uma janela de um minuto**. A autenticação,
+credenciais e configurações dos motores foram preservadas. Esses números são
+das chamadas deste teste, não do consumo agregado de outros motores.
+
+O Artax não oferece CAS/If-Match pelo cliente atual. Foram usadas leituras novas,
+um único quarto e um intervalo curto; não houve PATCH de restauração em massa.
+A verificação final confirmou o resultado, sem assumir que a API oferece uma
+transação atômica de restauração.
+
+A comparação por quarto está em [RESULTADO-ARTAX-2026-11-29.json](RESULTADO-ARTAX-2026-11-29.json).
+O resumo dos resultados e a prova de limpeza estão em
+[EVIDENCIAS-DE-TESTES-2026-11-29.json](EVIDENCIAS-DE-TESTES-2026-11-29.json).
+
+## Defeitos encontrados e corrigidos
+
+1. **Seleção de pagamentos:** após atualizar o histórico, a opção de selecionar
+   todas podia ficar marcada com zero itens selecionados. O controle agora
+   reflete os itens concluídos elegíveis, incluindo seleção parcial e ausência
+   de itens; pagamento, reversão e filtros foram rechecados.
+2. **Câmera após cancelar:** um `getUserMedia` lento podia entregar um stream
+   depois de fechar a tela. A câmera agora para resultados atrasados e ignora
+   gerações antigas. Também descarta callbacks de imagem após cancelar e espera
+   um frame válido antes da captura. Os cenários de regressão foram aprovados.
+
+Os timeouts de espera do próprio harness foram corrigidos na automação e
+reexecutados; não foram classificados como defeitos do sistema.
+
+## O que ainda falta
+
+| Prioridade | Pendência | Ação necessária |
+|---|---|---|
+| Antes de usar fotos reais | Firebase Storage ainda sem bucket; usuário confirmou que o Blaze não foi concluído | Concluir cobrança, criar bucket, conferir regras/permissões e testar upload, URL assinada e exclusão |
+| Antes de liberar a automação | Rotina Artax permanece pausada | Homologar um ciclo real com a recepção e fotos; habilitar apenas uma instância de sincronização |
+| Antes de divulgar o endereço final | Frontend PHP/HTTPS/domínio da Hostinger sem homologação nesta rodada | Publicar o pacote atualizado e conferir DNS, HTTPS, Firebase Auth e câmera no celular |
+| Para entrega de mensagens | WhatsApp continua em driver `console` | Configurar provedor/sessão e verificar entrega no telefone |
+| Antes de divulgar QR | QR sem CPF, vínculo à ocupação e expiração no check-out | Implementar e testar a autorização ligada à reserva |
+| Requisitos operacionais anteriores | Agenda/horário, limpeza × arrumação com preços distintos e escolha livre de quarto | Implementar os fluxos definidos na auditoria |
+| Indicadores e regras adicionais | Cronômetro/médias/tempo de quarto sujo, limite solicitado de três fotos e tela de eventos financeiros | Completar implementação e ampliar a validação correspondente |
+
+O limite implementado de fotos continua sendo dez; não foi anunciado como três.
+Os eventos financeiros são preservados no backend, mas a sequência detalhada
+de eventos ainda não possui tela própria. Essas lacunas estão em
+[AUDITORIA.md](AUDITORIA.md).
+
+Não foi aprovada a conclusão real pela camareira com fotos enquanto o Storage
+estiver ausente. Sucesso em emuladores não substitui essa validação.

@@ -74,7 +74,7 @@
 <script type="module">
     import { api } from '/assets/js/api.js';
     import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO } from '/assets/js/app.js';
-    import { tirarFoto } from '/assets/js/camera.js';
+    import { tirarFoto } from <?= json_encode(asset('js/camera.js'), JSON_UNESCAPED_SLASHES) ?>;
 
     // =================== Camareira ===================
     let minFotos = 0;

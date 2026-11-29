@@ -99,3 +99,17 @@ Os cenários isolados usam respostas em memória e bloqueiam serviços externos 
 métodos de escrita. A captura real usa apenas login e consultas. A inspeção
 visual de layouts não valida câmera/upload, integração WhatsApp nem o ciclo
 operacional completo de limpeza. Essas etapas continuam no guia de testes.
+
+## Rodada funcional completa
+
+Em 29/11/2026, o acesso administrativo foi atualizado conforme solicitado e
+foram executados 87 testes backend, 28 cenários de interface, 14 verificações
+do navegador com login real e uma rodada isolada de API/Firebase real com
+23 aprovações e um bloqueio por Storage ausente. Dois defeitos de interface
+foram corrigidos e rechecados: seleção geral de pagamentos e câmera que podia
+continuar ativa após cancelar uma abertura lenta.
+
+O teste Artax fez oito requisições, com pico de seis por minuto, e confirmou
+os 26 status iguais antes/depois. Todos os dados temporários do Firebase foram
+removidos. O escopo, os resultados por fluxo e as pendências estão em
+[RELATORIO-DE-TESTES-2026-11-29.md](RELATORIO-DE-TESTES-2026-11-29.md).

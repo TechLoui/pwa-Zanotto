@@ -3,6 +3,11 @@
 Atualizado em 29/11/2026. O ambiente local passou a usar os dados reais da Casa,
 sem emuladores na configuração ativa.
 
+O administrador usa `zanotto@admin.com`, com a senha definida pelo usuário e
+armazenada apenas nos arquivos privados locais. O UID e as permissões originais
+foram preservados. A validação completa desta rodada está no
+[relatório de testes de 29/11](RELATORIO-DE-TESTES-2026-11-29.md).
+
 ## Serviços e dados
 
 - Frontend PHP em `http://localhost:8080`, com a configuração Web do projeto

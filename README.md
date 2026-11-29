@@ -155,6 +155,7 @@ php -S localhost:8080 -t public public/router.php
 - **Front PHP**: Hostinger, domínio `app.grupozanotto.com.br`, com document root `frontend/public/`, mantendo `app/` fora da raiz pública. Pacote e orientações em [docs/FRONTEND-HOSTING.md](docs/FRONTEND-HOSTING.md). Publicação dos arquivos, DNS e HTTPS pendentes.
 - Adicione o domínio do front em Firebase Auth > Configurações > Domínios autorizados.
 - Roteiro de homologação em [docs/GUIA-DE-TESTES.md](docs/GUIA-DE-TESTES.md).
+- Resultados e pendências em [docs/RELATORIO-DE-TESTES-2026-11-29.md](docs/RELATORIO-DE-TESTES-2026-11-29.md), incluindo a conferência dos 26 status Artax.
 - Padrão visual e navegação no celular em [docs/DESIGN-MOBILE.md](docs/DESIGN-MOBILE.md).
 
 ## Adicionando um módulo novo (ex.: quartos)

@@ -64,9 +64,18 @@ export function tirarFoto({ legenda = '' } = {}) {
     let facing = 'environment';
     let blobAtual = null;
     let urlPreview = null;
+    let fechada = false;
+    let geracaoCamera = 0;
 
-    const parar = () => stream?.getTracks().forEach((t) => t.stop());
+    const parar = () => {
+      geracaoCamera++;
+      stream?.getTracks().forEach((t) => t.stop());
+      stream = null;
+      video.srcObject = null;
+    };
     const fechar = (resultado) => {
+      if (fechada) return;
+      fechada = true;
       parar();
       if (urlPreview) URL.revokeObjectURL(urlPreview);
       tela.remove();
@@ -75,14 +84,21 @@ export function tirarFoto({ legenda = '' } = {}) {
 
     async function ligar() {
       parar();
+      const geracao = geracaoCamera;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
+        const novoStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } },
           audio: false,
         });
+        if (fechada || geracao !== geracaoCamera) {
+          novoStream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        stream = novoStream;
         video.srcObject = stream;
         erro.hidden = true;
       } catch (e) {
+        if (fechada || geracao !== geracaoCamera) return;
         erro.textContent = e.name === 'NotAllowedError'
           ? 'Permita o acesso à câmera nas configurações do navegador para tirar a foto.'
           : 'Não foi possível abrir a câmera.';
@@ -91,7 +107,8 @@ export function tirarFoto({ legenda = '' } = {}) {
     }
 
     tela.querySelector('.camera-disparo').addEventListener('click', () => {
-      if (!video.videoWidth) return;
+      if (fechada || !stream || !video.videoWidth || video.readyState < 2) return;
+      const geracaoFoto = geracaoCamera;
       const escala = Math.min(1, MAX_LADO / Math.max(video.videoWidth, video.videoHeight));
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(video.videoWidth * escala);
@@ -100,6 +117,12 @@ export function tirarFoto({ legenda = '' } = {}) {
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       carimbar(ctx, canvas.width, canvas.height, legenda);
       canvas.toBlob((b) => {
+        if (fechada || geracaoFoto !== geracaoCamera) return;
+        if (!b) {
+          erro.textContent = 'Não foi possível preparar a foto. Tente tirar novamente.';
+          erro.hidden = false;
+          return;
+        }
         blobAtual = b;
         urlPreview = URL.createObjectURL(b);
         preview.src = urlPreview;

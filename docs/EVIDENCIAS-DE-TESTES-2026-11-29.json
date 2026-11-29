@@ -1,0 +1,373 @@
+{
+  "data": "2026-11-29",
+  "timezone": "America/Sao_Paulo",
+  "backend": {
+    "total": 87,
+    "aprovados": 87,
+    "falhas": 0,
+    "ignorados": 0,
+    "unitarios": 47,
+    "e2e": 40,
+    "duracaoMs": 73363,
+    "projeto": "demo-camareira",
+    "servicosExternosBloqueados": true
+  },
+  "interfaceSimulada": {
+    "aprovados": 28,
+    "falhas": 0,
+    "cameraIncluida": 7,
+    "consolidadoPorCenario": true,
+    "cenarios": [
+      {
+        "id": "auth-guest",
+        "nome": "Visitante é encaminhado ao login sem consultar dados de quartos",
+        "resultado": "passed"
+      },
+      {
+        "id": "auth-login",
+        "nome": "Login real do frontend: erros, mostrar senha, destino super admin, logout",
+        "resultado": "passed"
+      },
+      {
+        "id": "auth-gestor",
+        "nome": "Login e restrições de interface para gestor",
+        "resultado": "passed"
+      },
+      {
+        "id": "auth-camareira",
+        "nome": "Login e restrições de interface para camareira",
+        "resultado": "passed"
+      },
+      {
+        "id": "auth-session",
+        "nome": "Sessão é mantida e GET 401 renova token uma vez",
+        "resultado": "passed"
+      },
+      {
+        "id": "auth-profile-error",
+        "nome": "Perfil recusado pela API produz erro e encerra sessão",
+        "resultado": "passed"
+      },
+      {
+        "id": "dashboard-local",
+        "nome": "Busca e filtros dos quartos são locais; KPIs e donut usam dados recebidos",
+        "resultado": "passed"
+      },
+      {
+        "id": "rooms-create-rules",
+        "nome": "Cadastro de quarto, filtros locais e regra de fotos",
+        "resultado": "passed"
+      },
+      {
+        "id": "rooms-qr",
+        "nome": "Pedir limpeza, QR, impressão e regeneração com confirmação",
+        "resultado": "passed"
+      },
+      {
+        "id": "cleaning-filter-payment",
+        "nome": "Histórico, seleção de concluídas e pagamento/reversão",
+        "resultado": "passed"
+      },
+      {
+        "id": "cleaning-selection-reset",
+        "nome": "Master acompanha seleção parcial, recarga, pagamento, reversão e filtros",
+        "resultado": "passed"
+      },
+      {
+        "id": "cleaning-assign-cancel-photos",
+        "nome": "Troca de responsável, fila, cancelamento e visualização de fotos",
+        "resultado": "passed"
+      },
+      {
+        "id": "payment-error",
+        "nome": "Erro ao pagar mantém seleção e mostra a mensagem sem alterar estado",
+        "resultado": "passed"
+      },
+      {
+        "id": "finance-config",
+        "nome": "Valores por categoria e período financeiro",
+        "resultado": "passed"
+      },
+      {
+        "id": "team-users",
+        "nome": "Cadastro, telefone, ativação e desativação de pessoa da equipe",
+        "resultado": "passed"
+      },
+      {
+        "id": "team-shift-manager",
+        "nome": "Gestor encerra turno com confirmação",
+        "resultado": "passed"
+      },
+      {
+        "id": "property-create-switch",
+        "nome": "Nova propriedade com logo, seleção e marca por contexto",
+        "resultado": "passed"
+      },
+      {
+        "id": "brand-editor",
+        "nome": "Prévia, cor automática, rejeição de SVG, salvar e remover logo",
+        "resultado": "passed"
+      },
+      {
+        "id": "worker-complete",
+        "nome": "Camareira: turno, início, câmera simulada, fotos, conclusão e ganhos",
+        "resultado": "passed"
+      },
+      {
+        "id": "camera-permission",
+        "nome": "Câmera negada mostra orientação; cancelar não envia foto",
+        "resultado": "passed"
+      },
+      {
+        "id": "artax-ui",
+        "nome": "Credenciais vazias preservadas, modos separados e botão sync sem duplicar",
+        "resultado": "passed"
+      },
+      {
+        "id": "public-qr-success",
+        "nome": "QR público: pedido único, confirmação e bloqueio após recarregar",
+        "resultado": "passed"
+      },
+      {
+        "id": "public-qr-errors",
+        "nome": "QR inválido e erro 429 apresentam mensagens e não criam limpeza",
+        "resultado": "passed"
+      },
+      {
+        "id": "camera-retake-flip",
+        "nome": "Trocar câmera, tirar outra foto e descartar captura sem enviar",
+        "resultado": "passed"
+      },
+      {
+        "id": "camera-cancel-pending",
+        "nome": "Cancelar durante abertura da câmera encerra também o stream que chega depois",
+        "resultado": "passed"
+      },
+      {
+        "id": "camera-flip-race",
+        "nome": "Alternâncias rápidas descartam streams resolvidos fora de ordem",
+        "resultado": "passed"
+      },
+      {
+        "id": "camera-cancel-blob",
+        "nome": "Cancelar durante conversão JPEG ignora callback tardio sem URL órfã",
+        "resultado": "passed"
+      },
+      {
+        "id": "camera-null-blob",
+        "nome": "Falha na conversão JPEG mostra erro e permite cancelar sem upload",
+        "resultado": "passed"
+      }
+    ]
+  },
+  "navegadorReal": {
+    "aprovados": 14,
+    "total": 14,
+    "escritasNaApi": 0,
+    "verificacoes": [
+      {
+        "nome": "Senha incorreta recusada",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Admin redirecionado para propriedades",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Casa real no cadastro",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Painel real com 26 quartos",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Indicador real 31%",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Filtro limpos",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Filtro sujos",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Busca local por quarto",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Mais abre",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Escape fecha Mais",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Sessão mantida após recarga",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Sair volta ao login",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Página privada exige sessão",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "Sem escrita no backend",
+        "resultado": "PASS"
+      }
+    ]
+  },
+  "firebaseReal": {
+    "aprovados": 23,
+    "bloqueados": 1,
+    "falhas": 0,
+    "chamadasApiLocal": 62,
+    "chamadasPms": 0,
+    "verificacoes": [
+      {
+        "nome": "01 login admin e snapshot inicial real",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "02 criar propriedade QA com marca e zero integração",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "03 cadastrar gestor e duas camareiras sem telefone",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "04 gestor altera marca e camareira não pode alterá-la",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "05 regras de foto e valores financeiros isolados",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "06 quatro quartos virtuais sem artaxId",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "07 abrir pendente em fila e repetir sem duplicação",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "08 atribuição, perfil errado403 e início fora do turno400",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "09 iniciar turnos reais das duas contas QA",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "10 segunda tarefa vai à camareira com menor contagem",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "11 QR público com marca solicita terceira tarefa",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "12 quatro tarefas divididas por rodízio em2/2",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "13 cada camareira só vê suas próprias limpezas",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "14 iniciar tarefa e bloquear saída com trabalho em andamento",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "15 foto só da responsável e conclusão exige fotos sem bypass",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "16 upload/visualização/conclusão da camareira com fotos",
+        "resultado": "BLOCKED"
+      },
+      {
+        "nome": "17 gestor conclui sem fotos conforme permissão explícita",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "18 financeiro real do período e isolamento de ganhos",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "19 pagamento e reversão idempotentes com dois eventos",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "20 lote com pendente falha inteiro e camareira não paga",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "21 cancelar uma tarefa pendente e não criar outbox PMS",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "22 checkout de turno repassa somente tarefas QA não iniciadas",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "23 headers forjados de Casa não mudam o tenant do gestor",
+        "resultado": "PASS"
+      },
+      {
+        "nome": "24 inativar propriedade QA bloqueia perfil e QR público",
+        "resultado": "PASS"
+      }
+    ],
+    "limpeza": {
+      "status": "PASS",
+      "removedUsers": 3,
+      "removedQRCodes": 4,
+      "removedStoredPhotos": 0,
+      "tenantRemoved": true
+    },
+    "baselineRestaurado": true,
+    "contagensAntes": {
+      "authUsers": 1,
+      "profiles": 1,
+      "companies": 1,
+      "qrcodes": 26,
+      "casaRooms": 26,
+      "casaCleanings": 0
+    },
+    "contagensDepois": {
+      "authUsers": 1,
+      "profiles": 1,
+      "companies": 1,
+      "qrcodes": 26,
+      "casaRooms": 26,
+      "casaCleanings": 0
+    },
+    "comparacoesHashes": {
+      "authUsers": true,
+      "profiles": true,
+      "companies": true,
+      "qrcodes": true,
+      "casaRooms": true,
+      "casaCleanings": true
+    }
+  },
+  "artax": {
+    "totalChamadas": 8,
+    "leituras": 6,
+    "escritas": 2,
+    "picoMinuto": 6,
+    "statusPreservados": true,
+    "quartos": 26,
+    "ordensCriadas": 0,
+    "ordensEncerradas": 0
+  }
+}

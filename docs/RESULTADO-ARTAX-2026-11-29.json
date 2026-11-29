@@ -1,0 +1,182 @@
+{
+  "data": "2026-11-29",
+  "timezone": "America/Sao_Paulo",
+  "quartoDoTeste": "Suíte Standard(01)",
+  "artaxIdDoTeste": "25142",
+  "sequencia": [
+    "clean",
+    "dirty",
+    "clean"
+  ],
+  "leituras": 6,
+  "escritas": 2,
+  "picoPorMinuto": 6,
+  "limiteTeste": 6,
+  "ordensCriadas": 0,
+  "ordensEncerradas": 0,
+  "ordensDoQuartoPreservadas": true,
+  "todosStatusPreservados": true,
+  "statusFinal": {
+    "dirty": 18,
+    "clean": 8
+  },
+  "quartos": [
+    {
+      "id": "25141",
+      "quarto": "Bangalô Colonial",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25142",
+      "quarto": "Suíte Standard(01)",
+      "antes": "clean",
+      "depois": "clean"
+    },
+    {
+      "id": "25143",
+      "quarto": "Suíte Standard(02)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25144",
+      "quarto": "Suíte Standard(04)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25145",
+      "quarto": "Suíte Standard(06)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25146",
+      "quarto": "Suíte Standard(07)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25147",
+      "quarto": "Suíte Standard(10)",
+      "antes": "clean",
+      "depois": "clean"
+    },
+    {
+      "id": "25148",
+      "quarto": "Suíte Standard(11)",
+      "antes": "clean",
+      "depois": "clean"
+    },
+    {
+      "id": "31344",
+      "quarto": "Suíte Standard(05)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25149",
+      "quarto": "Suíte Standard(03)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25151",
+      "quarto": "Suíte GOLD(08)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25152",
+      "quarto": "Suíte GOLD(09)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25155",
+      "quarto": "Suíte GOLD(21)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25285",
+      "quarto": "Suíte GOLD(18)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25286",
+      "quarto": "Suíte GOLD(19)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25287",
+      "quarto": "Suíte GOLD(20)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "25288",
+      "quarto": "Suíte GOLD(15)",
+      "antes": "clean",
+      "depois": "clean"
+    },
+    {
+      "id": "25283",
+      "quarto": "Suíte GOLD(17)",
+      "antes": "clean",
+      "depois": "clean"
+    },
+    {
+      "id": "25309",
+      "quarto": "Suíte GOLD(16)",
+      "antes": "clean",
+      "depois": "clean"
+    },
+    {
+      "id": "29504",
+      "quarto": "Suíte GOLD(22)",
+      "antes": "clean",
+      "depois": "clean"
+    },
+    {
+      "id": "33921",
+      "quarto": "Suíte GOLD(13)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "33922",
+      "quarto": "Suíte GOLD(14)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "35162",
+      "quarto": "Suíte Gold Master(23)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "35163",
+      "quarto": "Suíte Gold Master(24)",
+      "antes": "clean",
+      "depois": "clean"
+    },
+    {
+      "id": "35164",
+      "quarto": "Suíte Gold Master(25)",
+      "antes": "dirty",
+      "depois": "dirty"
+    },
+    {
+      "id": "40223",
+      "quarto": "Suíte Presidencial(26)",
+      "antes": "dirty",
+      "depois": "dirty"
+    }
+  ],
+  "requisicoesTotais": 8
+}
