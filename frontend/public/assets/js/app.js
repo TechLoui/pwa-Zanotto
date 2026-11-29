@@ -208,7 +208,7 @@ async function boot(resuming = false) {
   }
   bind('usuario', state.usuario.nome);
   bind('inicial', state.usuario.nome?.trim().slice(0, 1).toLocaleUpperCase('pt-BR') || 'C');
-  bind('perfil', { super_admin: 'Administrador da plataforma', gestor: 'Gestor da propriedade', camareira: 'Equipe de governança' }[role] || '');
+  bind('perfil', { super_admin: 'Administrador do grupo', gestor: 'Gestor da propriedade', camareira: 'Equipe de governança' }[role] || '');
   document.querySelectorAll('[data-action="logout"]').forEach((b) => b.addEventListener('click', logout));
 
   if (role === 'super_admin') {

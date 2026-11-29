@@ -45,7 +45,7 @@ export function validateSetupEnvironment(values) {
   if (Boolean(clientId) !== Boolean(clientSecret)) fail('ARTAX_PAIR_REQUIRED', 'Informe juntos ARTAX_CLIENT_ID e ARTAX_CLIENT_SECRET atuais.');
   if (clientId && !values.ENCRYPTION_KEY) fail('ENCRYPTION_KEY_REQUIRED', 'Informe a ENCRYPTION_KEY existente para preservar a criptografia das integrações.');
   if ([clientId, clientSecret].some(value => value.length > 4096 || /[\r\n]/.test(value))) fail('ARTAX_PAIR_INVALID', 'Credenciais Artax inválidas.');
-  const adminName = values.CASA_ADMIN_NAME?.trim() || 'Administrador Casa Zanotto';
+  const adminName = values.CASA_ADMIN_NAME?.trim() || 'Grupo Zanotto';
   if (adminName.length > 120) fail('ADMIN_NAME_INVALID', 'CASA_ADMIN_NAME deve ter até 120 caracteres.');
   return { projectId: CASA_PROJECT, email, password, adminName, tenantId,
     credentials: clientId ? { clientId, clientSecret } : null };

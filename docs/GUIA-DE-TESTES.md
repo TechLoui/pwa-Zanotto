@@ -50,7 +50,7 @@ de conta. A mesma página `/login` deve atender a todos.
 
 | Perfil | Verificação | Resultado esperado |
 |---|---|---|
-| Administrador da plataforma (`super_admin`) | Entrar pelo login geral | Abre Propriedades; permite abrir a Casa Zanotto e acessar sua operação |
+| Administrador do grupo (`super_admin`) | Entrar pelo login geral | Conta Grupo Zanotto; abre Propriedades e permite acessar a operação de cada casa |
 | Gestor (`gestor`) | Entrar pelo mesmo login | Abre o painel da propriedade vinculada, com Quartos, Serviços, Equipe, Financeiro, Configurações e Integração |
 | Camareira (`camareira`) | Entrar pelo mesmo login | Abre os próprios serviços; Início, Quartos, Histórico e Valores ficam na navegação; Mais abre pedidos dos hóspedes; sem ponto/turno |
 | Todos os perfis autenticados | Recarregar a página e depois sair | Sessão válida mantém o contexto; após sair, páginas protegidas voltam ao login |

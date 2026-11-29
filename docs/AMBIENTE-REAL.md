@@ -238,3 +238,11 @@ Pacote atual: `../output/pwa-frontend-hostinger-precos-suite.zip`, 93 arquivos;
 substitui o pacote anterior do painel. Publicação PHP na Hostinger e conferência
 física no domínio HTTPS seguem pendentes. Evidência:
 [preços por suíte](VALIDACAO-PRECOS-SUITE-2026-11-29.json).
+
+## Identificação do administrador do grupo
+
+A conta administrativa passou a exibir **Grupo Zanotto** e o perfil
+**Administrador do grupo**. Nome conferido no Firebase Auth, perfil e `/auth/me`.
+UID, e-mail, senha, permissões, escopo global e sessões foram preservados.
+A página já aberta precisa ser recarregada para atualizar o texto da conta.
+O pacote PHP mais recente é `../output/pwa-frontend-hostinger-grupo-zanotto.zip`.
