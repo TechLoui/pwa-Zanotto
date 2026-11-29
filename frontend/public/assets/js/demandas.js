@@ -1,0 +1,297 @@
+export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, toast, esc, dataHora, animateNumber, createWizard, createManualRefresh, createServiceTimerController, timerMarkup, formatDuration, tirarFoto }) {
+  const page = document.getElementById('demands-page');
+  const manager = ['gestor', 'super_admin'].includes(usuario.role);
+  page.dataset.manager = String(manager);
+  const $ = id => document.getElementById(id);
+  const openStatuses = ['pendente', 'em_andamento'];
+  const label = { pendente: 'Aguardando início', em_andamento: 'Em execução', concluida: 'Concluída', cancelada: 'Cancelada' };
+  let demands = [], areas = [], maids = [], minPhotos = 0, filter = 'abertas', section = 'tasks';
+  let busy = false, loading = null, verified = false, sessionVerified = true, generation = 0, editingArea = null, assigning = null, confirmAction = null;
+  let creationKey = null, focusReturn = null;
+  const list = $('demands-list');
+  const timers = createServiceTimerController({ root: list, getServerTimeAnchor, onChange: updateControls });
+  const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const active = demand => openStatuses.includes(demand.status);
+  const own = demand => demand.camareiraId === usuario.uid;
+  const photoCount = demand => (demand.fotos || []).length;
+  const field = (form, name) => form.elements.namedItem(name);
+  const value = (form, name) => field(form, name)?.value || '';
+  const selectedArea = () => areas.find(area => area.id === value(demandForm, 'areaId'));
+  const selectedMaid = id => maids.find(maid => maid.uid === id);
+  function feedback(message, error = false) {
+    $('demands-feedback').textContent = message;
+    $('demands-feedback').hidden = !message;
+    $('demands-feedback').classList.toggle('is-error', error);
+  }
+  function showError(id, error) { $(id).textContent = error.message || String(error); $(id).hidden = false; }
+  function setBusy(next) {
+    busy = next;
+    page.setAttribute('aria-busy', String(next));
+    page.querySelectorAll('[data-demand-filter], [data-demand-tab], #demands-new, #areas-new, #demands-search').forEach(control => control.disabled = next || !verified || Boolean(loading));
+    refresh.setBusy(next || !sessionVerified || Boolean(loading));
+    updateDialogs();
+    updateControls();
+  }
+  function updateDialogs() {
+    const blocked = busy || !verified || Boolean(loading);
+    document.querySelectorAll('.demands-dialog').forEach(dialog => dialog.querySelectorAll('input, textarea, button').forEach(control => {
+      control.disabled = control.hasAttribute('data-demand-close') ? busy : blocked;
+    }));
+  }
+  function updateControls() {
+    list.querySelectorAll('[data-demand-action]').forEach(button => {
+      const demand = demands.find(item => item.id === button.dataset.id);
+      if (!demand) return;
+      let disabled = busy || !verified || Boolean(loading);
+      if (button.dataset.demandAction === 'foto') disabled ||= photoCount(demand) >= 10;
+      if (button.dataset.demandAction === 'concluir') {
+        const timing = timers.state(demand), missing = Math.max(0, minPhotos - photoCount(demand));
+        disabled ||= !timing.synchronized || !timing.canConclude || missing > 0;
+        button.textContent = !timing.synchronized ? 'Sincronizando tempo…' : !timing.valid ? 'Atualize para conferir o tempo' : missing ? `Envie ${missing} foto${missing === 1 ? '' : 's'} para finalizar` : timing.remainingMs > 0 ? `Aguarde ${formatDuration(Math.ceil(timing.remainingMs / 1000) * 1000)}` : 'Finalizar demanda';
+      }
+      button.disabled = disabled;
+    });
+    $('areas-list').querySelectorAll('button').forEach(button => button.disabled = busy || !verified || Boolean(loading));
+  }
+  function option(name, id, title, subtitle, checked = false) {
+    return `<label class="demand-choice"><input type="radio" name="${esc(name)}" value="${esc(id)}" ${checked ? 'checked' : ''}><span><strong>${esc(title)}</strong><small>${esc(subtitle)}</small></span></label>`;
+  }
+  function recipients(name, selected = '') {
+    return option(name, '', 'Disponível para a equipe', 'A primeira que assumir atende', selected === '') + maids.map(maid => option(name, maid.uid, maid.nome, 'Demanda direcionada', maid.uid === selected)).join('');
+  }
+  function setSection(next) {
+    if (next === 'areas' && !manager) return;
+    section = next;
+    page.querySelectorAll('[data-demand-tab]').forEach(button => {
+      const selected = button.dataset.demandTab === next;
+      button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
+    });
+    $('demands-panel-tasks').hidden = next !== 'tasks'; $('demands-panel-areas').hidden = next !== 'areas';
+    $('demands-new').hidden = !manager || next !== 'tasks'; $('areas-new').hidden = !manager || next !== 'areas';
+  }
+  function countsFor(record, key) {
+    if (key === 'abertas') return active(record);
+    if (key === 'disponiveis') return record.status === 'pendente' && !record.camareiraId;
+    if (key === 'minhas') return own(record) && active(record);
+    return record.status === key;
+  }
+  function renderDemands() {
+    page.querySelectorAll('[data-demand-count]').forEach(counter => animateNumber(counter, demands.filter(record => countsFor(record, counter.dataset.demandCount)).length, { format: 'integer' }));
+    const query = normalize($('demands-search').value);
+    const visible = demands.filter(record => countsFor(record, filter) && (!query || normalize([record.areaNome, record.titulo, record.descricao, record.camareiraNome].join(' ')).includes(query)));
+    $('demands-caption').textContent = `${visible.length} demanda${visible.length === 1 ? '' : 's'}${!manager && ['concluida', 'cancelada'].includes(filter) ? ' do seu histórico' : ''}`;
+    list.innerHTML = visible.length ? visible.map(record => {
+      const mine = own(record), available = !record.camareiraId && record.status === 'pendente';
+      const canPhotos = manager || mine;
+      const status = available ? 'Disponível' : label[record.status] || record.status;
+      return `<article class="demand-card ${mine ? 'is-own' : ''}" data-demand-id="${esc(record.id)}">
+        <div class="demand-card-top"><img src="/assets/img/icons-modern/${record.status === 'concluida' ? 'clean' : record.status === 'em_andamento' ? 'progress' : 'housekeeping'}.png" width="40" height="40" alt="" aria-hidden="true"><span class="demand-status demand-status-${esc(record.status)}">${esc(status)}</span></div>
+        <p class="demand-area-label">${esc(record.areaNome || 'Área adicional')}</p><h2>${esc(record.titulo)}</h2><p class="demand-description">${esc(record.descricao || '')}</p>
+        <div class="demand-assignee"><span class="demand-avatar" aria-hidden="true">${esc((record.camareiraNome || 'E').slice(0, 1))}</span><div><strong>${mine ? 'Sob sua responsabilidade' : esc(record.camareiraNome || 'Aguardando a equipe')}</strong><span>${record.camareiraId ? mine ? esc(usuario.nome) : 'Responsável pela demanda' : 'Quem assumir primeiro atende'}</span></div></div>
+        <div class="demand-card-details"><span>Sem adicional · R$ 0,00</span><span>${esc(dataHora(record.concluidoEm || record.solicitadoEm || record.criadoEm))}</span></div>
+        ${manager && record.camareiraId ? `<p class="demand-notification ${record.notificacao?.enviado === true ? 'is-accepted' : ''}">${record.notificacao ? record.notificacao.enviado === true ? 'Aviso aceito pelo disparador' : `Aviso não enviado: ${esc(record.notificacao.motivo || 'Confira a conexão do WhatsApp')}` : 'Sem resultado de aviso registrado'}</p>` : ''}
+        ${(manager || mine) && record.status === 'em_andamento' || record.status === 'concluida' ? timerMarkup(record, esc) : ''}
+        ${mine && record.status === 'pendente' ? '<p class="demand-task-hint">Toque em iniciar quando começar. O tempo continua registrado mesmo ao fechar o app.</p>' : ''}
+        ${mine && record.status === 'em_andamento' ? `<div class="demand-photo-summary"><strong>Registro do cuidado</strong><span>${photoCount(record)} foto${photoCount(record) === 1 ? '' : 's'}${minPhotos ? ` · mínimo ${minPhotos}` : ' · opcional'}</span></div>` : ''}
+        <div class="demand-card-actions">
+          ${!manager && available ? `<button type="button" class="btn btn-primary" data-demand-action="assumir" data-id="${esc(record.id)}">Assumir demanda</button>` : ''}
+          ${!manager && mine && record.status === 'pendente' ? `<button type="button" class="btn btn-primary" data-demand-action="iniciar" data-id="${esc(record.id)}">Iniciar demanda</button>` : ''}
+          ${!manager && mine && record.status === 'em_andamento' ? `<button type="button" class="btn btn-secundario" data-demand-action="foto" data-id="${esc(record.id)}" ${photoCount(record) >= 10 ? 'disabled' : ''}>Tirar foto do cuidado</button><button type="button" class="btn btn-sucesso" data-demand-action="concluir" data-id="${esc(record.id)}" disabled>Finalizar demanda</button>` : ''}
+          ${canPhotos && photoCount(record) ? `<button type="button" class="btn btn-link" data-demand-action="fotos" data-id="${esc(record.id)}">Ver fotos (${photoCount(record)})</button>` : ''}
+          ${manager && record.status === 'pendente' ? `<button type="button" class="btn btn-secundario" data-demand-action="atribuir" data-id="${esc(record.id)}">${record.camareiraId ? 'Alterar responsável' : 'Direcionar demanda'}</button>` : ''}
+          ${manager && active(record) ? `<button type="button" class="btn btn-link demand-cancel" data-demand-action="cancelar" data-id="${esc(record.id)}">Cancelar demanda</button>` : ''}
+        </div>
+      </article>`;
+    }).join('') : `<div class="demands-empty"><img src="/assets/img/icons-modern/${filter === 'concluida' ? 'clean' : 'services'}.png" width="62" height="62" alt="" aria-hidden="true"><h2>${query ? 'Nenhuma demanda encontrada' : filter === 'minhas' ? 'Você está sem demandas em aberto' : filter === 'concluida' ? 'Nenhuma demanda concluída' : 'Nenhuma demanda por aqui'}</h2><p>${query ? 'Tente buscar por outra área ou orientação.' : manager ? 'Solicite um cuidado para uma área da casa.' : 'As demandas da casa aparecem aqui. Você pode assumir as disponíveis.'}</p></div>`;
+    list.setAttribute('aria-busy', 'false'); timers.sync(demands); updateControls();
+  }
+  function renderAreas() {
+    $('areas-list').innerHTML = areas.length ? areas.map(area => `<article class="area-card ${area.ativo === false ? 'is-inactive' : ''}"><div class="area-card-heading"><img src="/assets/img/icons-modern/properties.png" width="40" height="40" alt="" aria-hidden="true"><span class="badge ${area.ativo === false ? 'st-neutro' : 'st-limpo'}">${area.ativo === false ? 'Inativa' : 'Ativa'}</span></div><h2>${esc(area.nome)}</h2><div class="area-card-facts"><span>Tempo mínimo <strong>${esc(String(area.tempoMinimoMin ?? 5))} min</strong></span><span>Valor adicional <strong>R$ 0,00</strong></span></div><div class="area-card-actions"><button type="button" class="btn btn-secundario" data-area-edit="${esc(area.id)}">Editar área</button><button type="button" class="btn btn-link" data-area-toggle="${esc(area.id)}">${area.ativo === false ? 'Reativar' : 'Desativar'}</button></div></article>`).join('') : '<div class="demands-empty"><h2>Cadastre os espaços da casa</h2><p>As áreas cadastradas ficam disponíveis para novas demandas.</p></div>';
+  }
+  async function load({ catalog = true } = {}) {
+    if (loading) return loading.then(() => {
+      // A snapshot fetched before a suspension is discarded; a verified resume
+      // obtains a fresh one after that request settles, without parallel polls.
+      if (!verified && sessionVerified && !document.hidden) return load({ catalog });
+    });
+    const version = generation;
+    verified = false; timers.suspend(); setBusy(busy);
+    loading = (async () => {
+      refresh.setBusy(true); list.setAttribute('aria-busy', 'true');
+      const jobs = [api.get('/demandas')];
+      if (catalog) jobs.push(api.get('/areas'), api.get('/limpezas/regras'), manager ? api.get('/usuarios') : Promise.resolve([]));
+      const result = await Promise.all(jobs);
+      if (version !== generation || !sessionVerified || document.hidden) return;
+      demands = result[0];
+      if (catalog) { areas = result[1]; minPhotos = result[2].minFotosConclusao || 0; maids = result[3].filter(person => person.role === 'camareira' && person.ativo !== false); }
+      verified = true;
+      renderDemands(); renderAreas(); feedback('');
+    })().catch(error => {
+      if (version !== generation) return;
+      verified = false; list.setAttribute('aria-busy', 'false'); timers.suspend(); feedback(error.message || 'Não foi possível carregar as demandas. Atualize para tentar de novo.', true); throw error;
+    }).finally(() => { loading = null; setBusy(busy); });
+    return loading;
+  }
+  async function mutate(action, success, { catalog = false } = {}) {
+    if (busy || !verified) return;
+    setBusy(true);
+    try { await action(); toast(success); await load({ catalog }); }
+    catch (error) { toast(error.message, true); if ([403, 404, 409].includes(error.status)) await load({ catalog: false }).catch(() => {}); }
+    finally { setBusy(false); }
+  }
+  const refresh = createManualRefresh($('demands-refresh'), () => busy ? Promise.resolve() : load().catch(() => {}), { label: 'Atualizar' });
+  const demandForm = $('demand-create-form'), areaForm = $('area-create-form'), assignForm = $('demand-assign-form');
+  const demandDialog = $('demand-create-dialog'), areaDialog = $('area-create-dialog');
+  const demandWizard = createWizard(demandForm, { errorElement: $('demand-create-error'), validateStep(index) {
+    if (index === 0 && !selectedArea()) return 'Escolha uma área para continuar.';
+    if (index === 1 && !field(demandForm, 'camareiraId')) return 'Escolha quem vai atender.';
+    return true;
+  }, onReview() {
+    const preview = { area: selectedArea()?.nome, titulo: value(demandForm, 'titulo').trim(), descricao: value(demandForm, 'descricao').trim(), camareira: selectedMaid(value(demandForm, 'camareiraId'))?.nome || 'Disponível para a equipe' };
+    Object.entries(preview).forEach(([key, content]) => demandDialog.querySelector(`[data-demand-review="${key}"]`).textContent = content || '—');
+  } });
+  const areaWizard = createWizard(areaForm, { errorElement: $('area-create-error'), onReview() {
+    areaDialog.querySelector('[data-area-review="nome"]').textContent = value(areaForm, 'nome').trim();
+    areaDialog.querySelector('[data-area-review="tempo"]').textContent = `${value(areaForm, 'tempoMinimoMin')} min`;
+  } });
+  function openDialog(dialog, trigger) { focusReturn = trigger || document.activeElement; dialog.showModal(); }
+  function closeDialog(dialog) { if (!busy) dialog.close(); }
+  document.querySelectorAll('[data-demand-close]').forEach(button => button.addEventListener('click', () => closeDialog($(button.dataset.demandClose))));
+  document.querySelectorAll('.demands-dialog').forEach(dialog => {
+    dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+    dialog.addEventListener('close', () => { if (!busy && focusReturn?.isConnected) focusReturn.focus({ preventScroll: true }); });
+  });
+  function dialogBusy(dialog, wizard, next) {
+    wizard?.setBusy(next); dialog.setAttribute('aria-busy', String(next));
+    if (!next) wizard?.setBusy(false);
+    updateDialogs();
+  }
+  $('demands-new').addEventListener('click', () => {
+    if (busy || loading || !verified || !manager) return;
+    demandForm.reset(); creationKey = crypto.randomUUID(); demandWizard.reset(); $('demand-create-error').hidden = true;
+    const available = areas.filter(area => area.ativo !== false);
+    $('demand-area-options').innerHTML = available.map(area => option('areaId', area.id, area.nome, 'Sem adicional · R$ 0,00')).join('');
+    $('demand-no-areas').hidden = available.length > 0;
+    $('demand-recipient-options').innerHTML = recipients('camareiraId');
+    openDialog(demandDialog, $('demands-new'));
+  });
+  demandForm.addEventListener('submit', async event => {
+    event.preventDefault(); if (busy || !verified || !manager || !demandWizard.isLast()) return;
+    const body = { areaId: value(demandForm, 'areaId'), titulo: value(demandForm, 'titulo').trim(), descricao: value(demandForm, 'descricao').trim(), camareiraId: value(demandForm, 'camareiraId') || null, chaveUnica: creationKey };
+    setBusy(true); dialogBusy(demandDialog, demandWizard, true); $('demand-create-error').hidden = true;
+    try { await api.post('/demandas', body); demandDialog.close(); toast('Demanda solicitada'); await load({ catalog: false }).catch(() => toast('Demanda criada. Atualize para conferir.', true)); }
+    catch (error) { showError('demand-create-error', error); }
+    finally { setBusy(false); dialogBusy(demandDialog, demandWizard, false); if (!demandDialog.open) $('demands-new').focus({ preventScroll: true }); }
+  });
+  function openArea(area = null, trigger = $('areas-new')) {
+    if (busy || loading || !verified || !manager) return;
+    editingArea = area?.id || null; areaForm.reset(); areaWizard.reset(); $('area-create-error').hidden = true;
+    field(areaForm, 'nome').value = area?.nome || ''; field(areaForm, 'tempoMinimoMin').value = area?.tempoMinimoMin ?? 5;
+    $('area-create-title').textContent = area ? 'Editar área' : 'Cadastrar área';
+    openDialog(areaDialog, trigger); field(areaForm, 'nome').focus();
+  }
+  $('areas-new').addEventListener('click', () => openArea());
+  areaForm.addEventListener('submit', async event => {
+    event.preventDefault(); if (busy || !verified || !manager || !areaWizard.isLast()) return;
+    const body = { nome: value(areaForm, 'nome').trim(), tempoMinimoMin: Number(value(areaForm, 'tempoMinimoMin')) };
+    setBusy(true); dialogBusy(areaDialog, areaWizard, true); $('area-create-error').hidden = true;
+    try {
+      if (editingArea) await api.patch(`/areas/${encodeURIComponent(editingArea)}`, body); else await api.post('/areas', { ...body, valor: 0 });
+      areaDialog.close(); toast(editingArea ? 'Área atualizada' : 'Área cadastrada'); await load().catch(() => toast('Área salva. Atualize para conferir.', true));
+    } catch (error) { showError('area-create-error', error); }
+    finally { setBusy(false); dialogBusy(areaDialog, areaWizard, false); if (!areaDialog.open) $('areas-new').focus({ preventScroll: true }); }
+  });
+  function ask({ title, description, action, success, trigger }) {
+    if (busy || !verified) return;
+    $('demand-confirm-title').textContent = title; $('demand-confirm-description').textContent = description;
+    $('demand-confirm-error').hidden = true; confirmAction = { action, success };
+    openDialog($('demand-confirm-dialog'), trigger);
+  }
+  $('demand-confirm-submit').addEventListener('click', async () => {
+    if (!confirmAction || busy || !verified) return;
+    const { action, success } = confirmAction; setBusy(true); dialogBusy($('demand-confirm-dialog'), null, true);
+    try { await action(); $('demand-confirm-dialog').close(); toast(success); await load().catch(() => {}); }
+    catch (error) { showError('demand-confirm-error', error); }
+    finally { setBusy(false); dialogBusy($('demand-confirm-dialog'), null, false); }
+  });
+  $('areas-list').addEventListener('click', event => {
+    const button = event.target.closest('button'); if (!button || busy || !verified || !manager) return;
+    const area = areas.find(item => item.id === (button.dataset.areaEdit || button.dataset.areaToggle)); if (!area) return;
+    if (button.dataset.areaEdit) openArea(area, button);
+    else ask({ title: area.ativo === false ? 'Reativar área' : 'Desativar área', description: area.ativo === false ? `${area.nome} voltará a aparecer ao solicitar demandas.` : `${area.nome} ficará indisponível para novas demandas. Os registros existentes serão preservados.`, action: () => api.patch(`/areas/${encodeURIComponent(area.id)}`, { ativo: area.ativo === false }), success: 'Área atualizada', trigger: button });
+  });
+  function openAssign(demand, button) {
+    assigning = demand.id; $('demand-assign-error').hidden = true;
+    $('demand-assign-context').textContent = `${demand.titulo} · ${demand.areaNome}`;
+    $('demand-assign-options').innerHTML = recipients('camareiraId', demand.camareiraId || '');
+    openDialog($('demand-assign-dialog'), button);
+  }
+  assignForm.addEventListener('submit', async event => {
+    event.preventDefault(); if (busy || !verified || !manager || !assigning) return;
+    const recipient = value(assignForm, 'camareiraId');
+    setBusy(true); dialogBusy($('demand-assign-dialog'), null, true); $('demand-assign-error').hidden = true;
+    try { await api.patch(`/demandas/${encodeURIComponent(assigning)}/atribuir`, { camareiraId: recipient || null }); $('demand-assign-dialog').close(); toast('Responsável atualizado'); await load({ catalog: false }).catch(() => {}); }
+    catch (error) { showError('demand-assign-error', error); }
+    finally { setBusy(false); dialogBusy($('demand-assign-dialog'), null, false); }
+  });
+  async function showPhotos(demand, button) {
+    const dialog = $('demand-photos-dialog'); $('demand-photos-title').textContent = `${demand.areaNome} · Fotos`;
+    $('demand-photos-list').innerHTML = '<p class="muted">Carregando fotos…</p>'; dialog.dataset.demandId = demand.id;
+    openDialog(dialog, button);
+    try {
+      const photos = await api.get(`/demandas/${encodeURIComponent(demand.id)}/fotos`);
+      if (!dialog.open || dialog.dataset.demandId !== demand.id) return;
+      $('demand-photos-list').innerHTML = photos.length ? photos.map(photo => `<figure><img src="${esc(photo.url)}" alt="Registro do cuidado em ${esc(demand.areaNome)}" loading="lazy">${!manager && own(demand) && demand.status === 'em_andamento' ? `<button type="button" class="btn btn-link" data-demand-remove-photo="${esc(photo.id)}" data-id="${esc(demand.id)}">Remover foto</button>` : ''}</figure>`).join('') : '<p class="muted">Nenhuma foto enviada.</p>';
+    } catch (error) { if (dialog.open && dialog.dataset.demandId === demand.id) { $('demand-photos-list').textContent = error.message; } }
+  }
+  $('demand-photos-list').addEventListener('click', async event => {
+    const button = event.target.closest('[data-demand-remove-photo]'); if (!button || busy || !verified) return;
+    const demand = demands.find(item => item.id === button.dataset.id); if (!demand || !own(demand) || demand.status !== 'em_andamento') return;
+    button.disabled = true;
+    await mutate(() => api.del(`/demandas/${encodeURIComponent(demand.id)}/fotos/${encodeURIComponent(button.dataset.demandRemovePhoto)}`), 'Foto removida');
+    if ($('demand-photos-dialog').open) await showPhotos(demands.find(item => item.id === demand.id) || demand, null);
+  });
+  list.addEventListener('click', async event => {
+    const button = event.target.closest('[data-demand-action]'); if (!button || busy || !verified) return;
+    const demand = demands.find(item => item.id === button.dataset.id); if (!demand) return;
+    const action = button.dataset.demandAction, path = `/demandas/${encodeURIComponent(demand.id)}`;
+    if (action === 'fotos') { await showPhotos(demand, button); return; }
+    if (action === 'atribuir' && manager && demand.status === 'pendente') { openAssign(demand, button); return; }
+    if (action === 'cancelar' && manager && active(demand)) { ask({ title: 'Cancelar demanda', description: `Cancelar “${demand.titulo}” em ${demand.areaNome}? O registro ficará no histórico.`, action: () => api.post(path + '/cancelar', {}), success: 'Demanda cancelada', trigger: button }); return; }
+    if (manager) return;
+    if (action === 'assumir' && demand.status === 'pendente' && !demand.camareiraId) { await mutate(() => api.post(path + '/assumir', {}), 'Demanda sob sua responsabilidade'); return; }
+    if (!own(demand)) return;
+    if (action === 'iniciar' && demand.status === 'pendente') { await mutate(() => api.post(path + '/iniciar', {}), 'Demanda iniciada'); return; }
+    if (action === 'concluir' && demand.status === 'em_andamento') { const timing = timers.state(demand); if (!timing.synchronized || !timing.canConclude || photoCount(demand) < minPhotos) return; await mutate(() => api.post(path + '/concluir', {}), 'Demanda finalizada'); return; }
+    if (action === 'foto' && demand.status === 'em_andamento' && photoCount(demand) < 10) {
+      setBusy(true);
+      try { const blob = await tirarFoto({ legenda: `${empresa?.nome || 'Casa Zanotto'} · ${demand.areaNome}` }); if (blob && verified) { await api.post(path + '/fotos', blob); toast('Foto registrada'); } await load({ catalog: false }); }
+      catch (error) { toast(error.message, true); }
+      finally { setBusy(false); }
+    }
+  });
+  page.querySelectorAll('[data-demand-filter]').forEach(button => button.addEventListener('click', () => {
+    filter = button.dataset.demandFilter;
+    page.querySelectorAll('[data-demand-filter]').forEach(control => control.setAttribute('aria-pressed', String(control.dataset.demandFilter === filter)));
+    renderDemands();
+  }));
+  $('demands-search').addEventListener('input', renderDemands);
+  page.querySelectorAll('[data-demand-tab]').forEach(button => {
+    button.addEventListener('click', () => setSection(button.dataset.demandTab));
+    button.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || !manager) return;
+      event.preventDefault(); const next = event.key === 'Home' ? 'tasks' : event.key === 'End' ? 'areas' : section === 'tasks' ? 'areas' : 'tasks'; setSection(next); page.querySelector(`[data-demand-tab="${next}"]`).focus();
+    });
+  });
+  window.addEventListener('zanotto:suspend', () => { generation++; sessionVerified = false; verified = false; timers.suspend(); setBusy(busy); });
+  window.addEventListener('zanotto:resume', event => {
+    if (event.detail?.initial) return;
+    generation++; sessionVerified = true; verified = false; setBusy(busy);
+    if (!busy) load().then(() => setBusy(false)).catch(() => {});
+  });
+  $('demands-tab-areas').hidden = !manager; $('demands-filter-mine').hidden = manager;
+  if (!manager) document.querySelector('.more-trigger')?.classList.remove('is-current');
+  page.hidden = false; setSection('tasks');
+  load().finally(() => setBusy(false)).catch(() => {});
+  return { refresh: load, get demands() { return demands; } };
+}

@@ -13,6 +13,8 @@ import publico from './publico.routes.js';
 import presenca from './presenca.routes.js';
 import marca from './marca.routes.js';
 import servicoQuarto from './servicoQuarto.routes.js';
+import areas from './areas.routes.js';
+import demandas from './demandas.routes.js';
 
 const router = Router();
 
@@ -30,5 +32,7 @@ router.use('/publico', publico);
 router.use('/presenca', presenca);
 router.use('/marca', marca);
 router.use('/servico-quarto', servicoQuarto);
+router.use('/areas', areas);
+router.use('/demandas', demandas);
 
 export default router;

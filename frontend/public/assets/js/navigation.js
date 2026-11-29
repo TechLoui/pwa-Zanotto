@@ -5,6 +5,13 @@ const backdrop = document.querySelector('.more-backdrop');
 const mobile = window.matchMedia('(max-width: 960px)');
 
 if (panel && trigger && backdrop) {
+  const updateCurrentAccess = () => {
+    const primaryCurrent = document.querySelector('.bottom-nav a[aria-current="page"]:not([hidden])');
+    const secondaryCurrent = panel.querySelector('a[aria-current="page"]:not([hidden])');
+    trigger.classList.toggle('is-current', !primaryCurrent && Boolean(secondaryCurrent));
+  };
+  window.addEventListener('zanotto:resume', updateCurrentAccess);
+  updateCurrentAccess();
   const close = (restoreFocus = false) => {
     panel.hidden = true;
     backdrop.hidden = true;

@@ -1,0 +1,22 @@
+import express, { Router } from 'express';
+import { authenticate, requireRole, resolveTenant } from '../middlewares/auth.js';
+import { ROLES } from '../config/roles.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import * as service from '../services/demandas.service.js';
+import { fotosDemandas, MAX_BYTES } from '../services/fotos.service.js';
+
+const router = Router(), gestao = requireRole(ROLES.SUPER_ADMIN,ROLES.GESTOR), camareira = requireRole(ROLES.CAMAREIRA);
+router.use(authenticate,requireRole(ROLES.SUPER_ADMIN,ROLES.GESTOR,ROLES.CAMAREIRA),resolveTenant);
+router.get('/',asyncHandler(async(req,res)=>res.json(await service.listar(req.empresaId,req.query,req.user))));
+router.post('/',gestao,asyncHandler(async(req,res)=>{const r=await service.criar(req.empresaId,req.body,req.user);res.status(r.criada?201:200).json(r.demanda);}));
+router.get('/:id',asyncHandler(async(req,res)=>res.json(await service.buscar(req.empresaId,req.params.id,req.user))));
+router.post('/:id/assumir',camareira,asyncHandler(async(req,res)=>res.json(await service.assumir(req.empresaId,req.params.id,req.user))));
+router.post('/:id/iniciar',camareira,asyncHandler(async(req,res)=>res.json(await service.iniciar(req.empresaId,req.params.id,req.user))));
+router.post('/:id/concluir',camareira,asyncHandler(async(req,res)=>res.json(await service.concluir(req.empresaId,req.params.id,req.user,req.body))));
+router.post('/:id/cancelar',gestao,asyncHandler(async(req,res)=>res.json(await service.cancelar(req.empresaId,req.params.id,req.user))));
+router.patch('/:id/atribuir',gestao,asyncHandler(async(req,res)=>res.json(await service.atribuir(req.empresaId,req.params.id,req.body?.camareiraId,req.user))));
+const corpoImagem=express.raw({type:['image/*','application/octet-stream'],limit:MAX_BYTES+1024});
+router.post('/:id/fotos',camareira,corpoImagem,asyncHandler(async(req,res)=>res.status(201).json(await fotosDemandas.adicionarFoto(req.empresaId,req.params.id,req.user,req.body))));
+router.get('/:id/fotos',asyncHandler(async(req,res)=>res.json(await fotosDemandas.listarFotos(req.empresaId,req.params.id,req.user))));
+router.delete('/:id/fotos/:fotoId',camareira,asyncHandler(async(req,res)=>res.json(await fotosDemandas.removerFoto(req.empresaId,req.params.id,req.user,req.params.fotoId))));
+export default router;

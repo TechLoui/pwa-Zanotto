@@ -1,7 +1,7 @@
 <!-- Visão da camareira -->
 <section id="view-camareira" class="casa-page casa-dashboard" hidden>
     <h1 class="sr-only">Meu dia</h1>
-    <nav class="maid-shortcuts" aria-label="Acessos rápidos"><a href="/quartos"><?= icon('rooms') ?><span>Ver quartos</span><span class="maid-link-arrow" aria-hidden="true"></span></a><a href="/servico-de-quarto"><?= icon('services') ?><span>Pedidos dos hóspedes</span><span class="maid-link-arrow" aria-hidden="true"></span></a></nav>
+    <nav class="maid-shortcuts" aria-label="Acessos rápidos"><a href="/quartos"><?= icon('rooms') ?><span>Ver quartos</span><span class="maid-link-arrow" aria-hidden="true"></span></a><a href="/demandas"><?= icon('housekeeping') ?><span>Demandas das áreas</span><span class="maid-link-arrow" aria-hidden="true"></span></a><a href="/servico-de-quarto"><?= icon('services') ?><span>Pedidos dos hóspedes</span><span class="maid-link-arrow" aria-hidden="true"></span></a></nav>
     <section id="meus-servicos" class="maid-own-services" aria-labelledby="titulo-meus-servicos"><div class="section-heading"><div><span class="eyebrow">SEUS CUIDADOS EM ABERTO</span><h2 id="titulo-meus-servicos">Meus serviços <span class="count-pill" id="qtd-pendentes">—</span></h2></div><a class="text-link" href="/servicos">Ver histórico</a></div>
     <p class="maid-home-feedback" id="maid-home-feedback" role="status" hidden></p>
     <div id="lista-tarefas" class="lista-tarefas" aria-busy="true"><p class="muted">Buscando seus serviços…</p></div>
