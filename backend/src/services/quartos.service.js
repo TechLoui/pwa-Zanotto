@@ -8,10 +8,27 @@ const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
 // Índice global token -> quarto, usado pela página pública do QR Code
 const qrcodes = () => db.collection('qrcodes');
 
-export async function listar(empresaId) {
-  const snap = await quartos(empresaId).get();
+export async function listar(empresaId, { camareira = false } = {}) {
+  const [snap, active] = await Promise.all([
+    quartos(empresaId).get(),
+    tenantCollection(empresaId, 'limpezas').where('status', 'in', ['pendente', 'em_andamento'])
+      .select('quartoId', 'status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'atribuidaEm').get(),
+  ]);
+  const byId = new Map(active.docs.map(doc => [doc.id, docToJson(doc)]));
   return snap.docs
     .map(docToJson)
+    .map(room => {
+      const task = byId.get(room.limpezaAtivaId);
+      const limpezaAtiva = task?.quartoId === room.id ? {
+        id: task.id, status: task.status, camareiraId: task.camareiraId || null,
+        camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza',
+        servicoNome: task.servicoNome || 'Limpeza', atribuidaEm: task.atribuidaEm || null,
+      } : null;
+      if (!camareira) return { ...room, limpezaAtiva };
+      return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null,
+        ativo: room.ativo !== false, statusLimpeza: room.statusLimpeza,
+        limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva };
+    })
     .sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'pt-BR', { numeric: true }));
 }
 

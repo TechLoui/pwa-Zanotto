@@ -61,7 +61,6 @@ test('guest scheduled services preserve occupancy, first acceptance and historic
     assert.equal(login.status, 200); result.token = (await login.json()).idToken; return result;
   }
   const gestor = await user('gestor'), camA = await user('camareira'), camB = await user('camareira'), foreign = await user('gestor', outraId);
-  await Promise.all([camA, camB].map(cam => empresa.collection('presenca').doc(cam.uid).set({ disponivel: true, nome: 'QA', telefone: null })));
   async function room(id) {
     const token = `guest-qr-${id}-${suffix}`; qrTokens.push(token);
     await Promise.all([empresa.collection('quartos').doc(id).set({ numero: id, tipo: 'Suite', ativo: true, artaxId: null, qrToken: token, limpezaAtivaId: null, statusLimpeza: 'limpo', limpezaRevisao: 0 }), db.collection('qrcodes').doc(token).set({ empresaId, quartoId: id })]);
@@ -158,11 +157,12 @@ test('guest scheduled services preserve occupancy, first acceptance and historic
     assert.equal((await empresa.collection('limpezas').get()).size, 0);
     const beforeStart = checks; assert.equal((await api(`/servico-quarto/pedidos/${first.id}/iniciar`, { method: 'POST', user: owner })).status, 400); assert.equal(checks, beforeStart, 'early start must not consult occupancy');
   });
-  await t.test('shift and current occupancy are checked before acceptance, failures are sanitized', async () => {
+  await t.test('active profile and current occupancy are checked without any shift requirement', async () => {
     await api('/servico-quarto/config', { method: 'PUT', body: { aceiteAntecedenciaMin: 60 } });
-    await empresa.collection('presenca').doc(loser.uid).update({ disponivel: false });
-    const before = checks; assert.equal((await api(`/servico-quarto/pedidos/${second.id}/aceitar`, { method: 'POST', user: loser })).status, 400); assert.equal(checks, before);
-    await empresa.collection('presenca').doc(loser.uid).update({ disponivel: true });
+    await db.collection('usuarios').doc(loser.uid).update({ ativo: false });
+    const before = checks; assert.equal((await api(`/servico-quarto/pedidos/${second.id}/aceitar`, { method: 'POST', user: loser })).status, 403); assert.equal(checks, before);
+    await db.collection('usuarios').doc(loser.uid).update({ ativo: true });
+    await empresa.collection('presenca').doc(loser.uid).set({ disponivel: false });
     currentStay = false;
     assert.equal((await api(`/servico-quarto/pedidos/${second.id}/aceitar`, { method: 'POST', user: loser })).status, 403);
     assert.equal((await empresa.collection('pedidos_quarto').doc(second.id).get()).data().status, 'aguardando_aceite');

@@ -168,7 +168,6 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
   const ctx = {};
   const jpeg = (c, id) => c.post(`/limpezas/${id}/fotos`, JPEG, { 'Content-Type': 'image/jpeg' });
   const painel = async () => (await ctx.gestor.get('/presenca')).body;
-  const recebidas = async () => Object.fromEntries((await painel()).emTurno.map((p) => [p.nome, p.recebidasHoje]));
 
   await t.test('super admin cria empresa e gestor', async () => {
     await criarUsuario({ nome: 'Admin', email: `admin${sufixo}@t.com`, senha: 'senha123', role: 'super_admin' });
@@ -200,7 +199,7 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     ctx.carla = cliente(await login(`carla${sufixo}@t.com`, 'senha123'));
   });
 
-  await t.test('Artax: importa quartos; sujo sem ninguém em turno vai para a fila', async () => {
+  await t.test('Artax: importa quartos e cria demandas sem atribuição automática', async () => {
     assert.equal((await ctx.gestor.put('/integracoes/artax', { ativo: true })).status, 400);
     const cfg = await ctx.gestor.put('/integracoes/artax', { apiKey: API_KEY, ativo: true });
     assert.equal(cfg.body.apiKey, '••••••••', 'a chave nunca volta para o navegador');
@@ -222,25 +221,24 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     assert.equal((await ctx.gestor.post('/integracoes/artax/sincronizar')).body.limpezasSujoArtax, 0, 'não duplica');
   });
 
-  await t.test('check-in do turno: a primeira a chegar recebe a fila', async () => {
-    assert.equal((await ctx.ana.get('/presenca/eu')).body.disponivel, false);
-    whatsapp.length = 0;
-    const ci = await ctx.ana.post('/presenca/checkin');
-    assert.equal(ci.status, 200, JSON.stringify(ci.body));
-    assert.equal(ci.body.disponivel, true);
-    assert.equal(ci.body.recebidasDaFila, 1);
-    assert.equal(whatsapp.length, 1);
-    assert.match(whatsapp[0].mensagem, /Ana/);
-    assert.match(whatsapp[0].mensagem, /\*102\*/);
-    assert.equal((await ctx.ana.post('/presenca/checkin')).status, 200, 'check-in repetido não quebra');
-    assert.equal((await painel()).naFila, 0);
-
-    assert.equal((await ctx.ana.get('/quartos')).status, 403, 'camareira não tem quartos fixos');
-    assert.equal((await ctx.ana.get('/presenca')).status, 403, 'painel é do gestor');
-    assert.equal((await ctx.gestor.post('/presenca/checkin')).status, 403, 'gestor não faz turno');
+  await t.test('a primeira que assume fica responsável, sem turno ou chamada PMS', async () => {
+    const before = artax.chamadas.length;
+    const claim = await ctx.ana.post('/limpezas/assumir', { quartoId: ctx.q['102'].id });
+    assert.equal(claim.status, 200, JSON.stringify(claim.body));
+    assert.equal(claim.body.assumida, true); assert.equal(claim.body.limpeza.camareiraId, ctx.anaId);
+    assert.equal(claim.body.limpeza.status, 'pendente');
+    assert.equal(artax.chamadas.length, before);
+    assert.equal((await ctx.ana.post('/limpezas/assumir', { quartoId: ctx.q['102'].id })).body.assumida, false);
+    assert.equal((await ctx.bia.post('/limpezas/assumir', { quartoId: ctx.q['102'].id })).status, 409);
+    const map = await ctx.bia.get('/quartos'); assert.equal(map.status, 200);
+    const room = map.body.find(q=>q.id===ctx.q['102'].id);
+    assert.equal(room.limpezaAtiva.camareiraNome, 'Ana Souza'); assert.equal(room.limpezaAtiva.status, 'pendente');
+    assert.equal(Object.hasOwn(room, 'qrToken'), false); assert.equal(Object.hasOwn(room, 'artaxId'), false);
+    assert.equal((await ctx.ana.get('/presenca')).status, 403);
+    assert.equal((await ctx.gestor.post('/presenca/checkin')).status, 403);
   });
 
-  await t.test('rodízio justo entre as presentes', async () => {
+  await t.test('checkout e pedidos manuais aguardam a escolha livre das camareiras', async () => {
     await ctx.bia.post('/presenca/checkin');
     await ctx.carla.post('/presenca/checkin');
 
@@ -253,7 +251,7 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     artax.checkouts = [7];
     assert.equal((await ctx.gestor.post('/integracoes/artax/sincronizar')).body.limpezasCheckout, 0, 'rotina não duplica');
 
-    // QR antigo exige validação; pedidos manuais mantêm a cobertura do rodízio.
+    // QR antigo exige validação; pedidos manuais permanecem na fila compartilhada.
     const qr = await ctx.gestor.get(`/quartos/${ctx.q['103'].id}/qr`);
     ctx.token103 = qr.body.url.split('/q/')[1];
     assert.equal((await cliente(null).post(`/publico/quarto/${ctx.token103}/solicitar-limpeza`, { observacao: 'trocar toalhas' })).status, 410);
@@ -263,9 +261,10 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
 
     const ativas = (await ctx.gestor.get('/limpezas/ativas')).body;
     assert.equal(ativas.length, 6);
-    assert.ok(ativas.every((l) => l.camareiraId), 'todas atribuídas');
+    assert.equal(ativas.filter(l=>!l.camareiraId).length, 5, 'novas demandas ficam sem responsável');
     assert.equal(ativas.find((l) => l.quartoNumero === '101').origem, 'checkout');
-    assert.deepEqual(await recebidas(), { 'Ana Souza': 2, 'Bia Lima': 2, 'Carla Dias': 2 }, '6 limpezas, 2 para cada');
+    for (const [maid, numbers] of [[ctx.ana,['101']],[ctx.bia,['103','104']],[ctx.carla,['201','203']]]) for (const number of numbers) assert.equal((await maid.post('/limpezas/assumir',{quartoId:ctx.q[number].id})).status,200);
+    assert.equal((await ctx.gestor.get('/limpezas/ativas')).body.every(l=>Boolean(l.camareiraId)), true);
   });
 
   await t.test('cada camareira vê só as suas', async () => {
@@ -280,17 +279,12 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     assert.equal((await ctx.ana.put('/limpezas/regras', { minFotosConclusao: 0 })).status, 403);
   });
 
-  await t.test('check-out do turno repassa as limpezas não iniciadas', async () => {
-    whatsapp.length = 0;
-    const co = await ctx.carla.post('/presenca/checkout');
-    assert.equal(co.status, 200, JSON.stringify(co.body));
-    assert.equal(co.body.repassadas, 2);
-    assert.equal(whatsapp.length, 2, 'quem recebeu foi avisada');
-    assert.deepEqual(await recebidas(), { 'Ana Souza': 3, 'Bia Lima': 3 }, 'continua justo');
-    assert.equal((await ctx.carla.get('/limpezas/ativas')).body.length, 0);
-
-    const daAna = (await ctx.ana.get('/limpezas/ativas')).body[0];
-    assert.equal((await ctx.carla.post(`/limpezas/${daAna.id}/iniciar`)).status, 403);
+  await t.test('rotas legadas de presença não atribuem nem repassam demandas', async () => {
+    const before = (await ctx.gestor.get('/limpezas/ativas')).body.map(l=>[l.id,l.camareiraId]);
+    const co = await ctx.carla.post('/presenca/checkout'); assert.equal(co.status,200); assert.equal(co.body.repassadas,0);
+    const ci = await ctx.bia.post('/presenca/checkin'); assert.equal(ci.status,200); assert.equal(ci.body.recebidasDaFila,0);
+    assert.deepEqual((await ctx.gestor.get('/limpezas/ativas')).body.map(l=>[l.id,l.camareiraId]),before);
+    assert.deepEqual((await ctx.gestor.get('/presenca/turnos')).body,[]);
   });
 
   await t.test('camareira inicia, tira fotos e finaliza', async () => {
@@ -300,8 +294,8 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     assert.equal((await ctx.gestor.get(`/quartos/${l.quartoId}`)).body.statusLimpeza, 'em_limpeza');
 
     const saida = await ctx.ana.post('/presenca/checkout');
-    assert.equal(saida.status, 400, 'não sai do turno com limpeza em andamento');
-    assert.match(saida.body.error, /em andamento/);
+    assert.equal(saida.status, 200, 'não existe controle de turno');
+    assert.equal(saida.body.repassadas, 0);
 
     const semFoto = await ctx.ana.post(`/limpezas/${l.id}/concluir`);
     assert.match(semFoto.body.error, /pelo menos 2 foto/);
@@ -335,7 +329,6 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     const troca = await ctx.gestor.post(`/limpezas/${daBia.id}/atribuir`, { camareiraId: ctx.anaId });
     assert.equal(troca.body.camareiraId, ctx.anaId);
     assert.equal(troca.body.atribuicao, 'manual');
-    assert.deepEqual(await recebidas(), { 'Ana Souza': 4, 'Bia Lima': 2 });
 
     const fila = await ctx.gestor.post(`/limpezas/${daBia.id}/atribuir`, { camareiraId: null });
     assert.equal(fila.body.camareiraId, null);
@@ -350,25 +343,15 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     ctx.limpezaBia = fim.body;
   });
 
-  await t.test('ninguém em turno: fila; quem chega recebe', async () => {
-    // Ana e Bia terminam/saem
-    for (const l of (await ctx.ana.get('/limpezas/ativas')).body) await ctx.gestor.post(`/limpezas/${l.id}/cancelar`);
-    for (const l of (await ctx.bia.get('/limpezas/ativas')).body) await ctx.gestor.post(`/limpezas/${l.id}/cancelar`);
-    assert.equal((await ctx.ana.post('/presenca/checkout')).status, 200);
-    assert.equal((await ctx.gestor.post(`/presenca/${ctx.biaId}/checkout`)).status, 200, 'gestor encerra turno de quem esqueceu');
-    assert.equal((await painel()).emTurno.length, 0);
-
-    const nova = await ctx.gestor.post('/limpezas', { quartoId: ctx.q['204'].id });
-    assert.equal(nova.body.limpeza.camareiraId, null);
-    assert.equal((await ctx.ana.post(`/limpezas/${nova.body.limpeza.id}/iniciar`)).status, 403);
-
-    const turnos = (await ctx.gestor.get('/presenca/turnos')).body;
-    assert.ok(turnos.length >= 3 && turnos.every((t2) => t2.fimEm), 'histórico de turnos com saída');
-
-    const ci = await ctx.carla.post('/presenca/checkin');
-    assert.equal(ci.body.recebidasDaFila, 1);
-    const [l] = (await ctx.carla.get('/limpezas/ativas')).body;
-    assert.equal(l.quartoNumero, '204');
+  await t.test('demanda fica disponível até alguém assumir explicitamente', async () => {
+    for (const actor of [ctx.ana,ctx.bia,ctx.carla]) for (const l of (await actor.get('/limpezas/ativas')).body) await ctx.gestor.post('/limpezas/'+l.id+'/cancelar');
+    const nova = await ctx.gestor.post('/limpezas',{quartoId:ctx.q['204'].id});
+    assert.equal(nova.body.limpeza.camareiraId,null);
+    assert.equal((await ctx.ana.post('/limpezas/'+nova.body.limpeza.id+'/iniciar')).status,403);
+    await ctx.carla.post('/presenca/checkin');
+    assert.equal((await ctx.carla.get('/limpezas/ativas')).body.length,0,'check-in legado não escolhe demandas');
+    assert.equal((await ctx.carla.post('/limpezas/assumir',{quartoId:ctx.q['204'].id})).status,200);
+    assert.equal((await ctx.carla.get('/limpezas/ativas')).body[0].quartoNumero,'204');
   });
 
   await t.test('hóspede: QR, bloqueio anônimo e QR novo', async () => {
@@ -413,11 +396,11 @@ test('processo completo da camareira', { timeout: 180_000 }, async (t) => {
     assert.deepEqual((await forjado.get('/quartos')).body, []);
   });
 
-  await t.test('camareira desativada perde o acesso e sai do turno', async () => {
+  await t.test('camareira desativada perde acesso e libera somente as demandas pendentes', async () => {
     await ctx.gestor.patch(`/usuarios/${ctx.biaId}`, { ativo: false });
     assert.equal((await ctx.bia.get('/limpezas/ativas')).status, 401);
 
-    // Carla (em turno, com a limpeza do 204) é desativada: a limpeza volta para a fila
+    // Carla assumiu a demanda do 204: a desativação devolve sua pendente à fila.
     await ctx.gestor.patch(`/usuarios/${ctx.carlaId}`, { ativo: false });
     const p = await painel();
     assert.equal(p.emTurno.length, 0);

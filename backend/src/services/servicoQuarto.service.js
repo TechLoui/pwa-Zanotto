@@ -145,8 +145,8 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
   async function disponibilidade(empresaId, user, tx) {
     if (user.role !== ROLES.CAMAREIRA) return false;
     const read = ref => tx ? tx.get(ref) : ref.get();
-    const [profile, presence] = await Promise.all([read(db.collection('usuarios').doc(user.uid)), read(tenantCollection(empresaId, 'presenca').doc(user.uid))]);
-    return profile.exists && profile.data().empresaId === empresaId && profile.data().role === ROLES.CAMAREIRA && profile.data().ativo !== false && presence.data()?.disponivel === true;
+    const profile = await read(db.collection('usuarios').doc(user.uid));
+    return profile.exists && profile.data().empresaId === empresaId && profile.data().role === ROLES.CAMAREIRA && profile.data().ativo !== false;
   }
   async function listar(empresaId, user, { de, ate, status } = {}) {
     for (const date of [de, ate]) {
@@ -182,7 +182,7 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
     if (candidate.status === S.AGUARDANDO && toMillis(candidate.expiraEm) > now()) {
       const config = await obterConfig(empresaId);
       if (!Number.isFinite(toMillis(candidate.agendadoPara)) || toMillis(candidate.agendadoPara) - config.aceiteAntecedenciaMin * 60_000 > now()) throw badRequest('Este pedido ainda não foi liberado para aceite');
-      if (!await disponibilidade(empresaId, user)) throw badRequest('Faça o check-in do turno para aceitar pedidos');
+      if (!await disponibilidade(empresaId, user)) throw forbidden('Camareira indisponível');
       const room = await tenantCollection(empresaId, 'quartos').doc(candidate.quartoId).get();
       if (!room.exists || room.data().ativo === false) throw notFound('Quarto indisponível');
       await vinculo({ empresaId, quarto: { id: room.id, ...room.data() } }, candidate);
@@ -195,7 +195,7 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
       if (p.status !== S.AGUARDANDO || toMillis(p.expiraEm) <= now()) throw conflict('Este pedido já foi aceito ou não está mais disponível');
       if (p.hospedagemId !== candidate.hospedagemId || p.ocupacaoVersao !== candidate.ocupacaoVersao) throw conflict('A hospedagem deste pedido foi alterada');
       if (!Number.isFinite(toMillis(p.agendadoPara)) || toMillis(p.agendadoPara) - configAtual(config.data()).aceiteAntecedenciaMin * 60_000 > now()) throw badRequest('Este pedido ainda não foi liberado para aceite');
-      if (!disponivel) throw badRequest('Faça o check-in do turno para aceitar pedidos');
+      if (!disponivel) throw forbidden('Camareira indisponível');
       const profile = await tx.get(db.collection('usuarios').doc(user.uid));
       const lead = configAtual(config.data()).lembreteAntecedenciaMin;
       tx.update(ref, { status: S.ACEITO, camareiraId: user.uid, camareiraNome: profile.data().nome,

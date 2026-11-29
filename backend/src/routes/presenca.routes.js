@@ -9,7 +9,7 @@ const gestao = requireRole(ROLES.SUPER_ADMIN, ROLES.GESTOR);
 const camareira = requireRole(ROLES.CAMAREIRA);
 router.use(authenticate, resolveTenant);
 
-// Camareira: o próprio turno
+// Legacy compatibility only; these endpoints do not control the operation.
 router.get('/eu', camareira, asyncHandler(async (req, res) => {
   res.json(await svc.minhaPresenca(req.empresaId, req.user.uid));
 }));
@@ -20,7 +20,7 @@ router.post('/checkout', camareira, asyncHandler(async (req, res) => {
   res.json(await svc.checkout(req.empresaId, req.user.uid));
 }));
 
-// Gestor: painel, histórico e encerrar turno de quem esqueceu
+// Legacy management reads are retained without assigning work.
 router.get('/', gestao, asyncHandler(async (req, res) => {
   res.json(await svc.painel(req.empresaId));
 }));

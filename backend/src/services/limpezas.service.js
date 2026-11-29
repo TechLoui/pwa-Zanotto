@@ -6,22 +6,20 @@
  *         "manual" (gestor) ou "artax" (alguém marcou a unidade como suja no Artax).
  * Cada quarto tem no máximo uma limpeza ativa (quarto.limpezaAtivaId).
  *
- * Atribuição: RODÍZIO JUSTO entre as camareiras em turno (ver distribuicao.js).
- * Sem ninguém em turno, a limpeza fica na fila (camareiraId = null) e é distribuída
- * no próximo check-in. Não existe "dona" fixa do quarto.
+ * Atribuição: a primeira camareira que assume a demanda fica responsável.
+ * Não há turno nem rodízio. Demandas novas aguardam aceite, sem responsável.
  *
  * Artax: ao abrir → status dirty + ordem de serviço; ao concluir → fecha a ordem (unidade clean).
  */
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { ROLES } from '../config/roles.js';
 import { docToJson, inicioDoDia, fimDoDia } from '../utils/serialize.js';
-import { badRequest, forbidden, notFound } from '../utils/httpError.js';
+import { badRequest, forbidden, notFound, HttpError } from '../utils/httpError.js';
 import { STATUS_APP, agoraArtax } from './artax/adapter.js';
 import { artaxAbrirLimpeza, artaxCriarOrdem, artaxConcluirLimpeza } from './integracao.service.js';
 import { enviarWhatsApp, mensagemNovaLimpeza } from './notificacao.service.js';
 import { valorDaLimpeza } from './financeiro.service.js';
 import { obterConfig as obterConfigOperacao } from './operacao.service.js';
-import { prepararEscolha, ajustarContagem, diaAtual, presencaCol } from './distribuicao.js';
 import { createRoomQueue, reconciliationAction } from './artax/reconciliation.js';
 import { resolverSnapshot } from './servicos.service.js';
 import { normalizarServicoLimpeza } from './servicos.validation.js';
@@ -105,11 +103,11 @@ export async function reconciliarPendenciasArtax(empresaId) {
   return { reconciliadas, quartosBloqueados: new Set(docs.map(limpeza => limpeza.quartoId)) };
 }
 
-const camposAtribuicao = (camareira, dia, modo) => ({
+const camposAtribuicao = (camareira, modo) => ({
   camareiraId: camareira?.uid || null,
   camareiraNome: camareira?.nome || null,
   atribuidaEm: camareira ? FieldValue.serverTimestamp() : null,
-  distribuicaoDia: camareira ? dia : null,
+  distribuicaoDia: null,
   atribuicao: camareira ? modo : null,
 });
 
@@ -123,7 +121,7 @@ async function avisar(empresaId, limpezaId, camareira, limpeza) {
 }
 
 /**
- * Abre uma solicitação de limpeza para o quarto e já sorteia a camareira.
+ * Abre uma solicitação de limpeza sem atribuição automática.
  * chaveUnica evita duplicar (ex.: "checkout_<reservaId>_<quarto>").
  * Retorna { limpeza, criada: boolean }.
  */
@@ -137,7 +135,6 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
     if (!quartoDoc.exists) throw notFound('Quarto não encontrado');
     const quarto = { id: quartoDoc.id, ...quartoDoc.data() };
     const existente = chaveUnica ? await tx.get(novaRef) : null;
-    const escolha = await prepararEscolha(tx, empresaId);
 
     if (existente?.exists) return { id: existente.id, criada: false, quarto };
     if (quarto.limpezaAtivaId) return { id: quarto.limpezaAtivaId, criada: false, quarto };
@@ -152,13 +149,12 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       // Uma alteração no catálogo não pode interromper check-outs automáticos.
       permitirInativo: !servicoId && ['checkout', 'artax'].includes(origem),
     });
-    const camareira = escolha.escolher();
     tx.set(novaRef, {
       quartoId,
       quartoNumero: quarto.numero,
       quartoTipo: quarto.tipo || null,
       ...servico,
-      ...camposAtribuicao(camareira, escolha.dia, 'automatica'),
+      ...camposAtribuicao(null),
       origem,
       observacao: observacao || null,
       status: STATUS.PENDENTE,
@@ -173,61 +169,70 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       artaxVersao: 1,
       artaxTentativas: 0,
     });
-    ajustarContagem(tx, empresaId, escolha.dia, camareira?.uid, 1);
     tx.update(quartoRef, {
       statusLimpeza: STATUS_APP.SUJO, limpezaAtivaId: novaRef.id,
       limpezaRevisao: FieldValue.increment(1),
       artaxPendenteLimpezaId: quarto.artaxId ? novaRef.id : null,
     });
-    return { id: novaRef.id, criada: true, quarto, camareira, servico };
+    return { id: novaRef.id, criada: true, quarto, servico };
   });
 
   if (resultado.ignorada) return { limpeza: null, criada: false, ignorada: resultado.ignorada };
   if (resultado.criada) {
     await sincronizarLimpezaArtax(empresaId, resultado.id, quartoId);
-    await avisar(empresaId, resultado.id, resultado.camareira, {
-      quartoNumero: resultado.quarto.numero, origem, observacao, ...resultado.servico,
-    });
   }
   return { limpeza: await buscar(empresaId, resultado.id), criada: resultado.criada };
 }
 
-/**
- * Sorteia (de novo) a camareira de uma limpeza pendente.
- * - excluir: camareira que está saindo do turno (a limpeza dela vai para outra).
- * Retorna a camareira escolhida ou null (ficou na fila).
- */
-export async function atribuirAutomaticamente(empresaId, limpezaId, { excluir } = {}) {
-  const ref = limpezas(empresaId).doc(limpezaId);
-  const r = await db.runTransaction(async (tx) => {
-    const doc = await tx.get(ref);
-    const escolha = await prepararEscolha(tx, empresaId);
-    if (!doc.exists) return null;
-    const l = doc.data();
-    if (l.status !== STATUS.PENDENTE) return null;
-    if (excluir ? l.camareiraId !== excluir : l.camareiraId) return null; // alguém já mexeu
-
-    const nova = escolha.escolher({ excluir });
-    if (!nova && !l.camareiraId) return null; // continua na fila
-    ajustarContagem(tx, empresaId, l.distribuicaoDia, l.camareiraId, -1);
-    ajustarContagem(tx, empresaId, escolha.dia, nova?.uid, 1);
-    tx.update(ref, camposAtribuicao(nova, escolha.dia, 'automatica'));
-    return { nova, limpeza: l };
+/** First claimant wins, in the same transaction as the room's active pointer. */
+export async function assumir(empresaId, quartoId, user) {
+  if (user.role !== ROLES.CAMAREIRA) throw forbidden('Somente camareiras podem assumir demandas');
+  if (typeof quartoId !== 'string' || !quartoId || quartoId.length > 128 || quartoId.includes('/') || ['.', '..'].includes(quartoId)) throw badRequest('Quarto inválido');
+  const quartoRef = quartos(empresaId).doc(quartoId), novaRef = limpezas(empresaId).doc();
+  const result = await db.runTransaction(async tx => {
+    const [quartoDoc, profile] = await Promise.all([tx.get(quartoRef), tx.get(db.collection('usuarios').doc(user.uid))]);
+    const camareira = profile.data();
+    if (!profile.exists || camareira.empresaId !== empresaId || camareira.role !== ROLES.CAMAREIRA || camareira.ativo === false) throw forbidden('Camareira indisponível');
+    if (!quartoDoc.exists || quartoDoc.data().ativo === false) throw notFound('Quarto indisponível');
+    const quarto = quartoDoc.data();
+    if (quarto.limpezaAtivaId) {
+      const ref = limpezas(empresaId).doc(quarto.limpezaAtivaId), doc = await tx.get(ref), atual = doc.data();
+      if (!doc.exists || atual.quartoId !== quartoId || ![STATUS.PENDENTE, STATUS.EM_ANDAMENTO].includes(atual.status)) throw new HttpError(409, 'A demanda deste quarto foi alterada. Atualize o mapa.');
+      if (atual.camareiraId === user.uid) return { id: ref.id, criada: false, assumida: false };
+      if (atual.camareiraId || atual.status !== STATUS.PENDENTE) throw new HttpError(409, 'Outra camareira já assumiu esta demanda');
+      tx.update(ref, camposAtribuicao({ uid: user.uid, nome: camareira.nome }, 'aceite'));
+      return { id: ref.id, criada: false, assumida: true };
+    }
+    if (quarto.statusLimpeza !== STATUS_APP.SUJO) throw badRequest('Este quarto não tem demanda de limpeza disponível');
+    const servico = await resolverSnapshot(empresaId, 'limpeza', quarto, tx, { permitirInativo: true });
+    tx.create(novaRef, {
+      quartoId, quartoNumero: quarto.numero, quartoTipo: quarto.tipo || null, ...servico,
+      ...camposAtribuicao({ uid: user.uid, nome: camareira.nome }, 'aceite'),
+      origem: 'manual', observacao: null, status: STATUS.PENDENTE,
+      solicitadoPor: user.uid, solicitadoEm: FieldValue.serverTimestamp(), iniciadoEm: null,
+      concluidoEm: null, valor: null, pago: false, artaxOrdemData: null,
+      // Reserving a dirty room is local. Opening governance waits for iniciar().
+      artaxPendente: false, artaxVersao: 0, artaxTentativas: 0,
+    });
+    tx.update(quartoRef, { limpezaAtivaId: novaRef.id, limpezaRevisao: FieldValue.increment(1) });
+    return { id: novaRef.id, criada: true, assumida: true };
   });
-  if (r?.nova) await avisar(empresaId, limpezaId, r.nova, r.limpeza);
-  return r?.nova || null;
+  return { limpeza: await buscar(empresaId, result.id), criada: result.criada, assumida: result.assumida };
 }
 
-/** Distribui as limpezas que estão na fila (sem camareira), das mais antigas para as mais novas. */
-export async function distribuirFila(empresaId) {
-  const snap = await limpezas(empresaId).where('status', '==', STATUS.PENDENTE).where('camareiraId', '==', null).get();
-  const fila = snap.docs.map(docToJson).sort((a, b) => String(a.solicitadoEm).localeCompare(String(b.solicitadoEm)));
-  let distribuidas = 0;
-  for (const l of fila) {
-    if (await atribuirAutomaticamente(empresaId, l.id)) distribuidas++;
-    else break; // ninguém disponível
+/** Deactivation returns only pending work to the shared queue; never redistributes. */
+export async function liberarPendentesDaCamareira(empresaId, uid) {
+  const snapshot = await limpezas(empresaId).where('status', '==', STATUS.PENDENTE).where('camareiraId', '==', uid).get();
+  let liberadas = 0;
+  for (const doc of snapshot.docs) {
+    const released = await db.runTransaction(async tx => {
+      const current = await tx.get(doc.ref);
+      if (!current.exists || current.data().status !== STATUS.PENDENTE || current.data().camareiraId !== uid) return false;
+      tx.update(doc.ref, camposAtribuicao(null)); return true;
+    });
+    if (released) liberadas++;
   }
-  return distribuidas;
+  return liberadas;
 }
 
 export async function buscar(empresaId, id) {
@@ -274,6 +279,7 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
       tx.update(quartoRef, {
         statusLimpeza: statusQuarto,
         limpezaRevisao: FieldValue.increment(1),
+        ...(para === STATUS.EM_ANDAMENTO && patch.artaxPendente ? { artaxPendenteLimpezaId: l.id } : {}),
         ...(para === STATUS.CONCLUIDA || para === STATUS.CANCELADA ? { limpezaAtivaId: null } : {}),
         ...(para === STATUS.CONCLUIDA || para === STATUS.CANCELADA
           ? { artaxPendenteLimpezaId: quarto.artaxId ? l.id : null } : {}),
@@ -283,7 +289,7 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
   });
 }
 
-/** At the scheduled time only: accepted guest work bypasses the random rotation. */
+/** At the scheduled time only: the first guest claimant remains responsible. */
 export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
   if (user.role !== ROLES.CAMAREIRA) throw forbidden('Somente a camareira responsável pode iniciar este pedido');
   const pedidoRef = tenantCollection(empresaId, 'pedidos_quarto').doc(pedidoId);
@@ -300,27 +306,24 @@ export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
     if (!pedido.agendadoPara?.toMillis || pedido.agendadoPara.toMillis() > now) throw badRequest('Aguarde o horário agendado para iniciar');
     if (!pedido.expiraEm?.toMillis || pedido.expiraEm.toMillis() <= now) throw badRequest('A hospedagem deste pedido não está mais válida');
     const quartoRef = quartos(empresaId).doc(pedido.quartoId);
-    const [quartoDoc, usuarioDoc, presenca] = await Promise.all([
-      tx.get(quartoRef), tx.get(db.collection('usuarios').doc(user.uid)), tx.get(presencaCol(empresaId).doc(user.uid)),
+    const [quartoDoc, usuarioDoc] = await Promise.all([
+      tx.get(quartoRef), tx.get(db.collection('usuarios').doc(user.uid)),
     ]);
     const q = quartoDoc.data(), u = usuarioDoc.data();
     if (!quartoDoc.exists || q.ativo === false) throw notFound('Quarto indisponível');
     if (!usuarioDoc.exists || u.empresaId !== empresaId || u.role !== ROLES.CAMAREIRA || u.ativo === false) throw forbidden('Camareira indisponível');
-    if (!presenca.exists || !presenca.data().disponivel) throw badRequest('Faça o check-in do turno para começar');
     if (q.limpezaAtivaId) throw badRequest('O quarto já tem outro serviço em execução');
     if (existente.exists) throw badRequest('Este pedido já possui uma execução registrada');
-    const dia = diaAtual();
     tx.create(limpezaRef, {
       quartoId: pedido.quartoId, quartoNumero: q.numero, quartoTipo: q.tipo || null,
       servicoId: pedido.servicoId, servicoNome: pedido.servicoNome, valorAplicado: pedido.valorAplicado,
-      ...camposAtribuicao({ uid: user.uid, nome: u.nome }, dia, 'aceite_hospede'),
+      ...camposAtribuicao({ uid: user.uid, nome: u.nome }, 'aceite_hospede'),
       pedidoQuartoId: pedidoId, agendadoPara: pedido.agendadoPara,
       origem: 'hospede', observacao: pedido.observacao || null, status: STATUS.EM_ANDAMENTO,
       solicitadoPor: 'hospede', solicitadoEm: pedido.solicitadoEm, iniciadoEm: FieldValue.serverTimestamp(),
       concluidoEm: null, valor: null, pago: false, artaxOrdemData: null,
       artaxPendente: Boolean(q.artaxId), artaxVersao: 1, artaxTentativas: 0,
     });
-    ajustarContagem(tx, empresaId, dia, user.uid, 1);
     tx.update(quartoRef, { statusLimpeza: STATUS_APP.EM_LIMPEZA, limpezaAtivaId: limpezaRef.id,
       limpezaRevisao: FieldValue.increment(1), artaxPendenteLimpezaId: q.artaxId ? limpezaRef.id : null });
     tx.update(pedidoRef, { status: 'em_atendimento', limpezaId: limpezaRef.id, iniciadoEm: FieldValue.serverTimestamp(),
@@ -332,21 +335,15 @@ export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
   return buscar(empresaId, limpezaRef.id);
 }
 
-async function exigirTurno(empresaId, user) {
-  if (user.role !== ROLES.CAMAREIRA) return;
-  const p = await presencaCol(empresaId).doc(user.uid).get();
-  if (!p.exists || !p.data().disponivel) throw badRequest('Faça o check-in do turno para começar a limpar');
-}
-
 export async function iniciar(empresaId, id, user) {
   garantirAcesso(user, await buscar(empresaId, id)); // 403 antes de qualquer outra regra
-  await exigirTurno(empresaId, user);
-  await transicionar(empresaId, id, user, {
+  const { limpeza, quarto } = await transicionar(empresaId, id, user, {
     de: [STATUS.PENDENTE],
     para: STATUS.EM_ANDAMENTO,
     statusQuarto: STATUS_APP.EM_LIMPEZA,
-    extra: () => ({ iniciadoEm: FieldValue.serverTimestamp() }),
+    extra: (l, q) => ({ iniciadoEm: FieldValue.serverTimestamp(), ...(l.artaxVersao === 0 ? { artaxPendente: Boolean(q?.artaxId), artaxVersao: 1 } : {}) }),
   });
+  if (limpeza.artaxVersao === 0 && quarto?.artaxId) await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
   return buscar(empresaId, id);
 }
 
@@ -388,8 +385,6 @@ export async function cancelar(empresaId, id, user) {
       canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid,
       artaxPendente: Boolean(q?.artaxId), artaxVersao: FieldValue.increment(1),
     }),
-    // limpeza cancelada não conta no rodízio
-    aoGravar: (tx, l) => ajustarContagem(tx, empresaId, l.distribuicaoDia, l.camareiraId, -1),
   });
   await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
   return buscar(empresaId, id);
@@ -416,10 +411,7 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId } = {}) {
       ? await resolverSnapshot(empresaId, servicoId, { tipo: atual.quartoTipo }, tx) : {};
     const atribuicao = {};
     if (camareiraId !== undefined && camareiraId !== (atual.camareiraId || null)) {
-      const dia = diaAtual();
-      ajustarContagem(tx, empresaId, atual.distribuicaoDia, atual.camareiraId, -1);
-      ajustarContagem(tx, empresaId, dia, camareira?.uid, 1);
-      Object.assign(atribuicao, camposAtribuicao(camareira, dia, 'manual'));
+      Object.assign(atribuicao, camposAtribuicao(camareira, 'manual'));
     }
     const alterada = Boolean(Object.keys(atribuicao).length || Object.keys(servico).length);
     if (alterada) tx.update(ref, { ...atribuicao, ...servico });

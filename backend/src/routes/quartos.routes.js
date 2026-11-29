@@ -6,14 +6,15 @@ import { env } from '../config/env.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as svc from '../services/quartos.service.js';
 
-// Quartos são gerenciados pelo gestor. A camareira não tem quartos fixos:
-// ela recebe limpezas pelo rodízio (ver services/distribuicao.js).
+// Everyone can inspect the shared operation map; only management changes rooms/QR.
 const router = Router();
-router.use(authenticate, resolveTenant, requireRole(ROLES.SUPER_ADMIN, ROLES.GESTOR));
+router.use(authenticate, resolveTenant);
 
 router.get('/', asyncHandler(async (req, res) => {
-  res.json(await svc.listar(req.empresaId));
+  res.json(await svc.listar(req.empresaId, { camareira: req.user.role === ROLES.CAMAREIRA }));
 }));
+
+router.use(requireRole(ROLES.SUPER_ADMIN, ROLES.GESTOR));
 
 router.get('/:id', asyncHandler(async (req, res) => {
   res.json(await svc.buscar(req.empresaId, req.params.id));

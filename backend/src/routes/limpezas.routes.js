@@ -12,6 +12,11 @@ router.use(authenticate, resolveTenant);
 
 const ehCamareira = (req) => req.user.role === ROLES.CAMAREIRA;
 
+router.post('/assumir', requireRole(ROLES.CAMAREIRA), asyncHandler(async (req, res) => {
+  const result = await svc.assumir(req.empresaId, req.body?.quartoId, req.user);
+  res.status(result.criada ? 201 : 200).json(result);
+}));
+
 // Regras (mínimo de fotos para finalizar) — camareira lê, gestor altera
 router.get('/regras', asyncHandler(async (req, res) => {
   res.json(await operacao.obterConfig(req.empresaId));
