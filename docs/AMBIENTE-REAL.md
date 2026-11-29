@@ -262,3 +262,13 @@ conexão, mensagem ou escrita real. Backend permaneceu no deploy
 Pacote PHP atual: `../output/pwa-frontend-hostinger-whatsapp-organizado.zip`,
 93 arquivos; envio à Hostinger continua pendente. Evidência:
 [seções do WhatsApp](VALIDACAO-WHATSAPP-SECOES-2026-11-29.json).
+
+## Abas sem blocos de apresentação
+
+Frontend `cfa6e20` remove as apresentações iniciais das 12 páginas privadas,
+incluindo os perfis de gestão e camareira. Os botões ficam em uma barra compacta
+e os títulos acessíveis não ocupam espaço visual. **33/33 conferências de
+interface aprovadas**, com SDK/API simulados; nenhum dado real foi alterado.
+Pacote PHP atual: `../output/pwa-frontend-hostinger-paineis-compactos.zip`,
+93 arquivos. Publicação na Hostinger permanece pendente. Evidência:
+[abas compactas](VALIDACAO-ABAS-COMPACTAS-2026-11-29.json).

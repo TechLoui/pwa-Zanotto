@@ -1,0 +1,761 @@
+{
+  "date": "2026-11-29",
+  "branch": "feat/casa-zanotto-php",
+  "frontendRevision": "cfa6e20",
+  "scope": "Remove introductory visual blocks from all12privatepages while preserving accessibleheadings and functionalactions. Publiclogin/guest/errorviews and modal/cardheadings excluded.",
+  "qa": {
+    "scope": "Actual local PHP/JavaScript in isolated Chrome with Firebase SDK/API mocked. No credentials, external API/PMS requests or production writes. Intro removal visual/toolbar checks only.",
+    "passed": 33,
+    "failed": 0,
+    "results": [
+      {
+        "name": "gestor inicio sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Visão geral",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 3,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor quartos sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Quartos da casa",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 3,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor servicos sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Serviços",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 4,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor financeiro sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Financeiro",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 4,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor equipe sem apresentação em 390px",
+        "passed": true,
+        "modalControlsPreserved": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Nossa equipe",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor configuracoes sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Configurações",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor catalogo sem apresentação em 390px",
+        "passed": true,
+        "modalControlsPreserved": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Catálogo de serviços",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor whatsapp sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "WhatsApp",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor artax sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Integração Artax",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor perfil sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Perfil da propriedade",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 1,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor pedidos sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Serviço de quarto",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 3,
+        "mockWrites": 0
+      },
+      {
+        "name": "super_admin propriedades sem apresentação em 390px",
+        "passed": true,
+        "modalControlsPreserved": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Propriedades",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 3,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira inicio sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Meu dia",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 7,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira quartos sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Quartos da casa",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira historico sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Meu histórico",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira valores sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Meus recebimentos",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira pedidos sem apresentação em 390px",
+        "passed": true,
+        "details": {
+          "viewport": 390,
+          "scrollWidth": 390,
+          "activeH1": [
+            {
+              "text": "Pedidos dos hóspedes",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor inicio sem apresentação em 320px",
+        "passed": true,
+        "details": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "activeH1": [
+            {
+              "text": "Visão geral",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 3,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor servicos sem apresentação em 320px",
+        "passed": true,
+        "details": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "activeH1": [
+            {
+              "text": "Serviços",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 4,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor equipe sem apresentação em 320px",
+        "passed": true,
+        "details": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "activeH1": [
+            {
+              "text": "Nossa equipe",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor catalogo sem apresentação em 320px",
+        "passed": true,
+        "details": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "activeH1": [
+            {
+              "text": "Catálogo de serviços",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor whatsapp sem apresentação em 320px",
+        "passed": true,
+        "details": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "activeH1": [
+            {
+              "text": "WhatsApp",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira inicio sem apresentação em 320px",
+        "passed": true,
+        "details": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "activeH1": [
+            {
+              "text": "Meu dia",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 7,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira historico sem apresentação em 320px",
+        "passed": true,
+        "details": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "activeH1": [
+            {
+              "text": "Meu histórico",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira valores sem apresentação em 320px",
+        "passed": true,
+        "details": {
+          "viewport": 320,
+          "scrollWidth": 320,
+          "activeH1": [
+            {
+              "text": "Meus recebimentos",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor inicio sem apresentação em 1366px",
+        "passed": true,
+        "details": {
+          "viewport": 1366,
+          "scrollWidth": 1366,
+          "activeH1": [
+            {
+              "text": "Visão geral",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 3,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor servicos sem apresentação em 1366px",
+        "passed": true,
+        "details": {
+          "viewport": 1366,
+          "scrollWidth": 1366,
+          "activeH1": [
+            {
+              "text": "Serviços",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 4,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor equipe sem apresentação em 1366px",
+        "passed": true,
+        "details": {
+          "viewport": 1366,
+          "scrollWidth": 1366,
+          "activeH1": [
+            {
+              "text": "Nossa equipe",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor catalogo sem apresentação em 1366px",
+        "passed": true,
+        "details": {
+          "viewport": 1366,
+          "scrollWidth": 1366,
+          "activeH1": [
+            {
+              "text": "Catálogo de serviços",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "gestor whatsapp sem apresentação em 1366px",
+        "passed": true,
+        "details": {
+          "viewport": 1366,
+          "scrollWidth": 1366,
+          "activeH1": [
+            {
+              "text": "WhatsApp",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira inicio sem apresentação em 1366px",
+        "passed": true,
+        "details": {
+          "viewport": 1366,
+          "scrollWidth": 1366,
+          "activeH1": [
+            {
+              "text": "Meu dia",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 7,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira historico sem apresentação em 1366px",
+        "passed": true,
+        "details": {
+          "viewport": 1366,
+          "scrollWidth": 1366,
+          "activeH1": [
+            {
+              "text": "Meu histórico",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      },
+      {
+        "name": "camareira valores sem apresentação em 1366px",
+        "passed": true,
+        "details": {
+          "viewport": 1366,
+          "scrollWidth": 1366,
+          "activeH1": [
+            {
+              "text": "Meus recebimentos",
+              "width": 1,
+              "height": 1,
+              "position": "absolute",
+              "clipPath": "inset(50%)",
+              "display": "block"
+            }
+          ],
+          "rows": [],
+          "openDialogs": 0
+        },
+        "applicationApiReads": 2,
+        "mockWrites": 0
+      }
+    ]
+  },
+  "syntax": {
+    "privatePhpPages": 12,
+    "php": "PASS",
+    "motionModule": "PASS"
+  },
+  "hostingBundle": {
+    "file": "../output/pwa-frontend-hostinger-paineis-compactos.zip",
+    "files": 93,
+    "hashesVerified": 92,
+    "sourceFilesByteIdentical": 87,
+    "sha256": "de40ff3040319005be463bdbf86d29912bbdfaa491eb7be7b6883db019e461b4",
+    "frontendUploaded": false,
+    "privateFilesExcluded": true
+  },
+  "productionActions": {
+    "applicationWrites": 0,
+    "pmsRequests": 0,
+    "messagesSent": 0
+  }
+}

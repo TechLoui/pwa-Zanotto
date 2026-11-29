@@ -13,7 +13,7 @@ bloqueados por fotos foram testados no Firebase/Storage reais, em dados temporá
 
 **Ambiente de 29/11/2026:** backend `2c4de2f`, deploy Railway
 `76551f6d-0b78-4985-9cd8-a074604fd8ac` SUCCESS, uma réplica.
-Frontend revisado em `d90ff30`, enviado à branch de trabalho.
+Frontend revisado em `cfa6e20`, enviado à branch de trabalho.
 O frontend PHP local
 usou essa API publicada para primeiro aceite, início sem turno, câmera, fotos,
 finalização e histórico. Nenhuma consulta PMS, alteração de
@@ -22,7 +22,7 @@ quarto da Casa ou mensagem foi feita para essa validação.
 O frontend PHP local usa o backend publicado no Railway e os dados reais da
 Casa Zanotto. O frontend em `app.grupozanotto.com.br`, na Hostinger, ainda não
 foi homologado. O pacote mais recente preparado é
-`output/pwa-frontend-hostinger-whatsapp-organizado.zip`, fora da pasta do repositório,
+`output/pwa-frontend-hostinger-paineis-compactos.zip`, fora da pasta do repositório,
 com 93 arquivos e sem credenciais privadas.
 
 ### Situação por fluxo
@@ -105,6 +105,13 @@ ou pagamentos fictícios na Casa.
 
 ### Resultado dos testes disponíveis
 
+- **Abas sem apresentação: 33/33 conferências de interface aprovadas.** As 12
+  páginas privadas, incluindo as versões de gestão e camareira, abrem nos
+  controles e no conteúdo. Foram retirados chamada, título visual grande e
+  descrição inicial; títulos acessíveis não ocupam espaço. Botões de atualizar,
+  cadastrar e exportar continuam disponíveis. Conferidos celular/desktop,
+  modais e ausência de erros JavaScript, sem consultas ou escritas reais.
+
 - **Organização do WhatsApp: 41/41 cenários de interface aprovados**, incluindo
   as três seções em 320/390/768/1366 px, teclado, rascunho de preferência, QR,
   estados da conexão, intervalos, erros, suspensão e BFCache. Trocar de seção
@@ -152,7 +159,8 @@ ou pagamentos fictícios na Casa.
   eram reais. WhatsApp/serviço operacional com Artax não foram homologados nessa rodada.
 
 As contagens de rodadas históricas e regressões não são somadas entre si.
-Evidências: [organização do WhatsApp](VALIDACAO-WHATSAPP-SECOES-2026-11-29.json),
+Evidências: [abas compactas](VALIDACAO-ABAS-COMPACTAS-2026-11-29.json),
+[organização do WhatsApp](VALIDACAO-WHATSAPP-SECOES-2026-11-29.json),
 [produtividade por suíte](VALIDACAO-PRECOS-SUITE-2026-11-29.json),
 [painel e recebimentos da camareira](VALIDACAO-PAINEL-CAMAREIRA-2026-11-29.json),
 [sessão e mínimo](VALIDACAO-SESSAO-CONTADOR-2026-11-29.json),
