@@ -1,0 +1,119 @@
+{
+  "data": "2026-11-29",
+  "revisaoAplicacao": "1ae9df23998cf9404eb3291e9ec43a229379e86c",
+  "branch": "feat/casa-zanotto-php",
+  "mainPreservada": "e10df5d05755ad24ec83e7cd102beaeb20de29e2",
+  "regras": {
+    "equipe": "Tipos operacionais configuráveis; Camareira preserva os acessos anteriores. Não foram cadastrados exemplos na base real.",
+    "quartosEHospedes": "Somente Camareira. Quem assume primeiro fica responsável; sem turno ou rodízio.",
+    "areas": "Sempre direcionadas a uma pessoa, adicional zero, sem fila pública.",
+    "avulsas": "Sempre direcionadas; título, orientações, local opcional, mínimo e valor opcional. Não exigem cadastro de área ou serviço recorrente.",
+    "fila": "Uma execução por pessoa. Novas tarefas aguardam na fila pessoal até concluir ou ter cancelamento aprovado.",
+    "valorZero": "Avulsa sem adicional permanece no histórico e na produtividade, sem gerar dívida no Financeiro.",
+    "pagamento": "Concluídos remunerados de quartos e avulsas compartilham o Financeiro; baixa e reversão têm histórico. Não é transferência bancária.",
+    "compatibilidade": "Contas existentes, valores históricos e execução própria já iniciada são preservados. Troca de tipo não autoriza assumir novos quartos."
+  },
+  "testes": {
+    "backendUnitarios": {
+      "passaram": 201,
+      "falharam": 0,
+      "comando": "node --test test/*.unit.test.js",
+      "evidenciaLocal": "../tmp/manual-zanotto/backend-unit-final.log"
+    },
+    "frontendUnitarios": {
+      "passaram": 21,
+      "falharam": 0,
+      "comando": "node --experimental-vm-modules --test frontend/test/api-context.test.mjs frontend/test/employee-policy.test.mjs frontend/test/productivity-pdf.test.mjs",
+      "evidenciaLocal": "../tmp/manual-zanotto/frontend-unit-final.log"
+    },
+    "backendEmuladores": {
+      "passaram": 58,
+      "falharam": 0,
+      "arquivos": [
+        "tipos-funcionario.e2e.test.js",
+        "funcionarios-avulsas.e2e.test.js",
+        "demandas.e2e.test.js",
+        "demandas-fotos.e2e.test.js",
+        "execucao-ativa.e2e.test.js",
+        "financeiro-avulsas.e2e.test.js"
+      ],
+      "evidenciaLocal": "../tmp/manual-zanotto/backend-e2e-final.log",
+      "ultimaAlteracaoFinanceira": "Os 9 testes de financeiro-avulsas foram repetidos após o ajuste final de adicional zero, todos aprovados; não são 9 casos adicionais.",
+      "evidenciaFinanceiraFinal": "../tmp/manual-zanotto/finance-e2e-final.log",
+      "isolamento": "Projeto demo local, Auth/Firestore emuladas e bloqueio de transporte externo."
+    },
+    "navegadorChrome": {
+      "equipeETarefas": 12,
+      "financeiroERelatorio": 5,
+      "falhas": 0,
+      "largurasFinanceiro": [320, 390, 1366],
+      "evidenciasLocais": [
+        "../tmp/manual-zanotto/employee-browser-final.log",
+        "../tmp/manual-zanotto/finance-ui-qa.json"
+      ],
+      "isolamento": "Frontend PHP e módulos reais; Firebase SDK e API simulados. Sem escrita real, mensagem WhatsApp ou chamada Artax. Não substitui teste em aparelho físico."
+    },
+    "producaoSomenteLeitura": {
+      "passou": true,
+      "leituras": 10,
+      "loginsFirebase": 2,
+      "escritasDeNegocio": 0,
+      "chamadasArtax": 0,
+      "mensagensWhatsApp": 0,
+      "equipeExistentePreservada": true,
+      "evidenciaLocal": "../tmp/manual-zanotto/current-real-smoke-result.json",
+      "escopo": "Verificação da implantação de tipos/tarefas. Após os ajustes finais, a saúde do último deploy foi confirmada separadamente."
+    }
+  },
+  "publicacao": {
+    "railway": {
+      "status": "SUCCESS",
+      "deployment": "e73fdb80-0ee3-4562-9707-83c8a7b0dbe0",
+      "commit": "1ae9df23998cf9404eb3291e9ec43a229379e86c",
+      "healthHttp": 200,
+      "sincronizacaoArtaxAutomatica": false,
+      "log": "[sync] rotinas desativadas (JOBS_ENABLED=false)",
+      "chavesArtax": "Não alteradas."
+    },
+    "hostinger": {
+      "situacao": "Pacote pronto e auditado; envio à Hostinger não realizado nesta revisão.",
+      "dominio": "app.grupozanotto.com.br",
+      "pacote": "../output/pwa-frontend-hostinger-equipe-v24.zip",
+      "sha256": "e63dabb1aedbd57fa143e411d9e232328bbcc04f74ade232a64ec0510ac043e9",
+      "bytes": 2137868,
+      "cache": "zanotto-static-v24",
+      "arquivos": 138,
+      "hashesDoManifesto": 137,
+      "fontesComparadas": 132,
+      "auditoriaAprovada": true
+    }
+  },
+  "manual": {
+    "arquivo": "../output/pdf/Manual-da-operacao-Grupo-Zanotto.pdf",
+    "sha256": "7e977174ce1962824bd2c49c4f37c299aaa3a653d843868dcac091cd78d9e16b",
+    "bytes": 23347946,
+    "paginas": 143,
+    "capturas": 103,
+    "linksInternos": 162,
+    "marcadores": 46,
+    "blocosDeConteudo": 31,
+    "paginasRenderizadas": 143,
+    "hashesDeCapturasConferidos": 103,
+    "violacoesDeLimites": 0,
+    "revisaoVisual": "Todas as páginas em folhas de contato e páginas representativas em tamanho integral; revisão independente também aprovada.",
+    "dados": "Exemplos ilustrativos identificados; a prévia de câmera é um padrão de teste identificado na legenda.",
+    "arte": "Capa e ícones criados com ImageGen integrado, sem chave de API. Logo oficial preservada. Prompts exatos em ../output/manual-assets/prompts.json.",
+    "evidenciasLocais": [
+      "../tmp/manual-zanotto/final-audit.json",
+      "../tmp/manual-zanotto/independent-final-review.json",
+      "../tmp/manual-zanotto/render-audit.json"
+    ]
+  },
+  "limites": [
+    "O frontend público precisa receber o pacote v24 na Hostinger.",
+    "Esta revisão não conectou um telefone ao WhatsApp nem realizou disparos reais.",
+    "Não foram alterados status de quartos no Artax para os testes desta revisão.",
+    "Avisos sonoros dependem do navegador ativo e de permissão de reprodução; não equivalem a push com o app fechado.",
+    "Os tipos Jardineiro e Cozinheira das capturas são exemplos, não cadastros criados na base real."
+  ]
+}
