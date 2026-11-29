@@ -1,0 +1,26 @@
+import { Router } from 'express';
+import health from './health.routes.js';
+import authRoutes from './auth.routes.js';
+import empresas from './empresas.routes.js';
+import usuarios from './usuarios.routes.js';
+import quartos from './quartos.routes.js';
+import limpezas from './limpezas.routes.js';
+import financeiro from './financeiro.routes.js';
+import integracoes from './integracoes.routes.js';
+import publico from './publico.routes.js';
+import presenca from './presenca.routes.js';
+
+const router = Router();
+
+router.use('/health', health);
+router.use('/auth', authRoutes);
+router.use('/empresas', empresas);
+router.use('/usuarios', usuarios);
+router.use('/quartos', quartos);
+router.use('/limpezas', limpezas);
+router.use('/financeiro', financeiro);
+router.use('/integracoes', integracoes);
+router.use('/publico', publico);
+router.use('/presenca', presenca);
+
+export default router;

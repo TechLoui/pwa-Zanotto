@@ -1,0 +1,29 @@
+{
+  "name": "camareira-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch --env-file=.env src/server.js",
+    "seed:admin": "node --env-file=.env src/scripts/seedAdmin.js",
+    "test:e2e": "firebase emulators:exec --config ../firebase.json --project demo-camareira --only auth,firestore,storage \"node --test --test-reporter=spec test/\"",
+    "dev:emulators": "firebase emulators:start --config ../firebase.json --project demo-camareira --only auth,firestore,storage",
+    "dev:api": "node dev/setup.mjs && node --env-file=.env.dev dev/start-api.mjs"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2",
+    "helmet": "^8.0.0",
+    "morgan": "^1.10.0",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.37.0"
+  }
+}

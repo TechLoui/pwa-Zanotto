@@ -1,0 +1,14 @@
+{
+  "name": "Camareira",
+  "short_name": "Camareira",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f7f8",
+  "theme_color": "#1f6f78",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/assets/img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

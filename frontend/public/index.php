@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+
+$config = require __DIR__ . '/../app/config.php';
+require __DIR__ . '/../app/includes/helpers.php';
+
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$path = '/' . trim($path, '/');
+
+/**
+ * Rotas: caminho => [página, meta]
+ * meta.public = true  -> não exige login
+ * meta.roles  = [...] -> perfis que podem ver (vazio = qualquer logado)
+ * A checagem de login/perfil roda no navegador (Firebase Auth) e,
+ * de verdade, no backend — o front só esconde o que não é permitido.
+ */
+$gestao = ['super_admin', 'gestor'];
+$routes = [
+    '/'           => ['home',       ['title' => 'Início']],
+    '/login'      => ['login',      ['title' => 'Entrar', 'public' => true]],
+    '/quartos'    => ['quartos',    ['title' => 'Quartos', 'roles' => $gestao]],
+    '/limpezas'   => ['limpezas',   ['title' => 'Limpezas']],
+    '/usuarios'   => ['usuarios',   ['title' => 'Usuários', 'roles' => $gestao]],
+    '/financeiro' => ['financeiro', ['title' => 'Financeiro', 'roles' => $gestao]],
+    '/integracao' => ['integracao', ['title' => 'Integração Artax', 'roles' => $gestao]],
+    '/empresas'   => ['empresas',   ['title' => 'Empresas', 'roles' => ['super_admin']]],
+];
+
+if (isset($routes[$path])) {
+    [$page, $meta] = $routes[$path];
+    render($page, $meta);
+} elseif (preg_match('#^/q/([A-Za-z0-9_-]{10,64})$#', $path, $m)) {
+    // Página do hóspede (QR Code do quarto) — acesso avulso, sem login
+    render('hospede', ['title' => 'Solicitar limpeza', 'public' => true], ['qrToken' => $m[1]]);
+} else {
+    http_response_code(404);
+    render('404', ['title' => 'Não encontrado', 'public' => true]);
+}

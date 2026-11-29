@@ -1,0 +1,54 @@
+/**
+ * Rotas públicas (sem login) usadas pelo hóspede ao ler o QR Code do quarto.
+ * O token do QR identifica empresa + quarto; nada além do número do quarto é exposto.
+ */
+import { Router } from 'express';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { HttpError } from '../utils/httpError.js';
+import { resolverQr } from '../services/quartos.service.js';
+import { solicitar } from '../services/limpezas.service.js';
+import { db } from '../config/firebase.js';
+
+const router = Router();
+
+// Limite simples em memória: 1 solicitação por QR a cada 2 min por IP
+const ultimas = new Map();
+const INTERVALO_MS = 2 * 60 * 1000;
+function limitar(req, _res, next) {
+  const chave = `${req.ip}:${req.params.token}`;
+  const agora = Date.now();
+  if (agora - (ultimas.get(chave) || 0) < INTERVALO_MS) {
+    return next(new HttpError(429, 'Solicitação já enviada. Aguarde alguns minutos.'));
+  }
+  ultimas.set(chave, agora);
+  if (ultimas.size > 5000) ultimas.clear();
+  next();
+}
+
+async function nomeEmpresa(empresaId) {
+  const doc = await db.collection('empresas').doc(empresaId).get();
+  return doc.exists ? doc.data().nome : '';
+}
+
+router.get('/quarto/:token', asyncHandler(async (req, res) => {
+  const { empresaId, quarto } = await resolverQr(req.params.token);
+  res.json({
+    empresa: await nomeEmpresa(empresaId),
+    quarto: { numero: quarto.numero, nome: quarto.nome || null },
+    limpezaSolicitada: Boolean(quarto.limpezaAtivaId),
+  });
+}));
+
+router.post('/quarto/:token/solicitar-limpeza', limitar, asyncHandler(async (req, res) => {
+  const { empresaId, quarto } = await resolverQr(req.params.token);
+  const observacao = String(req.body?.observacao || '').slice(0, 300) || null;
+  const { criada } = await solicitar(empresaId, {
+    quartoId: quarto.id, origem: 'hospede', observacao, solicitadoPor: 'hospede',
+  });
+  res.status(criada ? 201 : 200).json({
+    ok: true,
+    mensagem: criada ? 'Limpeza solicitada! Nossa equipe já foi avisada.' : 'Já existe uma limpeza solicitada para este quarto.',
+  });
+}));
+
+export default router;

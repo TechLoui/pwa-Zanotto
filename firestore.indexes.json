@@ -1,0 +1,21 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "limpezas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "concluidoEm", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "limpezas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "camareiraId", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

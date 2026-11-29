@@ -1,0 +1,91 @@
+/**
+ * Fotos da limpeza (comprovação do quarto limpo).
+ *
+ * - Arquivos no Firebase Storage: empresas/{empresaId}/limpezas/{limpezaId}/{fotoId}.jpg
+ * - Metadados no próprio documento da limpeza: fotos: [{ id, path, tipo, tamanho, enviadoPor, enviadoEm }]
+ * - O navegador nunca acessa o Storage direto: para ver, o backend gera URL assinada (1h).
+ * - A camareira só envia/remove enquanto a limpeza está aberta (pendente/em andamento).
+ */
+import { db, bucket, tenantCollection } from '../config/firebase.js';
+import { ROLES } from '../config/roles.js';
+import { randomToken } from '../utils/crypto.js';
+import { badRequest, forbidden, notFound } from '../utils/httpError.js';
+
+export const MAX_FOTOS = 10;
+export const MAX_BYTES = 5 * 1024 * 1024;
+const ABERTAS = ['pendente', 'em_andamento'];
+
+const limpezaRef = (empresaId, id) => tenantCollection(empresaId, 'limpezas').doc(id);
+
+/** Detecta o tipo pelo conteúdo (não confia no Content-Type enviado). */
+export function detectarTipoImagem(buf) {
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { mime: 'image/jpeg', ext: 'jpg' };
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return { mime: 'image/png', ext: 'png' };
+  if (buf.length > 12 && buf.subarray(0, 4).toString() === 'RIFF' && buf.subarray(8, 12).toString() === 'WEBP') return { mime: 'image/webp', ext: 'webp' };
+  return null;
+}
+
+async function carregarParaEdicao(empresaId, id, user) {
+  const doc = await limpezaRef(empresaId, id).get();
+  if (!doc.exists) throw notFound('Limpeza não encontrada');
+  const l = doc.data();
+  if (user.role === ROLES.CAMAREIRA && l.camareiraId !== user.uid) throw forbidden('Esta limpeza não está atribuída a você');
+  if (!ABERTAS.includes(l.status)) throw badRequest('Limpeza já encerrada: não é possível alterar fotos');
+  return l;
+}
+
+export async function adicionarFoto(empresaId, limpezaId, user, buffer) {
+  if (!Buffer.isBuffer(buffer) || !buffer.length) throw badRequest('Envie a imagem no corpo da requisição');
+  if (buffer.length > MAX_BYTES) throw badRequest('Imagem maior que 5 MB');
+  const tipo = detectarTipoImagem(buffer);
+  if (!tipo) throw badRequest('Formato não suportado (use JPEG, PNG ou WebP)');
+
+  const l = await carregarParaEdicao(empresaId, limpezaId, user);
+  if ((l.fotos || []).length >= MAX_FOTOS) throw badRequest(`Máximo de ${MAX_FOTOS} fotos por limpeza`);
+
+  const fotoId = randomToken(9);
+  const path = `empresas/${empresaId}/limpezas/${limpezaId}/${fotoId}.${tipo.ext}`;
+  await bucket().file(path).save(buffer, { contentType: tipo.mime, resumable: false, metadata: { cacheControl: 'private, max-age=3600' } });
+
+  const foto = { id: fotoId, path, tipo: tipo.mime, tamanho: buffer.length, enviadoPor: user.uid, enviadoEm: new Date().toISOString() };
+  try {
+    await db.runTransaction(async (tx) => {
+      const ref = limpezaRef(empresaId, limpezaId);
+      const atual = (await tx.get(ref)).data();
+      if (!ABERTAS.includes(atual.status)) throw badRequest('Limpeza já encerrada');
+      if ((atual.fotos || []).length >= MAX_FOTOS) throw badRequest(`Máximo de ${MAX_FOTOS} fotos por limpeza`);
+      tx.update(ref, { fotos: [...(atual.fotos || []), foto] });
+    });
+  } catch (err) {
+    await bucket().file(path).delete({ ignoreNotFound: true }); // não deixa arquivo órfão
+    throw err;
+  }
+  return foto;
+}
+
+export async function removerFoto(empresaId, limpezaId, user, fotoId) {
+  await carregarParaEdicao(empresaId, limpezaId, user);
+  let removida = null;
+  await db.runTransaction(async (tx) => {
+    const ref = limpezaRef(empresaId, limpezaId);
+    const fotos = (await tx.get(ref)).data().fotos || [];
+    removida = fotos.find((f) => f.id === fotoId);
+    if (!removida) throw notFound('Foto não encontrada');
+    tx.update(ref, { fotos: fotos.filter((f) => f.id !== fotoId) });
+  });
+  await bucket().file(removida.path).delete({ ignoreNotFound: true });
+  return { removida: fotoId };
+}
+
+/** Fotos com URL assinada para exibir (válida por 1h). */
+export async function listarFotos(empresaId, limpezaId, user) {
+  const doc = await limpezaRef(empresaId, limpezaId).get();
+  if (!doc.exists) throw notFound('Limpeza não encontrada');
+  const l = doc.data();
+  if (user.role === ROLES.CAMAREIRA && l.camareiraId !== user.uid) throw forbidden();
+  const expires = Date.now() + 60 * 60 * 1000;
+  return Promise.all((l.fotos || []).map(async (f) => {
+    const [url] = await bucket().file(f.path).getSignedUrl({ action: 'read', expires });
+    return { id: f.id, tipo: f.tipo, enviadoEm: f.enviadoEm, url };
+  }));
+}

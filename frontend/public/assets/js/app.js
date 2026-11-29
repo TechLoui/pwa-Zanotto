@@ -1,0 +1,136 @@
+// Bootstrap de toda página: guarda de login, menu por perfil, PWA.
+import { currentUser, logout } from './auth.js';
+import { api } from './api.js';
+
+const page = window.APP_CONFIG.page;
+
+export const state = { usuario: null, empresa: null };
+
+let readyResolve;
+const ready = new Promise((r) => (readyResolve = r));
+/** Executa cb depois que o usuário e a empresa foram carregados. */
+export const onReady = (cb) => ready.then(() => cb(state));
+
+export function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
+
+export function toast(msg, erro = false) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.toggle('toast-erro', erro);
+  el.hidden = false;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => (el.hidden = true), 3500);
+}
+
+export const STATUS_QUARTO = {
+  sujo: { label: 'Sujo', classe: 'st-sujo' },
+  em_limpeza: { label: 'Em limpeza', classe: 'st-andamento' },
+  limpo: { label: 'Limpo', classe: 'st-limpo' },
+};
+export const STATUS_LIMPEZA = {
+  pendente: { label: 'Pendente', classe: 'st-sujo' },
+  em_andamento: { label: 'Em andamento', classe: 'st-andamento' },
+  concluida: { label: 'Concluída', classe: 'st-limpo' },
+  cancelada: { label: 'Cancelada', classe: 'st-neutro' },
+};
+export const ORIGEM = { checkout: 'Check-out', hospede: 'Hóspede (QR)', manual: 'Governança', artax: 'Sujo no Artax' };
+
+export function badge(mapa, valor) {
+  const s = mapa[valor] || { label: valor || '-', classe: 'st-neutro' };
+  return `<span class="badge ${s.classe}">${esc(s.label)}</span>`;
+}
+export const moeda = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+export const dataHora = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '-');
+export function hojeISO(offsetDias = 0) {
+  const d = new Date(Date.now() + offsetDias * 864e5);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+}
+export function inicioDoMesISO() {
+  return hojeISO().slice(0, 8) + '01';
+}
+
+function bind(name, value) {
+  document.querySelectorAll(`[data-bind="${name}"]`).forEach((el) => (el.textContent = value || ''));
+}
+
+/**
+ * Super admin trabalha "dentro" de um hotel por vez (enviado como X-Empresa-Id).
+ * Mostra um seletor no topo; escolhe sozinho se só houver um hotel.
+ * Retorna false se precisou redirecionar.
+ */
+async function escolherEmpresaSuperAdmin() {
+  const empresas = await api.get('/empresas');
+  let ativa = localStorage.getItem('empresaAtiva');
+  if (!empresas.some((e) => e.id === ativa)) {
+    ativa = empresas.length === 1 ? empresas[0].id : null;
+    if (ativa) localStorage.setItem('empresaAtiva', ativa);
+    else localStorage.removeItem('empresaAtiva');
+  }
+  state.empresa = empresas.find((e) => e.id === ativa) || null;
+
+  const alvo = document.querySelector('[data-bind="empresa"]');
+  if (alvo && empresas.length) {
+    alvo.innerHTML = `<select class="seletor-empresa" aria-label="Hotel">
+      ${ativa ? '' : '<option value="">Escolha o hotel…</option>'}
+      ${empresas.map((e) => `<option value="${esc(e.id)}" ${e.id === ativa ? 'selected' : ''}>${esc(e.nome)}</option>`).join('')}
+    </select>`;
+    alvo.querySelector('select').addEventListener('change', (ev) => {
+      localStorage.setItem('empresaAtiva', ev.target.value);
+      location.reload();
+    });
+  }
+
+  if (!ativa && location.pathname !== '/empresas') {
+    location.href = '/empresas';
+    return false;
+  }
+  return true;
+}
+
+async function boot() {
+  const user = await currentUser();
+
+  if (page.public) {
+    if (user && location.pathname === '/login') location.href = '/';
+    return readyResolve();
+  }
+  if (!user) return (location.href = '/login');
+
+  try {
+    const me = await api.get('/auth/me');
+    state.usuario = me.usuario;
+    state.empresa = me.empresa;
+  } catch (e) {
+    alert(e.message);
+    return logout();
+  }
+
+  const role = state.usuario.role;
+  if (page.roles.length && !page.roles.includes(role)) return (location.href = '/');
+
+  document.querySelectorAll('[data-roles]').forEach((el) => {
+    el.hidden = !el.dataset.roles.split(',').includes(role);
+  });
+  bind('usuario', state.usuario.nome);
+  document.querySelectorAll('[data-action="logout"]').forEach((b) => b.addEventListener('click', logout));
+
+  if (role === 'super_admin') {
+    if (!(await escolherEmpresaSuperAdmin())) return;
+  } else {
+    bind('empresa', state.empresa?.nome);
+  }
+
+  document.body.classList.remove('is-loading');
+  readyResolve();
+}
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(console.warn));
+}
+
+boot();

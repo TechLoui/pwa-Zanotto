@@ -1,0 +1,78 @@
+import express, { Router } from 'express';
+import { authenticate, requireRole, resolveTenant } from '../middlewares/auth.js';
+import { ROLES } from '../config/roles.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import * as svc from '../services/limpezas.service.js';
+import * as fotos from '../services/fotos.service.js';
+import * as operacao from '../services/operacao.service.js';
+
+const router = Router();
+const gestao = requireRole(ROLES.SUPER_ADMIN, ROLES.GESTOR);
+router.use(authenticate, resolveTenant);
+
+const ehCamareira = (req) => req.user.role === ROLES.CAMAREIRA;
+
+// Regras (mínimo de fotos para finalizar) — camareira lê, gestor altera
+router.get('/regras', asyncHandler(async (req, res) => {
+  res.json(await operacao.obterConfig(req.empresaId));
+}));
+router.put('/regras', gestao, asyncHandler(async (req, res) => {
+  res.json(await operacao.salvarConfig(req.empresaId, req.body || {}));
+}));
+
+// Fotos: corpo = bytes da imagem (Content-Type image/jpeg|png|webp), uma por requisição
+const corpoImagem = express.raw({ type: ['image/*', 'application/octet-stream'], limit: fotos.MAX_BYTES + 1024 });
+router.post('/:id/fotos', corpoImagem, asyncHandler(async (req, res) => {
+  res.status(201).json(await fotos.adicionarFoto(req.empresaId, req.params.id, req.user, req.body));
+}));
+router.get('/:id/fotos', asyncHandler(async (req, res) => {
+  res.json(await fotos.listarFotos(req.empresaId, req.params.id, req.user));
+}));
+router.delete('/:id/fotos/:fotoId', asyncHandler(async (req, res) => {
+  res.json(await fotos.removerFoto(req.empresaId, req.params.id, req.user, req.params.fotoId));
+}));
+
+// Abertas (pendente / em andamento)
+router.get('/ativas', asyncHandler(async (req, res) => {
+  const camareiraId = ehCamareira(req) ? req.user.uid : req.query.camareiraId;
+  res.json(await svc.listarAtivas(req.empresaId, { camareiraId }));
+}));
+
+// Histórico: ?de=YYYY-MM-DD&ate=YYYY-MM-DD&status=&camareiraId=&quartoId=
+router.get('/', asyncHandler(async (req, res) => {
+  const filtros = { ...req.query };
+  if (ehCamareira(req)) filtros.camareiraId = req.user.uid;
+  res.json(await svc.listar(req.empresaId, filtros));
+}));
+
+// Gestor abre uma limpeza manualmente
+router.post('/', gestao, asyncHandler(async (req, res) => {
+  const { quartoId, observacao } = req.body || {};
+  const r = await svc.solicitar(req.empresaId, {
+    quartoId, observacao, origem: 'manual', solicitadoPor: req.user.uid,
+  });
+  res.status(r.criada ? 201 : 200).json(r);
+}));
+
+router.post('/:id/iniciar', asyncHandler(async (req, res) => {
+  res.json(await svc.iniciar(req.empresaId, req.params.id, req.user));
+}));
+
+router.post('/:id/concluir', asyncHandler(async (req, res) => {
+  res.json(await svc.concluir(req.empresaId, req.params.id, req.user, req.body || {}));
+}));
+
+router.post('/:id/cancelar', gestao, asyncHandler(async (req, res) => {
+  res.json(await svc.cancelar(req.empresaId, req.params.id, req.user));
+}));
+
+router.post('/:id/atribuir', gestao, asyncHandler(async (req, res) => {
+  res.json(await svc.atribuir(req.empresaId, req.params.id, req.body?.camareiraId || null));
+}));
+
+// { ids: [...], pago: true|false }
+router.post('/pagamento', gestao, asyncHandler(async (req, res) => {
+  res.json(await svc.marcarPagamento(req.empresaId, req.body?.ids, req.body?.pago));
+}));
+
+export default router;

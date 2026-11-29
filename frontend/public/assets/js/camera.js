@@ -1,0 +1,133 @@
+/**
+ * Câmera dentro do app (PWA). A foto é tirada AO VIVO — não existe opção de
+ * escolher da galeria. Cada foto recebe uma marca d'água com hotel, quarto e
+ * data/hora da captura, como comprovante.
+ *
+ * Exige HTTPS (ou localhost) e permissão de câmera no navegador.
+ *
+ *   const blob = await tirarFoto({ legenda: 'Hotel X · Quarto 101' });  // null se cancelar
+ */
+
+const MAX_LADO = 1600;
+const QUALIDADE = 0.75;
+
+export const cameraDisponivel = () => Boolean(navigator.mediaDevices?.getUserMedia) && window.isSecureContext;
+
+function carimbar(ctx, w, h, legenda) {
+  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'medium' });
+  const texto = `${legenda} · ${agora}`;
+  const tam = Math.max(16, Math.round(w / 45));
+  ctx.font = `600 ${tam}px system-ui, sans-serif`;
+  const pad = Math.round(tam * 0.6);
+  const altura = tam + pad * 2;
+  ctx.fillStyle = 'rgba(0,0,0,.55)';
+  ctx.fillRect(0, h - altura, w, altura);
+  ctx.fillStyle = '#fff';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(texto, pad, h - altura / 2, w - pad * 2);
+}
+
+function montarTela() {
+  const el = document.createElement('div');
+  el.className = 'camera';
+  el.innerHTML = `
+    <video playsinline autoplay muted></video>
+    <img alt="Prévia da foto" hidden>
+    <p class="camera-erro" hidden></p>
+    <div class="camera-barra">
+      <button type="button" class="btn btn-link camera-cancelar">Cancelar</button>
+      <button type="button" class="camera-disparo" aria-label="Tirar foto"></button>
+      <button type="button" class="btn btn-link camera-virar" aria-label="Trocar câmera">↺</button>
+    </div>
+    <div class="camera-barra camera-confirmar" hidden>
+      <button type="button" class="btn btn-link camera-refazer">Tirar outra</button>
+      <button type="button" class="btn btn-sucesso camera-usar">Usar esta foto</button>
+    </div>`;
+  document.body.appendChild(el);
+  return el;
+}
+
+export function tirarFoto({ legenda = '' } = {}) {
+  return new Promise((resolve) => {
+    if (!cameraDisponivel()) {
+      alert('A câmera não está disponível. Abra o app pelo link seguro (https) e permita o acesso à câmera.');
+      return resolve(null);
+    }
+
+    const tela = montarTela();
+    const video = tela.querySelector('video');
+    const preview = tela.querySelector('img');
+    const erro = tela.querySelector('.camera-erro');
+    const barra = tela.querySelector('.camera-barra');
+    const confirmar = tela.querySelector('.camera-confirmar');
+    let stream = null;
+    let facing = 'environment';
+    let blobAtual = null;
+    let urlPreview = null;
+
+    const parar = () => stream?.getTracks().forEach((t) => t.stop());
+    const fechar = (resultado) => {
+      parar();
+      if (urlPreview) URL.revokeObjectURL(urlPreview);
+      tela.remove();
+      resolve(resultado);
+    };
+
+    async function ligar() {
+      parar();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+          audio: false,
+        });
+        video.srcObject = stream;
+        erro.hidden = true;
+      } catch (e) {
+        erro.textContent = e.name === 'NotAllowedError'
+          ? 'Permita o acesso à câmera nas configurações do navegador para tirar a foto.'
+          : 'Não foi possível abrir a câmera.';
+        erro.hidden = false;
+      }
+    }
+
+    tela.querySelector('.camera-disparo').addEventListener('click', () => {
+      if (!video.videoWidth) return;
+      const escala = Math.min(1, MAX_LADO / Math.max(video.videoWidth, video.videoHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(video.videoWidth * escala);
+      canvas.height = Math.round(video.videoHeight * escala);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      carimbar(ctx, canvas.width, canvas.height, legenda);
+      canvas.toBlob((b) => {
+        blobAtual = b;
+        urlPreview = URL.createObjectURL(b);
+        preview.src = urlPreview;
+        preview.hidden = false;
+        video.hidden = true;
+        barra.hidden = true;
+        confirmar.hidden = false;
+        parar();
+      }, 'image/jpeg', QUALIDADE);
+    });
+
+    tela.querySelector('.camera-refazer').addEventListener('click', () => {
+      URL.revokeObjectURL(urlPreview);
+      urlPreview = null;
+      blobAtual = null;
+      preview.hidden = true;
+      video.hidden = false;
+      barra.hidden = false;
+      confirmar.hidden = true;
+      ligar();
+    });
+    tela.querySelector('.camera-usar').addEventListener('click', () => fechar(blobAtual));
+    tela.querySelector('.camera-cancelar').addEventListener('click', () => fechar(null));
+    tela.querySelector('.camera-virar').addEventListener('click', () => {
+      facing = facing === 'environment' ? 'user' : 'environment';
+      ligar();
+    });
+
+    ligar();
+  });
+}

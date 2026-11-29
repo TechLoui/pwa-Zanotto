@@ -1,0 +1,127 @@
+import { db, FieldValue, tenantCollection } from '../config/firebase.js';
+import { randomToken } from '../utils/crypto.js';
+import { docToJson } from '../utils/serialize.js';
+import { badRequest, notFound } from '../utils/httpError.js';
+import { STATUS_APP } from './artax/adapter.js';
+
+const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
+// Índice global token -> quarto, usado pela página pública do QR Code
+const qrcodes = () => db.collection('qrcodes');
+
+export async function listar(empresaId) {
+  const snap = await quartos(empresaId).get();
+  return snap.docs
+    .map(docToJson)
+    .sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'pt-BR', { numeric: true }));
+}
+
+export async function buscar(empresaId, quartoId) {
+  const doc = await quartos(empresaId).doc(quartoId).get();
+  if (!doc.exists) throw notFound('Quarto não encontrado');
+  return docToJson(doc);
+}
+
+async function novoQr(empresaId, quartoId, batch) {
+  const token = randomToken();
+  batch.set(qrcodes().doc(token), { empresaId, quartoId, criadoEm: FieldValue.serverTimestamp() });
+  return token;
+}
+
+export async function criar(empresaId, { numero, nome, tipo, artaxId }, docId) {
+  if (!numero) throw badRequest('numero é obrigatório');
+  const ref = docId ? quartos(empresaId).doc(docId) : quartos(empresaId).doc();
+  const batch = db.batch();
+  const qrToken = await novoQr(empresaId, ref.id, batch);
+  batch.set(ref, {
+    numero: String(numero),
+    nome: nome || null,
+    tipo: tipo || null,
+    artaxId: artaxId || null,
+    statusArtax: null,
+    statusLimpeza: STATUS_APP.LIMPO,
+    limpezaAtivaId: null,
+    qrToken,
+    ativo: true,
+    criadoEm: FieldValue.serverTimestamp(),
+  });
+  await batch.commit();
+  return buscar(empresaId, ref.id);
+}
+
+export async function atualizar(empresaId, quartoId, { numero, nome, tipo, ativo }) {
+  const ref = quartos(empresaId).doc(quartoId);
+  if (!(await ref.get()).exists) throw notFound('Quarto não encontrado');
+  const patch = { atualizadoEm: FieldValue.serverTimestamp() };
+  if (numero !== undefined) patch.numero = String(numero);
+  if (nome !== undefined) patch.nome = nome || null;
+  if (tipo !== undefined) patch.tipo = tipo || null;
+  if (ativo !== undefined) patch.ativo = Boolean(ativo);
+  await ref.update(patch);
+  return buscar(empresaId, quartoId);
+}
+
+/** Invalida o QR antigo (ex.: plaquinha extraviada) e gera outro. */
+export async function regenerarQr(empresaId, quartoId) {
+  const quarto = await buscar(empresaId, quartoId);
+  const batch = db.batch();
+  if (quarto.qrToken) batch.delete(qrcodes().doc(quarto.qrToken));
+  const qrToken = await novoQr(empresaId, quartoId, batch);
+  batch.update(quartos(empresaId).doc(quartoId), { qrToken });
+  await batch.commit();
+  return { ...quarto, qrToken };
+}
+
+export async function resolverQr(token) {
+  const doc = await qrcodes().doc(String(token)).get();
+  if (!doc.exists) throw notFound('QR Code inválido');
+  const { empresaId, quartoId } = doc.data();
+  const quarto = await buscar(empresaId, quartoId);
+  if (quarto.qrToken !== token || quarto.ativo === false) throw notFound('QR Code inválido');
+  return { empresaId, quarto };
+}
+
+/** Cria/atualiza quartos vindos do Artax (id do doc = artax_<id>). */
+export async function sincronizarDoArtax(empresaId, lista) {
+  let criados = 0;
+  let atualizados = 0;
+  for (const q of lista) {
+    const docId = `artax_${q.artaxId}`;
+    const ref = quartos(empresaId).doc(docId);
+    const atual = await ref.get();
+    if (!atual.exists) {
+      await criar(empresaId, { numero: q.numero, nome: q.nome, tipo: q.tipo, artaxId: q.artaxId }, docId);
+      criados++;
+    } else {
+      atualizados++;
+    }
+    await ref.update({
+      numero: String(q.numero),
+      ...(q.nome !== undefined ? { nome: q.nome } : {}),
+      ...(q.tipo !== undefined ? { tipo: q.tipo } : {}),
+      andar: q.andar ?? null,
+      artaxTipoId: q.tipoId ?? null,
+      tempoLimpezaMin: q.tempoLimpezaMin ?? null,
+      statusArtax: q.statusArtax ?? null,
+      sincronizadoEm: FieldValue.serverTimestamp(),
+    });
+  }
+  return { criados, atualizados };
+}
+
+export async function buscarPorArtaxId(empresaId, artaxId) {
+  const doc = await quartos(empresaId).doc(`artax_${artaxId}`).get();
+  return doc.exists ? docToJson(doc) : null;
+}
+
+/** Acha o quarto de uma unidade de reserva (pelo unit_id e, se não bater, pelo nome/número). */
+export async function buscarPorUnidadeArtax(empresaId, { unitId, nome }) {
+  if (unitId) {
+    const q = await buscarPorArtaxId(empresaId, unitId);
+    if (q) return q;
+  }
+  if (nome) {
+    const snap = await quartos(empresaId).where('numero', '==', String(nome)).limit(1).get();
+    if (!snap.empty) return docToJson(snap.docs[0]);
+  }
+  return null;
+}

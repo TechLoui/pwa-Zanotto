@@ -1,0 +1,14 @@
+node_modules/
+.env
+*.log
+serviceAccount*.json
+firebase-adminsdk*.json
+frontend/app/config.local.php
+.DS_Store
+
+# Emuladores do Firebase
+*-debug.log
+.firebase/
+.env.*
+!.env.example
+backend/dev/ACESSOS-DEV.md
