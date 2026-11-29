@@ -86,6 +86,15 @@ test('tipos de funcionário mantêm autorização, vínculos válidos e compatib
     assert.equal((await tenant.collection('demandas').doc('historic').get()).data().tipoFuncionarioNome, 'Jardineiro');
     assert.equal((await api(manager, 'GET', '/usuarios')).body.find(row => row.uid === employee.uid).tipoFuncionarioNome, 'Cuidados do jardim');
   });
+  await t.test('campos pessoais inválidos não alteram perfil nem conta Auth', async () => {
+    const ref = db.collection('usuarios').doc(employee.uid), before = (await ref.get()).data(), authBefore = await auth.getUser(employee.uid);
+    for (const payload of [{ nome: {} }, { nome: '' }, { telefone: {} }, { telefone: 'abc' }]) {
+      assert.equal((await api(manager,'PATCH','/usuarios/'+employee.uid,payload)).status,400);
+      assert.deepEqual((await ref.get()).data(),before); assert.equal((await auth.getUser(employee.uid)).displayName,authBefore.displayName);
+    }
+    assert.equal((await api(manager,'PATCH','/usuarios/'+employee.uid,{telefone:'+55 (62) 99999-0000'})).status,200);
+    assert.equal((await api(manager,'PATCH','/usuarios/'+employee.uid,{telefone:null})).status,200);
+  });
   await t.test('cadastro concorrente à desativação nunca cria vínculo ativo com tipo inativo', async () => {
     const type = (await api(manager, 'POST', '/tipos-funcionario', { nome: 'Apoio ' + randomUUID().slice(0, 5) })).body;
     const email = randomUUID() + '@types.test';

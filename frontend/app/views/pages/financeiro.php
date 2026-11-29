@@ -4,7 +4,7 @@
     <form id="form-periodo" class="finance-filters filter-form" method="get">
         <label>Concluídos de<input type="date" name="de" required></label><label>Até<input type="date" name="ate" required></label>
         <button type="submit" class="btn btn-primary" id="filtrar-financeiro">Aplicar período</button>
-        <details class="filter-more"><summary>Mais filtros <span class="filter-more-count" hidden></span></summary><div class="filter-more-fields"><label>Funcionário<select name="camareiraId"><option value="">Todas</option></select></label><label>Serviço<select name="servicoId"><option value="">Todos</option></select></label></div></details>
+        <details class="filter-more"><summary>Mais filtros <span class="filter-more-count" hidden></span></summary><div class="filter-more-fields"><label>Funcionário<select name="camareiraId"><option value="">Todos</option></select></label><label>Serviço<select name="servicoId"><option value="">Todos</option></select></label></div></details>
     </form>
     <p id="finance-aviso" class="finance-notice" role="status" hidden></p>
     <div class="finance-total-cards" aria-label="Visão geral do período">
@@ -13,8 +13,8 @@
         <button type="button" class="finance-total-card finance-total-all" data-finance-view="todos" aria-pressed="false" aria-controls="finance-lancamentos"><?= icon('history', 'context-filter-art') ?><span>Todos · Total</span><strong id="finance-total">—</strong><small><span id="finance-quantidade">—</span> serviço(s) concluído(s) no período</small></button>
     </div>
     <section class="finance-team-section" aria-labelledby="titulo-resumo-camareiras">
-        <div class="section-heading"><div><h2 id="titulo-resumo-camareiras">Visão por camareira</h2></div></div>
-        <div class="table-scroll finance-team-wrap" role="region" aria-label="Valores por camareira" tabindex="0"><table class="table responsive-table finance-team-table"><thead><tr><th scope="col">Funcionário</th><th scope="col">Serviços</th><th scope="col">Pago</th><th scope="col">A pagar</th><th scope="col">Total</th></tr></thead><tbody id="resumo"><tr><td colspan="5">Carregando…</td></tr></tbody><tfoot id="resumo-total"></tfoot></table></div>
+        <div class="section-heading"><div><h2 id="titulo-resumo-camareiras">Visão por funcionário</h2></div></div>
+        <div class="table-scroll finance-team-wrap" role="region" aria-label="Valores por funcionário" tabindex="0"><table class="table responsive-table finance-team-table"><thead><tr><th scope="col">Funcionário</th><th scope="col">Serviços</th><th scope="col">Pago</th><th scope="col">A pagar</th><th scope="col">Total</th></tr></thead><tbody id="resumo"><tr><td colspan="5">Carregando…</td></tr></tbody><tfoot id="resumo-total"></tfoot></table></div>
     </section>
     <section id="pagamentos" class="finance-records-section" aria-labelledby="titulo-pagamentos">
         <div class="section-heading"><div><h2 id="titulo-pagamentos">Detalhes dos pagamentos</h2></div></div>
@@ -120,7 +120,7 @@
         lancamentos.forEach(l => { if (l.camareiraId && !maids.has(l.camareiraId)) maids.set(l.camareiraId, l.camareiraNome || 'Conta anterior'); if (!types.has(l.servicoId || 'limpeza')) types.set(l.servicoId || 'limpeza', l.servicoNome || 'Limpeza'); });
         if (maidValue && !maids.has(maidValue)) maids.set(maidValue, maidLabel);
         if (serviceValue && !types.has(serviceValue)) types.set(serviceValue, serviceLabel);
-        form.camareiraId.innerHTML = '<option value="">Todas</option>' + [...maids].map(([id, nome]) => `<option value="${esc(id)}">${esc(nome)}</option>`).join('');
+        form.camareiraId.innerHTML = '<option value="">Todos</option>' + [...maids].map(([id, nome]) => `<option value="${esc(id)}">${esc(nome)}</option>`).join('');
         form.servicoId.innerHTML = '<option value="">Todos</option>' + [...types].map(([id, nome]) => `<option value="${esc(id)}">${esc(nome)}</option>`).join('');
         form.camareiraId.value = maids.has(maidValue) ? maidValue : ''; form.servicoId.value = types.has(serviceValue) ? serviceValue : '';
         updateMoreFilters(true);

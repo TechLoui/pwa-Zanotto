@@ -3,6 +3,7 @@ import { ROLES, ROLE_LIST } from '../config/roles.js';
 import { badRequest, notFound } from '../utils/httpError.js';
 import * as tipos from './tiposFuncionario.service.js';
 import { isOperational, tipoIdDoUsuario } from './tiposFuncionario.validation.js';
+import { validarContatoPessoa } from './usuarios.validation.js';
 
 const usuarios = () => db.collection('usuarios');
 
@@ -11,6 +12,7 @@ const usuarios = () => db.collection('usuarios');
  * e o perfil em usuarios/{uid}.
  */
 export async function criarUsuario({ nome, email, senha, role, empresaId, telefone, tipoFuncionarioId }) {
+  const contato = validarContatoPessoa({ nome, telefone }); nome = contato.nome; telefone = contato.telefone;
   if (!nome || !email || !senha) throw badRequest('nome, email e senha são obrigatórios');
   if (!ROLE_LIST.includes(role)) throw badRequest(`role inválida. Use: ${ROLE_LIST.join(', ')}`);
   if (role !== ROLES.SUPER_ADMIN && !empresaId) throw badRequest('empresaId obrigatório');
@@ -45,10 +47,11 @@ export async function buscarUsuario(uid) {
 }
 
 export async function atualizarUsuario(uid, { nome, ativo, role, telefone, tipoFuncionarioId }) {
+  const contato = validarContatoPessoa({ nome,telefone }, { parcial: true });
   const atual = await buscarUsuario(uid);
   const patch = {};
-  if (nome !== undefined) patch.nome = nome;
-  if (telefone !== undefined) patch.telefone = telefone || null;
+  if (nome !== undefined) patch.nome = contato.nome;
+  if (telefone !== undefined) patch.telefone = contato.telefone;
   if (ativo !== undefined) { if (typeof ativo !== 'boolean') throw badRequest('Ativo deve ser verdadeiro ou falso'); patch.ativo = ativo; }
   if (role !== undefined) {
     if (!ROLE_LIST.includes(role) || role === ROLES.SUPER_ADMIN) throw badRequest('role inválida');

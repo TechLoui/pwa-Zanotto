@@ -38,8 +38,8 @@
     <section class="dashboard-panel productivity-dashboard" id="productivity-dashboard" aria-labelledby="productivity-title">
         <div class="section-heading"><h2 id="productivity-title">Produtividade da equipe</h2><img class="topic-illustration" src="<?= asset('img/icons-modern/history.webp') ?>" width="36" height="36" alt="" aria-hidden="true"></div>
         <div class="productivity-periods" role="group" aria-label="Período da produtividade"><button type="button" data-productivity-period="week" aria-pressed="true">Últimos 7 dias</button><button type="button" data-productivity-period="month" aria-pressed="false">Este mês</button></div>
-        <div class="productivity-overview"><div><strong data-productivity-total>—</strong><span>Serviços concluídos</span></div><div><strong data-productivity-time>—</strong><span>Tempo médio real</span><small data-productivity-samples>—</small></div><div><strong data-productivity-team>—</strong><span>Camareiras com conclusões</span></div></div>
-        <div data-productivity-comparison aria-label="Serviços concluídos por camareira"></div>
+        <div class="productivity-overview"><div><strong data-productivity-total>—</strong><span>Atividades concluídas</span></div><div><strong data-productivity-time>—</strong><span>Tempo médio real</span><small data-productivity-samples>—</small></div><div><strong data-productivity-team>—</strong><span>Funcionários com conclusões</span></div></div>
+        <div data-productivity-comparison aria-label="Atividades concluídas por funcionário"></div>
         <div class="productivity-dashboard-footer"><small class="muted" data-productivity-note>Consultando serviços concluídos…</small><button type="button" class="btn btn-secundario" data-productivity-report>Gerar relatório PDF</button></div>
     </section>
     </div>
