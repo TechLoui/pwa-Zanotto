@@ -60,14 +60,7 @@ input, select, textarea { font-size: 15px; min-height: 46px; border-radius: 14px
 .header-property .seletor-empresa { min-height: 26px; padding: 0 18px 0 0; font-size: 12px; font-weight: 650; line-height: 1.5; background-color: transparent; color: var(--texto); border: 0; max-width: 100%; }
 .app-header .header-date { font-size: 11px; color: var(--muted); }
 .mobile-brand { display: none; }
-.brand-wordmark { display: none; }
 .brand-lockup { text-decoration: none; }
-.brand-lockup.is-compact-logo { align-items: center; gap: 10px; }
-.app-brand.brand-lockup.is-compact-logo { display: flex; }
-.app-brand.brand-lockup.is-compact-logo img { width: 48px; height: 65px; }
-.brand-lockup.is-compact-logo .brand-wordmark { display: block; max-width: 127px; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 29px; font-weight: 600; line-height: .95; letter-spacing: -.035em; color: var(--cor); overflow-wrap: anywhere; }
-.mobile-brand.brand-lockup.is-compact-logo img { width: 38px; height: 46px; }
-.mobile-brand.brand-lockup.is-compact-logo .brand-wordmark { max-width: 88px; font-size: 23px; }
 .app-workspace > .container { flex: 1; min-width: 0; padding: 26px 24px 40px; max-width: 1440px; }
 .app-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 24px; padding: 22px 0; color: #877364; font-size: 10px; }
 .app-footer span:last-child { font-size: 10px; }
@@ -135,7 +128,6 @@ body.is-loading .bottom-nav, body.is-loading .desktop-nav, body.is-loading .head
   .app-workspace { margin-left: 0; padding-top: 10px; padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 22px); }
   .app-header { min-height: 74px; margin-inline: 12px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; gap: 18px; justify-content: space-between; border-radius: 22px; }
   .mobile-brand { display: block; flex: 0 0 auto; }
-  .mobile-brand.brand-lockup.is-compact-logo { display: flex; }
   .mobile-brand img { display: block; width: 155px; height: 51px; object-fit: contain; }
   .header-property { flex: 0 1 auto; max-width: 230px; padding-left: 18px; }
   .header-property .field-caption { font-size: 8px; }
@@ -214,9 +206,6 @@ body.is-loading .bottom-nav, body.is-loading .desktop-nav, body.is-loading .head
 @media (max-width: 350px) {
   .app-header { padding-inline: 14px; }
   .mobile-brand img { width: 121px; height: 42px; }
-  .mobile-brand.brand-lockup.is-compact-logo { gap: 7px; }
-  .mobile-brand.brand-lockup.is-compact-logo img { width: 32px; height: 42px; }
-  .mobile-brand.brand-lockup.is-compact-logo .brand-wordmark { max-width: 80px; font-size: 21px; }
   .header-property { max-width: 151px; padding-left: 9px; }
   .app-workspace > .container { padding-inline: 14px; }
   .bottom-nav-item { font-size: 9px; }
@@ -296,8 +285,6 @@ body.is-loading .bottom-nav, body.is-loading .desktop-nav, body.is-loading .head
 @media (min-width: 961px) and (max-height: 780px) {
   .page-private .app-sidebar { padding: 16px 12px 0; }
   .page-private .app-brand img { width: 160px; height: 48px; }
-  .page-private .app-brand.brand-lockup.is-compact-logo img { width: 38px; height: 48px; }
-  .page-private .brand-lockup.is-compact-logo .brand-wordmark { font-size: 25px; }
   .page-private .app-brand-caption { margin: 5px 0 12px; font-size: 7px; }
   .page-private .desktop-nav { gap: 2px; padding-bottom: 10px; }
   .page-private .nav-group-label { font-size: 9px; padding: 5px 10px; }
@@ -338,8 +325,6 @@ body.is-loading .bottom-nav, body.is-loading .desktop-nav, body.is-loading .head
   .page-private .app-brand { margin-bottom: 10px; }
   .page-private .app-brand-caption { display: none; }
   .page-private .app-brand img { height: 42px; }
-  .page-private .app-brand.brand-lockup.is-compact-logo img { width: 34px; height: 42px; }
-  .page-private .brand-lockup.is-compact-logo .brand-wordmark { font-size: 23px; }
   .page-private .desktop-nav { gap: 1px; padding-bottom: 8px; }
   .page-private .nav-group-label { padding-block: 4px; }
   .page-private .nav-group-label:not(:first-child) { margin-top: 6px; }
@@ -352,8 +337,6 @@ body.is-loading .bottom-nav, body.is-loading .desktop-nav, body.is-loading .head
 @media (min-width: 961px) and (max-height: 540px) {
   .page-private .app-sidebar { padding-top: 10px; }
   .page-private .app-brand img { height: 36px; }
-  .page-private .app-brand.brand-lockup.is-compact-logo img { height: 36px; }
-  .page-private .brand-lockup.is-compact-logo .brand-wordmark { font-size: 22px; }
   .page-private .app-brand { margin-bottom: 8px; }
   .page-private .desktop-nav { gap: 0; padding-bottom: 6px; }
   .page-private .nav-group-label { padding-block: 3px; }

@@ -23,14 +23,12 @@ export function applyBrand(empresa = null) {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
     const casa = !empresa || /casa\s+zanotto/i.test(empresa.nome || '');
     const logo = empresa?.branding?.logoDataUrl || (casa ? '/assets/img/logo-horizontal.png' : '/assets/img/icons-modern/properties.png');
+    const headerLogo = casa ? '/assets/img/logo-horizontal.png' : logo;
     const name = empresa?.nome || 'Casa Zanotto';
     if (empresa) document.title = document.title.split(' · ')[0] + ' · ' + name;
     document.querySelectorAll('[data-brand-logo]').forEach(el => {
-        const fitLogo = () => el.closest('[data-brand-lockup]')?.classList.toggle('is-compact-logo', el.naturalHeight > 0 && el.naturalWidth / el.naturalHeight < 1.8);
-        el.onload = fitLogo;
-        el.src = logo;
+        el.src = el.closest('[data-brand-lockup]') ? headerLogo : logo;
         el.alt = name;
-        if (el.complete) fitLogo();
     });
     document.querySelectorAll('[data-brand-name]').forEach(el => { el.textContent = name; });
 }

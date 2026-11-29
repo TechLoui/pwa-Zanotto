@@ -10,9 +10,9 @@ hierarquia compacta. O exemplo React é referência de desenho; o sistema manté
 PHP, CSS e JavaScript existentes, sem incorporar seus dados fictícios ou dependências.
 
 A identidade usa o cobre acessível `#b9470b`, texto `#2a211c`, fundo neutro quente
-`#f3f0eb` e cards brancos. Manrope é usada na interface; Cormorant Garamond fica
-no complemento da marca quando a logo é vertical. As fontes são servidas pelo
-próprio frontend e suas licenças OFL acompanham `public/assets/fonts/`.
+`#f3f0eb` e cards brancos. Manrope é usada na interface. A marca usa a imagem
+original, com símbolo e lettering, sem recriar o nome em HTML. As fontes são
+servidas pelo próprio frontend e suas licenças OFL acompanham `public/assets/fonts/`.
 
 Os doze ícones são bitmaps originais gerados pela ferramenta integrada ImageGen,
 com transparência RGBA. A família cobre início, quartos, limpezas, equipe,
@@ -29,9 +29,11 @@ Histórico e Mais. O menu Mais abre para cima com os acessos permitidos ao perfi
 identificação da conta e saída. Fecha por Escape, botão Fechar ou toque externo;
 em telas baixas, seu conteúdo possui rolagem interna.
 
-O topo mantém logo e seleção da propriedade. Logos verticais recebem o nome ao
-lado para preservar legibilidade; logos horizontais mantêm a composição enviada.
-No desktop, a navegação fica na lateral.
+O topo mantém logo e seleção da propriedade. A Casa Zanotto usa a versão
+horizontal oficial no cabeçalho e no topo da lateral, mesmo quando o perfil tem
+a logo vertical cadastrada. Outras propriedades mantêm sua imagem completa,
+sem acrescentar texto para simular o lettering. No desktop, a navegação fica na
+lateral.
 
 O painel prioriza quatro cards de resumo e o mapa de quartos. O primeiro card
 usa cobre em destaque; os demais são claros. Widgets usam a distribuição atual

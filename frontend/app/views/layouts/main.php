@@ -54,7 +54,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 <?php if (!$public): ?>
 <aside class="app-sidebar" aria-label="Navegação do sistema">
-    <a href="/" class="app-brand brand-lockup" data-brand-lockup aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="210" height="70"><span class="brand-wordmark" data-brand-name aria-hidden="true">Casa Zanotto</span></a>
+    <a href="/" class="app-brand brand-lockup" data-brand-lockup aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="210" height="70"></a>
     <span class="app-brand-caption">GESTÃO & HOSPITALIDADE</span>
     <nav class="desktop-nav" aria-label="Menu principal">
         <span class="nav-group-label">O dia a dia</span>
@@ -70,7 +70,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 </aside>
 <div class="app-workspace">
     <header class="app-header">
-        <a class="mobile-brand brand-lockup" data-brand-lockup href="/" aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="148" height="49"><span class="brand-wordmark" data-brand-name aria-hidden="true">Casa Zanotto</span></a>
+        <a class="mobile-brand brand-lockup" data-brand-lockup href="/" aria-label="Início"><img src="/assets/img/logo-horizontal.png" data-brand-logo alt="Casa Zanotto" width="148" height="49"></a>
         <div class="header-section"><span class="eyebrow">ESPAÇO DA EQUIPE</span><span><?= e($title) ?></span></div>
         <div class="header-property"><a class="field-caption property-profile-link" href="/propriedade" data-roles="<?= e($management) ?>" hidden>PERFIL DA PROPRIEDADE</a><span class="field-caption" data-roles="camareira" hidden>SUA PROPRIEDADE</span><span class="empresa" data-bind="empresa">Carregando…</span></div>
         <time class="header-date" data-header-date></time>
