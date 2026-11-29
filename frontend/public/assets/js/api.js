@@ -15,6 +15,8 @@ async function request(method, path, body, retry = true) {
   const res = await fetch(API_URL + path, {
     method,
     headers,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(path === '/integracoes/artax/sincronizar' ? 120000 : 25000),
     body: ehArquivo ? body : body !== undefined ? JSON.stringify(body) : undefined,
   });
 

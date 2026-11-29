@@ -76,19 +76,22 @@ export async function atualizarStatus(client, itens) {
  * Cria ordem de governança para a unidade.
  * Retorna { criada, start_date } — criada=false se já havia ordem pendente na data (422).
  */
-export async function criarOrdem(client, artaxId, { obs, employeeId } = {}) {
+export async function criarOrdem(client, artaxId, { obs, employeeId, startDate } = {}) {
   const { data, hora } = agoraArtax();
+  const inicio = startDate || data;
   try {
     await client.post('/housekeeping', {
-      start_date: data,
+      start_date: inicio,
       time: hora,
       units: [Number(artaxId)],
       ...(obs ? { obs: String(obs).slice(0, 1000) } : {}),
       ...(employeeId ? { employee_id: Number(employeeId) } : {}),
     });
-    return { criada: true, start_date: data };
+    return { criada: true, start_date: inicio };
   } catch (err) {
-    if (err.artaxStatus === 422 && !err.details) return { criada: false, start_date: data, jaExistia: true };
+    if (err.artaxStatus === 422 && !err.details && /already.*pending|pending.*housekeeping|j[aá].*existe|ordem.*pendente/i.test(err.message)) {
+      return { criada: false, start_date: inicio, jaExistia: true };
+    }
     throw err;
   }
 }
@@ -132,5 +135,5 @@ export async function listarCheckouts(client, data) {
     (r?.bookings || []).forEach((b) => ids.push(String(b.booking_id)));
     page++;
   } while (page <= totalPages && page <= 10);
-  return ids;
+  return [...new Set(ids)];
 }

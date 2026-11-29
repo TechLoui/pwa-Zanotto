@@ -19,6 +19,7 @@ export function createApp() {
     })
   );
   app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
+  app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   // Webhooks precisam do corpo bruto (validação HMAC) — antes do express.json
   app.use('/api/webhooks', express.raw({ type: '*/*', limit: '256kb' }), webhooks);
   app.use(express.json({ limit: '1mb' }));

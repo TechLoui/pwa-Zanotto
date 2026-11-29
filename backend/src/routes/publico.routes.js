@@ -25,15 +25,15 @@ function limitar(req, _res, next) {
   next();
 }
 
-async function nomeEmpresa(empresaId) {
+async function marcaEmpresa(empresaId) {
   const doc = await db.collection('empresas').doc(empresaId).get();
-  return doc.exists ? doc.data().nome : '';
+  return { empresa: doc.data().nome, branding: doc.data().branding || null };
 }
 
 router.get('/quarto/:token', asyncHandler(async (req, res) => {
   const { empresaId, quarto } = await resolverQr(req.params.token);
   res.json({
-    empresa: await nomeEmpresa(empresaId),
+    ...await marcaEmpresa(empresaId),
     quarto: { numero: quarto.numero, nome: quarto.nome || null },
     limpezaSolicitada: Boolean(quarto.limpezaAtivaId),
   });

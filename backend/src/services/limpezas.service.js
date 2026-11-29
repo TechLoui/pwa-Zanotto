@@ -16,12 +16,13 @@ import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { ROLES } from '../config/roles.js';
 import { docToJson, inicioDoDia, fimDoDia } from '../utils/serialize.js';
 import { badRequest, forbidden, notFound } from '../utils/httpError.js';
-import { STATUS_APP } from './artax/adapter.js';
+import { STATUS_APP, agoraArtax } from './artax/adapter.js';
 import { artaxAbrirLimpeza, artaxCriarOrdem, artaxConcluirLimpeza } from './integracao.service.js';
 import { enviarWhatsApp, mensagemNovaLimpeza } from './notificacao.service.js';
 import { valorDaLimpeza } from './financeiro.service.js';
 import { obterConfig as obterConfigOperacao } from './operacao.service.js';
 import { prepararEscolha, ajustarContagem, diaAtual, presencaCol } from './distribuicao.js';
+import { createRoomQueue, reconciliationAction } from './artax/reconciliation.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -34,6 +35,73 @@ const OBS_ORIGEM = { checkout: 'Check-out', hospede: 'Solicitado pelo hóspede (
 
 const limpezas = (empresaId) => tenantCollection(empresaId, 'limpezas');
 const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
+const queueArtaxRoom = createRoomQueue();
+
+/**
+ * Outbox: a intenção é gravada na transação antes da chamada externa. Se o
+ * processo cair ou o Artax falhar, a rotina retenta o estado atual do quarto.
+ */
+export function sincronizarLimpezaArtax(empresaId, limpezaId, quartoId) {
+  return queueArtaxRoom(`${empresaId}:${quartoId}`, async () => {
+    const ref = limpezas(empresaId).doc(limpezaId);
+    const [doc, quartoDoc] = await Promise.all([ref.get(), quartos(empresaId).doc(quartoId).get()]);
+    if (!doc.exists) return { enviado: false, ignorada: true };
+    const limpeza = { id: doc.id, ...doc.data() };
+    const quarto = quartoDoc.exists ? { id: quartoDoc.id, ...quartoDoc.data() } : null;
+    const action = reconciliationAction(limpeza, quarto);
+    if (action === 'none') return { enviado: false, ignorada: true };
+    let result;
+    if (action === 'skip') result = { enviado: true, suplantada: true };
+    else if (action === 'close') result = await artaxConcluirLimpeza(empresaId, quarto, {
+      startDate: limpeza.artaxOrdemData,
+      obs: limpeza.observacaoConclusao || `Limpeza ${limpeza.status}${limpeza.camareiraNome ? ` por ${limpeza.camareiraNome}` : ''}`,
+    });
+    else {
+      const obs = [OBS_ORIGEM[limpeza.origem], limpeza.observacao].filter(Boolean).join(' — ');
+      // Fixe a data ANTES da chamada. Mesmo um timeout após criar a ordem
+      // pode ser reconciliado no dia seguinte sem abrir outra ordem/data.
+      const startDate = limpeza.artaxOrdemData || agoraArtax().data;
+      if (!limpeza.artaxOrdemData) await ref.update({ artaxOrdemData: startDate });
+      result = await (action === 'create' ? artaxCriarOrdem : artaxAbrirLimpeza)(empresaId, quarto, { obs, startDate });
+    }
+    // A limpeza pode ter sido concluída/cancelada durante a chamada. Nesse
+    // caso, preserve a intenção mais nova para o próximo envio da fila.
+    await db.runTransaction(async tx => {
+      const atual = await tx.get(ref);
+      if (!atual.exists || (atual.data().artaxVersao || 0) !== (limpeza.artaxVersao || 0)) return;
+      const quartoRef = quartos(empresaId).doc(quartoId);
+      const quartoAtual = await tx.get(quartoRef);
+      tx.update(ref, {
+        artaxPendente: !result.enviado,
+        artaxErro: result.enviado ? null : result.motivo || 'Falha de integração',
+        artaxTentativas: FieldValue.increment(1),
+        artaxTentativaEm: FieldValue.serverTimestamp(),
+        ...(result.ordemStartDate ? { artaxOrdemData: result.ordemStartDate } : {}),
+        ...(result.suplantada ? { artaxSuplantada: true } : {}),
+      });
+      if (result.enviado && quartoAtual.exists) {
+        const patch = {};
+        if (!result.suplantada) patch.limpezaRevisao = FieldValue.increment(1);
+        if (quartoAtual.data().artaxPendenteLimpezaId === limpezaId) patch.artaxPendenteLimpezaId = null;
+        if (Object.keys(patch).length) tx.update(quartoRef, patch);
+      }
+    });
+    return result;
+  });
+}
+
+/** No máximo dez efeitos por ciclo; todos os quartos pendentes ficam protegidos. */
+export async function reconciliarPendenciasArtax(empresaId) {
+  const snapshot = await limpezas(empresaId).where('artaxPendente', '==', true).get();
+  const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+    .sort((a, b) => (a.artaxTentativaEm?.toMillis?.() || 0) - (b.artaxTentativaEm?.toMillis?.() || 0));
+  let reconciliadas = 0;
+  for (const limpeza of docs.slice(0, 10)) {
+    const result = await sincronizarLimpezaArtax(empresaId, limpeza.id, limpeza.quartoId);
+    if (result.enviado) reconciliadas++;
+  }
+  return { reconciliadas, quartosBloqueados: new Set(docs.map(limpeza => limpeza.quartoId)) };
+}
 
 const camposAtribuicao = (camareira, dia, modo) => ({
   camareiraId: camareira?.uid || null,
@@ -54,7 +122,7 @@ async function avisar(camareira, quartoNumero, origem) {
  * chaveUnica evita duplicar (ex.: "checkout_<reservaId>_<quarto>").
  * Retorna { limpeza, criada: boolean }.
  */
-export async function solicitar(empresaId, { quartoId, origem, chaveUnica, observacao, solicitadoPor }) {
+export async function solicitar(empresaId, { quartoId, origem, chaveUnica, observacao, solicitadoPor, revisaoObservada }) {
   if (!ORIGENS.includes(origem)) throw badRequest('origem inválida');
   const quartoRef = quartos(empresaId).doc(quartoId);
   const novaRef = chaveUnica ? limpezas(empresaId).doc(chaveUnica) : limpezas(empresaId).doc();
@@ -68,6 +136,12 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
 
     if (existente?.exists) return { id: existente.id, criada: false, quarto };
     if (quarto.limpezaAtivaId) return { id: quarto.limpezaAtivaId, criada: false, quarto };
+    // O teste precisa estar na MESMA transação que cria a limpeza: uma
+    // conclusão concorrente faz o Firestore repetir esta leitura/revalidação.
+    if (origem === 'artax' && (revisaoObservada === undefined
+      || (quarto.limpezaRevisao || 0) !== revisaoObservada || quarto.artaxPendenteLimpezaId)) {
+      return { criada: false, ignorada: 'observação Artax anterior à última alteração local' };
+    }
 
     const camareira = escolha.escolher();
     tx.set(novaRef, {
@@ -85,19 +159,22 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       valor: null,
       pago: false,
       artaxOrdemData: null,
+      artaxPendente: Boolean(quarto.artaxId),
+      artaxVersao: 1,
+      artaxTentativas: 0,
     });
     ajustarContagem(tx, empresaId, escolha.dia, camareira?.uid, 1);
-    tx.update(quartoRef, { statusLimpeza: STATUS_APP.SUJO, limpezaAtivaId: novaRef.id });
+    tx.update(quartoRef, {
+      statusLimpeza: STATUS_APP.SUJO, limpezaAtivaId: novaRef.id,
+      limpezaRevisao: FieldValue.increment(1),
+      artaxPendenteLimpezaId: quarto.artaxId ? novaRef.id : null,
+    });
     return { id: novaRef.id, criada: true, quarto, camareira };
   });
 
+  if (resultado.ignorada) return { limpeza: null, criada: false, ignorada: resultado.ignorada };
   if (resultado.criada) {
-    const obs = [OBS_ORIGEM[origem], observacao].filter(Boolean).join(' — ');
-    // No check-out (e quando já veio suja do Artax) a unidade já está dirty: só cria a ordem
-    const artaxRes = ['checkout', 'artax'].includes(origem)
-      ? await artaxCriarOrdem(empresaId, resultado.quarto, { obs })
-      : await artaxAbrirLimpeza(empresaId, resultado.quarto, { obs });
-    if (artaxRes.ordemStartDate) await novaRef.update({ artaxOrdemData: artaxRes.ordemStartDate });
+    await sincronizarLimpezaArtax(empresaId, resultado.id, quartoId);
     await avisar(resultado.camareira, resultado.quarto.numero, origem);
   }
   return { limpeza: await buscar(empresaId, resultado.id), criada: resultado.criada };
@@ -172,7 +249,10 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
     if (quarto) {
       tx.update(quartoRef, {
         statusLimpeza: statusQuarto,
+        limpezaRevisao: FieldValue.increment(1),
         ...(para === STATUS.CONCLUIDA || para === STATUS.CANCELADA ? { limpezaAtivaId: null } : {}),
+        ...(para === STATUS.CONCLUIDA || para === STATUS.CANCELADA
+          ? { artaxPendenteLimpezaId: quarto.artaxId ? l.id : null } : {}),
       });
     }
     return { limpeza: l, quarto };
@@ -202,7 +282,7 @@ export async function concluir(empresaId, id, user, { observacao } = {}) {
   const { minFotosConclusao } = await obterConfigOperacao(empresaId);
   const exigirFotos = user.role === ROLES.CAMAREIRA && minFotosConclusao > 0;
 
-  const { limpeza, quarto } = await transicionar(empresaId, id, user, {
+  const { limpeza } = await transicionar(empresaId, id, user, {
     validar: (l) => {
       const qtd = (l.fotos || []).length;
       if (exigirFotos && qtd < minFotosConclusao) {
@@ -216,28 +296,28 @@ export async function concluir(empresaId, id, user, { observacao } = {}) {
       concluidoEm: FieldValue.serverTimestamp(),
       concluidoPor: user.uid,
       valor: await valorDaLimpeza(empresaId, q),
+      artaxPendente: Boolean(q?.artaxId),
+      artaxVersao: FieldValue.increment(1),
       ...(observacao ? { observacaoConclusao: observacao } : {}),
     }),
   });
-  const r = await artaxConcluirLimpeza(empresaId, quarto, {
-    startDate: limpeza.artaxOrdemData,
-    obs: observacao || `Limpeza concluída${limpeza.camareiraNome ? ` por ${limpeza.camareiraNome}` : ''}`,
-  });
-  if (!r.enviado && quarto?.artaxId) {
-    await limpezas(empresaId).doc(id).update({ artaxPendente: true, artaxErro: r.motivo });
-  }
+  await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
   return buscar(empresaId, id);
 }
 
 export async function cancelar(empresaId, id, user) {
-  await transicionar(empresaId, id, user, {
+  const { limpeza } = await transicionar(empresaId, id, user, {
     de: [STATUS.PENDENTE, STATUS.EM_ANDAMENTO],
     para: STATUS.CANCELADA,
     statusQuarto: STATUS_APP.LIMPO,
-    extra: () => ({ canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid }),
+    extra: (_l, q) => ({
+      canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid,
+      artaxPendente: Boolean(q?.artaxId), artaxVersao: FieldValue.increment(1),
+    }),
     // limpeza cancelada não conta no rodízio
     aoGravar: (tx, l) => ajustarContagem(tx, empresaId, l.distribuicaoDia, l.camareiraId, -1),
   });
+  await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
   return buscar(empresaId, id);
 }
 
@@ -267,17 +347,52 @@ export async function atribuir(empresaId, id, camareiraId) {
   return buscar(empresaId, id);
 }
 
-export async function marcarPagamento(empresaId, ids, pago) {
+// Cada alteração grava a limpeza e um evento; 200 itens mantêm o lote abaixo
+// do limite de 500 gravações do Firestore, inclusive na reversão de pagamento.
+export const MAX_LOTE_PAGAMENTOS = 200;
+
+export async function marcarPagamento(empresaId, ids, pago, autorId) {
   if (!Array.isArray(ids) || !ids.length) throw badRequest('Informe as limpezas');
-  const batch = db.batch();
-  for (const id of ids) {
-    batch.update(limpezas(empresaId).doc(id), {
-      pago: Boolean(pago),
-      pagoEm: pago ? FieldValue.serverTimestamp() : null,
-    });
+  if (ids.length > MAX_LOTE_PAGAMENTOS) throw badRequest(`Selecione no máximo ${MAX_LOTE_PAGAMENTOS} limpezas por pagamento`);
+  if (typeof pago !== 'boolean') throw badRequest('Informe pago como verdadeiro ou falso');
+  if (typeof autorId !== 'string' || !autorId || autorId.length > 128) throw badRequest('Autor do pagamento inválido');
+  if (ids.some(id => typeof id !== 'string' || !id || id.length > 128 || id.includes('/') || id === '.' || id === '..')) {
+    throw badRequest('Identificador de limpeza inválido');
   }
-  await batch.commit();
-  return { atualizadas: ids.length };
+  const itens = [...new Set(ids)].map(id => {
+    const ref = limpezas(empresaId).doc(id);
+    return { ref, eventoRef: ref.collection('pagamentos').doc() };
+  });
+
+  return db.runTransaction(async tx => {
+    const docs = await tx.getAll(...itens.map(item => item.ref));
+    // Valide o lote inteiro antes de escrever: um item inválido não pode deixar
+    // pagamentos parcialmente aplicados ou eventos sem a atualização da limpeza.
+    for (const doc of docs) {
+      if (!doc.exists) throw notFound('Limpeza não encontrada');
+      if (doc.data().status !== STATUS.CONCLUIDA) throw badRequest('Somente limpezas concluídas podem ter pagamento alterado');
+    }
+    let atualizadas = 0;
+    docs.forEach((doc, index) => {
+      const anterior = doc.data().pago === true;
+      if (anterior === pago) return;
+      const { ref, eventoRef } = itens[index];
+      tx.update(ref, {
+        pago,
+        pagoEm: pago ? FieldValue.serverTimestamp() : null,
+        pagamentoAtualizadoPor: autorId,
+        pagamentoAtualizadoEm: FieldValue.serverTimestamp(),
+      });
+      tx.create(eventoRef, {
+        autorId,
+        registradoEm: FieldValue.serverTimestamp(),
+        pagoAnterior: anterior,
+        pagoNovo: pago,
+      });
+      atualizadas++;
+    });
+    return { atualizadas, inalteradas: itens.length - atualizadas };
+  });
 }
 
 /** Limpezas abertas (pendente/em andamento), opcionalmente de uma camareira. */

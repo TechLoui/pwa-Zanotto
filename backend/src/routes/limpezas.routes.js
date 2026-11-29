@@ -72,7 +72,7 @@ router.post('/:id/atribuir', gestao, asyncHandler(async (req, res) => {
 
 // { ids: [...], pago: true|false }
 router.post('/pagamento', gestao, asyncHandler(async (req, res) => {
-  res.json(await svc.marcarPagamento(req.empresaId, req.body?.ids, req.body?.pago));
+  res.json(await svc.marcarPagamento(req.empresaId, req.body?.ids, req.body?.pago, req.user.uid));
 }));
 
 export default router;

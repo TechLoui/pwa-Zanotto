@@ -27,7 +27,7 @@ export const env = {
 
   // Rotina de sincronização com o Artax
   jobsEnabled: process.env.JOBS_ENABLED !== 'false',
-  syncIntervalMin: Number(process.env.SYNC_INTERVAL_MIN) || 5,
+  syncIntervalMin: Math.max(1, Math.min(60, Number(process.env.SYNC_INTERVAL_MIN) || 5)),
 
   // WhatsApp: "console" (só loga) ou "webhook" (POST para o provedor)
   whatsapp: {

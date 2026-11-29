@@ -1,6 +1,7 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
 import { currentUser, logout } from './auth.js';
 import { api } from './api.js';
+import { applyBrand } from './brand.js';
 
 const page = window.APP_CONFIG.page;
 
@@ -64,7 +65,7 @@ function bind(name, value) {
  * Retorna false se precisou redirecionar.
  */
 async function escolherEmpresaSuperAdmin() {
-  const empresas = await api.get('/empresas');
+  const empresas = (await api.get('/empresas')).filter(e => e.ativo);
   let ativa = localStorage.getItem('empresaAtiva');
   if (!empresas.some((e) => e.id === ativa)) {
     ativa = empresas.length === 1 ? empresas[0].id : null;
@@ -85,6 +86,7 @@ async function escolherEmpresaSuperAdmin() {
     });
   }
 
+  applyBrand(state.empresa);
   if (!ativa && location.pathname !== '/empresas') {
     location.href = '/empresas';
     return false;
@@ -96,7 +98,12 @@ async function boot() {
   const user = await currentUser();
 
   if (page.public) {
-    if (user && location.pathname === '/login') location.href = '/';
+    if (user && location.pathname === '/login') {
+      try {
+        const me = await api.get('/auth/me');
+        location.replace(me.usuario.role === 'super_admin' ? '/empresas' : '/');
+      } catch { await logout(); }
+    }
     return readyResolve();
   }
   if (!user) return (location.href = '/login');
@@ -117,12 +124,14 @@ async function boot() {
     el.hidden = !el.dataset.roles.split(',').includes(role);
   });
   bind('usuario', state.usuario.nome);
+  bind('perfil', { super_admin: 'Administrador da plataforma', gestor: 'Gestor da propriedade', camareira: 'Equipe de governança' }[role] || '');
   document.querySelectorAll('[data-action="logout"]').forEach((b) => b.addEventListener('click', logout));
 
   if (role === 'super_admin') {
     if (!(await escolherEmpresaSuperAdmin())) return;
   } else {
     bind('empresa', state.empresa?.nome);
+    applyBrand(state.empresa);
   }
 
   document.body.classList.remove('is-loading');
@@ -133,4 +142,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(console.warn));
 }
 
-boot();
+boot().catch(e => {
+  document.body.classList.remove('is-loading');
+  toast(e.message || 'Não foi possível carregar o painel. Atualize a página.', true);
+});

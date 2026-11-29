@@ -11,7 +11,8 @@
     "start": "node src/server.js",
     "dev": "node --watch --env-file=.env src/server.js",
     "seed:admin": "node --env-file=.env src/scripts/seedAdmin.js",
-    "test:e2e": "firebase emulators:exec --config ../firebase.json --project demo-camareira --only auth,firestore,storage \"node --test --test-reporter=spec test/\"",
+    "test": "node --test test/*.unit.test.js",
+    "test:e2e": "firebase emulators:exec --config ../firebase.json --project demo-camareira --only auth,firestore,storage \"node --test --test-reporter=spec\"",
     "dev:emulators": "firebase emulators:start --config ../firebase.json --project demo-camareira --only auth,firestore,storage",
     "dev:api": "node dev/setup.mjs && node --env-file=.env.dev dev/start-api.mjs"
   },

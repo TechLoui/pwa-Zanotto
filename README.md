@@ -1,5 +1,11 @@
 # App Camareira (multi-empresa)
 
+Evolução da base original em PHP, na branch `feat/casa-zanotto-php`.
+Identidade Casa Zanotto por padrão, logo e cores por propriedade e login geral
+com direcionamento por perfil. Auditoria do existente e das lacunas em
+[docs/AUDITORIA.md](docs/AUDITORIA.md); publicação do backend em projeto Railway
+separado em [docs/DEPLOY.md](docs/DEPLOY.md).
+
 | Parte     | Tecnologia                         | Onde roda           |
 |-----------|------------------------------------|---------------------|
 | Backend   | Node.js + Express + Firebase Admin | Railway (`backend/`) |
@@ -43,9 +49,9 @@ gestor (manual) ───┘        │                        │              
 - **Financeiro**: o hotel cadastra o valor por limpeza (padrão + por tipo de quarto). O valor é gravado na limpeza ao concluir; gestor marca como pago.
 
 ### Integração Artax (PMS API v1.1)
-- **Autenticação**: API Key privada (Artax → Configurações da API) em `Authorization: Bearer`. Cadastrada por empresa na tela **Artax**, criptografada no Firestore.
-- **Limite**: 100 req/min; com 102 a chave pode ser **desativada**. O cliente (`artax/client.js`) segura em 60/min por empresa.
-- **Check-out**: webhook `booking_checkout` → `POST /api/webhooks/artax/{empresaId}` (HMAC `X-Signature` validado). Busca a reserva (`GET /booking/{id}`) e abre uma limpeza por unidade.
+- **Autenticação**: reutiliza `ClientId` e `ClientSecret` atuais no modo legado, com credenciais criptografadas por propriedade. Também suporta API Key privada em propriedades que já a utilizem. Não gera, troca nem revoga chaves na Artax.
+- **Limite**: a Artax documenta 100 req/min e possível desativação em 102. O PWA usa orçamento conservador padrão de 30/min por credencial/processo, cache e deduplicação; reservar margem para as chamadas feitas pelo motor existente.
+- **Check-out**: a sincronização de cinco minutos consulta os check-outs, busca detalhes ainda não processados e abre uma limpeza por unidade. Webhook é opcional; a operação inicial usa polling e mantém os webhooks existentes intactos. O modo legado não habilita recebimento de webhook.
 - **Rede de segurança** (a cada `SYNC_INTERVAL_MIN`): check-outs do dia (`GET /bookings?status=4&checkout=hoje`), quartos/status (`GET /housekeeping`) e unidades `dirty` sem limpeza aberta.
 - **Hóspede/gestor pede limpeza**: `PATCH /housekeeping/units/status` (dirty) + `POST /housekeeping` (ordem de serviço).
 - **Camareira finaliza**: `PUT /housekeeping/{unitId}` fecha a ordem (unidade vira clean); se não houver ordem, `PATCH` clean.
@@ -120,7 +126,7 @@ Sobe os emuladores do Firebase (Auth, Firestore, Storage; precisa de Java), um A
 ### 1. Firebase
 - Crie o projeto, ative **Authentication > E-mail/senha** e o **Firestore**.
 - Publique `firestore.rules`.
-- Gere a chave da service account (Configurações > Contas de serviço).
+- Use o JSON de serviço já existente do projeto. Não gerar nem rotacionar chaves.
 
 ### 2. Backend
 ```powershell

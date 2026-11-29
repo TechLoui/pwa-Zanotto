@@ -15,6 +15,12 @@ export async function listar(empresaId) {
     .sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'pt-BR', { numeric: true }));
 }
 
+/** Versão local ANTES da observação remota; importação de metadados não a altera. */
+export async function obterRevisoesLimpeza(empresaId) {
+  const snapshot = await quartos(empresaId).select('limpezaRevisao').get();
+  return new Map(snapshot.docs.map(doc => [doc.id, doc.data().limpezaRevisao || 0]));
+}
+
 export async function buscar(empresaId, quartoId) {
   const doc = await quartos(empresaId).doc(quartoId).get();
   if (!doc.exists) throw notFound('Quarto não encontrado');
@@ -40,6 +46,8 @@ export async function criar(empresaId, { numero, nome, tipo, artaxId }, docId) {
     statusArtax: null,
     statusLimpeza: STATUS_APP.LIMPO,
     limpezaAtivaId: null,
+    limpezaRevisao: 0,
+    artaxPendenteLimpezaId: null,
     qrToken,
     ativo: true,
     criadoEm: FieldValue.serverTimestamp(),
@@ -75,6 +83,8 @@ export async function resolverQr(token) {
   const doc = await qrcodes().doc(String(token)).get();
   if (!doc.exists) throw notFound('QR Code inválido');
   const { empresaId, quartoId } = doc.data();
+  const empresa = await db.collection('empresas').doc(empresaId).get();
+  if (!empresa.exists || empresa.data().ativo !== true) throw notFound('Propriedade indisponível');
   const quarto = await buscar(empresaId, quartoId);
   if (quarto.qrToken !== token || quarto.ativo === false) throw notFound('QR Code inválido');
   return { empresaId, quarto };

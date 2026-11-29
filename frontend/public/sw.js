@@ -1,36 +1,37 @@
 // Service worker básico: cache dos assets estáticos.
 // Chamadas à API e páginas sempre vão para a rede (dados mudam o tempo todo).
-const CACHE = 'camareira-v1';
+const CACHE = 'zanotto-static-v2';
 const PRECACHE = ['/manifest.webmanifest', '/assets/img/icon.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)));
-  self.skipWaiting();
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => (k.startsWith('camareira-') || k.startsWith('zanotto-static-')) && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== location.origin) return;
+  if (request.method !== 'GET' || url.origin !== location.origin || request.headers.has('Authorization')) return;
 
   // Assets: cache primeiro, atualiza em segundo plano
   if (url.pathname.startsWith('/assets/')) {
-    event.respondWith(
-      caches.open(CACHE).then(async (cache) => {
+    const update = caches.open(CACHE).then(async (cache) => {
         const cached = await cache.match(request);
         const network = fetch(request).then((res) => {
-          if (res.ok) cache.put(request, res.clone());
+          if (res.ok && res.type === 'basic' && !res.headers.get('Cache-Control')?.includes('no-store')) cache.put(request, res.clone());
           return res;
         });
-        return cached || network;
-      })
-    );
+        // Always handle a failed background refresh, even if a cached asset exists.
+        if (cached) { event.waitUntil(network.catch(() => undefined)); return cached; }
+        return network;
+      });
+    event.respondWith(update);
   }
 });

@@ -1,49 +1,67 @@
 <section>
-    <h1>Empresas</h1>
+    <p class="eyebrow">Administração da plataforma</p>
+    <h1>Propriedades</h1>
+    <p class="muted">Gerencie os hotéis e entre na operação de cada propriedade.</p>
 
-    <form id="form-empresa" class="card form-inline">
-        <input name="nome" placeholder="Nome da empresa" required>
-        <input name="documento" placeholder="CNPJ (opcional)">
-        <button class="btn btn-primary">Adicionar</button>
-    </form>
+    <details class="card" id="nova-propriedade">
+      <summary><strong>Cadastrar nova propriedade</strong></summary>
+      <form id="form-empresa" style="margin-top:24px;max-width:720px">
+        <div class="form-inline">
+            <label>Nome da propriedade<input name="nome" maxlength="120" placeholder="Ex.: Casa Zanotto" required></label>
+            <label>CNPJ (opcional)<input name="documento" maxlength="30" placeholder="00.000.000/0001-00"></label>
+        </div>
+        <h2>Identidade visual</h2><p class="muted">A logo define a cor inicial do sistema. O gestor também poderá personalizá-la depois.</p>
+        <div class="brand-editor" id="editor-empresa">
+            <div class="brand-preview"><img data-brand-preview alt="Prévia da logo" width="160" height="80"><span data-brand-sample class="badge" style="color:white">Sua cor</span></div>
+            <label>Logo da propriedade<input data-brand-file type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <label>Cor principal<input data-brand-color type="color" value="#b9470b"></label>
+            <p data-brand-status class="muted" role="status">PNG, JPEG ou WebP. A logo é otimizada antes do envio.</p>
+            <button data-brand-remove class="btn btn-secundario" type="button">Remover logo</button>
+        </div>
+        <button class="btn btn-primary" type="submit" style="margin-top:24px">Cadastrar propriedade</button>
+      </form>
+    </details>
 
     <table class="table">
-        <thead><tr><th>Nome</th><th>Documento</th><th>ID</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Propriedade</th><th>Documento</th><th>Status</th><th>Ações</th></tr></thead>
         <tbody id="lista-empresas"><tr><td colspan="5">Carregando…</td></tr></tbody>
     </table>
 </section>
 <script type="module">
     import { api } from '/assets/js/api.js';
     import { onReady, toast, esc } from '/assets/js/app.js';
+    import { createBrandEditor } from '/assets/js/brand.js';
 
     const tbody = document.getElementById('lista-empresas');
     const form = document.getElementById('form-empresa');
+    const editor = createBrandEditor(document.getElementById('editor-empresa'));
 
     async function carregar() {
         const lista = await api.get('/empresas');
         tbody.innerHTML = lista.length
-            ? lista.map(e => `<tr><td>${esc(e.nome)}</td><td>${esc(e.documento || '-')}</td><td><code>${esc(e.id)}</code></td><td>${e.ativo ? 'Ativa' : 'Inativa'}</td>
-                <td><button class="btn btn-link" data-gerenciar="${esc(e.id)}">Abrir este hotel</button></td></tr>`).join('')
-            : '<tr><td colspan="4">Nenhuma empresa</td></tr>';
+            ? lista.map(e => `<tr><td><strong>${esc(e.nome)}</strong></td><td>${esc(e.documento || '—')}</td><td><span class="badge ${e.ativo ? 'st-limpo' : 'st-neutro'}">${e.ativo ? 'Ativa' : 'Inativa'}</span></td>
+                <td>${e.ativo ? `<button class="btn btn-secundario" data-gerenciar="${esc(e.id)}">Abrir propriedade</button>` : ''}</td></tr>`).join('')
+            : '<tr><td colspan="4">Nenhuma propriedade cadastrada. Comece adicionando seu primeiro hotel.</td></tr>';
     }
 
     form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
+        const button = form.querySelector('[type=submit]');
+        button.disabled = true;
         try {
-            await api.post('/empresas', Object.fromEntries(new FormData(form)));
-            form.reset();
-            toast('Empresa criada');
-            carregar();
-        } catch (e) { toast(e.message, true); }
+            const data = await api.post('/empresas', { ...Object.fromEntries(new FormData(form)), branding: editor.value() });
+            localStorage.setItem('empresaAtiva', data.id);
+            location.href = '/identidade';
+        } catch (e) { toast(e.message, true); button.disabled = false; }
     });
 
     // Super admin escolhe a empresa ativa; api.js envia como X-Empresa-Id
     tbody.addEventListener('click', (ev) => {
-        const id = ev.target.dataset?.gerenciar;
+        const id = ev.target.closest('[data-gerenciar]')?.dataset.gerenciar;
         if (!id) return;
         localStorage.setItem('empresaAtiva', id);
         location.href = "/";
     });
 
-    onReady(carregar);
+    onReady(() => carregar().catch(e => toast(e.message, true)));
 </script>

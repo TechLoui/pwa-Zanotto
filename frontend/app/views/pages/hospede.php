@@ -1,5 +1,6 @@
 <?php /** @var string $qrToken */ ?>
 <section class="login-box hospede">
+    <img data-brand-logo src="/assets/img/logo-horizontal.png" alt="Casa Zanotto" width="210" height="72" style="max-width:100%;object-fit:contain">
     <p class="muted" data-h="empresa"></p>
     <h1>Quarto <span data-h="numero">…</span></h1>
 
@@ -16,6 +17,7 @@
     <div id="h-msg" class="card" hidden></div>
 </section>
 <script type="module">
+    import { applyBrand } from '/assets/js/brand.js';
     const API = window.APP_CONFIG.apiUrl;
     const token = <?= json_encode($qrToken) ?>;
     const msg = document.getElementById('h-msg');
@@ -32,6 +34,7 @@
 
     try {
         const info = await chamar(`/publico/quarto/${encodeURIComponent(token)}`);
+        applyBrand({ nome: info.empresa, branding: info.branding });
         document.querySelector('[data-h=empresa]').textContent = info.empresa;
         document.querySelector('[data-h=numero]').textContent = info.quarto.numero;
         if (info.limpezaSolicitada) mostrar('A limpeza deste quarto já foi solicitada. Nossa equipe está a caminho.');

@@ -24,6 +24,7 @@ $routes = [
     '/financeiro' => ['financeiro', ['title' => 'Financeiro', 'roles' => $gestao]],
     '/integracao' => ['integracao', ['title' => 'Integração Artax', 'roles' => $gestao]],
     '/empresas'   => ['empresas',   ['title' => 'Empresas', 'roles' => ['super_admin']]],
+    '/identidade' => ['identidade', ['title' => 'Identidade visual', 'roles' => $gestao]],
 ];
 
 if (isset($routes[$path])) {

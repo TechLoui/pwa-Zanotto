@@ -20,8 +20,7 @@ dados separados, usuários próprios e uma conexão própria com o Artax.
 
 1. **Super admin** cria a empresa em *Empresas*, clica em *Abrir este hotel* (ou escolhe o hotel no topo) e cria o **gestor** em *Usuários*.
 2. **Gestor** entra no app e configura:
-   1. **Artax** → cola a *API Key privada* (Artax → Configurações da API) e marca "ativa".
-      Copia a **URL do webhook** que aparece na tela, cola no Artax e clica em *Test*.
+   1. **Artax** → informa `Client ID` e `Client Secret` atuais da propriedade no modo legado e marca "ativa". Não gerar nem trocar chaves; a operação inicial usa sincronização de cinco minutos, sem alterar os webhooks do motor.
    2. Clica em **Sincronizar agora** → os quartos do Artax são importados (número, categoria, andar, status).
    3. **Usuários** → cadastra as camareiras com **WhatsApp** (DDD + número).
    4. **Quartos** → define quantas **fotos são obrigatórias** para finalizar (padrão: 1). Não há quarto "dono": as limpezas vão por rodízio.
@@ -37,7 +36,7 @@ em turno, que recebe um **WhatsApp** (veja a seção 4). Um quarto nunca tem dua
 
 | Gatilho | Como acontece | No Artax |
 |---|---|---|
-| **Check-out** | A reserva muda para *Check-out* no Artax → o Artax avisa o app na hora (webhook). Uma limpeza para cada quarto da reserva. | Cria a ordem de serviço |
+| **Check-out** | A reserva muda para *Check-out* no Artax → a sincronização detecta em até cinco minutos. Uma limpeza para cada quarto da reserva. Webhook é opcional. | Cria a ordem de serviço |
 | **Hóspede (QR Code)** | Hóspede lê o QR, toca em *Solicitar limpeza* (pode escrever uma observação, ex.: "trocar toalhas"). | Marca **sujo** + cria a ordem de serviço |
 | **Gestor** | Botão *Pedir limpeza* na tela Quartos. | Marca **sujo** + cria a ordem de serviço |
 | **Sujo no Artax** | Alguém marcou o quarto como sujo direto no Artax. | Cria a ordem de serviço |
@@ -45,8 +44,9 @@ em turno, que recebe um **WhatsApp** (veja a seção 4). Um quarto nunca tem dua
 > O Artax informa só a **data** de saída, não a hora. Por isso o gatilho é a recepção
 > fazer o **check-out** da reserva no Artax.
 
-**Rede de segurança:** a cada 5 minutos o app também consulta o Artax e pega
-check-outs que o webhook não tenha avisado e quartos marcados como sujos lá, sem criar nada duplicado.
+**Sincronização:** a cada 5 minutos o app consulta o Artax e pega check-outs e
+quartos marcados como sujos lá, sem criar nada duplicado. O painel usa os dados
+locais e não dispara uma consulta Artax por navegador aberto.
 
 ---
 
@@ -117,12 +117,12 @@ A tela inicial da camareira mostra também **quantas limpezas faltam** e **quant
 - Para começar uma limpeza, a camareira precisa estar **em turno**.
 - Um hotel nunca vê dados de outro hotel.
 - Usuário desativado perde o acesso na hora.
-- A API Key do Artax fica **criptografada** no servidor e nunca aparece na tela.
-- O webhook do Artax só é aceito com **assinatura válida** (e com no máximo 5 minutos de atraso).
+- As credenciais Artax ficam **criptografadas** no servidor e não retornam ao navegador.
+- O webhook opcional de contas com API Key só é aceito com **assinatura válida** e timestamp de até cinco minutos; o modo legado opera por sincronização periódica.
 - O QR Code só mostra o número do quarto. Se uma plaquinha sumir, o gestor gera um novo QR e o antigo para de funcionar.
 - O hóspede só pode pedir de novo depois de 2 minutos, para evitar pedidos repetidos.
 - Fotos: só JPEG, PNG ou WebP, até 5 MB e até 10 por limpeza. Ficam guardadas de forma privada e só abrem por link temporário (1 hora).
-- O app respeita o limite do Artax: no máximo 60 consultas por minuto, sendo que o Artax aceita 100 e pode bloquear a chave a partir de 102.
+- O PWA usa orçamento padrão de 30 consultas por minuto por credencial/processo, reservando margem ao motor; a Artax aceita 100 e pode bloquear a chave em 102. O consumo de outros serviços precisa ser considerado em conjunto.
 
 ---
 

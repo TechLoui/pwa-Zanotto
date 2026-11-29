@@ -9,6 +9,7 @@ import financeiro from './financeiro.routes.js';
 import integracoes from './integracoes.routes.js';
 import publico from './publico.routes.js';
 import presenca from './presenca.routes.js';
+import marca from './marca.routes.js';
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use('/financeiro', financeiro);
 router.use('/integracoes', integracoes);
 router.use('/publico', publico);
 router.use('/presenca', presenca);
+router.use('/marca', marca);
 
 export default router;

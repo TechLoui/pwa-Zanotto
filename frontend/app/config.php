@@ -14,7 +14,7 @@ $env = static function (string $key, $default = '') use ($local) {
 };
 
 return [
-    'app_name' => $env('APP_NAME', 'Camareira'),
+    'app_name' => $env('APP_NAME', 'Casa Zanotto'),
     'api_url'  => rtrim($env('API_URL', 'http://localhost:3000/api'), '/'),
 
     // Config WEB do Firebase (Console > Configurações do projeto > Seus apps > Web).

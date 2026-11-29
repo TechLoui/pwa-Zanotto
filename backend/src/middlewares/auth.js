@@ -1,4 +1,4 @@
-import { auth } from '../config/firebase.js';
+import { auth, db } from '../config/firebase.js';
 import { ROLES } from '../config/roles.js';
 import { unauthorized, forbidden, badRequest } from '../utils/httpError.js';
 
@@ -39,13 +39,18 @@ export const requireRole = (...roles) => (req, _res, next) => {
  * - Usuário comum: sempre a empresa do próprio token (não dá pra trocar).
  * - Super admin: informa a empresa pelo header X-Empresa-Id.
  */
-export function resolveTenant(req, _res, next) {
-  if (req.user.role === ROLES.SUPER_ADMIN) {
-    req.empresaId = req.headers['x-empresa-id'] || null;
-    if (!req.empresaId) return next(badRequest('Informe o header X-Empresa-Id'));
-  } else {
-    req.empresaId = req.user.empresaId;
-    if (!req.empresaId) return next(forbidden('Usuário não vinculado a uma empresa'));
-  }
-  next();
+export async function resolveTenant(req, _res, next) {
+  try {
+    if (req.user.role === ROLES.SUPER_ADMIN) {
+      req.empresaId = req.headers['x-empresa-id'] || null;
+      if (!req.empresaId) throw badRequest('Informe o header X-Empresa-Id');
+    } else {
+      req.empresaId = req.user.empresaId;
+      if (!req.empresaId) throw forbidden('Usuário não vinculado a uma empresa');
+    }
+    if (typeof req.empresaId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(req.empresaId)) throw badRequest('Propriedade inválida');
+    const doc = await db.collection('empresas').doc(req.empresaId).get();
+    if (!doc.exists || doc.data().ativo !== true) throw forbidden('Propriedade inativa ou não encontrada');
+    next();
+  } catch (error) { next(error); }
 }
