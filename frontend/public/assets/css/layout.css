@@ -1,0 +1,64 @@
+/* One scrolling surface at the screen edge, with consistent workspace insets. */
+:root {
+  --scrollbar-thumb: #c6b4a6;
+  --scrollbar-thumb-hover: #a98c76;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+.page-private :is(.app-workspace, .app-sidebar, dialog, [data-wizard-step]) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+@supports selector(::-webkit-scrollbar) {
+  :root, .page-private * { scrollbar-width: auto; scrollbar-color: auto; }
+}
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-thumb-hover); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-corner { background: transparent; }
+
+@media screen and (min-width: 961px) {
+  .page-private:not(.has-active-work) .app-workspace {
+    height: calc(100dvh - 24px);
+    min-height: 0;
+    margin-block: 12px;
+    padding-block: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+  .page-private:not(.has-active-work) .app-workspace > .container {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 20px 24px 24px;
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+  .page-private:not(.has-active-work) .app-footer {
+    margin-inline: 24px;
+    padding-block: 12px;
+  }
+  .page-private .casa-page .room-map-panel .grade-quartos {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+  /* Active work keeps its centered, guided layout and can scroll on short screens. */
+  .page-private.has-active-work {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+}
+@media (forced-colors: active) {
+  :root, .page-private * { scrollbar-color: auto; }
+  ::-webkit-scrollbar-thumb { background-color: ButtonText; }
+}

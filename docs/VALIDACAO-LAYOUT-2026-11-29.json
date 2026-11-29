@@ -1,0 +1,49 @@
+{
+  "data": "2026-11-29",
+  "escopo": "Largura dos painéis, barra de rolagem personalizada na borda direita e alinhamento vertical com o menu lateral.",
+  "alteracoes": [
+    "Desktop usa a largura disponível, com margem interna de 24px; removido o limite de 1440px que centralizava e apertava os painéis.",
+    "Workspace é a única superfície de rolagem principal, na borda direita da tela, alinhada a 12px do topo e da base do menu lateral.",
+    "Rodapé em fluxo após o conteúdo; deixa de reservar uma faixa que recortava a área útil.",
+    "Scrollbar fina, arredondada e com cores da interface; scrolls internos dos modais preservados.",
+    "Cards dos quartos no mapa têm mínimo de 190px no desktop; duas colunas móveis preservadas.",
+    "Atendimento ativo mantém a tela guiada centralizada e permite rolagem em janelas baixas."
+  ],
+  "validacao": {
+    "phpLint": "main.php aprovado",
+    "gitDiffCheck": "aprovado",
+    "navegador": "Chrome real via Playwright; frontend PHP e assets reais, SDK/API simulados",
+    "cenarios": 60,
+    "aprovados": 60,
+    "falhas": 0,
+    "errosJavascript": 0,
+    "abas": ["Início", "Quartos", "Serviços", "Equipe", "Demandas", "Financeiro", "Configurações", "WhatsApp", "Propriedades", "Integração Artax"],
+    "telasDesktop": ["1920x900 aberto", "1366x768 aberto", "1920x900 recolhido", "1366x768 recolhido"],
+    "telasMobile": ["390x844", "320x640"],
+    "conferencias": ["Sem overflow horizontal", "Workspace na borda direita", "Topo e base alinhados ao menu lateral", "Fim do conteúdo e rodapé acessíveis", "Modal de edição e cadastro da equipe visíveis e fecháveis por Escape", "Navegação inferior móvel preservada"],
+    "evidenciaLocal": "../tmp/layout-viewport-qa/result.json",
+    "atendimentoAtivo": {
+      "aprovados": 2,
+      "telas": ["1366x600", "390x700"],
+      "conferencias": ["Execução retomada", "Detalhes e Escape", "Conferência acessível", "Voltar preserva o tempo", "Recarregar retoma a execução", "Sem overflow horizontal"],
+      "evidenciaLocal": "../tmp/layout-viewport-qa/active-result.json"
+    },
+    "scrollbarETexto": {
+      "aprovados": 2,
+      "larguraBarraPx": 9,
+      "texto": "Sem horário registrado sem quebra de palavras em letras isoladas",
+      "evidenciaLocal": "../tmp/layout-viewport-qa/scrollbar-visual-result.json"
+    },
+    "isolamento": "Nenhuma chamada Artax, disparo WhatsApp ou escrita em base real."
+  },
+  "entrega": {
+    "frontendLocal": "http://localhost:8080",
+    "pacoteHostinger": "../output/pwa-frontend-hostinger-layout-v25.zip",
+    "cache": "zanotto-static-v25",
+    "sha256": "ce8d6d26f59ff50ebe5b17b95f1ba37f21969d748c0fd09dbfe257d60e79dffa",
+    "arquivos": 139,
+    "auditoriaDoPacote": true,
+    "hostinger": "Pacote preparado; envio à hospedagem não realizado nesta revisão.",
+    "backend": "Sem alterações nesta revisão visual."
+  }
+}
