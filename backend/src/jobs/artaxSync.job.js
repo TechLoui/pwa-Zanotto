@@ -107,7 +107,9 @@ async function executarEmpresa(empresaId) {
   } catch (err) {
     resumo.erro = err.message;
     await registrarSync(empresaId, { erro: err.message });
-    console.error(`[sync] empresa ${empresaId}:`, err.message);
+    console.error('[sync] Falha ao sincronizar a propriedade.', {
+      empresaId, status: [err.artaxStatus, err.status].find(value => Number.isInteger(value) && value >= 400 && value <= 599) ?? null,
+    });
   }
   return resumo;
 }
@@ -120,7 +122,7 @@ async function executar() {
     const empresas = await db.collection('empresas').where('ativo', '==', true).get();
     for (const e of empresas.docs) await sincronizarEmpresa(e.id);
   } catch (err) {
-    console.error('[sync] falha geral:', err);
+    console.error('[sync] Não foi possível executar a sincronização das propriedades.');
   } finally {
     rodando = false;
   }

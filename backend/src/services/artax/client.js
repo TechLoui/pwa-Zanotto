@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 import { env } from '../../config/env.js';
 import { HttpError } from '../../utils/httpError.js';
+import { artaxMonitoring } from './monitoring.js';
 
 const bounded = (value, fallback, min, max) => {
   const n = Number(value);
@@ -56,6 +57,7 @@ export class ArtaxClient {
     this.fetch = options.fetchImpl || globalThis.fetch;
     this.now = options.now || Date.now;
     this.sleep = options.sleep || sleep;
+    this.monitoring = options.monitoring || artaxMonitoring;
     this.policy = { ...defaults, ...options.policy };
     const budgets = options.budgets || sharedBudgets;
     const credential = authMode === 'legacy' ? [clientId, clientSecret] : [apiKey];
@@ -65,6 +67,11 @@ export class ArtaxClient {
       throttles: 0, pending: 0, cache: new Map(), inFlight: new Map(), generation: 0,
     });
     this.budget = budgets.get(fingerprint);
+  }
+
+  observe(event, fields) {
+    // Observability must never change scheduling, retry behavior or responses.
+    try { this.monitoring?.[event]?.(this.empresaId, fields); } catch {}
   }
 
   async request(method, path, { query, body } = {}) {
@@ -82,9 +89,15 @@ export class ArtaxClient {
     const state = this.budget;
     if (read) {
       const cached = state.cache.get(cacheKey);
-      if (cached?.expiresAt > this.now()) return structuredClone(cached.data);
+      if (cached?.expiresAt > this.now()) {
+        this.observe('recordSaving', { method, path, tipo: 'cache' });
+        return structuredClone(cached.data);
+      }
       state.cache.delete(cacheKey);
-      if (state.inFlight.has(cacheKey)) return structuredClone(await state.inFlight.get(cacheKey));
+      if (state.inFlight.has(cacheKey)) {
+        this.observe('recordSaving', { method, path, tipo: 'deduplicacao' });
+        return structuredClone(await state.inFlight.get(cacheKey));
+      }
     } else {
       // Uma alteração pode tornar qualquer página da governança obsoleta.
       state.generation++;
@@ -117,6 +130,7 @@ export class ArtaxClient {
         return await this.enqueue(async () => {
           onDispatch?.();
           let res;
+          const started = this.now();
           try {
             res = await this.fetch(url, {
               method,
@@ -128,11 +142,14 @@ export class ArtaxClient {
               signal: AbortSignal.timeout(this.policy.timeoutMs),
             });
           } catch (cause) {
+            this.observe('recordHttp', { method, path, status: null, durationMs: Math.max(0, this.now() - started),
+              attempt: attempt + 1, errorType: cause?.name === 'TimeoutError' ? 'timeout' : 'rede' });
             const error = new HttpError(cause?.name === 'TimeoutError' ? 504 : 502, 'Não foi possível consultar o Artax. Tente novamente em instantes.');
             error.retryable = true;
             throw error;
           }
           const data = await res.json().catch(() => null);
+          this.observe('recordHttp', { method, path, status: res.status, durationMs: Math.max(0, this.now() - started), attempt: attempt + 1 });
           if (!res.ok) {
             const state = this.budget;
             if (res.status === 429) {
@@ -152,7 +169,7 @@ export class ArtaxClient {
           }
           this.budget.throttles = 0;
           return data;
-        }, deadline, method !== 'GET');
+        }, deadline, method !== 'GET', { method, path });
       } catch (error) {
         if (method !== 'GET' || attempt >= 1 || !error.retryable) throw error;
         const delay = Math.max(1000, this.budget.blockedUntil - this.now());
@@ -162,10 +179,16 @@ export class ArtaxClient {
     }
   }
 
-  async enqueue(send, deadline, invalidate = false) {
+  async enqueue(send, deadline, invalidate = false, observation = {}) {
     const state = this.budget;
-    if (state.pending >= this.policy.maxPending) throw unavailable('Fila do Artax ocupada. Aguarde antes de sincronizar novamente.');
-    if (state.blockedUntil > deadline) throw unavailable('Artax em pausa para proteger o limite da API. Aguarde antes de tentar novamente.', state.blockedUntil - this.now());
+    if (state.pending >= this.policy.maxPending) {
+      this.observe('recordBlocked', observation);
+      throw unavailable('Fila do Artax ocupada. Aguarde antes de sincronizar novamente.');
+    }
+    if (state.blockedUntil > deadline) {
+      this.observe('recordBlocked', observation);
+      throw unavailable('Artax em pausa para proteger o limite da API. Aguarde antes de tentar novamente.', state.blockedUntil - this.now());
+    }
     state.pending++;
     const previous = state.tail;
     let release;
@@ -178,7 +201,10 @@ export class ArtaxClient {
         const windowAt = state.timestamps.length >= this.policy.requestsPerMinute
           ? state.timestamps[0] + this.policy.windowMs : 0;
         const at = Math.max(state.nextAt, state.blockedUntil, windowAt);
-        if (Math.max(at, now) > deadline) throw unavailable('Artax ocupado. Aguarde antes de tentar novamente.', at - now);
+        if (Math.max(at, now) > deadline) {
+          this.observe('recordBlocked', observation);
+          throw unavailable('Artax ocupado. Aguarde antes de tentar novamente.', at - now);
+        }
         if (at <= now) break;
         await this.sleep(at - now);
       }

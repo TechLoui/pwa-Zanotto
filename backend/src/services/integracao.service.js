@@ -7,6 +7,7 @@ import { ArtaxClient, artaxRequestsPerMinute } from './artax/client.js';
 import * as artax from './artax/adapter.js';
 import { syncGuard } from './artax/syncGuard.js';
 import { verificarAssinatura } from './artax/webhookAuth.js';
+import { artaxMonitoring } from './artax/monitoring.js';
 export { verificarAssinatura } from './artax/webhookAuth.js';
 
 const ref = (empresaId) => db.collection('empresas').doc(empresaId).collection('integracoes').doc('artax');
@@ -17,6 +18,30 @@ async function lerConfig(empresaId) {
 }
 
 export const urlWebhook = (empresaId) => `${env.apiPublicUrl}/api/webhooks/artax/${empresaId}`;
+
+/** Observation only: no decrypt, ArtaxClient, synchronization or configuration write. */
+export async function obterMonitoramento(empresaId) {
+  const c = await lerConfig(empresaId);
+  const authMode = c?.authMode || (c?.apiKeyEnc ? 'api_key' : 'legacy');
+  const configurado = authMode === 'legacy' ? Boolean(c?.clientIdEnc && c?.clientSecretEnc)
+    : authMode === 'api_key' && Boolean(c?.apiKeyEnc);
+  const ativo = c?.ativo === true;
+  let ultimoSyncEm = null;
+  try {
+    const value = c?.ultimoSyncEm;
+    const date = value?.toDate ? value.toDate() : typeof value === 'string' ? new Date(value) : null;
+    if (date && Number.isFinite(date.getTime())) ultimoSyncEm = date.toISOString();
+  } catch {}
+  return {
+    configurado, ativo, jobsEnabled: env.jobsEnabled,
+    sincronizacaoAutomatica: configurado && ativo && env.jobsEnabled,
+    intervaloSyncMin: env.syncIntervalMin, limiteReqMin: artaxRequestsPerMinute,
+    // This timestamp records the last ATTEMPT, including failures, not a health probe.
+    ultimoSyncEm,
+    ultimoErro: c?.ultimoErro ? 'A última tentativa de sincronização registrou uma falha. Consulte os eventos observados pelo PWA.' : null,
+    telemetria: artaxMonitoring.snapshot(empresaId),
+  };
+}
 
 /** Config para exibir no painel (a chave nunca sai do backend). */
 export async function obterConfigPublica(empresaId) {
@@ -107,7 +132,9 @@ async function comArtax(empresaId, quarto, fn) {
     if (!integ) return { enviado: false, motivo: 'integração inativa' };
     return { enviado: true, ...(await fn(integ.client)) };
   } catch (err) {
-    console.warn(`[artax] empresa ${empresaId}, quarto ${quarto.numero}: ${err.message}`);
+    console.warn('[artax] Falha ao atualizar a governança da propriedade.', {
+      empresaId, status: [err.artaxStatus, err.status].find(value => Number.isInteger(value) && value >= 400 && value <= 599) ?? null,
+    });
     return { enviado: false, motivo: err.message };
   }
 }

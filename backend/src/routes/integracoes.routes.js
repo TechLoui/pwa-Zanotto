@@ -12,6 +12,10 @@ router.get('/artax', asyncHandler(async (req, res) => {
   res.json(await svc.obterConfigPublica(req.empresaId));
 }));
 
+router.get('/artax/monitoramento', asyncHandler(async (req, res) => {
+  res.json(await svc.obterMonitoramento(req.empresaId));
+}));
+
 // { apiKey, clientId?, ativo }
 router.put('/artax', asyncHandler(async (req, res) => {
   res.json(await svc.salvarConfig(req.empresaId, req.body || {}));
