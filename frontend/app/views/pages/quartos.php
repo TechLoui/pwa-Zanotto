@@ -7,6 +7,7 @@
         <button type="button" class="room-status-card st-limpo" data-room-status="limpo" aria-pressed="false"><span class="room-status-copy"><span>Limpo</span><strong id="quartos-status-limpo">—</strong></span><span class="room-status-icon"><?= icon('clean') ?></span></button>
         <button type="button" class="room-status-card st-andamento" data-room-status="em_limpeza" aria-pressed="false"><span class="room-status-copy"><span>Limpando</span><strong id="quartos-status-limpando">—</strong></span><span class="room-status-icon"><?= icon('progress') ?></span></button>
         <button type="button" class="room-status-card st-sujo" data-room-status="sujo" aria-pressed="false"><span class="room-status-copy"><span>Sujo</span><strong id="quartos-status-sujo">—</strong></span><span class="room-status-icon"><?= icon('pending') ?></span></button>
+        <button type="button" class="room-status-card room-service-filter" data-room-status="servico_quarto" aria-pressed="false"><span class="room-status-copy"><span>Serviço de quarto</span><strong id="quartos-status-servico-quarto">0</strong></span><span class="room-status-icon"><?= icon('room-service') ?></span></button>
     </div>
     <div class="list-toolbar room-search-toolbar">
         <label class="list-search"><span class="sr-only">Buscar quarto ou categoria</span><input id="quartos-busca" type="search" placeholder="Buscar quarto ou categoria" autocomplete="off"></label>
@@ -38,14 +39,16 @@
 
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
-    import { roomWaitMarkup, roomWaitServerNow, sortRoomsByWaiting, updateRoomWaitLabels } from '<?= asset('js/room-wait.js') ?>';
+    import { roomWaitServerNow, sortRoomsByWaiting } from '<?= asset('js/room-wait.js') ?>';
+    import { createRoomServiceIndex, roomServiceRequest, prioritizeRoomServices, roomServiceMarkup } from '<?= asset('js/room-service-priority.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
-    import { onReady, toast, esc, badge, STATUS_QUARTO, animateNumber } from '<?= asset('js/app.js') ?>';
+    import { onReady, toast, esc, badge, STATUS_QUARTO, animateNumber, getRoomServiceFeed } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-quartos');
     let quartosAtuais = [];
     let situacao = '';
+    let roomServiceIndex = createRoomServiceIndex([]);
     let servicos = [], catalogoCarregado = false, enviandoPedido = false;
     const pedido = document.getElementById('form-pedido-servico'), dlgServico = document.getElementById('dlg-servico');
     const seletorServico = createServicePicker(document.getElementById('pedido-servico-picker'));
@@ -74,18 +77,20 @@
 
     function renderQuartos() {
         const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
-        const quartos = sortRoomsByWaiting(quartosAtuais.filter(q => (!situacao || q.statusLimpeza === situacao)
-            && `${q.numero} ${q.tipo || ''} ${q.nome || ''}`.toLocaleLowerCase('pt-BR').includes(termo)), roomWaitServerNow(getServerTimeAnchor()));
+        const quartos = prioritizeRoomServices(sortRoomsByWaiting(quartosAtuais.filter(q => (!situacao || (situacao === 'servico_quarto' ? Boolean(roomServiceRequest(q, roomServiceIndex)) : q.statusLimpeza === situacao))
+            && `${q.numero} ${q.tipo || ''} ${q.nome || ''}`.toLocaleLowerCase('pt-BR').includes(termo)), roomWaitServerNow(getServerTimeAnchor())), roomServiceIndex);
+        document.getElementById('quartos-status-servico-quarto').textContent = quartosAtuais.filter(q => roomServiceRequest(q, roomServiceIndex)).length;
         document.getElementById('quartos-resultados').textContent = `${quartos.length} de ${quartosAtuais.length} acomodações`;
         tbody.innerHTML = quartos.length ? quartos.map(q => {
             const nome = identidadeQuarto(q);
+            const request = roomServiceRequest(q, roomServiceIndex);
             return `
-            <tr>
+            <tr class="${request ? `has-room-service${request.status !== 'em_atendimento' ? ' has-room-service-pending' : ''}` : ''}" data-room-card-id="${esc(q.id)}">
                 <td class="room-number" data-label="Quarto" title="${esc(nome.completo)}" aria-label="Quarto ${esc(nome.completo)}"><strong class="${nome.numerico ? 'room-title-number' : 'room-title-name'}">${esc(nome.titulo)}</strong>${q.artaxId ? ' <small class="room-source">Artax</small>' : ''}</td>
                 <td class="room-category" data-label="Categoria" title="${esc(q.tipo || '')}">${esc(nome.categoria)}</td>
-                <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}${roomWaitMarkup(q, esc, roomWaitServerNow(getServerTimeAnchor()), { compact: true })}</td>
+                <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}${roomServiceMarkup(q, roomServiceIndex, esc)}</td>
                 <td class="acoes room-actions">
-                    <button type="button" class="btn btn-link" data-limpeza="${esc(q.id)}" ${q.limpezaAtivaId || !catalogoCarregado || !servicos.length ? 'disabled' : ''}>Solicitar serviço</button>
+                    ${request ? '<a class="btn btn-link" href="/servico-de-quarto">Ver pedido</a>' : `<button type="button" class="btn btn-link" data-limpeza="${esc(q.id)}" ${q.limpezaAtivaId || !catalogoCarregado || !servicos.length ? 'disabled' : ''}>Solicitar serviço</button>`}
                 </td>
             </tr>`;
         }).join('')
@@ -132,12 +137,11 @@
         } catch (e) { toast(e.message, true); }
     });
 
-    setInterval(() => { if (!document.hidden && !document.getElementById('conteudo').inert) updateRoomWaitLabels(tbody, quartosAtuais, roomWaitServerNow(getServerTimeAnchor())); }, 60_000);
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {
             document.getElementById('quartos-camareira').hidden = false;
             const map = createMaidRoomMap({ root: document.getElementById('maid-quartos-map'), usuarioId: usuario.uid, api, esc, toast, animateNumber, compact: true, refreshHost: document.getElementById('maid-quartos-refresh'),
-                getServerTimeAnchor, preview: false,
+                getServerTimeAnchor, preview: false, roomServiceFeed: getRoomServiceFeed(),
                 onChanged: async ({ action }) => { await map.refresh({ forcar: true }); if (action === 'start') location.href = '/#meus-servicos'; },
                 onOpenOwn: () => { location.href = '/#meus-servicos'; },
             });
@@ -145,6 +149,12 @@
             return;
         }
         document.getElementById('quartos-gestao').hidden = false;
+        getRoomServiceFeed().then(feed => feed?.subscribe(response => {
+            if (document.hidden || document.getElementById('conteudo').inert) return;
+            roomServiceIndex = createRoomServiceIndex(response.itens);
+            renderQuartos();
+        })).catch(() => {});
+        window.addEventListener('zanotto:suspend', () => { roomServiceIndex = createRoomServiceIndex([]); renderQuartos(); });
         return Promise.all([carregar(), carregarServicos()]).catch(e => { if (!catalogoCarregado) document.getElementById('pedido-servico-status').textContent = 'Não foi possível carregar os serviços. Atualize a página para tentar novamente.'; toast(e.message, true); });
     });
 </script>

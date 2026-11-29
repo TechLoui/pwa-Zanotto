@@ -21,6 +21,7 @@ $clientConfig = [
     'roomServiceSoundModuleUrl' => asset('js/room-service-sound.js'),
     'roomServiceSoundUrl' => asset('audio/room-service-bell.mp3'),
     'roomWaitModuleUrl' => asset('js/room-wait.js'),
+    'roomServicePriorityModuleUrl' => asset('js/room-service-priority.js'),
     'wizardModuleUrl' => asset('js/wizard.js'),
     'productivityReportModuleUrl' => asset('js/productivity-report.js'),
     'productivityPdfModuleUrl' => asset('js/productivity-pdf.js'),
@@ -116,6 +117,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/work-screen.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/room-service-sound.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/room-wait.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/room-service-priority.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/layout.css') ?>">
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>

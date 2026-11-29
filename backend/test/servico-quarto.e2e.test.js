@@ -91,6 +91,9 @@ test('guest scheduled services preserve occupancy, first acceptance and historic
   await t.test('management config and catalog release require proper tenant and role', async () => {
     assert.equal((await api('/servico-quarto/config', { user: null })).status, 401);
     assert.equal((await api('/servico-quarto/config', { user: camA })).status, 403);
+    assert.equal((await api('/servico-quarto/avisos', { user: null })).status, 401);
+    assert.equal((await api('/servico-quarto/avisos', { user: camA })).status, 403);
+    assert.equal((await api('/servico-quarto/avisos')).status, 200);
     assert.equal((await api('/servico-quarto/config', { method: 'PUT', body: { identificacaoModo: 'cpf' } })).status, 400);
     const saved = await api('/servico-quarto/config', { method: 'PUT', body: { habilitado: true, agenda: { antecedenciaMin: 0 } } });
     assert.equal(saved.status, 200); assert.equal(saved.body.lembreteAntecedenciaMin, 15); assert.equal(saved.body.identificacaoModo, 'telefone');
@@ -262,6 +265,7 @@ test('guest scheduled services preserve occupancy, first acceptance and historic
     assert.equal((await api('/servico-quarto/fila')).status, 403);
     assert.equal((await api('/servico-quarto/pedidos', { user: camA })).status, 403);
     assert.deepEqual((await api('/servico-quarto/pedidos', { user: foreign })).body.itens, []);
+    assert.deepEqual((await api('/servico-quarto/avisos', { user: foreign })).body.itens, []);
     assert.ok((await api('/servico-quarto/fila', { user: camA })).body.itens.every(pedido => pedido.status === 'aguardando_aceite' || pedido.camareiraId === camA.uid));
     const before = (await empresa.collection('quartos').doc('101').get()).data().qrToken; assert.equal(before, qr);
     const match = await api(`${pub}/validar-hospedagem`, { user: null, method: 'POST', body: { identificador: '+55 11 96666-7777' } }); assert.equal(match.status, 200);

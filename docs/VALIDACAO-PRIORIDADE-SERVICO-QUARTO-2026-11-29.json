@@ -1,0 +1,42 @@
+{
+  "data": "2026-11-29",
+  "escopo": "Mapa do Início e aba Quartos, na gestão e na Camareira.",
+  "comportamento": {
+    "espera": "Bloco visual de tempo de espera removido dos cards e da lista. A ordem por espera entre quartos sem pedido e o filtro Pós-checkout continuam preservados.",
+    "pedidos": "Quartos com pedido ativo aparecem primeiro, com borda, ícone ImageGen de serviço de quarto, serviço solicitado, horário de Brasília e resumo da observação.",
+    "animacao": "Borda pulsa nos pedidos que aguardam ou já foram aceitos; em atendimento mantém destaque estático. Respeita a preferência de movimento reduzido.",
+    "filtro": "Serviço de quarto no Início e em Quartos; contagem por quarto, sem duplicar quartos com mais de um pedido.",
+    "status": "Limpo, Sujo e Limpando permanecem independentes do destaque do pedido.",
+    "fluxo": "Ver pedido ou Ver solicitação abre o fluxo de serviço de quarto; não assume limpeza comum nem aceita ou inicia automaticamente.",
+    "camareira": "Continua recebendo somente os pedidos liberados pelo backend perto do horário e seus próprios aceitos/em atendimento.",
+    "economia": "Som, listas e mapa compartilham o feed existente. Não há novo polling, consulta Artax nem leitura adicional de Firestore."
+  },
+  "backend": {
+    "avisosGestao": "Mesma consulta limitada a 101 documentos e cache/coalescência de 60 segundos, com projeção explícita dos dados operacionais do pedido.",
+    "dados": ["quartoId", "quartoNumero", "servicoId", "servicoNome", "observacao", "agendadoParaISO", "camareiraId"],
+    "semDadosDeIdentificacao": true,
+    "estados": ["aguardando_aceite", "aceito", "em_atendimento"],
+    "excluidos": "Concluídos, cancelados e pedidos com expiração válida vencida.",
+    "autorizacao": "Avisos continuam restritos à gestão e à propriedade selecionada."
+  },
+  "verificacoes": {
+    "phpLint": "home.php, quartos.php e main.php aprovados",
+    "backendUnitarios": {"aprovados": 203, "falhas": 0, "evidencia": "../tmp/room-alert-unit-final.log"},
+    "backendE2E": {"aprovados": 11, "falhas": 0, "evidencia": "../tmp/room-alert-e2e-final.log"},
+    "frontendUnitarios": {"aprovados": 38, "falhas": 0, "escopo": "Prioridade, feed compartilhado, som e ordenação por espera", "evidencia": "../tmp/room-priority-unit-final.log"},
+    "chrome": {
+      "aprovados": 13,
+      "falhas": 0,
+      "errosJavascript": 0,
+      "telas": ["1920x900", "390x844", "320x700"],
+      "escopo": "Gestão/Camareira no Início/Quartos, busca, filtros, ordem, texto escapado, movimento reduzido, remoção do destaque e uma leitura inicial do feed compartilhado.",
+      "evidencia": "../tmp/room-priority-qa/result.json"
+    },
+    "isolamento": "SDK/API simulados no navegador e Auth/Firestore emuladas no E2E. Sem alterações no Artax, escrita real ou disparo WhatsApp."
+  },
+  "frontend": {
+    "cache": "zanotto-static-v26",
+    "pacote": "../output/pwa-frontend-hostinger-room-priority-v26.zip",
+    "hostinger": "Pacote preparado; envio à hospedagem não realizado nesta revisão."
+  }
+}

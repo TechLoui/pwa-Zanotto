@@ -29,6 +29,6 @@ O Financeiro reúne quartos e avulsas remuneradas, com baixa/reversão e trilha 
 
 ## Publicação e manual
 
-O frontend atual usa o cache estático `zanotto-static-v25`, com enquadramento e rolagem ajustados. O backend é publicado no Railway pela branch `feat/casa-zanotto-php`; o frontend PHP precisa do pacote v25 na Hostinger. O manual ilustrado fica em `../output/pdf/Manual-da-operacao-Grupo-Zanotto.pdf`, fora do Git, com capturas da interface e exemplos identificados. O pacote não inclui chaves privadas, senhas ou arquivos administrativos do Firebase.
+O frontend atual usa o cache estático `zanotto-static-v26`, com enquadramento e rolagem ajustados e destaque dos pedidos no mapa de quartos. O backend é publicado no Railway pela branch `feat/casa-zanotto-php`; o frontend PHP precisa do pacote v26 na Hostinger. O manual ilustrado fica em `../output/pdf/Manual-da-operacao-Grupo-Zanotto.pdf`, fora do Git, com capturas da interface e exemplos identificados. O pacote não inclui chaves privadas, senhas ou arquivos administrativos do Firebase.
 
 Os testes de criação, execução e pagamento usam emuladores locais e transporte bloqueado para fora. A verificação de produção é somente leitura, sem criar tipos de exemplo, tarefas, pessoas, mensagens ou alterações no Artax.

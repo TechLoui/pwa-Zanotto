@@ -1,0 +1,76 @@
+/* Guest requests stand out without changing the room's cleaning status. */
+.room-service-filter { --st: var(--cor); --st-bg: var(--cor-suave); --st-border: var(--cor); }
+.casa-page .quarto.has-room-service,
+.maid-room-card.has-room-service,
+.room-table tr.has-room-service {
+  border-color: var(--cor);
+  outline: 1px solid var(--cor);
+  outline-offset: -1px;
+  background-color: #fffaf5;
+}
+.has-room-service-pending { animation: room-request-pulse 2.6s ease-in-out infinite; }
+.room-service-signal {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 13px;
+  background: var(--cor-suave);
+  color: var(--cor-escura);
+  text-align: left;
+}
+.room-service-signal > img { flex: 0 0 28px; width: 28px; height: 28px; object-fit: contain; }
+.room-service-signal > :not(img) { min-width: 0; }
+.room-service-signal :is(small, strong, time, p) { display: block; margin: 0; overflow-wrap: anywhere; }
+.room-service-signal :is(small, div > span) { display: block; font-size: 10px; font-weight: 650; }
+.room-service-signal strong { font-size: 14px; line-height: 1.4; margin-top: 3px; letter-spacing: -.02em; }
+.room-service-signal time { margin-top: 4px; font-size: 11px; font-weight: 650; }
+.room-service-signal p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 5px; font-size: 11px; line-height: 1.5; color: var(--texto); }
+.casa-page .room-map-panel .room-filters { flex-wrap: wrap; justify-content: flex-start; gap: 6px 12px; }
+.room-filters .room-service-filter { display: inline-flex; align-items: center; gap: 6px; }
+.room-service-filter .ui-icon { width: 23px; height: 23px; flex: 0 0 23px; }
+.room-service-filter-count { display: inline-grid; place-items: center; min-width: 20px; padding: 0 4px; border-radius: 8px; background: var(--cor-suave); color: var(--cor-escura); font-size: 11px; font-weight: 750; }
+.casa-page .quarto.has-room-service .room-quick-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 9px 8px;
+  border: 1px solid var(--cor);
+  border-radius: 11px;
+  background: var(--cor-suave);
+  color: var(--cor-escura);
+  font: 650 11px/1.4 var(--font-body);
+  text-align: center;
+  text-decoration: none;
+}
+.casa-page .quarto.has-room-service .room-quick-primary:focus-visible { outline: 2px solid var(--cor); outline-offset: 3px; }
+.quarters-page .room-status-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.maid-room-filters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.room-table .room-service-signal { max-width: 360px; }
+@keyframes room-request-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 #b9470b0a; outline-color: var(--cor); }
+  50% { box-shadow: 0 0 0 4px #b9470b20; outline-color: #db8c56; }
+}
+@media (max-width: 760px) {
+  .casa-page .room-map-panel .room-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 18px; }
+  .casa-page .room-map-panel .room-filters .room-service-filter { grid-column: 1 / -1; gap: 8px; color: var(--cor); }
+  .casa-page .room-map-panel .room-filters .room-service-filter:is([aria-pressed=true], :hover) { background: var(--cor-suave); color: var(--cor); }
+  .casa-page .quarto.has-room-service .room-quick-primary { min-height: 44px; }
+  .quarters-page .room-status-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quarters-page .room-status-cards > .room-service-filter { grid-column: 1 / -1; min-height: 68px; }
+  .quarters-page .room-status-cards > .room-service-filter .room-status-copy { flex-direction: row; align-items: center; gap: 12px; }
+  .maid-room-filters, .maid-room-board-compact .maid-room-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .maid-room-filters > [data-maid-room-filter="servico_quarto"] { grid-column: 1 / -1; justify-content: center; min-height: 44px; }
+  .maid-room-filters > [data-maid-room-filter="servico_quarto"] > span { display: flex; align-items: center; gap: 10px; }
+  .maid-room-filters > [data-maid-room-filter="servico_quarto"] > img { display: block; }
+}
+@media (max-width: 380px) {
+  .room-service-signal { flex-direction: column; gap: 5px; padding: 9px; }
+  .room-service-signal > img { width: 25px; height: 25px; flex-basis: 25px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .has-room-service-pending { animation: none !important; }
+}
