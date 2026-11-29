@@ -248,3 +248,19 @@ A revisão automática bloqueou iniciar um novo processo de backend local, sem
 detalhar o motivo. Por isso, a configuração local ignorada pelo Git aponta o
 frontend no localhost ao backend Railway já autorizado, preservando os processos
 locais anteriores. O pacote Hostinger utiliza esse mesmo backend.
+
+## Acessos rápidos dos quartos no Início
+
+Os cards agora permitem solicitar Limpeza ou Arrumação, consultar o serviço
+ativo e abrir/imprimir o QR existente do quarto. O gerenciamento abre o histórico
+filtrado por quarto, incluindo serviços antigos ainda em andamento.
+
+Validação com respostas simuladas: **4/4 cenários de interface** aprovados para
+gestor e camareira em 1366×600 e 390×844; **3/3 cenários do filtro por quarto**
+também aprovados. Erros preservam serviço e observação; submissões simultâneas
+geram somente um POST. O catálogo carrega uma vez ao abrir a solicitação e o QR
+fica em cache ao reabrir o modal, sem regeneração do token.
+
+Sem erros JavaScript, imagens ausentes ou overflow horizontal. A camareira não
+recebe ações ou consultas de gestão. Lint PHP e compilação dos scripts passaram.
+Esses testes não fizeram requisições reais à API nem alteraram status no Artax.

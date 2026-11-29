@@ -1,8 +1,10 @@
 <section class="casa-page housekeeping-page">
     <div class="page-heading casa-heading"><div><span class="eyebrow">O CUIDADO, EM CADA ETAPA</span><h1>Limpezas e arrumações</h1><p class="muted">Acompanhe os serviços e os registros da equipe.</p></div><a class="btn btn-secundario" href="/financeiro" data-gestao>Gerenciar pagamentos</a></div>
 
+    <div class="barra-acoes" id="contexto-filtro-quarto" hidden><span class="muted" id="descricao-filtro-quarto" role="status"></span><button type="button" class="btn btn-link" id="limpar-filtro-quarto">Limpar filtro de quarto</button></div>
     <details class="settings-disclosure filter-disclosure"><summary>Período e filtros</summary>
     <form id="filtros" class="form-inline filter-form">
+        <input type="hidden" name="quartoId">
         <label>De <input type="date" name="de"></label>
         <label>Até <input type="date" name="ate"></label>
         <label>Status
@@ -59,13 +61,37 @@
     const opcoesCamareira = (sel) => `<option value="" ${sel ? '' : 'selected'}>Na fila (sem camareira)</option>` + camareiras
         .map(c => `<option value="${esc(c.uid)}" ${c.uid === sel ? 'selected' : ''}>${esc(c.nome)}</option>`).join('');
 
-    form.de.value = hojeISO(-7);
-    form.ate.value = hojeISO();
+    const contextoQuarto = document.getElementById('contexto-filtro-quarto');
+    const descricaoQuarto = document.getElementById('descricao-filtro-quarto');
+    const quartoSolicitado = new URLSearchParams(location.search).get('quartoId');
+    let filtroQuartoInvalido = quartoSolicitado !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(quartoSolicitado);
+    form.quartoId.value = quartoSolicitado && !filtroQuartoInvalido ? quartoSolicitado : '';
+    // O contexto do card também deve encontrar serviços antigos ainda abertos.
+    form.de.value = form.quartoId.value ? '' : hojeISO(-7);
+    form.ate.value = form.quartoId.value ? '' : hojeISO();
+    function mostrarContextoQuarto(lista = []) {
+        contextoQuarto.hidden = !form.quartoId.value && !filtroQuartoInvalido;
+        const numero = lista.find(l => l.quartoId === form.quartoId.value)?.quartoNumero;
+        descricaoQuarto.textContent = filtroQuartoInvalido ? 'O filtro de quarto deste link é inválido. Remova-o para consultar o histórico.'
+            : numero ? `Quarto ${numero} · exibindo somente os serviços deste quarto.` : 'Exibindo somente os serviços do quarto selecionado.';
+    }
+    mostrarContextoQuarto();
+    document.getElementById('limpar-filtro-quarto').addEventListener('click', () => {
+        form.quartoId.value = ''; filtroQuartoInvalido = false; mostrarContextoQuarto();
+        const url = new URL(location.href); url.searchParams.delete('quartoId'); history.replaceState(null, '', url);
+        carregar().catch(e => toast(e.message, true));
+    });
 
     async function carregar() {
+        if (filtroQuartoInvalido) {
+            registros = []; tbody.innerHTML = '<tr><td colspan="11">Remova o filtro de quarto inválido para continuar.</td></tr>';
+            document.getElementById('historico-resumo').textContent = 'Nenhuma consulta executada com este filtro inválido.';
+            atualizarSelecao(); return;
+        }
         const qs = new URLSearchParams([...new FormData(form)].filter(([, v]) => v)).toString();
         const lista = await api.get('/limpezas?' + qs);
         registros = lista;
+        mostrarContextoQuarto(lista);
         document.getElementById('historico-resumo').textContent = `${lista.length} serviço(s) solicitado(s) no período selecionado`;
         tbody.innerHTML = lista.length ? lista.map(l => `
             <tr>

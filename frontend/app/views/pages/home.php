@@ -71,6 +71,30 @@
     </div>
 </section>
 
+<dialog id="dlg-room-service" class="dialog service-request-dialog" aria-labelledby="room-service-title">
+    <h2 id="room-service-title">Solicitar serviço</h2><p class="muted">Quarto <strong id="room-service-name"></strong></p>
+    <form id="form-room-service" method="post" action="/">
+        <input type="hidden" name="quartoId">
+        <label>Serviço<select name="servicoId" required disabled></select></label>
+        <p class="muted" id="room-service-description" role="status"></p>
+        <label>Observação (opcional)<input name="observacao" maxlength="300" placeholder="Orientação para a equipe"></label>
+        <p class="erro" id="room-service-error" role="alert" hidden></p>
+        <div class="form-actions"><button class="btn btn-primary" type="submit" disabled>Solicitar serviço</button><button class="btn btn-secundario" type="button" data-close-room-dialog>Cancelar</button></div>
+    </form>
+</dialog>
+<dialog id="dlg-room-active" class="dialog service-request-dialog" aria-labelledby="room-active-title">
+    <h2 id="room-active-title">Serviço do quarto</h2><div id="room-active-content"></div>
+    <div class="form-actions"><a class="btn btn-primary" id="room-manage-service" href="/limpezas">Gerenciar serviço</a><button type="button" class="btn btn-secundario" data-close-room-dialog>Fechar</button></div>
+</dialog>
+<dialog id="dlg-room-qr" class="dialog room-quick-qr" aria-labelledby="room-qr-title">
+    <div class="qr-print"><h2 id="room-qr-title">QR do quarto <span id="room-qr-name"></span></h2>
+        <p id="room-qr-status" class="muted" role="status">Carregando QR Code…</p>
+        <img id="room-qr-image" alt="QR Code do quarto para solicitar limpeza ou arrumação" width="260" height="260" hidden>
+        <p>Precisa de limpeza ou arrumação? Leia o QR Code.</p><small class="muted" id="room-qr-url"></small>
+    </div>
+    <div class="dialog-acoes"><button type="button" class="btn btn-primary" id="room-qr-print" disabled>Imprimir QR</button><button type="button" class="btn btn-secundario" data-close-room-dialog>Fechar</button></div>
+</dialog>
+
 <script type="module">
     import { api } from '/assets/js/api.js';
     import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO } from '<?= asset('js/app.js') ?>';
@@ -208,6 +232,13 @@
     let quartosAtuais = [];
     let limpezasAtuais = {};
     let filtroQuarto = '';
+    let servicosRapidos = null, carregandoServicos = null, enviandoServico = false;
+    let versaoDialogo = 0, versaoQr = 0;
+    const qrCache = new Map(), qrPendentes = new Map();
+    const pedidoRapido = document.getElementById('form-room-service');
+    const pedidoDialogo = document.getElementById('dlg-room-service');
+    const ativoDialogo = document.getElementById('dlg-room-active');
+    const qrDialogo = document.getElementById('dlg-room-qr');
     const ROOM_ART = <?= json_encode(['limpo' => asset('img/icons-modern/clean.png'), 'em_limpeza' => asset('img/icons-modern/progress.png'), 'sujo' => asset('img/icons-modern/pending.png')], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
     const categoriaCurta = value => String(value || '').replace(/\s*\|\s*Pousada Casa Zanotto\s*$/i, '').replace(/\s*\|\s*/g, ' · ');
     function identidadeQuarto(q) {
@@ -238,7 +269,10 @@
         document.getElementById('grade-quartos').innerHTML = quartos.length
             ? quartos.map(q => {
                 const l = limpezasAtuais[q.id];
-                return cardQuarto(q, l ? `<small class="room-assignee">${esc(l.servicoNome || 'Limpeza')} · ${esc(l.camareiraNome || 'Aguardando equipe')}</small>` : '<small class="room-assignee">Sem serviço ativo</small>');
+                const ativo = Boolean(l || q.limpezaAtivaId);
+                const resumo = l ? `${esc(l.servicoNome || 'Limpeza')} · ${esc(l.camareiraNome || 'Aguardando equipe')}` : ativo ? 'Serviço em aberto' : 'Sem serviço ativo';
+                const acoes = `<div class="room-quick-actions"><button type="button" class="room-quick-primary" data-room-action="${ativo ? 'active' : 'request'}" data-room-id="${esc(q.id)}" aria-label="${ativo ? 'Ver serviço' : 'Solicitar serviço'} do quarto ${esc(q.numero)}">${ativo ? 'Ver serviço' : 'Solicitar'}</button><button type="button" data-room-action="qr" data-room-id="${esc(q.id)}" aria-label="Ver QR Code do quarto ${esc(q.numero)}">QR Code</button></div>`;
+                return cardQuarto(q, `<small class="room-assignee">${resumo}</small>${acoes}`);
             }).join('')
             : `<div class="empty-state"><strong>${quartosAtuais.length ? 'Nenhum quarto encontrado' : 'Sua operação começa aqui'}</strong><p>${quartosAtuais.length ? 'Experimente outro número ou filtro.' : 'Cadastre seus quartos ou conecte o Artax para começar a acompanhar a propriedade.'}</p>${quartosAtuais.length ? '' : '<a class="btn btn-primary" href="/quartos">Cadastrar quartos</a>'}</div>`;
     }
@@ -265,6 +299,110 @@
         document.querySelectorAll('[data-room-filter]').forEach(item => item.setAttribute('aria-pressed', String(item === btn)));
         renderQuartos();
     }));
+
+    function descricaoRapida() {
+        document.getElementById('room-service-description').textContent = servicosRapidos?.find(s => s.id === pedidoRapido.servicoId.value)?.descricao || '';
+    }
+    function carregarServicosRapidos() {
+        if (servicosRapidos) return Promise.resolve(servicosRapidos);
+        if (!carregandoServicos) carregandoServicos = api.get('/servicos').then(lista => {
+            servicosRapidos = lista.filter(s => s.ativo); return servicosRapidos;
+        }).finally(() => { carregandoServicos = null; });
+        return carregandoServicos;
+    }
+    async function abrirPedidoRapido(quarto) {
+        const ticket = ++versaoDialogo;
+        pedidoRapido.reset(); pedidoRapido.quartoId.value = quarto.id;
+        pedidoRapido.servicoId.disabled = true; pedidoRapido.servicoId.innerHTML = '<option value="">Carregando serviços…</option>';
+        pedidoRapido.querySelector('[type=submit]').disabled = true;
+        document.getElementById('room-service-error').hidden = true;
+        document.getElementById('room-service-description').textContent = '';
+        document.getElementById('room-service-name').textContent = quarto.numero;
+        pedidoDialogo.showModal();
+        try {
+            const lista = await carregarServicosRapidos();
+            if (ticket !== versaoDialogo || !pedidoDialogo.open) return;
+            pedidoRapido.servicoId.innerHTML = '<option value="">Escolha o serviço</option>' + lista.map(s => `<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('');
+            pedidoRapido.servicoId.value = lista.some(s => s.id === 'limpeza') ? 'limpeza' : '';
+            pedidoRapido.servicoId.disabled = !lista.length;
+            pedidoRapido.querySelector('[type=submit]').disabled = !lista.length;
+            if (!lista.length) document.getElementById('room-service-description').innerHTML = 'Nenhum serviço disponível. <a href="/servicos">Gerenciar serviços</a>.';
+            else descricaoRapida();
+        } catch (e) {
+            if (ticket !== versaoDialogo || !pedidoDialogo.open) return;
+            const erro = document.getElementById('room-service-error'); erro.textContent = e.message; erro.hidden = false;
+        }
+    }
+    pedidoRapido.servicoId.addEventListener('change', descricaoRapida);
+    pedidoDialogo.addEventListener('close', () => { versaoDialogo++; });
+    pedidoDialogo.addEventListener('cancel', ev => { if (enviandoServico) ev.preventDefault(); });
+    pedidoRapido.addEventListener('submit', async ev => {
+        ev.preventDefault(); if (enviandoServico || pedidoRapido.querySelector('[type=submit]').disabled) return;
+        const body = { quartoId: pedidoRapido.quartoId.value, servicoId: pedidoRapido.servicoId.value, observacao: pedidoRapido.observacao.value.trim() };
+        enviandoServico = true; pedidoRapido.setAttribute('aria-busy', 'true');
+        pedidoRapido.querySelectorAll('input,select,button').forEach(el => el.disabled = true);
+        const erro = document.getElementById('room-service-error'); erro.hidden = true;
+        try {
+            const resposta = await api.post('/limpezas', body);
+            pedidoDialogo.close();
+            toast(resposta.criada === false ? 'Já existe um serviço solicitado para este quarto.' : 'Serviço solicitado');
+            await carregarGestor().catch(() => toast('Serviço registrado. Atualize o painel para conferir.'));
+        } catch (e) { erro.textContent = e.message; erro.hidden = false; }
+        finally {
+            enviandoServico = false; pedidoRapido.removeAttribute('aria-busy');
+            pedidoRapido.querySelectorAll('input,select,button').forEach(el => el.disabled = false);
+        }
+    });
+    async function abrirServicoAtivo(quarto) {
+        let servico = limpezasAtuais[quarto.id];
+        const ticket = ++versaoDialogo;
+        document.getElementById('room-active-title').textContent = `Quarto ${quarto.numero}`;
+        document.getElementById('room-active-content').textContent = 'Carregando atendimento…';
+        document.getElementById('room-manage-service').href = `/limpezas?quartoId=${encodeURIComponent(quarto.id)}`;
+        ativoDialogo.showModal();
+        try {
+            if (!servico) {
+                const lista = await api.get('/limpezas/ativas');
+                limpezasAtuais = Object.fromEntries(lista.map(l => [l.quartoId, l])); servico = limpezasAtuais[quarto.id];
+            }
+            if (ticket !== versaoDialogo || !ativoDialogo.open) return;
+            document.getElementById('room-active-content').innerHTML = servico
+                ? `<div class="room-active-summary"><h3>${esc(servico.servicoNome || 'Limpeza')}</h3>${badge(STATUS_LIMPEZA, servico.status)}<dl><div><dt>Responsável</dt><dd>${esc(servico.camareiraNome || 'Aguardando equipe')}</dd></div><div><dt>Solicitado em</dt><dd>${dataHora(servico.solicitadoEm)}</dd></div></dl>${servico.observacao ? `<p class="room-active-note">${esc(servico.observacao)}</p>` : ''}</div>`
+                : '<p class="muted">Não há mais um serviço ativo neste quarto. Você pode consultar o histórico.</p>';
+        } catch (e) { if (ticket === versaoDialogo && ativoDialogo.open) document.getElementById('room-active-content').textContent = e.message; }
+    }
+    ativoDialogo.addEventListener('close', () => { versaoDialogo++; });
+    async function abrirQrRapido(quarto) {
+        const ticket = ++versaoQr;
+        const imagem = document.getElementById('room-qr-image'), status = document.getElementById('room-qr-status');
+        imagem.hidden = true; imagem.removeAttribute('src');
+        status.hidden = false; status.textContent = 'Carregando QR Code…';
+        document.getElementById('room-qr-print').disabled = true;
+        document.getElementById('room-qr-name').textContent = quarto.numero;
+        document.getElementById('room-qr-url').textContent = '';
+        qrDialogo.showModal();
+        try {
+            if (!qrCache.has(quarto.id) && !qrPendentes.has(quarto.id)) {
+                const pending = api.get(`/quartos/${encodeURIComponent(quarto.id)}/qr`).then(qr => { qrCache.set(quarto.id, qr); return qr; }).finally(() => qrPendentes.delete(quarto.id));
+                qrPendentes.set(quarto.id, pending);
+            }
+            const qr = qrCache.get(quarto.id) || await qrPendentes.get(quarto.id);
+            if (ticket !== versaoQr || !qrDialogo.open) return;
+            imagem.src = qr.dataUrl; imagem.hidden = false; status.hidden = true;
+            document.getElementById('room-qr-url').textContent = qr.url;
+            document.getElementById('room-qr-print').disabled = false;
+        } catch (e) { if (ticket === versaoQr && qrDialogo.open) status.textContent = e.message; }
+    }
+    qrDialogo.addEventListener('close', () => { versaoQr++; });
+    document.getElementById('room-qr-print').addEventListener('click', () => window.print());
+    document.querySelectorAll('[data-close-room-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
+    document.getElementById('grade-quartos').addEventListener('click', ev => {
+        const button = ev.target.closest('[data-room-action]'); if (!button || enviandoServico) return;
+        const quarto = quartosAtuais.find(q => q.id === button.dataset.roomId); if (!quarto) return;
+        if (button.dataset.roomAction === 'qr') void abrirQrRapido(quarto);
+        else if (button.dataset.roomAction === 'active' || quarto.limpezaAtivaId || limpezasAtuais[quarto.id]) void abrirServicoAtivo(quarto);
+        else void abrirPedidoRapido(quarto);
+    });
 
     async function carregarGestor() {
         const [quartos, ativas, painel] = await Promise.all([
@@ -306,6 +444,7 @@
     });
     document.getElementById('btn-atualizar').addEventListener('click', async ev => {
         ev.currentTarget.disabled = true;
+        qrCache.clear();
         try { await carregarGestor(); } catch (e) { toast(e.message, true); }
         finally { document.getElementById('btn-atualizar').disabled = false; }
     });
