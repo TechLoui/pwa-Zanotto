@@ -1,0 +1,148 @@
+/* Generated artwork identifies purpose; text keeps the action and state explicit. */
+.page-private .desktop-nav a{gap:11px}
+.page-private .app-brand-caption{display:none}
+.page-private .desktop-nav .ui-icon{width:34px;height:34px;object-fit:contain}
+.page-private .desktop-nav a[aria-current=page] .ui-icon{transform:scale(1.08)}
+.page-private .more-links .ui-icon{width:44px;height:44px;object-fit:contain}
+.page-private .bottom-nav-item .ui-icon{width:34px;height:34px;object-fit:contain}
+.page-private .bottom-nav-item[aria-current=page] .ui-icon{transform:scale(1.07)}
+.casa-page .section-heading .topic-illustration{width:44px;height:44px}
+.casa-page .casa-summary .kpi-label{align-items:center;min-height:40px}
+.casa-page .casa-summary .kpi-icon{width:46px;height:46px;border-radius:15px;background:#fff7ee}
+.casa-page .casa-summary .kpi-icon .ui-icon{width:40px;height:40px}
+.casa-page .casa-summary .kpi strong{font-weight:750;letter-spacing:-.05em}
+.casa-page .casa-summary .kpi small{line-height:1.5}
+.maid-shortcuts a>.ui-icon{width:42px;height:42px}
+.maid-shortcuts a{gap:12px}
+.maid-own-summary .resumo{position:relative}
+.maid-own-summary .summary-context-art{position:absolute;right:17px;top:17px;width:43px;height:43px}
+.maid-own-summary .resumo>small{padding-right:45px}
+.maid-task-heading>img{width:56px;height:56px;object-fit:contain}
+.maid-task-heading{align-items:center}
+.maid-task-service-name{font-weight:750}
+.maid-task-room{margin-top:5px}
+.maid-room-filters>button>img{width:34px;height:34px;flex-basis:34px}
+.maid-room-card-top>img,.room-status-art{width:37px;height:37px;object-fit:contain}
+.quarters-page .room-status-icon{width:54px;height:54px}
+.quarters-page .room-status-icon .ui-icon{width:47px;height:47px}
+.report-status-card>.ui-icon{width:40px;height:40px}
+.maid-history-page .report-status-card>.ui-icon{width:35px;height:35px}
+.maid-history-photo-button .ui-icon{width:29px;height:29px}
+.maid-money-label .ui-icon,.maid-finance-page .maid-money-label .ui-icon{width:43px;height:43px}
+.finance-total-card,.demands-filters>button,.room-service-summary>button,.staff-queue-filters>button{position:relative}
+.context-filter-art{position:absolute;right:14px;top:13px;width:41px;height:41px;object-fit:contain;pointer-events:none}
+.demands-filters>button{padding-right:60px}
+.demands-filters>button>span{line-height:1.5}
+.demands-filters>button>strong{font-size:28px}
+.room-service-summary>button{padding-right:60px;min-height:111px}
+.room-service-summary>button>span{display:block;max-width:calc(100% - 1px);line-height:1.5}
+.room-service-summary>button>strong{font-weight:750}
+.staff-queue-filters>button{padding-right:60px}
+.finance-overview-page .finance-total-card>.context-filter-art{width:47px;height:47px;right:19px;top:17px}
+.finance-overview-page .finance-total-card>span{padding-right:48px}
+.finance-overview-page .finance-total-card>small{font-size:11px}
+.demands-tabs>button{display:flex;align-items:center;gap:8px}
+.demands-tabs>button>.ui-icon{width:30px;height:30px}
+.demand-card-top>img,.area-card-heading>img{width:55px;height:55px;object-fit:contain}
+.demand-card-top,.area-card-heading{margin-bottom:14px}
+.demand-card h2,.area-card h2{font-weight:750;letter-spacing:-.035em}
+.demand-area-label{font-weight:700}
+.demand-assignee{padding:12px 0}
+.demand-card-details{font-size:10px}
+.areas-note>img{width:48px;height:48px;flex-basis:48px}
+.areas-note{padding:14px 18px}
+.areas-note p{font-size:13px}
+.areas-note span{font-size:11px}
+.service-card-identity{display:flex;align-items:center;gap:12px;min-width:0}
+.service-card-identity>h2{margin:0;min-width:0}
+.service-card-identity>.context-service-art{width:55px;height:55px;flex:0 0 55px;object-fit:contain}
+.context-service-art{object-fit:contain;flex-shrink:0}
+.room-service-request-heading>.context-service-art{width:48px;height:48px}
+.room-service-request-heading>div{flex:1;min-width:0}
+.settings-section-heading>.ui-icon,.settings-link>.ui-icon{width:46px;height:46px}
+.whatsapp-page .whatsapp-sections .whatsapp-tab-art{width:48px;height:48px;flex:0 0 48px;border-radius:15px}
+.whatsapp-page .whatsapp-sections .whatsapp-tab-art>.ui-icon{width:40px;height:40px}
+.whatsapp-page .whatsapp-sections>button{padding:14px 16px;gap:11px}
+.whatsapp-page .whatsapp-sections strong{font-weight:750}
+.whatsapp-model-card-art{width:54px;height:54px;flex:0 0 54px;border-radius:16px;background:#fff8ef}
+.whatsapp-model-card-art>img{width:48px;height:48px;object-fit:contain}
+.whatsapp-model-card{align-items:center;min-height:92px}
+.whatsapp-model-card strong{font-size:14px;font-weight:750}
+.whatsapp-model-card-state{font-size:10px}
+.whatsapp-model-description:empty{display:none}
+.whatsapp-models-heading p:empty{display:none}
+.whatsapp-help-heading>.ui-icon{width:39px;height:39px}
+.whatsapp-message-topics .ui-icon{width:41px;height:41px}
+.whatsapp-page .whatsapp-heading-icon{width:58px;height:58px}
+.whatsapp-tab-art,.whatsapp-model-card-art,.context-service-art{transition:transform .18s ease}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.whatsapp-sections>button:hover .whatsapp-tab-art,.whatsapp-model-card:hover .whatsapp-model-card-art,.service-card:hover .context-service-art{transform:translateY(-2px) rotate(-3deg)}}
+@media(min-width:961px) and (max-height:780px){
+  .page-private .desktop-nav .ui-icon{width:29px;height:29px}
+  .page-private .desktop-nav a{gap:9px}
+  .casa-page .casa-summary .kpi-icon{width:38px;height:38px}
+  .casa-page .casa-summary .kpi-icon .ui-icon{width:34px;height:34px}
+  .casa-page .casa-summary .kpi-label{min-height:32px}
+}
+@media(min-width:961px) and (max-height:640px){
+  .page-private .desktop-nav .ui-icon{width:27px;height:27px}
+  .page-private .desktop-nav a{padding-block:3px}
+}
+@media(min-width:961px){
+  .page-private .app-sidebar{overflow:hidden}
+  .page-private .desktop-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-width:thin;gap:2px;padding-bottom:12px}
+  .page-private .desktop-nav a{flex-shrink:0;padding-block:5px}
+  html[data-sidebar-collapsed=true] .page-private .desktop-nav .ui-icon{width:38px;height:38px}
+  html[data-sidebar-collapsed=true] .page-private .desktop-nav a{min-height:46px}
+}
+@media(min-width:961px) and (max-height:640px){.page-private .desktop-nav{gap:1px;padding-bottom:6px}.page-private .desktop-nav a{padding-block:3px}}
+@media(min-width:961px) and (max-height:640px){html[data-sidebar-collapsed=true] .page-private .desktop-nav .ui-icon{width:30px;height:30px}html[data-sidebar-collapsed=true] .page-private .desktop-nav a{min-height:35px}}
+@media(max-width:960px){
+  .page-private .bottom-nav-item .ui-icon{width:33px;height:33px}
+  .page-private .more-links .ui-icon{width:40px;height:40px}
+  .maid-shortcuts a>.ui-icon{width:35px;height:35px}
+  .maid-shortcuts a{min-height:63px}
+  .maid-task-heading>img{width:50px;height:50px}
+}
+@media(max-width:760px){
+  .demands-tabs{max-width:100%}
+  .demands-tabs>button{padding:10px 12px;gap:6px;font-size:12px;min-width:0}
+  .demands-tabs>button>.ui-icon{width:26px;height:26px}
+  .whatsapp-page .whatsapp-sections .whatsapp-tab-art{width:39px;height:39px;flex-basis:39px}
+  .whatsapp-page .whatsapp-sections .whatsapp-tab-art>.ui-icon{width:34px;height:34px}
+  .whatsapp-page .whatsapp-sections>button{padding:10px;gap:8px;min-height:61px}
+  .whatsapp-page .whatsapp-sections strong{font-size:12px}
+  .whatsapp-page .whatsapp-sections small{font-size:10px}
+  .whatsapp-model-card{min-height:110px;gap:9px;align-items:flex-start}
+  .whatsapp-model-card-art{width:48px;height:48px;flex-basis:48px}
+  .whatsapp-model-card-art>img{width:42px;height:42px}
+  .whatsapp-model-card strong{font-size:12px}
+  .whatsapp-model-card-state{font-size:9px}
+  .context-filter-art{width:33px;height:33px;right:11px;top:11px}
+  .demands-filters>button{padding-right:45px}
+  .demands-filters>button>strong{font-size:25px}
+  .demands-page[data-manager=false] .demands-filters button:first-child{padding-right:48px}
+  .room-service-summary>button{padding:14px 46px 14px 14px;min-height:102px}
+  .room-service-summary>button>span{font-size:11px}
+  .room-service-summary>button>strong{font-size:27px}
+  .staff-queue-filters>button{padding-right:48px}
+  .demand-card-top>img,.area-card-heading>img{width:48px;height:48px}
+  .service-card-identity>.context-service-art{width:46px;height:46px;flex-basis:46px}
+  .maid-room-filters>button>img{width:31px;height:31px;flex-basis:31px}
+  .maid-money-label .ui-icon,.maid-finance-page .maid-money-label .ui-icon{width:35px;height:35px}
+  .casa-page .casa-summary .kpi-icon{width:39px;height:39px}
+  .casa-page .casa-summary .kpi-icon .ui-icon{width:34px;height:34px}
+  .casa-page .casa-summary .kpi-label{min-height:34px}
+  .finance-overview-page .finance-total-card>.context-filter-art{width:38px;height:38px;right:13px;top:14px}
+  .finance-overview-page .finance-total-card>span{padding-right:37px}
+}
+@media(max-width:380px){
+  .demands-tabs>button{padding-inline:9px;font-size:11px}
+  .page-private .bottom-nav-item .ui-icon{width:30px;height:30px}
+  .demands-page[data-manager=false] .demands-filters button{padding-right:11px;padding-top:38px;min-height:87px}
+  .demands-page[data-manager=false] .demands-filters button:first-child{padding-top:11px;min-height:65px}
+  .demands-page[data-manager=false] .demands-filters button:not(:first-child)>.context-filter-art{width:29px;height:29px;top:6px;right:9px}
+  .maid-shortcuts a{gap:6px;padding:10px}
+  .maid-shortcuts a>.ui-icon{width:31px;height:31px}
+  .maid-room-filters>button>img{width:28px;height:28px;flex-basis:28px}
+}
+@media(prefers-reduced-motion:reduce){.whatsapp-tab-art,.whatsapp-model-card-art,.context-service-art{transition:none}}

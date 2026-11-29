@@ -9,12 +9,12 @@
     <p class="erro whatsapp-error" id="whatsapp-erro" role="alert" hidden></p>
     <div class="whatsapp-sections" role="tablist" aria-label="Seções do WhatsApp">
         <button type="button" role="tab" id="whatsapp-tab-conexao" data-whatsapp-tab="conexao" aria-controls="whatsapp-panel-conexao" aria-selected="true"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('whatsapp') ?></span><span><strong>Conexão</strong><small>Número e QR Code</small></span></button>
-        <button type="button" role="tab" id="whatsapp-tab-avisos" data-whatsapp-tab="avisos" aria-controls="whatsapp-panel-avisos" aria-selected="false" tabindex="-1"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('team') ?></span><span><strong>Avisos</strong><small>Envios para a equipe</small></span></button>
-        <button type="button" role="tab" id="whatsapp-tab-modelos" data-whatsapp-tab="modelos" aria-controls="whatsapp-panel-modelos" aria-selected="false" tabindex="-1"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('services') ?></span><span><strong>Modelos</strong><small>Textos e variáveis</small></span></button>
-        <button type="button" role="tab" id="whatsapp-tab-teste" data-whatsapp-tab="teste" aria-controls="whatsapp-panel-teste" aria-selected="false" tabindex="-1"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('services') ?></span><span><strong>Teste de envio</strong><small>Conferir recebimento</small></span></button>
+        <button type="button" role="tab" id="whatsapp-tab-avisos" data-whatsapp-tab="avisos" aria-controls="whatsapp-panel-avisos" aria-selected="false" tabindex="-1"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('notifications') ?></span><span><strong>Avisos</strong><small>Envios para a equipe</small></span></button>
+        <button type="button" role="tab" id="whatsapp-tab-modelos" data-whatsapp-tab="modelos" aria-controls="whatsapp-panel-modelos" aria-selected="false" tabindex="-1"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('message-templates') ?></span><span><strong>Modelos</strong><small>Textos e variáveis</small></span></button>
+        <button type="button" role="tab" id="whatsapp-tab-teste" data-whatsapp-tab="teste" aria-controls="whatsapp-panel-teste" aria-selected="false" tabindex="-1"><span class="whatsapp-tab-art" aria-hidden="true"><?= icon('send-test') ?></span><span><strong>Teste de envio</strong><small>Conferir recebimento</small></span></button>
     </div>
     <section id="whatsapp-panel-conexao" class="whatsapp-section-panel" data-whatsapp-panel="conexao" role="tabpanel" aria-labelledby="whatsapp-tab-conexao" tabindex="0">
-    <div class="whatsapp-panel-heading"><div><span class="eyebrow">O NÚMERO DA PROPRIEDADE</span><h2>Conexão pelo celular</h2><p>Vincule o WhatsApp usado pela casa para enviar os avisos.</p></div></div>
+    <div class="whatsapp-panel-heading"><div><h2>Conexão pelo celular</h2></div></div>
     <div class="whatsapp-panel-grid whatsapp-connection-grid">
         <section class="card whatsapp-pairing" aria-labelledby="whatsapp-parear-titulo">
             <div class="whatsapp-pairing-heading"><div><h3 id="whatsapp-parear-titulo">Parear o número</h3><p class="muted" id="whatsapp-conexao-ajuda">Aguardando o estado da conexão.</p></div><?= icon('whatsapp', 'whatsapp-pairing-icon') ?></div>
@@ -33,7 +33,7 @@
     </div>
     </section>
     <section id="whatsapp-panel-avisos" class="whatsapp-section-panel" data-whatsapp-panel="avisos" role="tabpanel" aria-labelledby="whatsapp-tab-avisos" tabindex="0" hidden>
-    <div class="whatsapp-panel-heading"><div><span class="eyebrow">A EQUIPE BEM INFORMADA</span><h2>Avisos automáticos</h2><p>Defina se o número conectado pode enviar as comunicações da operação.</p></div></div>
+    <div class="whatsapp-panel-heading"><div><h2>Avisos automáticos</h2></div></div>
     <div class="whatsapp-panel-grid">
             <form class="card whatsapp-form" id="form-whatsapp">
                 <h3>Preferência de envio</h3><p class="muted">Ative quando o número da propriedade estiver pronto para atender a equipe.</p>
@@ -42,12 +42,12 @@
             </form>
         <aside class="whatsapp-side" aria-label="Destinatários e conteúdo dos avisos">
             <section class="card whatsapp-help"><div class="whatsapp-help-heading"><?= icon('team') ?><h3>Quem recebe</h3></div><p>Os destinatários usam o WhatsApp cadastrado em Equipe. Confira o DDD e o número de cada pessoa.</p><a class="whatsapp-context-link" href="/usuarios">Conferir números da equipe <span aria-hidden="true">↗</span></a></section>
-            <section class="card whatsapp-help"><h3>O que vai no aviso</h3><div class="whatsapp-message-topics"><div><?= icon('housekeeping') ?><p><strong>Resumo do serviço</strong><span>Quarto, tipo de cuidado e observações da tarefa.</span></p></div><div><?= icon('rooms') ?><p><strong>Atendimentos agendados</strong><span>Lembretes seguem a antecedência definida no Serviço de quarto.</span></p></div></div><a class="whatsapp-context-link" href="/servico-de-quarto">Ver serviço de quarto <span aria-hidden="true">↗</span></a></section>
+            <section class="card whatsapp-help"><h3>O que vai no aviso</h3><div class="whatsapp-message-topics"><div><?= icon('housekeeping') ?><p><strong>Resumo do serviço</strong><span>Quarto, tipo de cuidado e observações da tarefa.</span></p></div><div><?= icon('schedule') ?><p><strong>Atendimentos agendados</strong><span>Lembretes seguem a antecedência definida no Serviço de quarto.</span></p></div></div><a class="whatsapp-context-link" href="/servico-de-quarto">Ver serviço de quarto <span aria-hidden="true">↗</span></a></section>
         </aside>
     </div>
     </section>
     <section id="whatsapp-panel-modelos" class="whatsapp-section-panel" data-whatsapp-panel="modelos" role="tabpanel" aria-labelledby="whatsapp-tab-modelos" tabindex="0" hidden>
-        <div class="whatsapp-models-heading"><div><h2>Modelos de mensagem</h2><p>Escolha o aviso e personalize o texto usado pela propriedade.</p></div></div>
+        <div class="whatsapp-models-heading"><div><h2>Modelos de mensagem</h2></div></div>
         <p class="whatsapp-models-status" id="whatsapp-modelos-status" role="status" hidden></p>
         <div class="whatsapp-models-list" id="whatsapp-modelos-lista" role="group" aria-label="Escolher modelo de mensagem"></div>
         <div class="whatsapp-model-editor" id="whatsapp-modelo-editor" hidden>
@@ -56,24 +56,24 @@
                 <p class="whatsapp-model-description" id="whatsapp-modelo-descricao"></p>
                 <label for="whatsapp-modelo-conteudo">Texto da mensagem<textarea name="conteudo" id="whatsapp-modelo-conteudo" maxlength="3000" rows="9" spellcheck="true" disabled aria-describedby="whatsapp-modelo-contagem whatsapp-modelo-validacao"></textarea></label>
                 <small class="whatsapp-model-counter" id="whatsapp-modelo-contagem">0 / 3.000</small>
-                <p class="whatsapp-model-variable-heading">Variáveis disponíveis</p><p class="whatsapp-model-variable-help">Toque para inserir no texto. Os dados reais entram automaticamente em cada aviso.</p>
+                <p class="whatsapp-model-variable-heading">Variáveis disponíveis</p><p class="whatsapp-model-variable-help">Toque para inserir no texto.</p>
                 <div class="whatsapp-model-variables" id="whatsapp-modelo-variaveis" role="group" aria-label="Inserir variável na mensagem"></div>
                 <p class="whatsapp-model-validation" id="whatsapp-modelo-validacao" role="alert" hidden></p>
                 <div class="whatsapp-model-actions"><button type="submit" class="btn btn-primary" id="whatsapp-modelo-salvar" disabled>Salvar modelo</button><button type="button" class="btn btn-secundario" id="whatsapp-modelo-restaurar" disabled>Restaurar padrão</button></div>
             </form>
-            <aside class="whatsapp-model-preview" aria-labelledby="whatsapp-modelo-preview-title"><h3 id="whatsapp-modelo-preview-title">Prévia da mensagem</h3><p>Exemplo com dados ilustrativos, atualizado enquanto você escreve.</p><div class="whatsapp-message-sample" id="whatsapp-modelo-previa" role="region" aria-label="Prévia do modelo"></div><p class="whatsapp-model-sample-note"><?= icon('clean') ?>Editar e salvar não envia mensagens.</p></aside>
+            <aside class="whatsapp-model-preview" aria-labelledby="whatsapp-modelo-preview-title"><h3 id="whatsapp-modelo-preview-title">Prévia da mensagem</h3><p>Exemplo com dados ilustrativos.</p><div class="whatsapp-message-sample" id="whatsapp-modelo-previa" role="region" aria-label="Prévia do modelo"></div><p class="whatsapp-model-sample-note"><?= icon('message-templates') ?>Salvar não envia mensagens.</p></aside>
         </div>
     </section>
     <section id="whatsapp-panel-teste" class="whatsapp-section-panel" data-whatsapp-panel="teste" role="tabpanel" aria-labelledby="whatsapp-tab-teste" tabindex="0" hidden>
-    <div class="whatsapp-panel-heading"><div><span class="eyebrow">ANTES DE USAR NA ROTINA</span><h2>Teste de recebimento</h2><p>Confira uma mensagem no celular antes de usar os avisos com a equipe.</p></div></div>
+    <div class="whatsapp-panel-heading"><div><h2>Teste de recebimento</h2></div></div>
     <div class="whatsapp-panel-grid">
             <form class="card whatsapp-form" id="form-whatsapp-teste">
-                <h3>Enviar para um número</h3><p class="muted">Informe o seu WhatsApp ou outro número escolhido para esta conferência.</p>
+                <h3>Destinatário do teste</h3>
                 <label for="whatsapp-telefone">WhatsApp com DDD<input id="whatsapp-telefone" name="telefone" type="tel" inputmode="tel" maxlength="24" placeholder="(62) 99999-9999" autocomplete="tel" required></label>
                 <button type="submit" class="btn btn-primary" id="whatsapp-testar" disabled>Enviar teste</button>
                 <p class="whatsapp-note muted" id="whatsapp-teste-disponibilidade">Conecte o número e ative os avisos para testar.</p><p class="whatsapp-note muted" id="whatsapp-teste-status" role="status"></p>
             </form>
-        <aside class="whatsapp-side" aria-label="Como conferir o teste"><section class="card whatsapp-help"><div class="whatsapp-help-heading"><?= icon('clean') ?><h3>Confira no celular</h3></div><p>O teste vai somente para o número informado. Depois de enviar, abra o WhatsApp de destino e confirme o recebimento.</p><p>Há um intervalo de 30 segundos entre mensagens de teste.</p><p class="whatsapp-note muted">Para enviar, a conexão precisa estar ativa e a preferência de avisos deve estar salva como ativada.</p></section></aside>
+        <aside class="whatsapp-side" aria-label="Como conferir o teste"><section class="card whatsapp-help"><div class="whatsapp-help-heading"><?= icon('send-test') ?><h3>Confira no celular</h3></div><p>O teste vai somente para o número informado. Depois de enviar, abra o WhatsApp de destino e confirme o recebimento.</p><p>Há um intervalo de 30 segundos entre mensagens de teste.</p><p class="whatsapp-note muted">Para enviar, a conexão precisa estar ativa e a preferência de avisos deve estar salva como ativada.</p></section></aside>
     </div>
     </section>
 </section>

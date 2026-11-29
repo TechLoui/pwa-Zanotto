@@ -20,15 +20,15 @@ $primary = [
     ['/', 'Início', 'overview', ''],
     ['/quartos', 'Quartos', 'rooms', ''],
     ['/servicos', 'Serviços', 'services', $management],
-    ['/demandas', 'Demandas', 'services', 'camareira'],
+    ['/demandas', 'Demandas', 'demands', 'camareira'],
     ['/financeiro', 'Valores', 'finance', 'camareira'],
     ['/usuarios', 'Equipe', 'team', $management],
 ];
 $secondary = [
-    ['/demandas', 'Demandas', 'housekeeping', $management, 'Áreas adicionais e cuidados direcionados'],
-    ['/servicos', 'Histórico', 'housekeeping', 'camareira', 'Seus serviços de quarto concluídos'],
+    ['/demandas', 'Demandas', 'demands', $management, 'Áreas e tarefas da equipe'],
+    ['/servicos', 'Histórico', 'history', 'camareira', 'Seus serviços concluídos'],
     ['/financeiro', 'Financeiro', 'finance', $management, 'Pagamentos, saldos e histórico por camareira'],
-    ['/servico-de-quarto', 'Serviço de quarto', 'rooms', 'super_admin,gestor,camareira', 'Pedidos e atendimento aos hóspedes'],
+    ['/servico-de-quarto', 'Serviço de quarto', 'room-service', 'super_admin,gestor,camareira', 'Pedidos dos hóspedes'],
     ['/configuracoes', 'Configurações', 'settings', $management, 'Conferência, serviços e preferências'],
     ['/whatsapp', 'WhatsApp', 'whatsapp', $management, 'Conexão e avisos para a equipe'],
     ['/empresas', 'Propriedades', 'properties', 'super_admin', 'As casas do grupo'],
@@ -83,6 +83,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/maid-history.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/configuracoes/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-pricing.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/motion.css') ?>">
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/icon-hierarchy.css') ?>"><?php endif; ?>
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
 <body class="<?= $public ? 'page-public' : 'page-private is-loading' ?> <?= $currentPath === '/login' ? 'page-login' : '' ?>">

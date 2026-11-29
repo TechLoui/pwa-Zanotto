@@ -11,6 +11,14 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   const list = $('demands-list');
   const timers = createServiceTimerController({ root: list, getServerTimeAnchor, onChange: updateControls });
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const areaIcon = name => {
+    const value = normalize(name);
+    if (/restaurante/.test(value)) return 'restaurant';
+    if (/recepcao/.test(value)) return 'reception';
+    if (/deck/.test(value)) return 'deck';
+    if (/moveis|mobiliario/.test(value)) return 'outdoor-furniture';
+    return 'areas';
+  };
   const active = demand => openStatuses.includes(demand.status);
   const own = demand => demand.camareiraId === usuario.uid;
   const photoCount = demand => (demand.fotos || []).length;
@@ -85,13 +93,13 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
       const canPhotos = manager || mine;
       const status = available ? 'Disponível' : label[record.status] || record.status;
       return `<article class="demand-card ${mine ? 'is-own' : ''}" data-demand-id="${esc(record.id)}">
-        <div class="demand-card-top"><img src="/assets/img/icons-modern/${record.status === 'concluida' ? 'clean' : record.status === 'em_andamento' ? 'progress' : 'housekeeping'}.png" width="40" height="40" alt="" aria-hidden="true"><span class="demand-status demand-status-${esc(record.status)}">${esc(status)}</span></div>
+        <div class="demand-card-top"><img src="/assets/img/icons-modern/${areaIcon(record.areaNome)}.png" width="40" height="40" alt="" aria-hidden="true"><span class="demand-status demand-status-${esc(record.status)}">${esc(status)}</span></div>
         <p class="demand-area-label">${esc(record.areaNome || 'Área adicional')}</p><h2>${esc(record.titulo)}</h2><p class="demand-description">${esc(record.descricao || '')}</p>
         <div class="demand-assignee"><span class="demand-avatar" aria-hidden="true">${esc((record.camareiraNome || 'E').slice(0, 1))}</span><div><strong>${mine ? 'Sob sua responsabilidade' : esc(record.camareiraNome || 'Aguardando a equipe')}</strong><span>${record.camareiraId ? mine ? esc(usuario.nome) : 'Responsável pela demanda' : 'Quem assumir primeiro atende'}</span></div></div>
         <div class="demand-card-details"><span>Sem adicional · R$ 0,00</span><span>${esc(dataHora(record.concluidoEm || record.solicitadoEm || record.criadoEm))}</span></div>
         ${manager && record.camareiraId ? `<p class="demand-notification ${record.notificacao?.enviado === true ? 'is-accepted' : ''}">${record.notificacao ? record.notificacao.enviado === true ? 'Aviso aceito pelo disparador' : `Aviso não enviado: ${esc(record.notificacao.motivo || 'Confira a conexão do WhatsApp')}` : 'Sem resultado de aviso registrado'}</p>` : ''}
         ${(manager || mine) && record.status === 'em_andamento' || record.status === 'concluida' ? timerMarkup(record, esc) : ''}
-        ${mine && record.status === 'pendente' ? '<p class="demand-task-hint">Toque em iniciar quando começar. O tempo continua registrado mesmo ao fechar o app.</p>' : ''}
+        ${mine && record.status === 'pendente' ? '<p class="demand-task-hint">Inicie quando começar. O contador continua ao fechar o app.</p>' : ''}
         ${mine && record.status === 'em_andamento' ? `<div class="demand-photo-summary"><strong>Registro do cuidado</strong><span>${photoCount(record)} foto${photoCount(record) === 1 ? '' : 's'}${minPhotos ? ` · mínimo ${minPhotos}` : ' · opcional'}</span></div>` : ''}
         <div class="demand-card-actions">
           ${!manager && available ? `<button type="button" class="btn btn-primary" data-demand-action="assumir" data-id="${esc(record.id)}">Assumir demanda</button>` : ''}
@@ -102,11 +110,11 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
           ${manager && active(record) ? `<button type="button" class="btn btn-link demand-cancel" data-demand-action="cancelar" data-id="${esc(record.id)}">Cancelar demanda</button>` : ''}
         </div>
       </article>`;
-    }).join('') : `<div class="demands-empty"><img src="/assets/img/icons-modern/${filter === 'concluida' ? 'clean' : 'services'}.png" width="62" height="62" alt="" aria-hidden="true"><h2>${query ? 'Nenhuma demanda encontrada' : filter === 'minhas' ? 'Você está sem demandas em aberto' : filter === 'concluida' ? 'Nenhuma demanda concluída' : 'Nenhuma demanda por aqui'}</h2><p>${query ? 'Tente buscar por outra área ou orientação.' : manager ? 'Solicite um cuidado para uma área da casa.' : 'As demandas da casa aparecem aqui. Você pode assumir as disponíveis.'}</p></div>`;
+    }).join('') : `<div class="demands-empty"><img src="/assets/img/icons-modern/${filter === 'concluida' ? 'clean' : 'demands'}.png" width="62" height="62" alt="" aria-hidden="true"><h2>${query ? 'Nenhuma demanda encontrada' : filter === 'minhas' ? 'Você está sem demandas em aberto' : filter === 'concluida' ? 'Nenhuma demanda concluída' : 'Nenhuma demanda por aqui'}</h2><p>${query ? 'Tente buscar por outra área ou orientação.' : manager ? 'Solicite um cuidado para uma área da casa.' : 'As demandas da casa aparecem aqui. Você pode assumir as disponíveis.'}</p></div>`;
     list.setAttribute('aria-busy', 'false'); timers.sync(demands); updateControls();
   }
   function renderAreas() {
-    $('areas-list').innerHTML = areas.length ? areas.map(area => `<article class="area-card ${area.ativo === false ? 'is-inactive' : ''}"><div class="area-card-heading"><img src="/assets/img/icons-modern/properties.png" width="40" height="40" alt="" aria-hidden="true"><span class="badge ${area.ativo === false ? 'st-neutro' : 'st-limpo'}">${area.ativo === false ? 'Inativa' : 'Ativa'}</span></div><h2>${esc(area.nome)}</h2><div class="area-card-facts"><span>Tempo mínimo <strong>${esc(String(area.tempoMinimoMin ?? 5))} min</strong></span><span>Valor adicional <strong>R$ 0,00</strong></span></div><div class="area-card-actions"><button type="button" class="btn btn-secundario" data-area-edit="${esc(area.id)}">Editar área</button><button type="button" class="btn btn-link" data-area-toggle="${esc(area.id)}">${area.ativo === false ? 'Reativar' : 'Desativar'}</button></div></article>`).join('') : '<div class="demands-empty"><h2>Cadastre os espaços da casa</h2><p>As áreas cadastradas ficam disponíveis para novas demandas.</p></div>';
+    $('areas-list').innerHTML = areas.length ? areas.map(area => `<article class="area-card ${area.ativo === false ? 'is-inactive' : ''}"><div class="area-card-heading"><img src="/assets/img/icons-modern/${areaIcon(area.nome)}.png" width="40" height="40" alt="" aria-hidden="true"><span class="badge ${area.ativo === false ? 'st-neutro' : 'st-limpo'}">${area.ativo === false ? 'Inativa' : 'Ativa'}</span></div><h2>${esc(area.nome)}</h2><div class="area-card-facts"><span>Tempo mínimo <strong>${esc(String(area.tempoMinimoMin ?? 5))} min</strong></span><span>Valor adicional <strong>R$ 0,00</strong></span></div><div class="area-card-actions"><button type="button" class="btn btn-secundario" data-area-edit="${esc(area.id)}">Editar área</button><button type="button" class="btn btn-link" data-area-toggle="${esc(area.id)}">${area.ativo === false ? 'Reativar' : 'Desativar'}</button></div></article>`).join('') : '<div class="demands-empty"><h2>Cadastre os espaços da casa</h2><p>As áreas cadastradas ficam disponíveis para novas demandas.</p></div>';
   }
   async function load({ catalog = true } = {}) {
     if (loading) return loading.then(() => {

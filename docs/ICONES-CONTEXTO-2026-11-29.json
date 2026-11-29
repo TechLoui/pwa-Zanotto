@@ -1,0 +1,417 @@
+{
+  "tool": "image_gen.imagegen (built-in)",
+  "transparent_background": true,
+  "generatedAt": "2026-11-29T15:26:17.263Z",
+  "promptConstruction": "Concatenate basePrompts[asset.promptBase] with asset.subject, without other text.",
+  "basePrompts": {
+    "contexts": "Use case: productivity-visual. Create ONE polished square app navigation icon for the Casa Zanotto boutique hospitality management panel. Style: premium soft clay relief, broad rounded simple geometry, front-facing or slight consistent isometric depth, smooth matte surface, controlled subtle shading WITHIN the object only. Restrained exact family palette: copper #B9470B, terracotta #E98246 and cream #F6E4D1. Strong readable silhouette at 32–48 px. Centered, subject fills about 84% of the square canvas with modest even transparent margins, no clipping. Genuine RGBA TRANSPARENT background and transparent internal openings. No backdrop, solid square, enclosing plate, floor, external cast shadow, glow, haze, dust, grain, watermark, logos, text, letters or numbers. The only visible object is the requested isolated icon. Subject: ",
+    "areas": "Use case: productivity-visual. ONE premium square navigation icon for Casa Zanotto hospitality management. Style must match a family of smooth soft clay-relief icons, broad rounded geometry, minimal clear silhouette readable at 32–48px, slight warm depth. Exact palette copper #B9470B, terracotta #E98246, cream #F6E4D1. Centered subject about 84% of square canvas, generous but modest even transparent margins, no clipping. Genuine RGBA transparent background, including openings. No external cast shadow, backdrop, plate behind object, enclosing badge, glow, dust, haze, grain, texture, logo, watermark, text, letters or numerals. Only the requested isolated subject. Subject: "
+  },
+  "assets": [
+    {
+      "name": "demands",
+      "context": "Demandas",
+      "path": "frontend/public/assets/img/icons-modern/demands.png",
+      "original": "exec-90d78b77-9e58-4df4-99b7-e81f6e96dd4d.png",
+      "promptBase": "contexts",
+      "subject": "An assigned task ticket: two thick softly rounded terracotta task slips layered diagonally, with a single broad copper directional arrow bending forward across the front slip. A small cream inset indicates the task. Distinct silhouette, no clipboard clip, no writing, no letters or numbered list.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 846210,
+      "sha256": "3b789c8ce80cc5f2df535d724615d6400146a3a612008bf566074cc2f621ce33",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 64.72,
+      "subtleAlphaPercent": 0.94,
+      "bounds": [
+        165,
+        239,
+        1068,
+        996
+      ]
+    },
+    {
+      "name": "areas",
+      "context": "Áreas / quiosques",
+      "path": "frontend/public/assets/img/icons-modern/areas.png",
+      "original": "exec-162d44e3-b244-4440-adb6-9191c7f30d00.png",
+      "promptBase": "contexts",
+      "subject": "One compact open-air riverside hospitality pergola pavilion: a broad gently pitched terracotta canopy and two thick rounded copper supports with a clear transparent open space between. A tiny cream canopy highlight. No building walls, no windows, no landscape or tree.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 607379,
+      "sha256": "e6348f7c61986489648a39fcb188ac4b01a814c92061f81328755ceb4163a120",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 75.04,
+      "subtleAlphaPercent": 1.56,
+      "bounds": [
+        86,
+        204,
+        1168,
+        1052
+      ]
+    },
+    {
+      "name": "notifications",
+      "context": "Avisos",
+      "path": "frontend/public/assets/img/icons-modern/notifications.png",
+      "original": "exec-6084efe2-ecc6-465f-bbc1-a3ffc3e44ecc.png",
+      "promptBase": "contexts",
+      "subject": "A single charming substantial terracotta notification bell with copper rounded handle and copper clapper, and one broad cream highlight inside the curved bell edge. No enclosing circle, no badge, no numbers, no sound waves.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 888423,
+      "sha256": "fd732300d26163a49d3326ffea6b6e8b7bfb0467e4d128c582980356b104168e",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 63.17,
+      "subtleAlphaPercent": 0.86,
+      "bounds": [
+        160,
+        95,
+        1066,
+        1121
+      ]
+    },
+    {
+      "name": "message-templates",
+      "context": "Modelos de mensagem",
+      "path": "frontend/public/assets/img/icons-modern/message-templates.png",
+      "original": "exec-0a2dc22c-86bb-4249-87e4-60f36aa5ef68.png",
+      "promptBase": "contexts",
+      "subject": "A single rounded terracotta conversation bubble with a cream inner inset and a broad copper editing pencil laid diagonally against its right edge. Clear two-part message-editing silhouette, no lettering, no text lines, no dots, no symbols.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1092573,
+      "sha256": "297e1dc74d103dc671a1a72661ac8dc508a17759c2aeeeaaa9d2a9369c832d35",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 51.2,
+      "subtleAlphaPercent": 2.89,
+      "bounds": [
+        86,
+        214,
+        1140,
+        1135
+      ]
+    },
+    {
+      "name": "room-service",
+      "context": "Serviço de quarto",
+      "path": "frontend/public/assets/img/icons-modern/room-service.png",
+      "original": "exec-f476808e-ed0a-4441-b24d-1801ef7a6fe7.png",
+      "promptBase": "contexts",
+      "subject": "One elegant hotel room-service cloche: a warm terracotta domed food cover with a small copper knob over a gently rounded copper serving tray and a thin cream highlight. Front-facing, clear simple classic silhouette; no food or cutlery.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 757537,
+      "sha256": "b63ede461566937674b514d8791f7a7727fe7ab96277a924dea50c7fc9d41a09",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 66.95,
+      "subtleAlphaPercent": 2.01,
+      "bounds": [
+        76,
+        232,
+        1139,
+        1011
+      ]
+    },
+    {
+      "name": "history",
+      "context": "Histórico",
+      "path": "frontend/public/assets/img/icons-modern/history.png",
+      "original": "exec-e75dc5b9-4daf-453d-b826-41071a40ef09.png",
+      "promptBase": "contexts",
+      "subject": "One chunky copper circular clock for completed-service history, with a terracotta counterclockwise return arrow embracing its upper-left outer edge and two simple cream hands. No numerals, tick marks or background circle outside the physical clock.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1025738,
+      "sha256": "8b06807b33364e8e64b9c224bf7a2dbe435aae4e57c807e802571767fae96423",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 56.45,
+      "subtleAlphaPercent": 0.52,
+      "bounds": [
+        122,
+        163,
+        1074,
+        1110
+      ]
+    },
+    {
+      "name": "send-test",
+      "context": "Teste de envio",
+      "path": "frontend/public/assets/img/icons-modern/send-test.png",
+      "original": "exec-bce0989a-d54f-4b20-90ee-39f9c61d059c.png",
+      "promptBase": "contexts",
+      "subject": "One thick softly rounded terracotta folded paper airplane angled toward the upper right, with a copper folded wing edge and one large cream check mark inset directly in its near wing. Bold clear silhouette, no separate badge, no envelope, no flight trail.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 873210,
+      "sha256": "3963c496de3348b4acb5985b4b43b5b892bf29185da5b7d47d41cd7c42683cb5",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 63.63,
+      "subtleAlphaPercent": 2.37,
+      "bounds": [
+        75,
+        195,
+        1177,
+        1098
+      ]
+    },
+    {
+      "name": "schedule",
+      "context": "Agenda / lembretes",
+      "path": "frontend/public/assets/img/icons-modern/schedule.png",
+      "original": "exec-b42858f5-b8fd-43fb-9a29-9b9e29f6a4c5.png",
+      "promptBase": "contexts",
+      "subject": "One compact rounded terracotta tabletop calendar with two copper rounded top binding loops, an empty cream date inset, and a small copper clock attached to the lower right with two simple cream hands. No numbers, letters, date-grid or writing.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1220737,
+      "sha256": "ece9908370da5ad1013c0d451bed56fe9e3cc59357a8db5f9f7ed6469f2ca226",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 43.14,
+      "subtleAlphaPercent": 7,
+      "bounds": [
+        156,
+        118,
+        1095,
+        1117
+      ]
+    },
+    {
+      "name": "arrumacao",
+      "context": "Arrumação",
+      "path": "frontend/public/assets/img/icons-modern/arrumacao.png",
+      "original": "exec-bf8724ff-b0e6-4208-a461-51727b8fdf9e.png",
+      "promptBase": "contexts",
+      "subject": "A beautifully made small boutique-hotel bed viewed slightly from the front: terracotta rounded headboard, two broad cream pillows and a neatly folded cream cover with one copper turned-down edge. No blanket patterns, furniture surroundings, floor or room.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1204760,
+      "sha256": "1bc6bdafbb9cd2abb60aa21447973d95c9e4a8336bdbace13b59cc703ab16be0",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 44.86,
+      "subtleAlphaPercent": 2.33,
+      "bounds": [
+        85,
+        152,
+        1148,
+        1165
+      ]
+    },
+    {
+      "name": "camera-proof",
+      "context": "Fotos / conferência",
+      "path": "frontend/public/assets/img/icons-modern/camera-proof.png",
+      "original": "exec-890ffb06-8152-4714-a845-363d9c6edd15.png",
+      "promptBase": "contexts",
+      "subject": "A single thick rounded terracotta camera with copper circular lens and a small cream check mark inset at the lower corner of the camera body. A simple copper shutter button on top. No separate badge, no photo thumbnail, no flash rays or lettering.",
+      "width": 1266,
+      "height": 1242,
+      "bytes": 1196225,
+      "sha256": "6309a451826381940bf6af7e2ebff97d1db1846a675383ba45adf966a63dd1c7",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 48.65,
+      "subtleAlphaPercent": 1.71,
+      "bounds": [
+        107,
+        186,
+        1131,
+        1047
+      ]
+    },
+    {
+      "name": "payment-received",
+      "context": "Recebido",
+      "path": "frontend/public/assets/img/icons-modern/payment-received.png",
+      "original": "exec-75747d78-c0ff-4592-bbb9-e6e873ebd4b4.png",
+      "promptBase": "contexts",
+      "subject": "One rounded terracotta wallet with an open copper flap, two simple broad copper coins emerging from its upper edge, and a clear cream check mark integrated in the front of the wallet. No currency symbols, numbers, letters or separate badge.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1242739,
+      "sha256": "206799e9241a23e68900712cbb206831664384ecad6bf06658a621108f26892b",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 48.61,
+      "subtleAlphaPercent": 0.49,
+      "bounds": [
+        150,
+        116,
+        1078,
+        1137
+      ]
+    },
+    {
+      "name": "restaurant",
+      "context": "Restaurante",
+      "path": "frontend/public/assets/img/icons-modern/restaurant.png",
+      "original": "exec-9b852467-90ac-41df-9dd0-dc893aa6bb65.png",
+      "promptBase": "areas",
+      "subject": "One elegant terracotta dining plate with a simple copper fork on its left and one rounded copper table knife on its right. A broad cream rim accent. Front-facing restaurant dining silhouette, no food, tablecloth, table, writing or extra utensils.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1056968,
+      "sha256": "0d366fc87edbeb5d32ec0b8a587c82be366c19de2da185e38c60af9d563a97b3",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 56.47,
+      "subtleAlphaPercent": 1.97,
+      "bounds": [
+        49,
+        234,
+        1193,
+        1038
+      ]
+    },
+    {
+      "name": "reception",
+      "context": "Recepção",
+      "path": "frontend/public/assets/img/icons-modern/reception.png",
+      "original": "exec-c4292790-a4d6-4c90-9877-5c94136eed69.png",
+      "promptBase": "areas",
+      "subject": "One softly curved boutique-hotel reception counter in warm terracotta with a cream front inset and one small copper desk bell placed on top at the right. Sturdy thick rounded forms, no people, lettering, signage, room or floor.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 1006339,
+      "sha256": "7c5cea3c8a3eacf1d2d0b2e2d4c8d2c90c8bc7319d24c2341c99026db74d00b4",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 56.09,
+      "subtleAlphaPercent": 1.35,
+      "bounds": [
+        48,
+        253,
+        1190,
+        1063
+      ]
+    },
+    {
+      "name": "deck",
+      "context": "Decks",
+      "path": "frontend/public/assets/img/icons-modern/deck.png",
+      "original": "exec-ba4de836-f25c-4899-a853-4db6bd5d6116.png",
+      "promptBase": "areas",
+      "subject": "One compact raised timber deck platform in terracotta: three broad smooth rounded planks and two short copper supports visible underneath, with a tiny cream edge highlight. Slight isometric viewpoint to show a platform, no cabin roof, no railing clutter, no water or landscape.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 731545,
+      "sha256": "cc549b97687c71e9685ab6e9dda814cddc6e7b7c10669711771f1060a844fa4e",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 70.34,
+      "subtleAlphaPercent": 0.75,
+      "bounds": [
+        73,
+        329,
+        1170,
+        1040
+      ]
+    },
+    {
+      "name": "outdoor-furniture",
+      "context": "Móveis de área externa",
+      "path": "frontend/public/assets/img/icons-modern/outdoor-furniture.png",
+      "original": "exec-9a48cfe7-1db9-4085-a9a9-f6aabe09288f.png",
+      "promptBase": "areas",
+      "subject": "One elegant rounded terracotta outdoor lounge chair with a broad cream cushion, beside one small copper round patio side table. Compact cohesive patio-furniture silhouette with sturdy rounded shapes. No tree, garden, floor, backdrop or ground shadow.",
+      "width": 1254,
+      "height": 1254,
+      "bytes": 971292,
+      "sha256": "d336d786077652bf719bb1495942ccc5edea653b1bd14a82c7d165d1922f5d3c",
+      "nativeBytesPreserved": true,
+      "corners": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "transparentPercent": 58.98,
+      "subtleAlphaPercent": 1.6,
+      "bounds": [
+        42,
+        202,
+        1215,
+        1067
+      ]
+    }
+  ]
+}

@@ -2,11 +2,11 @@
     <h1 class="sr-only">Configurações</h1>
     <div class="settings-layout">
         <section class="card conference-settings" aria-labelledby="titulo-conferencia">
-            <div class="settings-section-heading"><?= icon('services') ?><div><h2 id="titulo-conferencia">Conferência dos serviços</h2><p class="muted">Registro obrigatório ao concluir uma limpeza ou arrumação.</p></div></div>
+            <div class="settings-section-heading"><?= icon('camera-proof') ?><div><h2 id="titulo-conferencia">Conferência dos serviços</h2><p class="muted">Fotos exigidas para concluir os serviços.</p></div></div>
             <form id="form-conferencia" method="post" action="/configuracoes">
                 <fieldset id="campos-conferencia" disabled>
                     <label for="min-fotos-conferencia">Quantidade mínima de fotos<input id="min-fotos-conferencia" type="number" name="minFotosConclusao" min="0" max="10" step="1" required aria-describedby="ajuda-conferencia"></label>
-                    <p class="muted" id="ajuda-conferencia">A regra vale para todos os quartos e serviços desta propriedade. De 0 a 10 fotos; zero deixa o envio opcional.</p>
+                    <p class="muted" id="ajuda-conferencia">De 0 a 10 fotos por serviço. Zero torna as fotos opcionais.</p>
                 </fieldset>
                 <p id="status-conferencia" class="settings-save-status muted" role="status">Carregando a regra de conferência…</p>
                 <div class="form-actions"><button class="btn btn-primary" type="submit" id="salvar-conferencia" disabled>Salvar configuração</button><button type="button" class="btn btn-secundario" id="tentar-conferencia" hidden>Tentar novamente</button></div>

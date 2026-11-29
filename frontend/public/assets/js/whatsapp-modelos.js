@@ -57,7 +57,7 @@ export function createWhatsappModelos({ api, esc, toast, onBusy = () => {} }) {
     onBusy(busy || !sessionVerified);
   }
   function renderCards() {
-    $('whatsapp-modelos-lista').innerHTML = models.map(model => `<button type="button" class="whatsapp-model-card" data-template-id="${esc(model.id)}" aria-pressed="${model.id === selected}"><span class="whatsapp-model-card-art"><img src="/assets/img/icons-modern/${model.id === 'demanda_direcionada' ? 'properties' : model.id === 'lembrete_servico_quarto' ? 'rooms' : model.id === 'teste_conexao' ? 'whatsapp' : 'housekeeping'}.png" width="30" height="30" alt="" aria-hidden="true"></span><span><strong>${esc(model.nome)}</strong><small>${esc(model.descricao)}</small><span class="whatsapp-model-card-state">${changed(model) ? 'Rascunho pendente' : model.personalizado ? 'Personalizado' : 'Padrão da casa'}</span></span></button>`).join('');
+    $('whatsapp-modelos-lista').innerHTML = models.map(model => `<button type="button" class="whatsapp-model-card" data-template-id="${esc(model.id)}" aria-pressed="${model.id === selected}" title="${esc(model.descricao)}"><span class="whatsapp-model-card-art"><img src="/assets/img/icons-modern/${model.id === 'demanda_direcionada' ? 'demands' : model.id === 'lembrete_servico_quarto' ? 'schedule' : model.id === 'teste_conexao' ? 'send-test' : 'services'}.png" width="44" height="44" alt="" aria-hidden="true"></span><span><strong>${esc(model.nome)}</strong><span class="whatsapp-model-card-state">${changed(model) ? 'Rascunho pendente' : model.personalizado ? 'Personalizado' : 'Padrão'}</span></span></button>`).join('');
   }
   function renderEditor() {
     const model = current();

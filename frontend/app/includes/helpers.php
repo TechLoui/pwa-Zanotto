@@ -15,7 +15,7 @@ function asset(string $path): string
 /** Família exclusiva gerada com ImageGen; usa a transparência original do PNG. */
 function icon(string $name, string $class = ''): string
 {
-    $allowed = ['overview', 'rooms', 'housekeeping', 'team', 'finance', 'properties', 'brand', 'more', 'integration', 'clean', 'progress', 'pending', 'services', 'whatsapp', 'settings', 'logout'];
+    $allowed = ['overview', 'rooms', 'housekeeping', 'team', 'finance', 'properties', 'brand', 'more', 'integration', 'clean', 'progress', 'pending', 'services', 'whatsapp', 'settings', 'logout', 'demands', 'areas', 'room-service', 'message-templates', 'send-test', 'notifications', 'history', 'schedule', 'arrumacao', 'payment-received', 'camera-proof', 'restaurant', 'reception', 'deck', 'outdoor-furniture'];
     if (!in_array($name, $allowed, true)) return '';
     return '<img class="ui-icon icon-' . e($name) . ' ' . e($class) . '" src="' . e(asset('img/icons-modern/' . $name . '.png')) . '" width="28" height="28" alt="" aria-hidden="true" loading="lazy" decoding="async">';
 }

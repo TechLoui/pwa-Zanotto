@@ -1,0 +1,36 @@
+{
+  "verifiedAt": "2026-11-29T15:44:13.601Z",
+  "backendChanged": false,
+  "images": {
+    "generated": 15,
+    "transparent": 15,
+    "nativeBytesPreserved": true
+  },
+  "tests": {
+    "visual": 17,
+    "compactTabs": 33,
+    "demandFlows": 16,
+    "whatsappModels": 14,
+    "totalInterface": 80,
+    "widths": [
+      320,
+      390,
+      1366
+    ],
+    "shortDesktopHeight": 590,
+    "realReadOnlyChecks": 4
+  },
+  "sideEffects": {
+    "applicationWrites": 0,
+    "messagesSent": 0,
+    "pmsRequests": 0,
+    "keysRotated": false
+  },
+  "bundle": {
+    "package": "../output/pwa-frontend-hostinger-visual-contextos.zip",
+    "verifiedHashes": 113,
+    "sourceFilesIdentical": 108,
+    "privateFilesExcluded": true,
+    "frontendUploaded": false
+  }
+}

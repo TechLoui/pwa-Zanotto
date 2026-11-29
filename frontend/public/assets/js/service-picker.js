@@ -31,7 +31,7 @@ export function createServicePicker(fieldset) {
         const card = document.createElement('span'); card.className = 'service-option-card';
         const icon = document.createElement('img'); icon.className = 'service-option-icon';
         const semantic = `${id} ${service.nome || ''}`.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-        icon.src = `/assets/img/icons-modern/${/\blimpeza\b/.test(semantic) ? 'housekeeping' : 'services'}.png`;
+        icon.src = `/assets/img/icons-modern/${/\blimpeza\b/.test(semantic) ? 'housekeeping' : /\barrumacao\b/.test(semantic) ? 'arrumacao' : 'services'}.png`;
         icon.alt = ''; icon.setAttribute('aria-hidden', 'true'); icon.width = 38; icon.height = 38; icon.decoding = 'async';
         const name = document.createElement('span'); name.className = 'service-option-name'; name.textContent = String(service.nome || 'Serviço');
         const mark = document.createElement('span'); mark.className = 'service-option-mark'; mark.setAttribute('aria-hidden', 'true');
