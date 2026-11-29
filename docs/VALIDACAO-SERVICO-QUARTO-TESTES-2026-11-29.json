@@ -1,0 +1,232 @@
+{
+  "scope": "Local emulator/transports and isolated UI mocks only; no production credentials or real writes in this suite.",
+  "backend": {
+    "mode": "full",
+    "project": "demo-camareira",
+    "files": [
+      "artax-auth.e2e.test.js",
+      "artax-client-monitoring.unit.test.js",
+      "artax-monitoring.e2e.test.js",
+      "artax-monitoring.unit.test.js",
+      "artax-reconciliation.e2e.test.js",
+      "artax-reconciliation.unit.test.js",
+      "artax.unit.test.js",
+      "branding.e2e.test.js",
+      "branding.unit.test.js",
+      "demo-config.unit.test.js",
+      "financial-audit.e2e.test.js",
+      "fluxo.e2e.test.js",
+      "limpezas-listagem.e2e.test.js",
+      "servico-quarto-reminders.e2e.test.js",
+      "servico-quarto-reminders.unit.test.js",
+      "servico-quarto.e2e.test.js",
+      "servico-quarto.unit.test.js",
+      "servicoQuarto-identity.e2e.test.js",
+      "servicoQuarto-identity.unit.test.js",
+      "servicos.e2e.test.js",
+      "servicos.unit.test.js",
+      "setupCasa.unit.test.js",
+      "whatsapp-auth-store.unit.test.js",
+      "whatsapp-lease.unit.test.js",
+      "whatsapp-session.unit.test.js",
+      "whatsapp.e2e.test.js"
+    ],
+    "started": "2026-11-29T09:41:53.508Z",
+    "finished": "2026-11-29T09:42:53.190Z",
+    "elapsedMs": 59682,
+    "exitCode": 0,
+    "tests": 199,
+    "pass": 199,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0,
+    "isolation": {
+      "firestore": "127.0.0.1:18085",
+      "auth": "127.0.0.1:19099",
+      "storage": "127.0.0.1:19199",
+      "jobs": false,
+      "productionCredentialsLoaded": false,
+      "externalFetchBlocked": true
+    },
+    "fakePolicyOverrides": null
+  },
+  "ui": {
+    "passed": 3,
+    "failed": 0,
+    "contexts": [
+      {
+        "name": "management",
+        "passed": true,
+        "details": {
+          "layouts": [
+            {
+              "width": 1366,
+              "document": 1366,
+              "main": 1103,
+              "mainScroll": 1103
+            },
+            {
+              "width": 390,
+              "document": 390,
+              "main": 390,
+              "mainScroll": 390
+            },
+            {
+              "width": 320,
+              "document": 320,
+              "main": 320,
+              "mainScroll": 320
+            }
+          ],
+          "sidebar": {
+            "client": 494,
+            "scroll": 494,
+            "links": [
+              {
+                "text": "Início",
+                "top": 86.5,
+                "bottom": 118.5
+              },
+              {
+                "text": "Quartos",
+                "top": 118.5,
+                "bottom": 150.5
+              },
+              {
+                "text": "Serviços",
+                "top": 150.5,
+                "bottom": 182.5
+              },
+              {
+                "text": "Equipe",
+                "top": 182.5,
+                "bottom": 214.5
+              },
+              {
+                "text": "Financeiro",
+                "top": 240,
+                "bottom": 272
+              },
+              {
+                "text": "Serviço de quarto",
+                "top": 272,
+                "bottom": 304
+              },
+              {
+                "text": "Configurações",
+                "top": 304,
+                "bottom": 336
+              },
+              {
+                "text": "WhatsApp",
+                "top": 336,
+                "bottom": 368
+              },
+              {
+                "text": "Propriedades",
+                "top": 368,
+                "bottom": 400
+              },
+              {
+                "text": "Integração Artax",
+                "top": 400,
+                "bottom": 432
+              }
+            ],
+            "logoutBottom": 499,
+            "bottom": 508
+          },
+          "checks": {
+            "statusCardsLocal": true,
+            "dirtyPeriodGuards": true,
+            "qrLazyCacheAndPrint": true,
+            "noQrRegeneration": true,
+            "phoneEmailAnd15Defaults": true,
+            "configFailurePreservesAndDuplicateGuard": true,
+            "zeroDayValid": true,
+            "cooldown180": true,
+            "partialNamed": true,
+            "catalogGuestFlagWizard": true,
+            "qrRemovedFromRooms": true
+          }
+        }
+      },
+      {
+        "name": "guest",
+        "passed": true,
+        "details": {
+          "checks": {
+            "noAuthSDKOrCatalogBeforeMatch": true,
+            "phoneEmailModes": true,
+            "genericMismatch": true,
+            "sessionInMemoryAndCleared": true,
+            "onlyReleasedServices": true,
+            "checkoutAndHoursBounded": true,
+            "spLocalTimePayload": true,
+            "errorPreservesDraftAndIdempotency": true,
+            "duplicateGuard": true,
+            "cooldown180": true,
+            "expiryAnd401Reverify": true,
+            "guestDTOHasNoPricesOrContacts": true
+          }
+        }
+      },
+      {
+        "name": "staff",
+        "passed": true,
+        "details": {
+          "checks": {
+            "camNoManagementReads": true,
+            "queueNearTimeOnly": true,
+            "startDisabledBeforeTime": true,
+            "conflict409ReloadsWinner": true,
+            "oneWinnerAndDuplicateGuard": true,
+            "claimAndStartMocked": true,
+            "persistedAppReminderWithUnconfirmedWpp": true,
+            "partialWarning": true,
+            "cooldown180": true,
+            "homeWidgetAndMyServices": true,
+            "noQrRegenerationOrPms": true
+          }
+        }
+      }
+    ]
+  },
+  "focal": {
+    "passed": 2,
+    "failed": 0,
+    "results": [
+      {
+        "name": "qr-print-layout",
+        "passed": true,
+        "metrics": {
+          "managerHeight": 0,
+          "cardHeights": [
+            0,
+            0
+          ],
+          "position": "absolute",
+          "qrHeight": 643.0625,
+          "imageVisibility": "visible",
+          "printCount": 1,
+          "pdfPages": 1,
+          "positionNote": "Author rule is static!important; Chromium computes an absolute box for the modal top layer. Actual PDF page count is checked."
+        }
+      },
+      {
+        "name": "early-window-dto-disabled",
+        "passed": true,
+        "noPost": true
+      }
+    ]
+  },
+  "dateCorrection": {
+    "passed": true,
+    "layout": {
+      "width": 390,
+      "document": 390,
+      "main": 390,
+      "mainScroll": 390
+    }
+  }
+}

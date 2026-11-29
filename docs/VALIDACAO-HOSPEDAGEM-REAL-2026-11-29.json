@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "scope": "Read-only current-stay linkage check. No guest values, booking IDs, grants or service requests saved.",
+  "httpReads": 3,
+  "pmsWrites": 0,
+  "appWrites": 0,
+  "currentRoomValidated": true,
+  "currentLinkValid": true,
+  "wrongRoomRejected": true,
+  "opaqueOnly": true
+}

@@ -536,3 +536,72 @@ PHP, sintaxe dos módulos e compilação dos 31 scripts inline passaram. Os test
 de troca entre casas e falhas foram feitos somente em fixtures locais, sem
 cadastros fictícios no ambiente real. Pacote PHP atualizado com 69 arquivos,
 sem configurações ou credenciais privadas.
+
+## Serviço de quarto com hospedagem validada e agenda
+
+A nova aba **Serviço de quarto** centraliza pedidos, QR Codes e configuração.
+Os QR Codes existentes foram preservados e retirados de Quartos e dos atalhos do
+Início. O catálogo passou a exigir liberação explícita por serviço para hóspedes.
+O fluxo público confirma telefone/e-mail do titular da hospedagem atual antes de
+mostrar catálogo ou pedidos. O acesso Artax disponível não fornece CPF.
+
+Conforme a escolha do usuário, a fila da camareira só mostra os pedidos perto do
+horário, com janela de aceite configurável e padrão de 15 minutos. POST de aceite
+antecipado é recusado pelo servidor. A primeira camareira em turno que aceita
+fica responsável; repetir o aceite próprio é idempotente e outro aceite recebe
+conflito. Agendamento/aceite não criam execução nem alteram quartos no PMS.
+
+O início no horário revalida titular, hospedagem, turno, responsável e quarto,
+criando a execução com nome e preço históricos. Fotos, conclusão, relatórios e
+Financeiro seguem o fluxo existente. Lembretes persistem aviso no painel e fazem
+uma única tentativa de WhatsApp para a responsável, com lease e proteção contra
+duplicação. Ausência de confirmação não é apresentada como entrega.
+
+**Backend final: 199/199 testes aprovados**, zero falhas, skips ou cancelamentos,
+em 26 arquivos, em 59,7 segundos. A rodada global foi executada depois das
+correções e da mudança solicitada na janela de aceite, sobre o código final
+`bd72779`. Auth, Firestore e Storage foram emulados no projeto demo; não foram
+carregadas credenciais de produção e requisições externas ficaram bloqueadas.
+Inclui concorrência de aceite, idempotência, janela antecipada, mudança de regra
+durante a validação, 205 agendamentos futuros sem bloquear a fila atual, troca
+de titular, revogação do QR, expiração, cancelamento, preço, fotos e Financeiro.
+Resultado sanitizado: [testes locais e interface](VALIDACAO-SERVICO-QUARTO-TESTES-2026-11-29.json).
+
+**Identidade:** 12/12 testes com transporte falso passaram, incluindo status,
+datas em Brasília, unidade, titular, ambiguidades, revogação, cache, paginação,
+erros transitórios e identificadores opacos. A verificação real somente de leitura
+também passou: confirmou uma hospedagem atual no quarto correto, recusou outro
+quarto e não criou sessão/pedido nem gravou dados pessoais. Foram seis GETs PMS
+no total entre inspeção de formatos/schema e essa verificação, sem escritas.
+
+**Interface:** 3/3 fluxos isolados passaram — gestão, hóspede e camareira — e
+2/2 focos finais confirmaram impressão e bloqueio visual de aceite antecipado.
+Verificados filtros em cards sem GET, período inválido, partial200, falha503,
+cliques duplicados, QR lazy/cache sem regenerar, configuração por telefone/e-mail,
+agenda somente dentro da hospedagem, chave idempotente preservada na nova
+tentativa, expiração/401 removendo o acesso e ausência de tokens em storage/URL.
+O público não carrega Firebase Auth ou consulta `/auth/me`. A Home da camareira
+mostra a fila e os atendimentos próprios, com resumo do lembrete.
+
+Layouts de 320, 390 e 1366 px passaram sem overflow. Em 1280×520, os dez links do
+menu e Sair couberam sem rolagem do sidebar. A impressão do QR gerou uma página
+A4; os cards/gestão foram excluídos do layout de impressão. O foco de erro de
+datas também passou após corrigir/reverter o período sem consulta adicional.
+
+**Ambiente real:** backend `bd72779`, deploy
+`19f6022f-c84b-4405-b8ac-8f706064b6f9`, publicado com sucesso. Login, nova aba,
+configuração, pedidos vazios e 26 QR Codes aprovados. Reabrir o mesmo QR usou uma
+única consulta. Página pública mostrou o estado desabilitado sem catálogo ou
+acesso Firebase. Nenhuma escrita na API ou chamada PMS nesse smoke da interface.
+As credenciais e os status reais dos quartos foram preservados.
+
+Evidências sanitizadas: [vínculo real da hospedagem](VALIDACAO-HOSPEDAGEM-REAL-2026-11-29.json)
+e [interface com backend publicado](VALIDACAO-SERVICO-QUARTO-REAL-2026-11-29.json).
+Sintaxe dos módulos, PHP e 43 scripts inline em 14 rotas passaram. O pacote PHP
+final contém 75 arquivos e exclui configurações privadas.
+
+Para colocar a operação de hóspedes em uso, a gestão precisa habilitar pedidos,
+definir a agenda e liberar os serviços desejados. O WhatsApp exige pareamento;
+fotos reais continuam dependendo da conclusão do Firebase Storage/Blaze. Não
+houve pedidos, pagamentos, notificações ou serviços fictícios no ambiente real.
+Detalhes em [Serviço de quarto](SERVICO-DE-QUARTO.md).

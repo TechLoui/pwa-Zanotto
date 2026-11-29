@@ -1,0 +1,44 @@
+{
+  "passed": true,
+  "phase": "complete",
+  "apiWrites": 0,
+  "pmsCalls": 0,
+  "pageErrors": 0,
+  "reads": [
+    "/api/auth/me",
+    "/api/auth/me",
+    "/api/empresas",
+    "/api/empresas",
+    "/api/auth/me",
+    "/api/empresas",
+    "/api/servico-quarto/pedidos",
+    "/api/servico-quarto/config",
+    "/api/quartos",
+    "/api/quartos/[id]/qr",
+    "/api/publico/quarto/[qr]"
+  ],
+  "layouts": [
+    {
+      "width": 1366,
+      "scroll": 1366,
+      "main": 1103,
+      "mainClient": 1103
+    },
+    {
+      "width": 390,
+      "scroll": 390,
+      "main": 390,
+      "mainClient": 390
+    },
+    {
+      "width": 320,
+      "scroll": 320,
+      "main": 320,
+      "mainClient": 320
+    }
+  ],
+  "managementLoaded": true,
+  "publicEnabled": false,
+  "qrReadOnceAndCached": true,
+  "guestAsksNoFirebaseAndHidesServices": true
+}

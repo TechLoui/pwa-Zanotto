@@ -8,6 +8,8 @@ $clientConfig = [
     'motionModuleUrl' => asset('js/motion.js'),
     'apiModuleUrl' => asset('js/api.js'),
     'propertySwitcherModuleUrl' => asset('js/property-switcher.js'),
+    'roomServiceModuleUrl' => asset('js/room-service.js'),
+    'refreshCooldownModuleUrl' => asset('js/refresh-cooldown.js'),
     'page' => ['public' => $public, 'roles' => $roles],
 ];
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
@@ -21,6 +23,7 @@ $primary = [
 ];
 $secondary = [
     ['/financeiro', 'Financeiro', 'finance', $management, 'Pagamentos, saldos e histórico por camareira'],
+    ['/servico-de-quarto', 'Serviço de quarto', 'rooms', 'super_admin,gestor,camareira', 'Pedidos e atendimento aos hóspedes'],
     ['/configuracoes', 'Configurações', 'settings', $management, 'Conferência, serviços e preferências'],
     ['/whatsapp', 'WhatsApp', 'whatsapp', $management, 'Conexão e avisos para a equipe'],
     ['/empresas', 'Propriedades', 'properties', 'super_admin', 'As casas do grupo'],
@@ -57,6 +60,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (in_array($currentPath, ['/empresas', '/usuarios', '/configuracoes/servicos'], true)): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/quartos'): ?><link rel="stylesheet" href="<?= asset('css/room-filters.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/quartos', '/servico-de-quarto'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/room-service.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-reports.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/financeiro'): ?><link rel="stylesheet" href="<?= asset('css/finance-overview.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/integracao'): ?><link rel="stylesheet" href="<?= asset('css/artax-monitor.css') ?>"><?php endif; ?>
@@ -138,6 +142,6 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 </script>
 <script type="module" src="<?= asset('js/navigation.js') ?>"></script>
 <script type="module" src="<?= asset('js/motion.js') ?>"></script>
-<script type="module" src="<?= asset('js/app.js') ?>"></script>
+<?php if (!$public || $currentPath === '/login'): ?><script type="module" src="<?= asset('js/app.js') ?>"></script><?php endif; ?>
 </body>
 </html>

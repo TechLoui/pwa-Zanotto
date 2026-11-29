@@ -1,73 +1,31 @@
 <?php /** @var string $qrToken */ ?>
-<section class="login-box hospede">
-    <img data-brand-logo src="/assets/img/logo-horizontal.png" alt="Casa Zanotto" width="210" height="72" style="max-width:100%;object-fit:contain">
-    <p class="muted" data-h="empresa"></p>
-    <h1>Quarto <span data-h="numero">…</span></h1>
-
-    <div id="h-form" hidden>
-        <p>Que cuidado você gostaria de solicitar para o seu quarto?</p>
-        <form id="form-hospede" class="card">
-            <label>Serviço<select name="servicoId" required><option value="">Escolha o serviço</option></select></label>
-            <p class="muted" id="h-servico-descricao"></p>
-            <label>Observação (opcional)
-                <input name="observacao" maxlength="300" placeholder="Ex.: trocar toalhas">
-            </label>
-            <button class="btn btn-primary btn-grande">Solicitar serviço</button>
-        </form>
-    </div>
-
-    <div id="h-msg" class="card" hidden></div>
+<section class="guest-room-service" id="guest-room-service">
+    <img class="guest-logo" data-brand-logo src="/assets/img/logo-horizontal.png" alt="Casa Zanotto" width="210" height="72">
+    <p class="guest-property" id="guest-property"></p>
+    <h1>Um cuidado para o seu quarto</h1><p class="guest-room-name" id="guest-room-name">Carregando a acomodação…</p>
+    <ol class="guest-progress" aria-label="Etapas da solicitação"><li data-guest-step="1" aria-current="step">Confirme a hospedagem</li><li data-guest-step="2">Escolha o cuidado</li><li data-guest-step="3">Acompanhe o pedido</li></ol>
+    <p class="guest-feedback" id="guest-message" role="status" hidden></p>
+    <div class="guest-card" id="guest-loading" role="status"><p>Preparando o atendimento do seu quarto…</p></div>
+    <div class="guest-card" id="guest-unavailable" hidden><h2>Atendimento indisponível</h2><p id="guest-unavailable-message"></p><button type="button" class="btn btn-secundario" id="guest-retry-info" hidden>Tentar novamente</button></div>
+    <form class="guest-card" id="guest-verification" method="post" hidden>
+        <h2>Confirme sua hospedagem</h2><p>Use os dados do responsável pela reserva deste quarto para continuar.</p>
+        <label><span id="guest-identity-label">Telefone da reserva</span><input name="identificador" type="tel" inputmode="tel" maxlength="120" autocomplete="off" required aria-describedby="guest-verification-help"></label>
+        <p class="guest-small" id="guest-verification-help">Informe o dado utilizado na sua reserva.</p><button type="submit" class="btn btn-primary" id="guest-verify-button">Confirmar hospedagem</button>
+    </form>
+    <div class="guest-card" id="guest-no-services" hidden><h2>Atendimento da casa</h2><p>Não há serviços liberados para solicitação neste momento. Entre em contato com a recepção.</p></div>
+    <form class="guest-card" id="guest-service-form" method="post" hidden>
+        <h2>Escolha seu cuidado</h2><p class="guest-small" id="guest-session-note"></p>
+        <label>Serviço<select name="servicoId" required><option value="">Escolha um serviço</option></select></label><p class="guest-small" id="guest-service-description"></p>
+        <div class="guest-date-grid"><label>Data<input type="date" name="dia" required></label><label>Horário<select name="horario" required><option value="">Escolha um horário</option></select></label></div>
+        <p class="guest-small" id="guest-schedule-note"></p>
+        <label>Observação (opcional)<textarea name="observacao" maxlength="300" rows="3" placeholder="Ex.: trocar toalhas"></textarea></label>
+        <button type="submit" class="btn btn-primary" id="guest-submit-request">Solicitar serviço</button>
+    </form>
+    <section class="guest-card" id="guest-request-result" aria-labelledby="guest-result-title" hidden><h2 id="guest-result-title">Pedido registrado</h2><p>A equipe acompanhará sua solicitação para o horário escolhido.</p><dl class="guest-summary"><dt>Serviço</dt><dd id="guest-confirmed-service"></dd><dt>Horário solicitado</dt><dd id="guest-confirmed-time"></dd><dt>Situação</dt><dd id="guest-confirmed-status"></dd></dl><div class="guest-inline-actions"><button type="button" class="btn btn-secundario" id="guest-new-request">Fazer outro pedido</button></div></section>
+    <section id="guest-requests-section" hidden><div class="staff-room-service-heading"><h2>Seus pedidos</h2><button type="button" class="btn btn-secundario" id="guest-refresh-requests">Atualizar</button></div><p class="guest-small" id="guest-requests-caption" role="status"></p><div class="guest-request-list" id="guest-requests"></div></section>
 </section>
 <script type="module">
     import { applyBrand } from '<?= asset('js/brand.js') ?>';
-    const API = window.APP_CONFIG.apiUrl;
-    const token = <?= json_encode($qrToken) ?>;
-    const msg = document.getElementById('h-msg');
-    const formBox = document.getElementById('h-form');
-    const form = document.getElementById('form-hospede');
-    let servicos = [];
-    form.servicoId.addEventListener('change', () => { document.getElementById('h-servico-descricao').textContent = servicos.find(s => s.id === form.servicoId.value)?.descricao || ''; });
-
-    function mostrar(texto) { msg.textContent = texto; msg.hidden = false; formBox.hidden = true; }
-
-    async function chamar(path, opts) {
-        const res = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...opts });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || 'Não foi possível concluir');
-        return data;
-    }
-
-    try {
-        const info = await chamar(`/publico/quarto/${encodeURIComponent(token)}`);
-        applyBrand({ nome: info.empresa, branding: info.branding });
-        document.querySelector('[data-h=empresa]').textContent = info.empresa;
-        document.querySelector('[data-h=numero]').textContent = info.quarto.numero;
-        if (info.limpezaSolicitada) mostrar('Já existe um serviço solicitado para este quarto. Nossa equipe está a caminho.');
-        else {
-            servicos = info.servicos || [];
-            if (!servicos.length) mostrar('Não há serviços disponíveis para solicitação neste momento. Entre em contato com a recepção.');
-            else {
-                form.servicoId.innerHTML = '<option value="">Escolha o serviço</option>' + servicos.map(s => { const option = document.createElement('option'); option.value = s.id; option.textContent = s.nome; return option.outerHTML; }).join('');
-                form.servicoId.value = servicos.some(s => s.id === 'limpeza') ? 'limpeza' : '';
-                document.getElementById('h-servico-descricao').textContent = servicos.find(s => s.id === form.servicoId.value)?.descricao || '';
-                formBox.hidden = false;
-            }
-        }
-    } catch (e) {
-        document.querySelector('[data-h=numero]').textContent = '';
-        mostrar(e.message);
-    }
-
-    document.getElementById('form-hospede').addEventListener('submit', async (ev) => {
-        ev.preventDefault();
-        const btn = ev.target.querySelector('button');
-        btn.disabled = true;
-        try {
-            const r = await chamar(`/publico/quarto/${encodeURIComponent(token)}/solicitar-limpeza`, {
-                method: 'POST',
-                body: JSON.stringify({ observacao: ev.target.observacao.value, servicoId: ev.target.servicoId.value }),
-            });
-            mostrar(r.mensagem);
-        } catch (e) { mostrar(e.message); }
-    });
+    import { createGuestRoomService } from '<?= asset('js/guest-room-service.js') ?>';
+    createGuestRoomService({ apiUrl: window.APP_CONFIG.apiUrl, qrToken: <?= json_encode($qrToken, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, applyBrand });
 </script>

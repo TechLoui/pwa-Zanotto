@@ -11,6 +11,8 @@
             <label>Nome do serviço<input name="nome" maxlength="100" placeholder="Ex.: Arrumação" required></label>
             <label>Descrição<textarea name="descricao" rows="3" maxlength="500" placeholder="O que está incluído neste cuidado"></textarea></label>
             <label class="checkbox-label"><input type="checkbox" name="ativo" checked>Disponível para novas solicitações</label>
+            <label class="checkbox-label"><input type="checkbox" name="liberadoHospede">Disponível para hóspedes?</label>
+            <p class="muted">O hóspede poderá solicitar este serviço após confirmar a hospedagem. Serviços não liberados ficam restritos à equipe.</p>
             </section>
             <section data-wizard-step aria-label="Valores do serviço" hidden>
             <fieldset class="service-pricing"><legend>Valores do serviço</legend>
@@ -24,6 +26,7 @@
                 <dl class="wizard-review">
                     <div><dt>Serviço</dt><dd id="revisao-servico-nome"></dd></div>
                     <div><dt>Disponibilidade</dt><dd id="revisao-servico-ativo"></dd></div>
+                    <div><dt>Hóspedes</dt><dd id="revisao-servico-hospedes"></dd></div>
                     <div><dt>Descrição</dt><dd id="revisao-servico-descricao"></dd></div>
                     <div><dt>Valor padrão</dt><dd id="revisao-servico-valor"></dd></div>
                     <div><dt>Valores por categoria</dt><dd><ul id="revisao-servico-categorias"></ul></dd></div>
@@ -59,6 +62,7 @@
     function revisar() {
         document.getElementById('revisao-servico-nome').textContent = form.elements.nome.value.trim();
         document.getElementById('revisao-servico-ativo').textContent = form.elements.ativo.checked ? 'Disponível para novas solicitações' : 'Indisponível para novas solicitações';
+        document.getElementById('revisao-servico-hospedes').textContent = form.elements.liberadoHospede.checked ? 'Liberado' : 'Reservado à equipe';
         document.getElementById('revisao-servico-descricao').textContent = form.elements.descricao.value.trim() || 'Sem descrição';
         document.getElementById('revisao-servico-valor').textContent = moeda(Number(form.elements.valorPadrao.value));
         const list = document.getElementById('revisao-servico-categorias'); list.replaceChildren();
@@ -85,6 +89,7 @@
         form.reset(); form.elements.id.value = servico?.id || ''; form.elements.nome.value = servico?.nome || '';
         form.elements.descricao.value = servico?.descricao || ''; form.elements.valorPadrao.value = servico?.valorPadrao ?? '';
         form.elements.ativo.checked = servico?.ativo !== false;
+        form.elements.liberadoHospede.checked = servico?.liberadoHospede === true;
         categorias.innerHTML = ''; Object.entries(servico?.valoresPorTipo || {}).forEach(([tipo, valor]) => linhaCategoria(tipo, valor));
         document.getElementById('titulo-editor-servico').textContent = servico ? 'Configurar serviço' : 'Cadastrar serviço';
         document.getElementById('servico-status').textContent = ''; returnFocus = trigger;
@@ -119,7 +124,7 @@
             if (Object.hasOwn(valoresPorTipo, tipo)) return toast('Cada categoria pode aparecer uma única vez.', true);
             valoresPorTipo[tipo] = Number(valor);
         }
-        const body = { nome: form.elements.nome.value.trim(), descricao: form.elements.descricao.value.trim(), valorPadrao: Number(form.elements.valorPadrao.value), valoresPorTipo, ativo: form.elements.ativo.checked };
+        const body = { nome: form.elements.nome.value.trim(), descricao: form.elements.descricao.value.trim(), valorPadrao: Number(form.elements.valorPadrao.value), valoresPorTipo, ativo: form.elements.ativo.checked, liberadoHospede: form.elements.liberadoHospede.checked };
         salvando = true; wizard.setBusy(true); form.setAttribute('aria-busy', 'true'); document.getElementById('servico-status').textContent = 'Salvando serviço…';
         form.querySelectorAll('input,textarea,button').forEach(el => el.disabled = true); novo.disabled = fecharButton.disabled = true;
         try {

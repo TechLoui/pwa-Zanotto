@@ -12,7 +12,8 @@
         <div class="resumo"><small>Ganhos no mês</small><strong id="ganhos-mes">—</strong></div>
     </div>
 
-    <div class="section-heading"><h2>Meus serviços</h2><span class="muted">Distribuídos por rodízio</span></div>
+    <section class="room-service-staff-section" id="home-room-service-requests" aria-labelledby="home-room-service-title"><div class="section-heading"><h2 id="home-room-service-title">Pedidos dos hóspedes</h2></div><div id="home-room-service-root"></div></section>
+    <div class="section-heading"><h2>Meus serviços</h2><span class="muted">Atendimentos atribuídos à sua conta</span></div>
     <div id="lista-tarefas" class="lista-tarefas"><p class="muted">Carregando…</p></div>
 </section>
 
@@ -86,14 +87,6 @@
     <h2 id="room-active-title">Serviço do quarto</h2><div id="room-active-content"></div>
     <div class="form-actions"><a class="btn btn-primary" id="room-manage-service" href="/servicos">Gerenciar serviço</a><button type="button" class="btn btn-secundario" data-close-room-dialog>Fechar</button></div>
 </dialog>
-<dialog id="dlg-room-qr" class="dialog room-quick-qr" aria-labelledby="room-qr-title">
-    <div class="qr-print"><h2 id="room-qr-title">QR do quarto <span id="room-qr-name"></span></h2>
-        <p id="room-qr-status" class="muted" role="status">Carregando QR Code…</p>
-        <img id="room-qr-image" alt="QR Code do quarto para solicitar limpeza ou arrumação" width="260" height="260" hidden>
-        <p>Precisa de limpeza ou arrumação? Leia o QR Code.</p><small class="muted" id="room-qr-url"></small>
-    </div>
-    <div class="dialog-acoes"><button type="button" class="btn btn-primary" id="room-qr-print" disabled>Imprimir QR</button><button type="button" class="btn btn-secundario" data-close-room-dialog>Fechar</button></div>
-</dialog>
 
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
@@ -104,6 +97,7 @@
     let minFotos = 0;
     let emTurno = false;
     let ocupada = false; // não recarrega a lista enquanto a câmera/envio está em uso
+    let roomServiceStaff = null;
 
     function blocoFotos(t) {
         const qtd = (t.fotos || []).length;
@@ -188,6 +182,7 @@
                 : `Turno iniciado${r.recebidasDaFila ? ` · você recebeu ${r.recebidasDaFila} limpeza(s)` : ''}`);
         } catch (e) { toast(e.message, true); }
         carregarCamareira({ forcar: true });
+        roomServiceStaff?.refresh();
     });
 
     const lista = document.getElementById('lista-tarefas');
@@ -233,12 +228,10 @@
     let limpezasAtuais = {};
     let filtroQuarto = '';
     let servicosRapidos = null, carregandoServicos = null, enviandoServico = false;
-    let versaoDialogo = 0, versaoQr = 0;
-    const qrCache = new Map(), qrPendentes = new Map();
+    let versaoDialogo = 0;
     const pedidoRapido = document.getElementById('form-room-service');
     const pedidoDialogo = document.getElementById('dlg-room-service');
     const ativoDialogo = document.getElementById('dlg-room-active');
-    const qrDialogo = document.getElementById('dlg-room-qr');
     const ROOM_ART = <?= json_encode(['limpo' => asset('img/icons-modern/clean.png'), 'em_limpeza' => asset('img/icons-modern/progress.png'), 'sujo' => asset('img/icons-modern/pending.png')], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
     const categoriaCurta = value => String(value || '').replace(/\s*\|\s*Pousada Casa Zanotto\s*$/i, '').replace(/\s*\|\s*/g, ' · ');
     function identidadeQuarto(q) {
@@ -271,7 +264,7 @@
                 const l = limpezasAtuais[q.id];
                 const ativo = Boolean(l || q.limpezaAtivaId);
                 const resumo = l ? `${esc(l.servicoNome || 'Limpeza')} · ${esc(l.camareiraNome || 'Aguardando equipe')}` : ativo ? 'Serviço em aberto' : 'Sem serviço ativo';
-                const acoes = `<div class="room-quick-actions"><button type="button" class="room-quick-primary" data-room-action="${ativo ? 'active' : 'request'}" data-room-id="${esc(q.id)}" aria-label="${ativo ? 'Ver serviço' : 'Solicitar serviço'} do quarto ${esc(q.numero)}">${ativo ? 'Ver serviço' : 'Solicitar'}</button><button type="button" data-room-action="qr" data-room-id="${esc(q.id)}" aria-label="Ver QR Code do quarto ${esc(q.numero)}">QR Code</button></div>`;
+                const acoes = `<div class="room-quick-actions"><button type="button" class="room-quick-primary" data-room-action="${ativo ? 'active' : 'request'}" data-room-id="${esc(q.id)}" aria-label="${ativo ? 'Ver serviço' : 'Solicitar serviço'} do quarto ${esc(q.numero)}">${ativo ? 'Ver serviço' : 'Solicitar'}</button></div>`;
                 return cardQuarto(q, `<small class="room-assignee">${resumo}</small>${acoes}`);
             }).join('')
             : `<div class="empty-state"><strong>${quartosAtuais.length ? 'Nenhum quarto encontrado' : 'Sua operação começa aqui'}</strong><p>${quartosAtuais.length ? 'Experimente outro número ou filtro.' : 'Conecte o Artax para importar os quartos da propriedade.'}</p>${quartosAtuais.length ? '' : '<a class="btn btn-primary" href="/integracao">Conectar Artax</a>'}</div>`;
@@ -372,35 +365,11 @@
         } catch (e) { if (ticket === versaoDialogo && ativoDialogo.open) document.getElementById('room-active-content').textContent = e.message; }
     }
     ativoDialogo.addEventListener('close', () => { versaoDialogo++; });
-    async function abrirQrRapido(quarto) {
-        const ticket = ++versaoQr;
-        const imagem = document.getElementById('room-qr-image'), status = document.getElementById('room-qr-status');
-        imagem.hidden = true; imagem.removeAttribute('src');
-        status.hidden = false; status.textContent = 'Carregando QR Code…';
-        document.getElementById('room-qr-print').disabled = true;
-        document.getElementById('room-qr-name').textContent = quarto.numero;
-        document.getElementById('room-qr-url').textContent = '';
-        qrDialogo.showModal();
-        try {
-            if (!qrCache.has(quarto.id) && !qrPendentes.has(quarto.id)) {
-                const pending = api.get(`/quartos/${encodeURIComponent(quarto.id)}/qr`).then(qr => { qrCache.set(quarto.id, qr); return qr; }).finally(() => qrPendentes.delete(quarto.id));
-                qrPendentes.set(quarto.id, pending);
-            }
-            const qr = qrCache.get(quarto.id) || await qrPendentes.get(quarto.id);
-            if (ticket !== versaoQr || !qrDialogo.open) return;
-            imagem.src = qr.dataUrl; imagem.hidden = false; status.hidden = true;
-            document.getElementById('room-qr-url').textContent = qr.url;
-            document.getElementById('room-qr-print').disabled = false;
-        } catch (e) { if (ticket === versaoQr && qrDialogo.open) status.textContent = e.message; }
-    }
-    qrDialogo.addEventListener('close', () => { versaoQr++; });
-    document.getElementById('room-qr-print').addEventListener('click', () => window.print());
     document.querySelectorAll('[data-close-room-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
     document.getElementById('grade-quartos').addEventListener('click', ev => {
         const button = ev.target.closest('[data-room-action]'); if (!button || enviandoServico) return;
         const quarto = quartosAtuais.find(q => q.id === button.dataset.roomId); if (!quarto) return;
-        if (button.dataset.roomAction === 'qr') void abrirQrRapido(quarto);
-        else if (button.dataset.roomAction === 'active' || quarto.limpezaAtivaId || limpezasAtuais[quarto.id]) void abrirServicoAtivo(quarto);
+        if (button.dataset.roomAction === 'active' || quarto.limpezaAtivaId || limpezasAtuais[quarto.id]) void abrirServicoAtivo(quarto);
         else void abrirPedidoRapido(quarto);
     });
 
@@ -478,7 +447,7 @@
         monotonicRefreshEnd = performance.now() + MANUAL_REFRESH_INTERVAL;
         try { localStorage.setItem(manualRefreshKey, String(nextManualRefresh)); }
         catch { refreshStorageAvailable = false; }
-        manualRefreshBusy = true; renderManualRefresh(); qrCache.clear();
+        manualRefreshBusy = true; renderManualRefresh();
         try { await carregarGestor(); } catch (e) { toast(e.message, true); }
         finally { manualRefreshBusy = false; renderManualRefresh(); }
     }
@@ -499,8 +468,12 @@
     onReady(({ usuario }) => {
         if (usuario.role === 'camareira') {
             document.getElementById('view-camareira').hidden = false;
+            import('<?= asset('js/staff-room-service.js') ?>').then(({ createStaffRoomService }) => {
+                roomServiceStaff = createStaffRoomService({ root: document.getElementById('home-room-service-root'), usuarioId: usuario.uid, api, toast, esc, compact: true, onStarted: () => carregarCamareira({ forcar: true }) });
+                roomServiceStaff.refresh();
+            }).catch(() => { document.getElementById('home-room-service-root').textContent = 'Não foi possível carregar os pedidos de quarto. Atualize a página para tentar novamente.'; });
             carregarCamareira().catch(e => toast(e.message, true));
-            setInterval(() => { if (!document.hidden) carregarCamareira().catch(() => {}); }, 60_000);
+            setInterval(() => { if (!document.hidden && !ocupada) { carregarCamareira().catch(() => {}); roomServiceStaff?.refresh(); } }, 60_000);
         } else {
             if (usuario.uid && state.empresa?.id) manualRefreshKey = `zanotto:manual-refresh:${usuario.uid}:${state.empresa.id}`;
             renderManualRefresh();

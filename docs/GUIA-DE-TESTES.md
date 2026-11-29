@@ -120,13 +120,40 @@ o último resultado com aviso de desatualização. Detalhes em
 ### Hóspede: leitura do QR
 
 Abrir o QR existente de uma acomodação com autorização da recepção, sem enviar o
-formulário. A página deve mostrar propriedade, número correto do quarto e a
-solicitação já existente, quando houver. Não deve expor dados administrativos ou
-credenciais.
+formulário. A página deve mostrar propriedade e quarto, pedindo a confirmação
+da hospedagem por telefone ou e-mail do titular, conforme a configuração. Não
+deve mostrar catálogo ou pedidos antes dessa confirmação. O QR sozinho não
+autoriza uma solicitação.
 
-O QR atual é público e **não valida CPF nem ocupação atual**. Não tratar essa
-página como um acesso autenticado do hóspede. Gerar ou renovar QR altera dados e
-não faz parte desta etapa.
+O acesso Artax atual fornece telefone/e-mail do titular, não CPF. A validação
+confere reserva hospedada, datas e unidade do quarto; cache pode atrasar a
+observação em até aproximadamente 40 segundos. O acesso validado fica somente
+na memória da página por até 15 minutos. Recarregar exige nova confirmação.
+Gerar ou renovar QR altera dados e não faz parte desta etapa.
+
+### Gestão do serviço de quarto
+
+1. Abrir **Serviço de quarto → QR dos quartos**. Visualizar/imprimir o QR existente
+   não deve mudar seu token ou fazer consultas Artax. O QR não fica mais em Quartos.
+2. Em **Configuração**, conferir dado de confirmação, horários de Brasília e
+   antecedência. Só salvar quando esses forem os valores reais da operação.
+3. Em **Configurações → Catálogo de serviços**, conferir **Disponível para hóspedes?**
+   na primeira etapa e na revisão. Serviços inativos ou não liberados não podem
+   ser solicitados pela rota pública, mesmo enviando seu ID diretamente.
+4. Em ambiente isolado, validar hospedagem, escolher dia/horário e enviar um pedido.
+   Repetir o envio não deve criar outro registro. Agendar ou aceitar não muda a
+   situação do quarto ou cria ordem Artax.
+5. Antes da janela de aceite, o pedido aparece somente para a gestão; um POST de
+   aceite antecipado também deve ser negado no servidor. Na janela configurada,
+   com duas camareiras em turno, simular aceite simultâneo: uma fica responsável;
+   a outra recebe conflito. Só a responsável pode iniciar, a partir do horário.
+6. Conferir o lembrete no painel e o resumo de quarto/serviço/horário. WhatsApp
+   depende de pareamento, telefone e avisos ativos; não marcar entrega real como
+   aprovada apenas porque o lembrete está visível no painel.
+
+Os testes de concorrência, horário, autenticação e mensagens usam emuladores e
+transporte falso. Não criar pedidos fictícios na operação real. O fluxo completo
+está em [Serviço de quarto](SERVICO-DE-QUARTO.md).
 
 ### Celular e saúde do serviço
 
@@ -236,7 +263,9 @@ desfazer teste: essa ação pode marcar a acomodação limpa na Artax.
 | Check-out já realizado pela recepção | Após habilitar a rotina, aguardar um ciclo de aproximadamente cinco minutos; deve nascer uma única tarefa para cada quarto elegível | Criação de ordem de governança |
 | Quarto marcado sujo pela operação no PMS | Aguardar a rotina; deve aparecer pendente sem gerar uma segunda limpeza ativa | Criação de ordem de governança |
 | Gestor pede uma limpeza realmente necessária | Uma tarefa é criada ou a existente é reaproveitada | Quarto sujo e abertura de ordem |
-| Hóspede solicita limpeza realmente necessária pelo QR | Confirmação do pedido; repetir não deve abrir duas tarefas ativas para o mesmo quarto | Quarto sujo e abertura de ordem |
+| Hóspede agenda um serviço realmente necessário pelo QR | Hospedagem validada, serviço liberado e horário permitido; envio repetido não duplica | Nenhum: cria somente pedido agendado no app |
+| Camareira aceita o pedido agendado | Uma única responsável, em turno | Nenhum: ainda não cria execução ou muda o quarto |
+| Responsável inicia serviço de quarto no horário | Revalida hospedagem, responsável e disponibilidade; cria execução vinculada | Abre governança pelo fluxo existente; amarelo é o estado local de execução |
 | Camareira inicia sua tarefa real | Estado em andamento no app e responsabilidade preservada | A execução começa no app; esse estado intermediário é local |
 | Camareira conclui serviço real com fotos | Tarefa concluída, valor registrado e acomodação limpa nos dois sistemas | Encerramento de ordem ou atualização para limpo |
 
@@ -262,15 +291,16 @@ alterar as credenciais existentes nem a rota de webhook do motor de reservas.
 
 ## Itens que ainda não podem ser aprovados como disponíveis
 
-- CPF ligado ao hóspede/ocupação atual e autorização expirada no check-out.
-- Escolha de data/horário dentro de uma agenda configurada pelo gestor.
+- Validação por CPF: esse campo não vem na API Artax disponível. O fluxo atual
+  usa telefone ou e-mail do titular e confere hospedagem/unidade, com cache limitado.
 - Limpeza e Arrumação já possuem catálogo e preços próprios. Validar preços
   reais configurados pela gestão antes da operação; [roteiro de serviços e
   financeiro](SERVICOS-FINANCEIRO.md).
 - Cronômetro visível, médias por camareira/serviço e tempo em que o quarto ficou
   sujo com histórico de faixas horárias.
 - Conexão WhatsApp por QR implementada; entrega efetiva depende do pareamento e
-  conferência no telefone. O link do aviso ainda abre o início do app.
+  conferência no telefone. O aviso de nova limpeza interna abre o início; o
+  lembrete de serviço de quarto aponta para a aba específica.
 - Limite de três fotos e painel da sequência de eventos financeiros.
 
 Essas são pendências funcionais descritas em [AUDITORIA.md](AUDITORIA.md).

@@ -31,6 +31,7 @@ $routes = [
     '/usuarios'   => ['usuarios',   ['title' => 'Usuários', 'roles' => $gestao]],
     '/financeiro' => ['financeiro', ['title' => 'Financeiro', 'roles' => $gestao]],
     '/servicos'   => ['limpezas',   ['title' => 'Serviços']],
+    '/servico-de-quarto' => ['servico-quarto', ['title' => 'Serviço de quarto']],
     '/configuracoes' => ['configuracoes', ['title' => 'Configurações', 'roles' => $gestao]],
     '/configuracoes/servicos' => ['servicos', ['title' => 'Catálogo de serviços', 'roles' => $gestao]],
     '/whatsapp'   => ['whatsapp',   ['title' => 'WhatsApp', 'roles' => $gestao]],
@@ -44,7 +45,7 @@ if (isset($routes[$path])) {
     render($page, $meta);
 } elseif (preg_match('#^/q/([A-Za-z0-9_-]{10,64})$#', $path, $m)) {
     // Página do hóspede (QR Code do quarto) — acesso avulso, sem login
-    render('hospede', ['title' => 'Solicitar limpeza', 'public' => true], ['qrToken' => $m[1]]);
+    render('hospede', ['title' => 'Serviço de quarto', 'public' => true], ['qrToken' => $m[1]]);
 } else {
     http_response_code(404);
     render('404', ['title' => 'Não encontrado', 'public' => true]);

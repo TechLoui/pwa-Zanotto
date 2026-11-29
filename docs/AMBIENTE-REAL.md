@@ -93,3 +93,27 @@ domínios anteriores. DNS, HTTPS e envio dos arquivos PHP ainda estão pendentes
 
 O [guia de testes](GUIA-DE-TESTES.md) separa consultas das ações que alteram
 dados ou a operação real.
+
+## Serviço de quarto
+
+Backend `bd72779` publicado com sucesso no deploy
+`19f6022f-c84b-4405-b8ac-8f706064b6f9`. O localhost apresenta a nova aba com
+Pedidos, QR dos quartos e Configuração. Os 26 QR Codes existentes foram mantidos;
+abrir e imprimir não os regenera. A rota anônima antiga de pedido imediato foi
+substituída pela confirmação de hospedagem e agendamento.
+
+A API Artax acessível fornece telefone e e-mail do titular, mas não CPF.
+Uma verificação somente de leitura confirmou a hospedagem atual no quarto correto
+e recusou outro quarto, sem guardar dados pessoais, criar pedidos ou mudar status.
+
+Na conferência real, pedidos pelo QR estavam **desabilitados** e a agenda usava
+os padrões iniciais. A gestão deve habilitar a operação e liberar cada serviço
+para hóspedes no catálogo quando horários e valores estiverem definidos.
+Camareiras só veem a fila quando o pedido entra na janela de aceite (padrão:
+15 minutos antes). A primeira que aceita fica responsável.
+
+Lembretes usam uma rotina própria, sem consultas ao PMS; `JOBS_ENABLED=false`
+continua preservado. O aviso fica no painel e tenta o WhatsApp da responsável,
+dependendo do pareamento. Armazenamento de fotos, publicação do PHP e configuração
+operacional seguem as condições já registradas acima. Detalhes e limites em
+[Serviço de quarto](SERVICO-DE-QUARTO.md).
