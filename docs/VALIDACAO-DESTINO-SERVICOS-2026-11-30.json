@@ -1,0 +1,70 @@
+{
+  "date": "2026-11-30",
+  "version": "v41",
+  "passed": true,
+  "viewports": [
+    320,
+    390,
+    1366
+  ],
+  "pages": [
+    "Início",
+    "Quartos"
+  ],
+  "scenarios": [
+    {
+      "name": "home-320",
+      "passed": true
+    },
+    {
+      "name": "rooms-320",
+      "passed": true
+    },
+    {
+      "name": "home-390",
+      "passed": true
+    },
+    {
+      "name": "rooms-390",
+      "passed": true
+    },
+    {
+      "name": "home-1366",
+      "passed": true
+    },
+    {
+      "name": "rooms-1366",
+      "passed": true
+    },
+    {
+      "name": "late-availability-switch-to-public",
+      "passed": true
+    },
+    {
+      "name": "availability-error-and-empty-keep-public-usable",
+      "passed": true
+    }
+  ],
+  "destinationRequired": true,
+  "publicModeAvailabilityReads": 0,
+  "directedModeRequiresValidEmployee": true,
+  "modeChangeClearsEmployee": true,
+  "availabilityCacheSeconds": 60,
+  "lateResponseCannotOverrideMode": true,
+  "javascriptErrors": 0,
+  "realApiCalls": 0,
+  "businessWrites": 0,
+  "pmsCalls": 0,
+  "whatsappMessages": 0,
+  "backendChanges": false,
+  "frontendUploadedByAgent": false,
+  "package": {
+    "files": 160,
+    "phpLint": 25,
+    "inlineModulesParsed": 91,
+    "assetsHttp200": 105,
+    "cache": "zanotto-static-v41",
+    "bytes": 2235428,
+    "sha256": "2de9d858285b98fc70de9df971a32e51c2ac58171c0978f316d0ea60ffc9d9dd"
+  }
+}

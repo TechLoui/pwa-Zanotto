@@ -74,7 +74,7 @@
         <input type="hidden" name="quartoId">
         <fieldset class="service-picker" id="room-service-picker" disabled><legend>Serviço</legend><div data-service-options></div><p data-service-empty role="status">Carregando serviços…</p></fieldset>
         <p class="muted" id="room-service-description" role="status"></p>
-        <fieldset class="maid-assignee-picker" id="room-service-assignee"><legend>Camareira</legend><div data-assignee-control></div></fieldset>
+        <fieldset class="maid-assignee-picker" id="room-service-assignee"><legend>Destino do serviço</legend><div data-assignee-control></div></fieldset>
         <label>Observação (opcional)<input name="observacao" maxlength="300" placeholder="Orientação para a equipe"></label>
         <p class="erro" id="room-service-error" role="alert" hidden></p>
         <div class="form-actions"><button class="btn btn-primary" type="submit" disabled>Solicitar serviço</button><button class="btn btn-secundario" type="button" data-close-room-dialog>Cancelar</button></div>

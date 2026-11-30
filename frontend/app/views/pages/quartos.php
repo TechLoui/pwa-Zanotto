@@ -32,7 +32,7 @@
     <form id="form-pedido-servico">
         <input type="hidden" name="quartoId">
         <fieldset class="service-picker" id="pedido-servico-picker"><legend>Serviço</legend><div data-service-options></div><p data-service-empty role="status" hidden></p></fieldset><p class="muted" id="pedido-servico-descricao"></p>
-        <fieldset class="maid-assignee-picker" id="pedido-servico-assignee"><legend>Camareira</legend><div data-assignee-control></div></fieldset>
+        <fieldset class="maid-assignee-picker" id="pedido-servico-assignee"><legend>Destino do serviço</legend><div data-assignee-control></div></fieldset>
         <label>Observação (opcional)<input name="observacao" maxlength="300" placeholder="Orientação para a equipe"></label>
         <div class="form-actions"><button class="btn btn-primary" type="submit">Solicitar serviço</button><button class="btn btn-secundario" type="button" id="cancelar-pedido-servico">Cancelar</button></div>
     </form>

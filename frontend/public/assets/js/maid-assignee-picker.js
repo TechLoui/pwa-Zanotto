@@ -1,8 +1,19 @@
-// Availability is read only on opening the request, never by changing a radio.
+// Choose the destination explicitly. Availability is fetched only for directed requests.
 export function createMaidAssigneePicker(fieldset, { api, contextKey }) {
   if (!(fieldset instanceof HTMLFieldSetElement)) throw new TypeError('Seletor de camareira inválido.');
   const host = fieldset.querySelector('[data-assignee-control]');
   if (!host) throw new TypeError('Área de camareiras não encontrada.');
+  const destinations = document.createElement('div'); destinations.className = 'maid-assignee-destinations';
+  for (const [value, title, description, icon] of [['equipe', 'Disponível para todas', 'A primeira que assumir', 'team'], ['direcionada', 'Direcionar para uma camareira', 'Escolher quem vai receber', 'demands']]) {
+    const label = document.createElement('label'); label.className = 'maid-assignee-destination';
+    const input = document.createElement('input'); input.type = 'radio'; input.name = `${fieldset.id || 'maid-assignee'}-destino`; input.value = value; input.dataset.assigneeMode = value; input.className = 'maid-assignee-input'; input.setAttribute('aria-label', `${title}. ${description}`);
+    const card = document.createElement('span'); card.className = 'maid-assignee-destination-card';
+    const artwork = document.createElement('img'); artwork.src = `/assets/img/icons-modern/${icon}.webp`; artwork.width = 30; artwork.height = 30; artwork.alt = '';
+    const name = document.createElement('strong'); name.textContent = value === 'equipe' ? 'Para todas' : 'Direcionada';
+    const hint = document.createElement('small'); hint.textContent = value === 'equipe' ? description : 'Escolher camareira';
+    const mark = document.createElement('span'); mark.className = 'maid-assignee-destination-mark'; mark.setAttribute('aria-hidden', 'true');
+    card.append(artwork, name, hint, mark); label.append(input, card); destinations.append(label);
+  }
   const details = document.createElement('details'); details.className = 'maid-assignee-dropdown';
   const trigger = document.createElement('summary'); trigger.dataset.assigneeTrigger = ''; trigger.setAttribute('aria-label', 'Escolher camareira');
   const chosenIcon = document.createElement('span'); chosenIcon.className = 'maid-assignee-chosen-icon'; chosenIcon.setAttribute('aria-hidden', 'true');
@@ -13,8 +24,8 @@ export function createMaidAssigneePicker(fieldset, { api, contextKey }) {
   const options = document.createElement('div'); options.className = 'maid-assignee-options'; options.dataset.assigneeOptions = '';
   const feedback = document.createElement('div'); feedback.className = 'maid-assignee-feedback'; feedback.setAttribute('role', 'status');
   const feedbackText = document.createElement('span'), retry = document.createElement('button'); retry.type = 'button'; retry.textContent = 'Tentar novamente'; retry.dataset.assigneeRetry = ''; retry.className = 'btn btn-link'; retry.hidden = true;
-  feedback.append(feedbackText, retry); details.append(trigger, options); host.append(details, feedback);
-  let records = [], selected = '', ready = false, loading = false, locked = false, verified = true, generation = 0, contextEpoch = 0, context = '', cached = null, pending = null;
+  feedback.append(feedbackText, retry); details.append(trigger, options); host.append(destinations, details, feedback);
+  let records = [], selected = '', mode = '', ready = false, loading = false, locked = false, verified = true, generation = 0, contextEpoch = 0, context = '', cached = null, pending = null;
   const emit = () => fieldset.dispatchEvent(new CustomEvent('assigneestate', { bubbles: true }));
   const image = name => { const img = document.createElement('img'); img.src = `/assets/img/icons-modern/${name}.webp`; img.width = 27; img.height = 27; img.alt = ''; img.setAttribute('aria-hidden', 'true'); return img; };
   function availability(record) {
@@ -30,15 +41,17 @@ export function createMaidAssigneePicker(fieldset, { api, contextKey }) {
   function updateSummary() {
     const record = records.find(item => item.uid === selected), status = availability(record);
     chosenIcon.replaceChildren(statusIcon(record)); chosenIcon.classList.toggle('is-free', Boolean(record && !status.busy)); chosenIcon.classList.toggle('is-busy', status.busy);
-    chosenName.textContent = record?.nome || 'Disponível para a equipe';
-    chosenStatus.textContent = loading ? 'Consultando camareiras…' : !ready ? 'Seleção indisponível' : record ? `${status.label}${status.extra ? ` · ${status.extra}` : ''}` : 'A primeira que assumir';
+    chosenName.textContent = record?.nome || 'Selecionar camareira';
+    chosenStatus.textContent = loading ? 'Consultando camareiras…' : !ready ? 'Aguardando disponibilidade' : record ? `${status.label}${status.extra ? ` · ${status.extra}` : ''}` : 'Escolha quem vai receber';
+    destinations.querySelectorAll('input').forEach(input => { input.checked = input.value === mode; input.disabled = locked || !verified || !context; });
+    details.hidden = mode !== 'direcionada'; feedback.hidden = mode !== 'direcionada';
     trigger.setAttribute('aria-disabled', String(locked || loading || !ready || !verified));
-    options.querySelectorAll('input').forEach(input => { input.checked = input.value === selected; input.disabled = locked || loading || !ready || !verified; });
+    options.querySelectorAll('input').forEach(input => { input.checked = input.value === selected; input.disabled = mode !== 'direcionada' || locked || loading || !ready || !verified; });
     retry.disabled = locked || loading || !verified;
   }
   function renderOptions() {
     const fragment = document.createDocumentFragment();
-    for (const record of [null, ...records]) {
+    for (const record of records) {
       const id = record?.uid || '', status = availability(record), label = document.createElement('label');
       label.className = `maid-assignee-option${record ? status.busy ? ' is-busy' : ' is-free' : ' is-shared'}`; label.dataset.assigneeId = id;
       const input = document.createElement('input'); input.type = 'radio'; input.name = 'camareiraId'; input.value = id; input.className = 'maid-assignee-input';
@@ -56,8 +69,9 @@ export function createMaidAssigneePicker(fieldset, { api, contextKey }) {
     if (!verified) return false;
     const nextContext = String(contextKey?.() || '');
     if (!nextContext) { ready = false; feedbackText.textContent = 'Aguarde a confirmação da propriedade.'; retry.hidden = false; updateSummary(); emit(); return false; }
-    if (context !== nextContext) { context = nextContext; cached = null; pending = null; generation++; contextEpoch++; records = []; selected = ''; ready = false; }
-    if (reset) { selected = ''; details.open = false; }
+    if (context !== nextContext) { context = nextContext; cached = null; pending = null; generation++; contextEpoch++; records = []; selected = ''; mode = ''; ready = false; options.replaceChildren(); }
+    if (reset) { selected = ''; mode = ''; ready = false; generation++; details.open = false; }
+    if (mode !== 'direcionada') { loading = false; feedbackText.textContent = ''; retry.hidden = true; updateSummary(); emit(); return true; }
     const version = ++generation, currentContext = context, epoch = contextEpoch;
     loading = true; ready = false; feedbackText.textContent = ''; retry.hidden = true; updateSummary(); emit();
     try {
@@ -87,6 +101,14 @@ export function createMaidAssigneePicker(fieldset, { api, contextKey }) {
     }
   }
   trigger.addEventListener('click', event => { if (locked || loading || !ready || !verified) event.preventDefault(); });
+  destinations.addEventListener('change', event => {
+    const input = event.target.closest('input[data-assignee-mode]');
+    if (!input || locked || !verified || !context) return;
+    mode = input.value; selected = ''; generation++; loading = false;
+    details.open = mode === 'direcionada'; feedbackText.textContent = ''; retry.hidden = true;
+    updateSummary(); emit();
+    if (mode === 'direcionada') void load();
+  });
   options.addEventListener('change', event => {
     const input = event.target.closest('input[name="camareiraId"]');
     if (!input || locked || loading || !ready || !verified) return;
@@ -95,8 +117,8 @@ export function createMaidAssigneePicker(fieldset, { api, contextKey }) {
     emit();
   });
   retry.addEventListener('click', () => { void load(); });
-  window.addEventListener('zanotto:suspend', () => { verified = false; generation++; contextEpoch++; cached = null; pending = null; ready = false; loading = false; records = []; selected = ''; details.open = false; options.replaceChildren(); updateSummary(); emit(); });
+  window.addEventListener('zanotto:suspend', () => { verified = false; generation++; contextEpoch++; cached = null; pending = null; ready = false; loading = false; records = []; selected = ''; mode = ''; details.open = false; options.replaceChildren(); updateSummary(); emit(); });
   window.addEventListener('zanotto:resume', () => { verified = true; });
   updateSummary();
-  return { load, get value() { return selected; }, get ready() { return ready && verified; }, get disabled() { return locked; }, set disabled(value) { locked = Boolean(value); if (locked) details.open = false; updateSummary(); }, close() { details.open = false; generation++; loading = false; }, invalidate() { cached = null; } };
+  return { load, get value() { return mode === 'direcionada' ? selected : ''; }, get ready() { return verified && Boolean(context) && (mode === 'equipe' || mode === 'direcionada' && ready && !loading && records.some(record => record.uid === selected)); }, get disabled() { return locked; }, set disabled(value) { locked = Boolean(value); if (locked) details.open = false; updateSummary(); }, close() { details.open = false; generation++; loading = false; }, invalidate() { cached = null; } };
 }

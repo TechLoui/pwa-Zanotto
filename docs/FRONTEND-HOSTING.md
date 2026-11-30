@@ -13,6 +13,8 @@ A atualização v39 centraliza os ícones de fechar nos botões circulares de to
 
 A versão v40 herda as permissões administrativas do tipo de funcionário, com gestão e abas autorizadas. Publique o pacote completo depois do backend correspondente. O campo individual antigo não concede acesso. Consulte [GESTAO-POR-TIPO.md](GESTAO-POR-TIPO.md).
 
+A versão v41 separa o destino do serviço em dois cards: **Para todas** ou **Direcionada**. A seleção é obrigatória; o segundo modo exige uma camareira válida. Consulte [DESTINO-DOS-SERVICOS.md](DESTINO-DOS-SERVICOS.md).
+
 1. Abra a pasta pública **desse subdomínio** no gerenciador de arquivos da Hostinger.
 2. Envie o ZIP e extraia **o conteúdo** diretamente nessa pasta, substituindo os arquivos anteriores do aplicativo. Não extraia dentro de outra pasta.
 3. Confira que index.php e .htaccess ficaram imediatamente dentro da public_html, ao lado de assets/ e app/. Preserve os arquivos ocultos.
@@ -57,7 +59,7 @@ O manifesto registra hashes, origem e raiz de publicação. O ZIP inclui .htacce
 
 ## PWA e versão atual
 
-A versão estática atual é zanotto-static-v40. O manifest tem escopo e início /, ícones 192×192, 512×512 e maskable, usando o brasão oficial. No Android, instale pelo Chrome/Edge; no iPhone, Safari → Adicionar à Tela de Início.
+A versão estática atual é zanotto-static-v41. O manifest tem escopo e início /, ícones 192×192, 512×512 e maskable, usando o brasão oficial. No Android, instale pelo Chrome/Edge; no iPhone, Safari → Adicionar à Tela de Início.
 
 Somente assets estáticos entram no cache. Páginas, fotos privadas e respostas API continuam na rede. A sessão persistente e a execução são revalidadas ao voltar da suspensão. Não há nova consulta Artax por trocar filtros locais.
 

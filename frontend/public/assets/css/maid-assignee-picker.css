@@ -1,5 +1,17 @@
 .maid-assignee-picker { min-width: 0; margin: 17px 0 0; padding: 0; border: 0; }
 .maid-assignee-picker > legend { padding: 0; margin-bottom: 8px; font-size: 13px; color: #65594f; }
+.maid-assignee-destinations { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+.service-request-dialog .maid-assignee-destination { position: relative; display: block; min-width: 0; margin: 0; cursor: pointer; }
+.maid-assignee-destination-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; height: 100%; min-height: 118px; padding: 13px 14px; border: 1px solid var(--borda); border-radius: 17px; background: #fbf9f6; }
+.maid-assignee-destination-card > img { width: 30px; height: 30px; object-fit: contain; margin-bottom: 3px; }
+.maid-assignee-destination-card > strong { font-size: 15px; line-height: 1.3; font-weight: 700; color: var(--texto); }
+.maid-assignee-destination-card > small { font-size: 12px; line-height: 1.45; color: #65594f; }
+.maid-assignee-destination-mark { position: absolute; top: 15px; right: 14px; width: 16px; height: 16px; border: 1px solid #cbbcaf; border-radius: 50%; background: #fff; }
+.maid-assignee-destination > input:checked + .maid-assignee-destination-card { border-color: var(--cor); background: var(--cor-suave); box-shadow: inset 0 0 0 1px var(--cor); }
+.maid-assignee-destination > input:checked + .maid-assignee-destination-card .maid-assignee-destination-mark { border: 4px solid var(--cor); }
+.maid-assignee-destination > input:focus-visible + .maid-assignee-destination-card { outline: 2px solid var(--cor); outline-offset: 3px; }
+.maid-assignee-destination > input:disabled + .maid-assignee-destination-card { opacity: .6; cursor: default; }
+.maid-assignee-dropdown[hidden], .maid-assignee-feedback[hidden] { display: none; }
 .maid-assignee-dropdown { border: 1px solid var(--borda); background: #fff; border-radius: 16px; min-width: 0; }
 .maid-assignee-dropdown > summary { display: flex; align-items: center; gap: 11px; min-height: 62px; padding: 10px 13px; cursor: pointer; list-style: none; }
 .maid-assignee-dropdown > summary::-webkit-details-marker { display: none; }
