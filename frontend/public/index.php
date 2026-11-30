@@ -35,6 +35,7 @@ $routes = [
     '/demandas'   => ['demandas',   ['title' => 'Demandas']],
     '/historico'  => ['employee-history', ['title' => 'Histórico', 'roles' => ['camareira']]],
     '/admin-operacional' => ['employee-admin', ['title' => 'Admin', 'roles' => ['camareira']]],
+    '/gestao/demandas' => ['demandas', ['title' => 'Demandas da equipe', 'roles' => ['camareira', 'gestor', 'super_admin']]],
     '/servico-de-quarto' => ['servico-quarto', ['title' => 'Serviço de quarto']],
     '/configuracoes' => ['configuracoes', ['title' => 'Configurações', 'roles' => $gestao]],
     '/configuracoes/servicos' => ['servicos', ['title' => 'Catálogo de serviços', 'roles' => $gestao]],

@@ -93,7 +93,7 @@
     import { roomWaitServerNow, sortRoomsByWaiting, roomCheckinMarkup } from '<?= asset('js/room-wait.js') ?>';
     import { createRoomServiceIndex, roomServiceRequest, prioritizeRoomServices, roomServiceMarkup } from '<?= asset('js/room-service-priority.js') ?>';
     import { createServiceTimerController, timerMarkup, formatDuration } from '<?= asset('js/service-timer.js') ?>';
-    import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber, getRoomServiceFeed, employeePermissions } from '<?= asset('js/app.js') ?>';
+    import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber, getRoomServiceFeed, employeePermissions, employeeIsManagementView, employeeCanManage } from '<?= asset('js/app.js') ?>';
     import { tirarFoto } from <?= json_encode(asset('js/camera.js'), JSON_UNESCAPED_SLASHES) ?>;
     import { createWorkHelpController, workHelpMarkup, cancellationRequestMarkup } from '<?= asset('js/work-help.js') ?>';
 
@@ -279,6 +279,7 @@
     });
     let filtroQuarto = '';
     let roomServiceIndex = createRoomServiceIndex([]);
+    const canRequestRoom = () => employeeCanManage(state.usuario, 'quartos') || employeeCanManage(state.usuario, 'demandas');
     let servicosRapidos = null, carregandoServicos = null, enviandoServico = false;
     let versaoDialogo = 0;
     const pedidoRapido = document.getElementById('form-room-service');
@@ -327,10 +328,11 @@
                 const request = roomServiceRequest(q, roomServiceIndex);
                 const camareiraLimpando = l?.status === 'em_andamento' && l.camareiraId && typeof l.camareiraNome === 'string' ? l.camareiraNome.trim() : '';
                 const responsavel = camareiraLimpando ? `<small class="room-cleaning-owner" aria-label="Camareira limpando: ${esc(camareiraLimpando)}"><img src="${esc(ROOM_ART.em_limpeza)}" width="20" height="20" alt="" aria-hidden="true"><span>${esc(camareiraLimpando)}</span></small>` : '';
-                const acoes = request && !ativo ? '<div class="room-quick-actions"><a class="room-quick-primary" href="/servico-de-quarto">Ver pedido</a></div>' : `<div class="room-quick-actions"><button type="button" class="room-quick-primary" data-room-action="${ativo ? 'active' : 'request'}" data-room-id="${esc(q.id)}" aria-label="${ativo ? 'Ver serviço' : 'Solicitar serviço'} do quarto ${esc(q.numero)}">${ativo ? 'Ver serviço' : 'Solicitar'}</button></div>`;
+                const actionAllowed = request && !ativo ? employeeCanManage(state.usuario, 'servico_quarto') : ativo ? employeeCanManage(state.usuario, 'servicos') : canRequestRoom();
+                const acoes = !actionAllowed ? '' : request && !ativo ? '<div class="room-quick-actions"><a class="room-quick-primary" href="/servico-de-quarto">Ver pedido</a></div>' : `<div class="room-quick-actions"><button type="button" class="room-quick-primary" data-room-action="${ativo ? 'active' : 'request'}" data-room-id="${esc(q.id)}" aria-label="${ativo ? 'Ver serviço' : 'Solicitar serviço'} do quarto ${esc(q.numero)}">${ativo ? 'Ver serviço' : 'Solicitar'}</button></div>`;
                 return cardQuarto(q, `${responsavel}${acoes}`);
             }).join('')
-            : `<div class="empty-state"><strong>${quartosAtuais.length ? 'Nenhum quarto encontrado' : 'Sua operação começa aqui'}</strong><p>${quartosAtuais.length ? 'Experimente outro número ou filtro.' : 'Conecte o Artax para importar os quartos da propriedade.'}</p>${quartosAtuais.length ? '' : '<a class="btn btn-primary" href="/integracao">Conectar Artax</a>'}</div>`;
+            : `<div class="empty-state"><strong>${quartosAtuais.length ? 'Nenhum quarto encontrado' : 'Sua operação começa aqui'}</strong><p>${quartosAtuais.length ? 'Experimente outro número ou filtro.' : 'Os quartos importados aparecerão aqui.'}</p></div>`;
     }
     function mostrarDistribuicao(quartos) {
         const total = quartos.length;
@@ -367,6 +369,7 @@
         return carregandoServicos;
     }
     async function abrirPedidoRapido(quarto) {
+        if (!canRequestRoom()) return;
         const ticket = ++versaoDialogo;
         pedidoRapido.reset(); pedidoRapido.quartoId.value = quarto.id;
         seletorRapido.disabled = true; seletorRapido.setServices([]);
@@ -383,7 +386,7 @@
             seletorRapido.disabled = !lista.length;
             document.querySelector('#room-service-picker [data-service-empty]').textContent = 'Nenhum serviço disponível.';
             pedidoRapido.querySelector('[type=submit]').disabled = !lista.length || !responsavelRapido.ready;
-            if (!lista.length) document.getElementById('room-service-description').innerHTML = 'Nenhum serviço disponível. <a href="/configuracoes/servicos">Gerenciar catálogo</a>.';
+            if (!lista.length) document.getElementById('room-service-description').innerHTML = employeeCanManage(state.usuario, 'configuracoes') ? 'Nenhum serviço disponível. <a href="/configuracoes/servicos">Gerenciar catálogo</a>.' : 'Nenhum serviço disponível.';
             else descricaoRapida();
         } catch (e) {
             if (ticket !== versaoDialogo || !pedidoDialogo.open) return;
@@ -397,7 +400,7 @@
     window.addEventListener('zanotto:suspend', () => { if (!enviandoServico && pedidoDialogo.open) pedidoDialogo.close(); });
     pedidoDialogo.addEventListener('cancel', ev => { if (enviandoServico) ev.preventDefault(); });
     pedidoRapido.addEventListener('submit', async ev => {
-        ev.preventDefault(); if (enviandoServico || pedidoRapido.querySelector('[type=submit]').disabled || !responsavelRapido.ready || !pedidoRapido.reportValidity() || !seletorRapido.value) return;
+        ev.preventDefault(); if (!canRequestRoom() || enviandoServico || pedidoRapido.querySelector('[type=submit]').disabled || !responsavelRapido.ready || !pedidoRapido.reportValidity() || !seletorRapido.value) return;
         const body = { quartoId: pedidoRapido.quartoId.value, servicoId: seletorRapido.value, observacao: pedidoRapido.observacao.value.trim() };
         if (responsavelRapido.value) body.camareiraId = responsavelRapido.value;
         enviandoServico = true; pedidoRapido.setAttribute('aria-busy', 'true');
@@ -420,6 +423,7 @@
         }
     });
     async function abrirServicoAtivo(quarto) {
+        if (!employeeCanManage(state.usuario, 'servicos')) return;
         let servico = limpezasAtuais[quarto.id];
         const ticket = ++versaoDialogo;
         document.getElementById('room-active-title').textContent = `Quarto ${quarto.numero}`;
@@ -534,7 +538,7 @@
     window.addEventListener('pagehide', () => { clearInterval(refreshTimer); refreshTimer = 0; });
     window.addEventListener('zanotto:resume', event => {
         if (event.detail?.initial || !state.usuario) return;
-        if (state.usuario.role === 'camareira') {
+        if (state.usuario.role === 'camareira' && !employeeIsManagementView(state.usuario)) {
             // Camera/upload completion already refreshes the task snapshot. Do not
             // replace the list while that operation is still in progress.
             if (ocupada) return;
@@ -544,7 +548,7 @@
     });
 
     onReady(({ usuario }) => {
-        if (usuario.role === 'camareira') {
+        if (usuario.role === 'camareira' && !employeeIsManagementView(usuario)) {
             document.getElementById('view-camareira').hidden = false;
             const policy = employeePermissions(usuario);
             document.getElementById('meus-servicos').hidden = !policy.quartos && ![state.atendimentoAtual?.execucao,state.atendimentoAtual?.trabalho].some(pointer => pointer?.tipo === 'limpeza');
@@ -560,6 +564,7 @@
             carregarCamareira().then(() => { if (location.hash === '#meus-servicos') document.getElementById('meus-servicos').scrollIntoView({ block: 'start', behavior: 'auto' }); }).catch(e => { toast(e.message, true); maidRoomMap?.refresh(); });
             setInterval(() => { if (!document.hidden && !ocupada) carregarCamareira().catch(() => {}); }, 60_000);
         } else {
+            for (const [href, tab] of [['/quartos', 'quartos'], ['/usuarios', 'equipe'], ['/servicos', 'servicos']]) document.querySelectorAll(`#view-gestor a[href="${href}"]`).forEach(link => link.hidden = !employeeCanManage(usuario, tab));
             getRoomServiceFeed().then(feed => feed?.subscribe(response => {
                 if (document.hidden || document.getElementById('conteudo').inert) return;
                 roomServiceIndex = createRoomServiceIndex(response.itens);

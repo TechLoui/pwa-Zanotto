@@ -1,0 +1,114 @@
+{
+  "date": "2026-11-30",
+  "version": "v40",
+  "branch": "feat/casa-zanotto-php",
+  "passed": true,
+  "model": {
+    "authority": "Active employee type document",
+    "operationalFunction": [
+      "camareira",
+      "geral"
+    ],
+    "management": {
+      "ativa": "boolean",
+      "abas": "explicit allowlist"
+    },
+    "individualAdminFlagGrantsAccess": false,
+    "automaticPromotion": false,
+    "crossPropertyAccessDelegated": false,
+    "managementTabs": [
+      "inicio",
+      "quartos",
+      "servicos",
+      "equipe",
+      "demandas",
+      "financeiro",
+      "relatorios",
+      "servico_quarto",
+      "configuracoes",
+      "whatsapp",
+      "integracao",
+      "propriedade"
+    ]
+  },
+  "automatedTests": {
+    "backendUnit": {
+      "passed": 227,
+      "failed": 0
+    },
+    "backendEmulatorE2EUnique": {
+      "passed": 100,
+      "files": 11,
+      "failed": 0
+    },
+    "backendFinalTargetedRerun": {
+      "passed": 8,
+      "failed": 0
+    },
+    "frontendUnit": {
+      "passed": 102,
+      "failed": 0
+    }
+  },
+  "browserFixtures": {
+    "viewports": [
+      320,
+      390,
+      1366
+    ],
+    "managementScenariosPassed": 14,
+    "finalWizardRetestsPassed": 3,
+    "finalScopeSmokesPassed": 2,
+    "legacyManagerScenariosPassed": 4,
+    "legacyManagerTabTransitions": 168,
+    "singleDocumentSdkAndAuthPerNavigationScenario": true,
+    "javascriptErrors": 0,
+    "horizontalOverflow": 0,
+    "checks": [
+      "Create Governanta with Camareira function and selected management tabs",
+      "Management requires at least one authorized tab",
+      "Built-in Camareira edits management without changing reserved identity",
+      "Employee payload contains no individual admin flag",
+      "Admin hub exposes only authorized property tabs",
+      "Direct URL and legacy individual flag do not grant access",
+      "Type revocation clears cached views with the same JWT",
+      "Own history does not inherit management query context",
+      "Active execution still blocks leaving by click or browser back",
+      "Delegated team management cannot expand its own authority",
+      "Configuration shortcuts hide unauthorized property areas",
+      "Core module versions remain coherent during persistent navigation"
+    ],
+    "realApiCalls": 0,
+    "businessWrites": 0
+  },
+  "production": {
+    "backendCommit": "432109a4981ee5d753b01995a864ce6368aadd39",
+    "deploymentId": "c2f6ea43-7043-49ea-b12f-dc1f315e5b82",
+    "deploymentStatus": "SUCCESS",
+    "readOnlyProbe": {
+      "calls": 4,
+      "http200": 4,
+      "typeSchemaVerified": true,
+      "derivedEmployeePermissionsVerified": true
+    },
+    "businessWrites": 0,
+    "realPermissionChanges": 0,
+    "artaxCalls": 0,
+    "whatsappMessages": 0,
+    "keysRotated": 0,
+    "frontendUploadedByAgent": false
+  },
+  "package": {
+    "path": "output/SUBIR-NA-PUBLIC_HTML.zip",
+    "files": 160,
+    "manifestHashesVerified": 159,
+    "phpLint": 25,
+    "inlineModulesParsed": 91,
+    "routesChecked": 19,
+    "assetsHttp200": 105,
+    "serviceWorkerCache": "zanotto-static-v40",
+    "bytes": 2234652,
+    "sha256": "de7d5612cc1884a44eae8c81b87b3646f8f5928672543817a1336dbebdc3f97a",
+    "limitation": "Apache/LiteSpeed protections were checked structurally; the local PHP development server does not enforce .htaccess."
+  }
+}

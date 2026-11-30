@@ -14,9 +14,9 @@
         </section>
         <aside class="settings-links" aria-label="Outras configurações">
             <a class="card settings-link" href="/configuracoes/servicos"><?= icon('services') ?><span><strong>Catálogo de serviços</strong><small>Limpeza, arrumação, disponibilidade e preços.</small></span><span class="settings-link-action">Abrir</span></a>
-            <a class="card settings-link" href="/propriedade"><?= icon('brand') ?><span><strong>Perfil da propriedade</strong><small>Logo da casa e cores do sistema.</small></span><span class="settings-link-action">Abrir</span></a>
-            <a class="card settings-link" href="/whatsapp"><?= icon('whatsapp') ?><span><strong>WhatsApp</strong><small>Conexão do número e avisos para a equipe.</small></span><span class="settings-link-action">Abrir</span></a>
-            <a class="card settings-link" href="/integracao"><?= icon('integration') ?><span><strong>Integração Artax</strong><small>Conexão e importação dos quartos da propriedade.</small></span><span class="settings-link-action">Abrir</span></a>
+            <a class="card settings-link" href="/propriedade" data-management-tab="propriedade"><?= icon('brand') ?><span><strong>Perfil da propriedade</strong><small>Logo da casa e cores do sistema.</small></span><span class="settings-link-action">Abrir</span></a>
+            <a class="card settings-link" href="/whatsapp" data-management-tab="whatsapp"><?= icon('whatsapp') ?><span><strong>WhatsApp</strong><small>Conexão do número e avisos para a equipe.</small></span><span class="settings-link-action">Abrir</span></a>
+            <a class="card settings-link" href="/integracao" data-management-tab="integracao"><?= icon('integration') ?><span><strong>Integração Artax</strong><small>Conexão e importação dos quartos da propriedade.</small></span><span class="settings-link-action">Abrir</span></a>
         </aside>
     </div>
 </section>

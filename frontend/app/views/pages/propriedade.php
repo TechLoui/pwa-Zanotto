@@ -13,17 +13,18 @@
 </section>
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
-    import { onReady, state, toast } from '<?= asset('js/app.js') ?>';
+    import { onReady, state, toast, employeeCanManage } from '<?= asset('js/app.js') ?>';
     import { createBrandEditor, applyBrand } from '<?= asset('js/brand.js') ?>';
     let editor;
     const button = document.getElementById('salvar-marca');
     onReady(() => {
+        if (!employeeCanManage(state.usuario, 'propriedade')) return;
         document.querySelector('[data-property-name]').textContent = state.empresa.nome;
         editor = createBrandEditor(document.getElementById('editor-marca'), state.empresa.branding);
         button.disabled = false;
     });
     document.getElementById('form-marca').addEventListener('submit', async ev => {
-        ev.preventDefault(); button.disabled = true;
+        ev.preventDefault(); if (!employeeCanManage(state.usuario, 'propriedade') || !editor) return; button.disabled = true;
         try {
             const { branding } = await api.put('/marca', editor.value());
             state.empresa.branding = branding; applyBrand(state.empresa);

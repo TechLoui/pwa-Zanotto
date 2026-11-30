@@ -5,6 +5,8 @@ const API_URL = window.APP_CONFIG.apiUrl;
 // Fix the validated property for this page. Another tab may change localStorage
 // while this page is still showing the previous property's records or forms.
 let tenantContext = null;
+let managementContext = false;
+export function setManagementContext(value) { managementContext = value === true; }
 let serverTimeAnchor = null;
 export const getServerTimeAnchor = () => serverTimeAnchor ? { ...serverTimeAnchor } : null;
 function observeServerTime(response, data) {
@@ -23,7 +25,12 @@ export function setTenantContext(empresaId) {
   tenantContext = empresaId;
 }
 
-async function request(method, path, body, retry = true, empresaAtiva = tenantContext) {
+async function request(method, path, body, retry = true, empresaAtiva = tenantContext, management = managementContext) {
+  let fetchPath = path;
+  if (management && method === 'GET' && /^\/(?:limpezas|demandas|financeiro|quartos)(?:[/?]|$)/.test(path)) {
+    const [pathname, search = ''] = path.split('?'), query = new URLSearchParams(search);
+    query.set('gestao', '1'); fetchPath = `${pathname}?${query}`;
+  }
   const ehArquivo = body instanceof Blob;
   const headers = { 'Content-Type': ehArquivo ? (body.type || 'application/octet-stream') : 'application/json' };
   let token;
@@ -33,7 +40,7 @@ async function request(method, path, body, retry = true, empresaAtiva = tenantCo
 
   if (empresaAtiva) headers['X-Empresa-Id'] = empresaAtiva;
 
-  const res = await fetch(API_URL + path, {
+  const res = await fetch(API_URL + fetchPath, {
     method,
     headers,
     cache: 'no-store',
@@ -44,7 +51,7 @@ async function request(method, path, body, retry = true, empresaAtiva = tenantCo
   if (res.status === 401 && retry) {
     try { await getToken(true); }
     catch (error) { if (error.status === 401) { await logout(); error.sessionCleared = true; } throw error; }
-    return request(method, path, body, false, empresaAtiva);
+    return request(method, path, body, false, empresaAtiva, management);
   }
   if (res.status === 401) {
     await logout();

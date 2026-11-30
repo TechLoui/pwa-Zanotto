@@ -62,18 +62,18 @@
 <dialog id="dlg-room-service-qr" class="dialog room-service-qr-dialog" aria-labelledby="room-service-qr-title"><div class="qr-print"><img src="/assets/img/logo-horizontal.webp" data-brand-logo alt="Logo da propriedade" class="room-service-print-logo"><h2 id="room-service-qr-title">Quarto <span id="room-service-qr-room"></span></h2><p>Deseja solicitar um cuidado para seu quarto?</p><p id="room-service-qr-status" class="muted" role="status">Carregando QR Code…</p><img id="room-service-qr-image" width="260" height="260" alt="QR Code para solicitar serviço de quarto" hidden><p>Leia o QR Code, confirme sua hospedagem e escolha um horário.</p><small id="room-service-qr-url"></small></div><div class="dialog-acoes"><button type="button" class="btn btn-primary" id="room-service-print-qr" disabled>Imprimir QR</button><button type="button" class="btn btn-secundario" id="room-service-close-qr">Fechar</button></div></dialog>
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
-    import { onReady, toast, esc, hojeISO, animateNumber, getRoomServiceFeed } from '<?= asset('js/app.js') ?>';
+    import { onReady, toast, esc, hojeISO, animateNumber, getRoomServiceFeed, employeeIsManagementView, employeeCanManage } from '<?= asset('js/app.js') ?>';
     import { createRoomServiceManagement } from '<?= asset('js/room-service.js') ?>';
     import { createWizard } from '<?= asset('js/wizard.js') ?>';
     import { createStaffRoomService } from '<?= asset('js/staff-room-service.js') ?>';
     onReady(async ({ usuario }) => {
-        if (usuario.role === 'camareira') {
+        if (usuario.role === 'camareira' && !employeeIsManagementView(usuario)) {
             document.getElementById('room-service-staff').hidden = false;
             const staff = createStaffRoomService({ root: document.getElementById('staff-room-service-root'), usuarioId: usuario.uid, api, toast, esc, feed: await getRoomServiceFeed() });
             staff.refresh();
             return;
         }
-        if (!['gestor', 'super_admin'].includes(usuario.role)) { location.replace('/'); return; }
+        if (!employeeCanManage(usuario, 'servico_quarto')) { location.replace('/'); return; }
         document.getElementById('room-service-management').hidden = false;
         createRoomServiceManagement({ api, toast, esc, hojeISO, animateNumber, createWizard });
     });

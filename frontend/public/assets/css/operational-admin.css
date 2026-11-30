@@ -1,13 +1,1 @@
-.operational-admin-actions { display: flex; justify-content: flex-end; margin: 0 0 16px; }
-.operational-admin-actions > .btn { display: flex; align-items: center; gap: 9px; }
-.operational-admin-actions .ui-icon { width: 30px; height: 30px; }
-.operational-room-dialog.wizard-dialog[open] { width: min(560px,calc(100vw - 24px)); }
-.operational-room-dialog [data-wizard-progress] { color: #65594f; font-size: 13px; }
-.operational-room-dialog select,.operational-room-dialog textarea { font-size: 16px; }
-.operational-room-dialog .wizard-steps { margin-block: 14px; }
-.operational-room-dialog .form-actions { margin-top: 20px; }
-@media (max-width:600px) {
-  .operational-admin-actions { justify-content: stretch; }
-  .operational-admin-actions > .btn { width: 100%; justify-content: center; font-size: 14px; }
-  .operational-room-dialog { padding: 18px; max-height: calc(100dvh - 24px); }
-}
+.operational-admin-heading{display:flex;align-items:center;gap:14px;margin:0 0 24px}.operational-admin-heading>.ui-icon{width:44px;height:44px}.operational-admin-heading h1{margin:0;font-size:30px;letter-spacing:-1px}.operational-admin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.operational-admin-link{display:flex;align-items:center;gap:16px;min-width:0;min-height:102px;padding:21px 22px;border:1px solid var(--borda);border-radius:23px;background:#fff;color:var(--texto);text-decoration:none;transition:border-color .15s,background .15s}.operational-admin-link:hover{border-color:var(--cor);background:var(--cor-suave)}.operational-admin-link>img{flex:0 0 48px;object-fit:contain}.operational-admin-link>span:not(.operational-admin-arrow){min-width:0;font-size:17px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}.operational-admin-arrow{margin-left:auto;color:var(--cor);font-size:27px}.operational-admin-link:focus-visible{outline:3px solid var(--cor);outline-offset:3px}@media(max-width:600px){.operational-admin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.operational-admin-link{position:relative;flex-direction:column;align-items:flex-start;gap:8px;min-height:112px;padding:16px}.operational-admin-link>img{width:42px;height:42px;flex-basis:42px}.operational-admin-link>span:not(.operational-admin-arrow){font-size:15px}.operational-admin-arrow{position:absolute;top:12px;right:15px}.operational-admin-heading{margin-bottom:20px}}

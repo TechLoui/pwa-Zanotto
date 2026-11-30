@@ -2,19 +2,34 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const source=await fs.readFile(new URL('../public/assets/js/employee-policy.js',import.meta.url));
-const {employeePermissions,employeeTypeName,employeeIsAdmin,canSeeEmployeeRoute,canSeeEmployeeLink,employeeRouteTarget}=await import('data:text/javascript;base64,'+source.toString('base64'));
+const {employeePermissions,employeeTypeName,employeeIsAdmin,canSeeEmployeeRoute,canSeeEmployeeLink,employeeRouteTarget,employeeManagementTabs,employeeCanManage,employeeIsManagementView}=await import('data:text/javascript;base64,'+source.toString('base64'));
 test('legacy operational accounts remain Camareira with existing room responsibilities',()=>{
  const user={role:'camareira'};assert.deepEqual(employeePermissions(user),{quartos:true,servicoQuarto:true});assert.equal(employeeTypeName(user),'Camareira');assert.equal(canSeeEmployeeRoute(user,'/demandas'),true);assert.equal(canSeeEmployeeRoute(user,'/historico'),true);
 });
 
-test('Camareira Adm adds only the operational admin tab and preserves operational identity',()=>{
+test('management comes from the active type and the old individual flag grants nothing',()=>{
  const user={role:'camareira',ativo:true,camareiraAdmin:true,tipoFuncionarioId:'camareira',permissoesOperacionais:{quartos:true,servicoQuarto:true}};
- assert.equal(employeeIsAdmin(user),true);assert.equal(employeeTypeName(user),'Camareira Adm');
- for(const route of ['/demandas','/admin-operacional','/historico'])assert.equal(canSeeEmployeeRoute(user,route),true);
+ assert.equal(employeeIsAdmin(user),false);assert.equal(canSeeEmployeeRoute(user,'/admin-operacional'),false);
+ for(const gestao of [undefined,{ativa:false,abas:['demandas']},{ativa:true,abas:[]},{ativa:true,abas:['quartos','empresas']}])assert.equal(employeeIsAdmin({...user,gestao}),false);
+ assert.equal(employeeRouteTarget(user,'/admin-operacional'),'/demandas');
+});
+test('a custom Governanta type keeps room work and only the management tabs selected',()=>{
+ const user={role:'camareira',ativo:true,tipoFuncionarioId:'governanta',tipoFuncionarioNome:'Governanta',funcaoOperacional:'camareira',permissoesOperacionais:{quartos:true,servicoQuarto:true},gestao:{ativa:true,abas:['quartos','demandas','quartos']}};
+ assert.equal(employeeIsAdmin(user),true);assert.equal(employeeTypeName(user),'Governanta');assert.deepEqual(employeePermissions(user),{quartos:true,servicoQuarto:true});
+ assert.deepEqual(employeeManagementTabs(user),['quartos','demandas']);
+ for(const route of ['/demandas','/admin-operacional','/historico','/quartos','/gestao/demandas'])assert.equal(canSeeEmployeeRoute(user,route),true);
  for(const route of ['/financeiro','/usuarios','/integracao','/whatsapp','/empresas','/configuracoes'])assert.equal(canSeeEmployeeRoute(user,route),false);
- for(const change of [{camareiraAdmin:false},{ativo:false},{tipoFuncionarioId:'jardineiro'},{permissoesOperacionais:{quartos:false,servicoQuarto:false}}])assert.equal(canSeeEmployeeRoute({...user,...change},'/admin-operacional'),false);
- assert.equal(canSeeEmployeeLink(user,'/admin-operacional','camareira'),true);
- assert.equal(employeeRouteTarget({...user,camareiraAdmin:false},'/admin-operacional'),'/demandas');
+ assert.equal(employeeIsManagementView(user,'/demandas'),false);assert.equal(employeeIsManagementView(user,'/gestao/demandas'),true);
+ assert.equal(canSeeEmployeeLink(user,'/quartos','super_admin,gestor'),true);
+ assert.equal(canSeeEmployeeRoute({...user,ativo:false},'/admin-operacional'),false);
+ assert.equal(canSeeEmployeeRoute({...user,gestao:{ativa:false,abas:['quartos']}},'/quartos'),false);
+});
+test('management for a general employee does not grant room execution and every tab is explicit',()=>{
+ const user={role:'camareira',ativo:true,tipoFuncionarioId:'coordenacao',funcaoOperacional:'geral',permissoesOperacionais:{quartos:false,servicoQuarto:false},gestao:{ativa:true,abas:['financeiro','equipe','configuracoes']}};
+ assert.equal(employeeIsAdmin(user),true);assert.deepEqual(employeePermissions(user),{quartos:false,servicoQuarto:false});
+ for(const route of ['/financeiro','/usuarios','/configuracoes','/configuracoes/servicos'])assert.equal(canSeeEmployeeRoute(user,route),true);
+ assert.equal(canSeeEmployeeRoute(user,'/integracao'),false);assert.equal(canSeeEmployeeRoute(user,'/empresas'),false);
+ assert.equal(employeeCanManage(user,'propriedade'),false);assert.equal(employeeCanManage({role:'gestor'},'propriedade'),true);
 });
 test('custom employee types use the two staff tabs without gaining room capabilities',()=>{
  const user={role:'camareira',tipoFuncionarioId:'jardineiro',tipoFuncionarioNome:'Jardineiro',permissoesOperacionais:{quartos:true,servicoQuarto:true}};

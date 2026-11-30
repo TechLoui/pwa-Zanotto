@@ -45,7 +45,7 @@
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createMaidAssigneePicker } from '<?= asset('js/maid-assignee-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
-    import { onReady, state, toast, esc, badge, STATUS_QUARTO, animateNumber, getRoomServiceFeed } from '<?= asset('js/app.js') ?>';
+    import { onReady, state, toast, esc, badge, STATUS_QUARTO, animateNumber, getRoomServiceFeed, employeeIsManagementView, employeeCanManage } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-quartos');
     let quartosAtuais = [];
@@ -111,7 +111,7 @@
         servicos = (await api.get('/servicos')).filter(s => s.ativo); catalogoCarregado = true;
         seletorServico.setServices(servicos);
         const status = document.getElementById('pedido-servico-status'); status.hidden = servicos.length > 0;
-        status.innerHTML = servicos.length ? '' : 'Nenhum serviço disponível. <a href="/configuracoes/servicos">Ative ou cadastre um serviço</a> para solicitar.';
+        status.innerHTML = servicos.length ? '' : employeeCanManage(state.usuario, 'configuracoes') ? 'Nenhum serviço disponível. <a href="/configuracoes/servicos">Ative ou cadastre um serviço</a> para solicitar.' : 'Nenhum serviço disponível para solicitar.';
         renderQuartos();
     }
     document.getElementById('cancelar-pedido-servico').addEventListener('click', () => { if (!enviandoPedido) dlgServico.close(); });
@@ -148,7 +148,7 @@
     });
 
     onReady(({ usuario }) => {
-        if (usuario.role === 'camareira') {
+        if (usuario.role === 'camareira' && !employeeIsManagementView(usuario)) {
             document.getElementById('quartos-camareira').hidden = false;
             const map = createMaidRoomMap({ root: document.getElementById('maid-quartos-map'), usuarioId: usuario.uid, api, esc, toast, animateNumber, compact: true, refreshHost: document.getElementById('maid-quartos-refresh'),
                 getServerTimeAnchor, preview: false, roomServiceFeed: getRoomServiceFeed(),

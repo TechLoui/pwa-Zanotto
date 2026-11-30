@@ -10,7 +10,7 @@ async function harness() {
   const storage = new Map(), calls = [];
   let token = async () => 'fixture-token', responder = async () => Response.json({ ok: true }), logouts = 0;
   const authUrl = 'https://fixture.invalid/assets/js/auth.js?v=current';
-  const context = vm.createContext({ window: { APP_CONFIG: { apiUrl: 'https://fixture.invalid/api', authModuleUrl: authUrl } }, Blob, AbortSignal, performance: { now: () => 1234 },
+  const context = vm.createContext({ window: { APP_CONFIG: { apiUrl: 'https://fixture.invalid/api', authModuleUrl: authUrl } }, Blob, AbortSignal, URLSearchParams, performance: { now: () => 1234 },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)), removeItem: key => storage.delete(key) },
     fetch: async (url, options) => { calls.push({ url, ...options, headers: { ...options.headers } }); return responder(calls.length); },
   });
@@ -25,6 +25,25 @@ async function harness() {
 await test('contexto inicial nulo ignora preferência antiga do localStorage', async () => {
   const h = await harness(); h.storage.set('empresaAtiva', 'empresa-antiga'); await h.api.get('/auth/me');
   assert.equal(h.calls[0].headers['X-Empresa-Id'], undefined);
+});
+await test('contexto de gestão é capturado antes do token e não altera o histórico pessoal seguinte', async () => {
+  const h = await harness(), token = deferred(); h.setToken(() => token.promise); h.setManagementContext(true);
+  const pending = h.api.get('/limpezas?de=2026-11-01'); h.setManagementContext(false); token.resolve('fixture-token'); await pending;
+  assert.equal(h.calls[0].url, 'https://fixture.invalid/api/limpezas?de=2026-11-01&gestao=1');
+  await h.api.get('/limpezas'); assert.equal(h.calls[1].url, 'https://fixture.invalid/api/limpezas');
+});
+await test('gestão marca apenas leituras compartilhadas; não altera auth, fila nem mutações', async () => {
+  const h = await harness(); h.setManagementContext(true);
+  await h.api.get('/quartos'); await h.api.get('/demandas?gestao=0'); await h.api.get('/financeiro/resumo');
+  for (const call of h.calls) assert.equal(new URL(call.url).searchParams.get('gestao'), '1');
+  await h.api.get('/auth/me'); await h.api.get('/servico-quarto/fila'); await h.api.post('/limpezas/assumir', {quartoId:'fixture'});
+  for (const call of h.calls.slice(3)) assert.equal(new URL(call.url).searchParams.has('gestao'), false);
+});
+await test('retry401 conserva o contexto de gestão original ao trocar de aba', async () => {
+  const h = await harness(); h.setManagementContext(true);
+  h.respond(async index => { if (index === 1) { h.setManagementContext(false); return Response.json({error:'expired'}, {status:401}); } return Response.json({ok:true}); });
+  await h.api.get('/demandas'); assert.equal(h.calls.length,2);
+  for (const call of h.calls) assert.equal(new URL(call.url).searchParams.get('gestao'), '1');
 });
 await test('troca de localStorage em outra aba não altera header da página A', async () => {
   const h = await harness(); h.setTenantContext('empresa-a'); h.storage.set('empresaAtiva', 'empresa-b');

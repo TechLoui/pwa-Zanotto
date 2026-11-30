@@ -1,11 +1,11 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
-const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext }, { applyBrand }, { employeePermissions, employeeTypeName, employeeIsAdmin, canSeeEmployeeLink, employeeRouteTarget }] = await Promise.all([
+const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext, setManagementContext }, { applyBrand }, { employeePermissions, employeeTypeName, employeeIsAdmin, canSeeEmployeeLink, employeeRouteTarget, employeeManagementTabs, employeeCanManage, employeeIsManagementView, EMPLOYEE_MANAGEMENT_TABS }] = await Promise.all([
   import(window.APP_CONFIG.authModuleUrl),
   import(window.APP_CONFIG.apiModuleUrl),
   import(window.APP_CONFIG.brandModuleUrl),
   import(window.APP_CONFIG.employeePolicyModuleUrl || new URL('./employee-policy.js', import.meta.url).href),
 ]);
-export { employeePermissions, employeeTypeName, employeeIsAdmin };
+export { employeePermissions, employeeTypeName, employeeIsAdmin, employeeManagementTabs, employeeCanManage, employeeIsManagementView, EMPLOYEE_MANAGEMENT_TABS };
 // Cosmetic assets must never delay authentication or prevent reading the data.
 export let animateNumber = (elementOrId, value, options = {}) => {
   const element = typeof elementOrId === 'string' ? document.getElementById(elementOrId) : elementOrId;
@@ -49,11 +49,11 @@ function showSoundActivation(blocked) {
 }
 function initializeRoomServiceAlerts() {
   const role = state.usuario?.role, empresaId = state.empresa?.id || state.usuario?.empresaId;
-  if (role === 'camareira' && !employeePermissions(state.usuario).servicoQuarto) return;
+  if (role === 'camareira' && !employeePermissions(state.usuario).servicoQuarto && !employeeCanManage(state.usuario, 'servico_quarto')) return;
   if (!['camareira', 'gestor', 'super_admin'].includes(role) || !empresaId || roomServiceAlertsPromise || !window.APP_CONFIG.roomServiceFeedModuleUrl || !window.APP_CONFIG.roomServiceSoundModuleUrl) return;
   roomServiceAlertsPromise = Promise.all([import(window.APP_CONFIG.roomServiceFeedModuleUrl), import(window.APP_CONFIG.roomServiceSoundModuleUrl)]).then(([feed, sound]) => {
     roomServiceSound = sound.createRoomServiceSound({ usuarioId: state.usuario.uid, empresaId, role, soundUrl: window.APP_CONFIG.roomServiceSoundUrl, onBlocked: showSoundActivation });
-    roomServiceFeed = feed.createRoomServiceFeed({ api, usuarioId: state.usuario.uid, empresaId, role, onItems: items => roomServiceSound.observe(items) });
+    roomServiceFeed = feed.createRoomServiceFeed({ api, usuarioId: state.usuario.uid, empresaId, role: role === 'camareira' && !employeePermissions(state.usuario).servicoQuarto && employeeCanManage(state.usuario, 'servico_quarto') ? 'gestor' : role, onItems: items => roomServiceSound.observe(items) });
     if (alertsVerified) { roomServiceSound.resume(); void roomServiceFeed.resume().catch(() => {}); }
   }).catch(() => { roomServiceFeed = null; });
 }
@@ -61,7 +61,7 @@ window.addEventListener('zanotto:suspend', () => {
   alertsVerified = false; roomServiceSound?.suspend(); roomServiceFeed?.suspend(); showSoundActivation(false);
 });
 window.addEventListener('zanotto:resume', () => {
-  alertsVerified = state.usuario?.role !== 'camareira' || employeePermissions(state.usuario).servicoQuarto;
+  alertsVerified = state.usuario?.role !== 'camareira' || employeePermissions(state.usuario).servicoQuarto || employeeCanManage(state.usuario, 'servico_quarto');
   if (!alertsVerified) { roomServiceSound?.suspend(); roomServiceFeed?.suspend(); showSoundActivation(false); return; }
   roomServiceSound?.resume(); if (roomServiceFeed) void roomServiceFeed.resume().catch(() => {});
 });
@@ -99,7 +99,15 @@ const ready = new Promise((r) => (readyResolve = r));
 /** Executa cb depois que o usuário e a empresa foram carregados. */
 export const onReady = (cb) => ready.then(() => cb(state));
 function profileChanged(user) {
-  return user.uid !== state.usuario.uid || user.role !== state.usuario.role || user.empresaId !== state.usuario.empresaId || user.tipoFuncionarioId !== state.usuario.tipoFuncionarioId || user.camareiraAdmin !== state.usuario.camareiraAdmin || JSON.stringify(employeePermissions(user)) !== JSON.stringify(employeePermissions(state.usuario));
+  return user.uid !== state.usuario.uid || user.role !== state.usuario.role || user.empresaId !== state.usuario.empresaId || user.tipoFuncionarioId !== state.usuario.tipoFuncionarioId || user.funcaoOperacional !== state.usuario.funcaoOperacional || JSON.stringify(employeeManagementTabs(user)) !== JSON.stringify(employeeManagementTabs(state.usuario)) || JSON.stringify(employeePermissions(user)) !== JSON.stringify(employeePermissions(state.usuario));
+}
+function applyRoleVisibility() {
+  const role = state.usuario?.role, management = employeeIsManagementView(state.usuario);
+  document.querySelectorAll('[data-roles]').forEach(element => {
+    const roles = element.dataset.roles.split(','), navigation = element.closest('.desktop-nav,.bottom-nav,.more-panel');
+    element.hidden = !(roles.includes(role) && !(management && !navigation && roles.length === 1 && roles[0] === 'camareira') || management && !navigation && roles.includes('gestor'));
+  });
+  document.querySelectorAll('[data-management-tab]').forEach(element => { element.hidden = !employeeCanManage(state.usuario, element.dataset.managementTab); });
 }
 async function verifyNavigationSession() {
   if (performance.now() - lastVerified < 30000) return true;
@@ -127,7 +135,7 @@ function initializePageNavigation() {
   import(window.APP_CONFIG.pageRuntimeModuleUrl).then(({ startPageNavigation }) => startPageNavigation({
     allowed(config, url) {
       const roles = config.page?.roles || [];
-      return Boolean(state.usuario && !config.page?.public && (!roles.length || roles.includes(state.usuario.role)) && !employeeRouteTarget(state.usuario, url.pathname));
+      return Boolean(state.usuario && !config.page?.public && (!roles.length || roles.includes(state.usuario.role) || employeeIsManagementView(state.usuario, url.pathname)) && !employeeRouteTarget(state.usuario, url.pathname));
     },
     blocked() {
       if (activeWork?.selected) { toast('Finalize ou cancele o atendimento atual para continuar.'); return true; }
@@ -139,14 +147,15 @@ function initializePageNavigation() {
     },
     apply(config, url) {
       const role = state.usuario.role;
-      document.querySelectorAll('[data-roles]').forEach(el => { el.hidden = !el.dataset.roles.split(',').includes(role); });
+      setManagementContext(employeeIsManagementView(state.usuario, url.pathname));
+      applyRoleVisibility();
       bind('usuario', state.usuario.nome); bind('inicial', state.usuario.nome?.trim().slice(0, 1).toLocaleUpperCase('pt-BR') || 'C');
       bind('empresa', state.empresa?.nome);
       bind('perfil', { super_admin: 'Administrador do grupo', gestor: 'Gestor da propriedade', camareira: employeeTypeName(state.usuario) }[role] || '');
       document.getElementById('conteudo')?.querySelectorAll('[data-action=logout]').forEach(button => button.addEventListener('click', logout));
       applyBrand(state.empresa); applyEmployeeScope();
       if (role === 'camareira') {
-        const label = { '/demandas': employeeIsAdmin(state.usuario) ? 'Governança' : 'Demandas', '/historico': 'Histórico', '/admin-operacional': 'Admin' }[url.pathname];
+        const label = { '/demandas': employeeIsAdmin(state.usuario) && employeePermissions(state.usuario).quartos ? 'Governança' : 'Demandas', '/historico': 'Histórico', '/admin-operacional': 'Admin' }[url.pathname];
         if (label) document.title = `${label} · ${state.empresa?.nome || 'Casa Zanotto'}`;
       }
     },
@@ -159,10 +168,12 @@ function applyEmployeeScope() {
   document.body.dataset.employeeType = state.usuario.tipoFuncionarioId || 'camareira';
   document.body.dataset.employeeRooms = String(policy.quartos);
   document.body.dataset.employeeAdmin = String(employeeIsAdmin(state.usuario));
+  document.body.dataset.employeeManagement = String(employeeIsManagementView(state.usuario));
   document.querySelectorAll('.desktop-nav a,.bottom-nav a,.more-links a').forEach(link => {
     link.hidden = !canSeeEmployeeLink(state.usuario, link.getAttribute('href'), link.dataset.roles || '');
+    if (link.closest('.bottom-nav') && link.dataset.roles !== 'camareira') link.hidden = true;
     if (link.getAttribute('href') === '/demandas' && link.dataset.roles === 'camareira') {
-      const label = employeeIsAdmin(state.usuario) ? 'Governança' : 'Demandas';
+      const label = employeeIsAdmin(state.usuario) && policy.quartos ? 'Governança' : 'Demandas';
       const text = link.querySelector('span'); if (text) text.textContent = label;
       link.setAttribute('aria-label', label);
     }
@@ -170,6 +181,11 @@ function applyEmployeeScope() {
   document.querySelectorAll('[data-requires-rooms]').forEach(element => element.hidden = !policy.quartos);
   document.querySelectorAll('[data-requires-room-service]').forEach(element => element.hidden = !policy.servicoQuarto);
   bind('perfil', employeeTypeName(state.usuario));
+  document.querySelector('[data-toggle-more]')?.setAttribute('hidden', '');
+  if (employeeIsManagementView(state.usuario)) {
+    document.querySelector('.bottom-nav a[aria-current]')?.removeAttribute('aria-current');
+    document.querySelector('.bottom-nav a[href="/admin-operacional"]')?.setAttribute('aria-current', 'page');
+  }
   const target = employeeRouteTarget(state.usuario, location.pathname);
   if (target) { location.replace(target); return false; }
   return true;
@@ -314,6 +330,7 @@ async function boot(resuming = false) {
       document.body.inert = true; location.reload(); return;
     }
     state.usuario = me.usuario;
+    setManagementContext(employeeIsManagementView(state.usuario));
     if (!booted || me.usuario.role !== 'super_admin') state.empresa = me.empresa;
     state.atendimentoAtual = me.atendimentoAtual;
     verifiedWork = me.atendimentoAtual;
@@ -339,14 +356,12 @@ async function boot(resuming = false) {
   if (booted) { if (!await verifyCurrentWork() || !applyEmployeeScope()) return; initializeRoomServiceAlerts(); sessionVerified(false); return; }
 
   const role = state.usuario.role;
-  if (page.roles.length && !page.roles.includes(role)) return (location.href = '/');
+  if (page.roles.length && !page.roles.includes(role) && !employeeIsManagementView(state.usuario)) return (location.href = '/');
   document.body.dataset.role = role;
 
-  document.querySelectorAll('[data-roles]').forEach((el) => {
-    el.hidden = !el.dataset.roles.split(',').includes(role);
-  });
+  applyRoleVisibility();
   if (role === 'camareira') {
-    const titles = { '/demandas': employeeIsAdmin(state.usuario) ? 'Governança' : 'Demandas', '/admin-operacional': 'Admin', '/historico': 'Histórico' };
+    const titles = { '/demandas': employeeIsAdmin(state.usuario) && employeePermissions(state.usuario).quartos ? 'Governança' : 'Demandas', '/admin-operacional': 'Admin', '/historico': 'Histórico' };
     const title = titles[location.pathname.replace(/\/$/, '') || '/'];
     if (title) document.title = `${title} · ${state.empresa?.nome || 'Casa Zanotto'}`;
     if (document.querySelector('.bottom-nav a[aria-current="page"]:not([hidden])')) document.querySelector('.more-trigger')?.classList.remove('is-current');

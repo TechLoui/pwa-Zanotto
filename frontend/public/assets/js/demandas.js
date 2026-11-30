@@ -1,9 +1,9 @@
 import { createWorkHelpController, workHelpMarkup, cancellationRequestMarkup } from './work-help.js';
 import { createRecurringDemands } from './recurring-demands.js';
 
-export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, toast, esc, dataHora, animateNumber, createWizard, createManualRefresh, createServiceTimerController, timerMarkup, formatDuration, tirarFoto }) {
+export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, toast, esc, dataHora, animateNumber, createWizard, createManualRefresh, createServiceTimerController, timerMarkup, formatDuration, tirarFoto, employeeCanManage }) {
   const page = document.getElementById('demands-page');
-  const manager = ['gestor', 'super_admin'].includes(usuario.role) || usuario.camareiraAdmin === true && location.pathname.replace(/\/$/,'') === '/admin-operacional';
+  const manager = employeeCanManage(usuario, 'demandas') && (usuario.role !== 'camareira' || location.pathname.replace(/\/$/,'') === '/gestao/demandas');
   const limitedManager=usuario.role==='camareira'&&manager;
   page.dataset.manager = String(manager);
   const $ = id => document.getElementById(id);
@@ -154,7 +154,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
       const result = await Promise.all(jobs);
       if (version !== generation || !sessionVerified || document.hidden) return;
       demands = manager ? result[0] : result[0].filter(record => own(record));
-      if (catalog) { areas = result[1]; minPhotos = result[2].minFotosConclusao || 0; maids = result[3].filter(person => person.role === 'camareira' && person.ativo === true); roomJobs = limitedManager?(result[4].itens||[]).filter(p=>p.status==='em_atendimento').map(p=>({camareiraId:p.uid,status:'em_andamento'})):result[4]; }
+      if (catalog) { areas = result[1]; minPhotos = result[2].minFotosConclusao || 0; maids = result[3].filter(person => person.role === 'camareira' && person.ativo === true && (!limitedManager || (person.funcaoOperacional ? person.funcaoOperacional === 'camareira' : !person.tipoFuncionarioId || person.tipoFuncionarioId === 'camareira'))); roomJobs = limitedManager?(result[4].itens||[]).filter(p=>p.status==='em_atendimento').map(p=>({camareiraId:p.uid,status:'em_andamento'})):result[4]; }
       verified = true;
       renderDemands(); renderAreas(); feedback('');
     })().catch(error => {

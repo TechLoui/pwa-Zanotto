@@ -1,4 +1,4 @@
-<div data-roles="super_admin,gestor" hidden>
+<div id="finance-management" hidden>
 <section class="casa-page finance-page finance-overview-page">
     <h1 class="sr-only">Financeiro</h1>
     <form id="form-periodo" class="finance-filters filter-form" method="get">
@@ -32,7 +32,7 @@
 </section>
 <dialog id="dlg-pagamentos" class="dialog payment-history-dialog" aria-labelledby="titulo-historico-pagamentos"><h2 id="titulo-historico-pagamentos">Histórico do pagamento</h2><p class="muted" id="pagamentos-contexto"></p><div id="eventos-pagamentos" role="status"></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" id="fechar-pagamentos">Fechar</button></div></dialog>
 </div>
-<section id="maid-finance" class="casa-page maid-finance-page" data-roles="camareira" hidden aria-labelledby="maid-finance-title">
+<section id="maid-finance" class="casa-page maid-finance-page" hidden aria-labelledby="maid-finance-title">
     <h1 class="sr-only" id="maid-finance-title">Meus recebimentos</h1>
     <div class="maid-money-cards" role="group" aria-label="Filtrar seus recebimentos">
         <button type="button" class="maid-money-card maid-money-due" data-maid-payment="unpaid" aria-pressed="true" aria-controls="maid-finance-records"><span class="maid-money-label">A receber<?= icon('finance') ?></span><strong id="maid-due">—</strong><small id="maid-due-count">Carregando seus serviços</small><span class="maid-money-link">Ver pendentes <span aria-hidden="true">↗</span></span></button>
@@ -50,7 +50,7 @@
 <dialog id="maid-period-dialog" class="dialog maid-period-dialog" aria-labelledby="maid-period-title"><form id="maid-finance-period"><h2 id="maid-period-title">Escolher período</h2><p class="muted">Busque pela data em que você concluiu os serviços.</p><div class="maid-period-fields"><label>De<input type="date" name="de" required></label><label>Até<input type="date" name="ate" required></label></div><p id="maid-period-error" role="status" hidden></p><div class="dialog-acoes"><button type="button" class="btn btn-secundario" id="maid-period-cancel">Voltar</button><button type="submit" class="btn btn-primary">Aplicar período</button></div></form></dialog>
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
-    import { onReady, toast, esc, moeda, dataHora, inicioDoMesISO, hojeISO, animateNumber } from '<?= asset('js/app.js') ?>';
+    import { onReady, toast, esc, moeda, dataHora, inicioDoMesISO, hojeISO, animateNumber, employeeCanManage } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('form-periodo'), tbody = document.getElementById('finance-lancamentos');
     const moreFilters = form.querySelector('.filter-more'), moreFiltersCount = moreFilters.querySelector('.filter-more-count');
     function updateMoreFilters(reveal = false) {
@@ -173,8 +173,9 @@
         ocupado = true; controles(); try { await carregar({ de: form.de.value, ate: form.ate.value }); } catch (e) { toast(e.message, true); } finally { ocupado = false; controles(); }
     });
     onReady(async ({ usuario }) => {
-        if (usuario.role === 'camareira') return;
-        if (!['gestor', 'super_admin'].includes(usuario.role)) { location.replace('/'); return; }
+        if (!employeeCanManage(usuario, 'financeiro')) return;
+        document.getElementById('finance-management').hidden = false;
+        document.getElementById('maid-finance').hidden = true;
         if (usuario.uid && usuario.nome) nomesAutores.set(usuario.uid, usuario.nome); ocupado = true; controles();
         const [catalogo, equipe] = await Promise.allSettled([api.get('/servicos'), api.get('/usuarios')]);
         if (catalogo.status === 'fulfilled') servicos = catalogo.value;
@@ -186,7 +187,7 @@
 
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
-    import { onReady, esc, moeda, animateNumber, resetAnimatedNumber } from '<?= asset('js/app.js') ?>';
+    import { onReady, esc, moeda, animateNumber, resetAnimatedNumber, employeeIsManagementView } from '<?= asset('js/app.js') ?>';
     const root = document.getElementById('maid-finance'), list = document.getElementById('maid-finance-records');
     const rangeDialog = document.getElementById('maid-period-dialog'), rangeForm = document.getElementById('maid-finance-period');
     const notice = document.getElementById('maid-finance-notice'), retry = document.getElementById('maid-finance-retry');
@@ -273,5 +274,5 @@
     rangeDialog.addEventListener('close', () => periodTrigger?.focus());
     retry.addEventListener('click', () => void load());
     window.addEventListener('zanotto:resume', event => { if (!event.detail?.initial && ownUid) void load(); });
-    onReady(({ usuario }) => { if (usuario.role !== 'camareira') return; ownUid = usuario.uid; return load(); });
+    onReady(({ usuario }) => { if (usuario.role !== 'camareira' || employeeIsManagementView(usuario)) return; root.hidden = false; ownUid = usuario.uid; return load(); });
 </script>

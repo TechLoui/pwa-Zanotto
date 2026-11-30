@@ -37,7 +37,7 @@
 </section>
 <script type="module">
     import { api } from '<?= asset('js/api.js') ?>';
-    import { onReady, esc, animateNumber } from '<?= asset('js/app.js') ?>';
+    import { onReady, esc, animateNumber, employeeCanManage } from '<?= asset('js/app.js') ?>';
     const button = document.getElementById('atualizar-artax'), feedback = document.getElementById('artax-monitor-feedback');
     const logFilter = document.getElementById('artax-log-filtro'), table = document.getElementById('artax-logs');
     const INTERVAL = 180_000, timeZone = 'America/Sao_Paulo';
@@ -129,7 +129,7 @@
     document.addEventListener('visibilitychange', renderButton);
     window.addEventListener('pagehide', () => { clearInterval(timer); timer = 0; });
     onReady(({ usuario, empresa }) => {
-        if (!['gestor', 'super_admin'].includes(usuario.role)) { location.replace('/'); return; }
+        if (!employeeCanManage(usuario, 'integracao')) { location.replace('/'); return; }
         if (usuario.uid && empresa?.id) refreshKey = `zanotto:artax-monitor-refresh:${usuario.uid}:${empresa.id}`;
         renderButton(); carregar();
     });

@@ -1,7 +1,7 @@
 // PHP supplies the templates; the verified session and application shell stay alive.
 const { createPageScope, runGlobal } = await import(window.APP_CONFIG.pageScopeModuleUrl);
 window.__zanottoRunGlobal = runGlobal;
-const routes = new Set(['/', '/quartos', '/usuarios', '/financeiro', '/servicos', '/relatorios', '/demandas', '/historico', '/admin-operacional', '/servico-de-quarto', '/configuracoes', '/configuracoes/servicos', '/whatsapp', '/empresas', '/propriedade', '/integracao']);
+const routes = new Set(['/', '/quartos', '/usuarios', '/financeiro', '/servicos', '/relatorios', '/demandas', '/historico', '/admin-operacional', '/gestao/demandas', '/servico-de-quarto', '/configuracoes', '/configuracoes/servicos', '/whatsapp', '/empresas', '/propriedade', '/integracao']);
 const keyFor = url => `${url.pathname.replace(/\/$/, '') || '/'}${url.search}`;
 const initialKey = keyFor(new URL(location.href));
 const factories = new Map(), scopes = new Map(), views = new Map(), templates = new Map();
@@ -141,7 +141,8 @@ async function navigate(url, options = {}) {
       const final = new URL(response.url);
       if (!routes.has(final.pathname)) { location.assign(final); return; }
       template = templateFrom(new DOMParser().parseFromString(await response.text(), 'text/html'), final); url = final;
-      if (template.config.apiModuleUrl !== current.template.config.apiModuleUrl || template.config.pageRuntimeModuleUrl !== current.template.config.pageRuntimeModuleUrl) { location.assign(url); return; }
+      const coreModules = ['appModuleUrl', 'apiModuleUrl', 'authModuleUrl', 'employeePolicyModuleUrl', 'pageRuntimeModuleUrl', 'pageScopeModuleUrl'];
+      if (coreModules.some(key => template.config[key] !== current.template.config[key])) { location.assign(url); return; }
       if (ticket !== intent) return;
       await loadStyles(template); if (ticket !== intent) return;
       rememberTemplate(template);
