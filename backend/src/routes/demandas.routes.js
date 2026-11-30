@@ -4,11 +4,11 @@ import { ROLES } from '../config/roles.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as service from '../services/demandas.service.js';
 import { fotosDemandas, MAX_BYTES } from '../services/fotos.service.js';
-import { requireOperationalManager } from '../services/operationalManagement.service.js';
+import { requireManagementTab } from '../services/operationalManagement.service.js';
 
-const router = Router(), gestao = requireOperationalManager, camareira = requireRole(ROLES.CAMAREIRA);
+const router = Router(), gestao = requireManagementTab('demandas'), camareira = requireRole(ROLES.CAMAREIRA);
 router.use(authenticate,requireRole(ROLES.SUPER_ADMIN,ROLES.GESTOR,ROLES.CAMAREIRA),resolveTenant);
-const contextoGestao=(req,res,next)=>req.query.gestao==='1'?requireOperationalManager(req,res,next):next();
+const contextoGestao=(req,res,next)=>req.query.gestao==='1'?requireManagementTab('demandas','inicio','servicos','financeiro','relatorios')(req,res,next):next();
 router.get('/',contextoGestao,asyncHandler(async(req,res)=>res.json(await service.listar(req.empresaId,req.query,req.user))));
 router.post('/',gestao,asyncHandler(async(req,res)=>{const r=await service.criar(req.empresaId,req.body,req.user);res.status(r.criada?201:200).json(r.demanda);}));
 router.get('/:id',contextoGestao,asyncHandler(async(req,res)=>res.json(await service.buscar(req.empresaId,req.params.id,req.user))));

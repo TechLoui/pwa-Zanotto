@@ -7,14 +7,16 @@ import * as fotos from '../services/fotos.service.js';
 import * as operacao from '../services/operacao.service.js';
 import * as servicoQuartoPadrao from '../services/servicoQuarto.service.js';
 import { badRequest } from '../utils/httpError.js';
-import { requireOperationalManager } from '../services/operationalManagement.service.js';
+import { requireManagementTab } from '../services/operationalManagement.service.js';
 
 export function createLimpezasRouter(servicoQuarto = servicoQuartoPadrao) {
 const router = Router();
-const gestao = requireRole(ROLES.SUPER_ADMIN, ROLES.GESTOR);
+const operacaoGerencial = requireManagementTab('quartos', 'demandas');
+const leituraGerencial = requireManagementTab('inicio', 'quartos', 'servicos', 'demandas', 'financeiro', 'relatorios');
+const contextoGestao = (req, res, next) => req.query.gestao === '1' ? leituraGerencial(req, res, next) : next();
 router.use(authenticate, resolveTenant);
 
-const ehCamareira = (req) => req.user.role === ROLES.CAMAREIRA;
+const ehCamareira = (req) => req.user.role === ROLES.CAMAREIRA && req.query.gestao !== '1';
 
 router.post('/assumir', requireRole(ROLES.CAMAREIRA), asyncHandler(async (req, res) => {
   const result = await svc.assumir(req.empresaId, req.body?.quartoId, req.user);
@@ -25,8 +27,8 @@ router.post('/assumir', requireRole(ROLES.CAMAREIRA), asyncHandler(async (req, r
 router.get('/regras', asyncHandler(async (req, res) => {
   res.json(await operacao.obterConfig(req.empresaId));
 }));
-router.put('/regras', gestao, asyncHandler(async (req, res) => {
-  res.json(await operacao.salvarConfig(req.empresaId, req.body || {}));
+router.put('/regras', requireManagementTab('configuracoes'), asyncHandler(async (req, res) => {
+  res.json(await operacao.salvarConfig(req.empresaId, req.body || {}, req.user));
 }));
 
 // Fotos: corpo = bytes da imagem (Content-Type image/jpeg|png|webp), uma por requisição
@@ -42,24 +44,24 @@ router.delete('/:id/fotos/:fotoId', asyncHandler(async (req, res) => {
 }));
 
 // Abertas (pendente / em andamento)
-router.get('/responsaveis', requireOperationalManager, asyncHandler(async (req, res) => {
+router.get('/responsaveis', requireManagementTab('inicio', 'quartos', 'servicos', 'demandas', 'equipe'), asyncHandler(async (req, res) => {
   res.json(await svc.listarResponsaveis(req.empresaId));
 }));
 
-router.get('/ativas', asyncHandler(async (req, res) => {
+router.get('/ativas', contextoGestao, asyncHandler(async (req, res) => {
   const camareiraId = ehCamareira(req) ? req.user.uid : req.query.camareiraId;
   res.json(await svc.listarAtivas(req.empresaId, { camareiraId }));
 }));
 
 // Histórico: ?de=YYYY-MM-DD&ate=YYYY-MM-DD&status=&camareiraId=&quartoId=&meta=1
-router.get('/', asyncHandler(async (req, res) => {
+router.get('/', contextoGestao, asyncHandler(async (req, res) => {
   const filtros = { ...req.query, meta: req.query.meta === '1' };
   if (ehCamareira(req)) filtros.camareiraId = req.user.uid;
   res.json(await svc.listar(req.empresaId, filtros));
 }));
 
 // Gestor abre uma limpeza manualmente
-router.post('/', requireOperationalManager, asyncHandler(async (req, res) => {
+router.post('/', operacaoGerencial, asyncHandler(async (req, res) => {
   const { quartoId, observacao, servicoId, camareiraId } = req.body || {};
   const r = await svc.solicitar(req.empresaId, {
     quartoId, observacao, servicoId, camareiraId, origem: 'manual', solicitadoPor: req.user.uid, gestaoOperacionalPor: req.user,
@@ -89,21 +91,21 @@ router.post('/:id/solicitar-cancelamento', requireRole(ROLES.CAMAREIRA), asyncHa
   res.json(await svc.solicitarCancelamento(req.empresaId, req.params.id, req.user, req.body || {}));
 }));
 
-router.post('/:id/recusar-cancelamento', gestao, asyncHandler(async (req, res) => {
+router.post('/:id/recusar-cancelamento', requireManagementTab('servicos', 'demandas'), asyncHandler(async (req, res) => {
   res.json(await svc.recusarCancelamento(req.empresaId, req.params.id, req.user));
 }));
 
-router.post('/:id/atribuir', requireOperationalManager, asyncHandler(async (req, res) => {
+router.post('/:id/atribuir', operacaoGerencial, asyncHandler(async (req, res) => {
   res.json(await svc.atribuir(req.empresaId, req.params.id, req.body?.camareiraId, { servicoId: req.body?.servicoId, gestaoOperacionalPor: req.user }));
 }));
 
-router.get('/:id/pagamentos', gestao, asyncHandler(async (req, res) => {
+router.get('/:id/pagamentos', requireManagementTab('financeiro'), asyncHandler(async (req, res) => {
   res.json(await svc.listarPagamentos(req.empresaId, req.params.id));
 }));
 
 // { ids: [...], pago: true|false }
-router.post('/pagamento', gestao, asyncHandler(async (req, res) => {
-  res.json(await svc.marcarPagamento(req.empresaId, req.body?.ids, req.body?.pago, req.user.uid));
+router.post('/pagamento', requireManagementTab('financeiro'), asyncHandler(async (req, res) => {
+  res.json(await svc.marcarPagamento(req.empresaId, req.body?.ids, req.body?.pago, req.user.uid, req.user));
 }));
 
 return router;

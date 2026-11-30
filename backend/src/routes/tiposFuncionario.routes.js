@@ -3,13 +3,14 @@ import { authenticate, requireRole, resolveTenant } from '../middlewares/auth.js
 import { ROLES } from '../config/roles.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as service from '../services/tiposFuncionario.service.js';
-import { requireOperationalManager } from '../services/operationalManagement.service.js';
+import { requireManagementTab } from '../services/operationalManagement.service.js';
 
 const router = Router();
 router.use(authenticate, resolveTenant);
-router.get('/', requireOperationalManager, asyncHandler(async (req, res) => {
+router.get('/', requireManagementTab('equipe', 'demandas', 'quartos', 'servicos', 'financeiro', 'relatorios'), asyncHandler(async (req, res) => {
   const itens = await service.listar(req.empresaId);
-  res.json(req.user.role === ROLES.CAMAREIRA ? itens.filter(tipo => tipo.id === 'camareira') : itens);
+  const restricted = req.user.role === ROLES.CAMAREIRA && !req.user.gestao?.abas?.includes('equipe');
+  res.json(restricted ? itens.filter(tipo => tipo.permissoes?.quartos === true) : itens);
 }));
 router.use(requireRole(ROLES.SUPER_ADMIN, ROLES.GESTOR));
 router.post('/', asyncHandler(async (req, res) => res.status(201).json(await service.criar(req.empresaId, req.body, req.user))));

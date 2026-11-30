@@ -228,9 +228,9 @@ test('production cap is explicit and a partial report never claims complete cove
   assert.deepEqual(result.cobertura.lidos, { quartos: 20_000, areas: 0 }); assert.equal(result.totais.registros, 20_000);
   assert.equal(f.queries.length, 21); assert.equal(f.queries.at(-1).limit, 1);
 });
-test('management route has authentication and role check before resolving tenant; no maid access', async () => {
+test('management report resolves the tenant before checking its delegated report capability', async () => {
   const route = await readFile(new URL('../src/routes/relatorios.routes.js', import.meta.url), 'utf8');
-  assert.match(route, /router\.use\(authenticate, requireRole\(ROLES\.SUPER_ADMIN, ROLES\.GESTOR\), resolveTenant\)/);
+  assert.match(route, /router\.use\(authenticate, resolveTenant, requireManagementTab\('relatorios'\)\)/);
   assert.doesNotMatch(route, /ROLES\.CAMAREIRA/); assert.match(route, /produtividade\(req\.empresaId, req\.query\)/);
   const index = await readFile(new URL('../src/routes/index.js', import.meta.url), 'utf8'); assert.match(index, /router\.use\('\/relatorios', relatorios\)/);
 });

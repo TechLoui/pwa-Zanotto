@@ -4,7 +4,7 @@ import { docToJson } from '../utils/serialize.js';
 import { badRequest,notFound } from '../utils/httpError.js';
 import { validarId } from './demandas.validation.js';
 import { validarRecorrencia,proximaOcorrencia,ocorrenciaVencida } from './recorrencias.validation.js';
-import { prepararConteudoDemanda,avisarDemanda,exigirEscopoDemanda } from './demandas.service.js';
+import { prepararConteudoDemanda,avisarDemanda,exigirEscopoDemanda,filtrarDemandasGestao } from './demandas.service.js';
 import { exigirGestaoOperacional } from './operationalManagement.service.js';
 
 const rules=empresaId=>tenantCollection(empresaId,'demandas_recorrentes');
@@ -12,7 +12,7 @@ const queue=db.collection('demandas_recorrentes_fila');
 const queueId=(empresaId,id)=>createHash('sha256').update(`${empresaId}:${id}`).digest('hex');
 const safe=doc=>{const {perfilCriador,camareiraAdminCriadora,...value}=docToJson(doc);return value;};
 function updateQueue(tx,empresaId,id,rule){const ref=queue.doc(queueId(empresaId,id));if(rule.ativo&&rule.proximaEm)tx.set(ref,{empresaId,recorrenciaId:id,proximaEm:rule.proximaEm,ocorrenciaEm:rule.proximaEm,revisao:rule.revisao||0,tentativas:0});else tx.delete(ref);}
-export async function listarRecorrencias(empresaId,user){user=await exigirGestaoOperacional(empresaId,user);const snapshot=await rules(empresaId).get();let docs=snapshot.docs;if(user.role==='camareira'){const legacy=docs.some(doc=>!doc.data().tipoFuncionarioId),profiles=legacy?await db.collection('usuarios').where('empresaId','==',empresaId).get():null,map=new Map(profiles?.docs.map(doc=>[doc.id,doc.data()])||[]);docs=docs.filter(doc=>(doc.data().tipoFuncionarioId||((map.get(doc.data().camareiraId)?.tipoFuncionarioId)||'camareira'))==='camareira'&&(doc.data().tipoFuncionarioId||map.get(doc.data().camareiraId)?.role==='camareira'));}return docs.map(safe).sort((a,b)=>Number(b.ativo)-Number(a.ativo)||a.titulo.localeCompare(b.titulo,'pt-BR'));}
+export async function listarRecorrencias(empresaId,user){user=await exigirGestaoOperacional(empresaId,user);const snapshot=await rules(empresaId).get();const docs=await filtrarDemandasGestao(empresaId,snapshot.docs,user);return docs.map(safe).sort((a,b)=>Number(b.ativo)-Number(a.ativo)||a.titulo.localeCompare(b.titulo,'pt-BR'));}
 export async function salvarRecorrencia(empresaId,id,input,user,{now=Date.now()}={}){
  const ref=id?rules(empresaId).doc(validarId(id,'Recorrência')):rules(empresaId).doc();
  await db.runTransaction(async tx=>{
@@ -25,7 +25,7 @@ export async function salvarRecorrencia(empresaId,id,input,user,{now=Date.now()}
   // Validate current area/type/recipient in the same transaction, before publishing a schedule.
   const prepared=!patchOnly||data.ativo?await prepararConteudoDemanda(tx,empresaId,data,user,'recorrencia_validacao'):null;
   const next=proximaOcorrencia(data.agenda,Number(now)-1),proximaEm=next==null?null:new Date(next);
-  const rule={...data,tipoFuncionarioId:prepared?.demanda.tipoFuncionarioId||old?.tipoFuncionarioId||data.tipoFuncionarioId,tipoFuncionarioNome:prepared?.demanda.tipoFuncionarioNome||old?.tipoFuncionarioNome||null,ativo:data.ativo&&Boolean(proximaEm),proximaEm,ultimoErro:null,
+  const rule={...data,tipoFuncionarioId:prepared?.demanda.tipoFuncionarioId||old?.tipoFuncionarioId||data.tipoFuncionarioId,tipoFuncionarioNome:prepared?.demanda.tipoFuncionarioNome||old?.tipoFuncionarioNome||null,funcaoOperacional:prepared?.demanda.funcaoOperacional||old?.funcaoOperacional||'geral',ativo:data.ativo&&Boolean(proximaEm),proximaEm,ultimoErro:null,
     criadoPor:old?.criadoPor||user.uid,perfilCriador:user.role,camareiraAdminCriadora:user.camareiraAdmin===true,
     revisao:(old?.revisao||0)+1,atualizadoEm:FieldValue.serverTimestamp(),...(!old?{criadoEm:FieldValue.serverTimestamp()}:{}),
     ...(old?{ultimaOcorrenciaEm:old.ultimaOcorrenciaEm||null}:{}),};
@@ -46,7 +46,7 @@ export async function materializarRecorrencia(empresaId,id,{now=Date.now()}={}){
   if(slot==null||slot<cursor){const patch={proximaEm,ativo:Boolean(next),atualizadoEm:FieldValue.serverTimestamp()};tx.update(ref,patch);updateQueue(tx,empresaId,id,{...patch,revisao:rule.revisao||0});return{criada:false};}
   const occurrenceId='rec_'+createHash('sha256').update(`${id}:${slot}`).digest('hex'),occurrence=tenantCollection(empresaId,'demandas').doc(occurrenceId),exists=await tx.get(occurrence);
   let prepared=null;
-  if(!exists.exists){const actor={uid:rule.criadoPor,role:rule.perfilCriador,camareiraAdmin:rule.camareiraAdminCriadora,gestaoOperacional:rule.camareiraAdminCriadora};prepared=await prepararConteudoDemanda(tx,empresaId,rule,actor,occurrenceId);}
+  if(!exists.exists){const actor={uid:rule.criadoPor,role:rule.perfilCriador,empresaId};prepared=await prepararConteudoDemanda(tx,empresaId,rule,actor,occurrenceId);}
   const patch={proximaEm,ativo:Boolean(next),ultimaOcorrenciaEm:new Date(slot),ultimaDemandaId:occurrenceId,ultimoErro:null,atualizadoEm:FieldValue.serverTimestamp()};
   if(prepared){tx.create(occurrence,{...prepared.demanda,recorrenciaId:id,recorrenciaTitulo:rule.titulo,agendadoPara:new Date(slot)});prepared.gravarFila();}
   tx.update(ref,patch);updateQueue(tx,empresaId,id,{...patch,revisao:rule.revisao||0});

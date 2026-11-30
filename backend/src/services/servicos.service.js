@@ -2,6 +2,7 @@ import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { docToJson } from '../utils/serialize.js';
 import { badRequest, notFound } from '../utils/httpError.js';
 import { NOMES_PADRAO, SERVICO_PADRAO, validarServicoId, validarServico, validarTempoMinimo, validarRegraPrecificacao, servicoSintetico, snapshotServico } from './servicos.validation.js';
+import { exigirAbaGestao } from './operationalManagement.service.js';
 
 const colecao = empresaId => tenantCollection(empresaId, 'servicos');
 const financeiroRef = empresaId => tenantCollection(empresaId, 'config').doc('financeiro');
@@ -18,21 +19,23 @@ export async function listar(empresaId, { publico = false } = {}) {
     : itens.map(item => ({ ...item, liberadoHospede: item.liberadoHospede === true, tempoMinimoMin: item.tempoMinimoMin === undefined ? 0 : validarTempoMinimo(item.tempoMinimoMin) }));
 }
 
-export async function criar(empresaId, dados) {
+export async function criar(empresaId, dados, user) {
   const campos = validarServico(dados);
   const ref = dados.id ? colecao(empresaId).doc(validarServicoId(dados.id)) : colecao(empresaId).doc();
   await db.runTransaction(async tx => {
+    if (user) await exigirAbaGestao(empresaId, user, 'configuracoes', { tx });
     if ((await tx.get(ref)).exists) throw badRequest('Serviço já cadastrado');
     tx.create(ref, { ...campos, criadoEm: FieldValue.serverTimestamp(), atualizadoEm: FieldValue.serverTimestamp() });
   });
   return { ...docToJson(await ref.get()), sintetico: false };
 }
 
-export async function atualizar(empresaId, id, dados) {
+export async function atualizar(empresaId, id, dados, user) {
   validarServicoId(id);
   const campos = validarServico(dados, { parcial: true });
   const ref = colecao(empresaId).doc(id);
   await db.runTransaction(async tx => {
+    if (user) await exigirAbaGestao(empresaId, user, 'configuracoes', { tx });
     const doc = await tx.get(ref);
     if (!doc.exists && !Object.hasOwn(NOMES_PADRAO, id)) throw notFound('Serviço não encontrado');
     let base = {};

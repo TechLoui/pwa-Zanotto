@@ -29,9 +29,8 @@ import { camposInicioComTempo, comRelogioExecucao, exigirTempoParaConcluir } fro
 import { prepararInicioExecucao, prepararFimExecucao, prepararFocoTrabalho, prepararEntradaFila } from './execucaoAtiva.service.js';
 import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamento as registrarRecusaCancelamento, encerrarPedidoCancelamento, prepararCancelamentoDireto } from './cancelamento.service.js';
 import { abrirEspera, preservarEspera, confirmarCheckoutEspera } from './esperaLimpeza.js';
-import { exigirPermissaoOperacional, obter as obterTipoFuncionario } from './tiposFuncionario.service.js';
-import { TIPO_CAMAREIRA } from './tiposFuncionario.validation.js';
-import { exigirGestaoOperacional } from './operationalManagement.service.js';
+import { exigirPermissaoOperacional, anexarTipos } from './tiposFuncionario.service.js';
+import { exigirGestaoOperacional, exigirAbaGestao } from './operationalManagement.service.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -159,7 +158,7 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
   const novaRef = chaveUnica ? limpezas(empresaId).doc(chaveUnica) : limpezas(empresaId).doc();
 
   const resultado = await db.runTransaction(async (tx) => {
-    if (gestaoOperacionalPor) await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx });
+    if (gestaoOperacionalPor) await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx, aba: ['quartos', 'demandas'] });
     const quartoDoc = await tx.get(quartoRef);
     if (!quartoDoc.exists) throw notFound('Quarto não encontrado');
     const quarto = { id: quartoDoc.id, ...quartoDoc.data() };
@@ -234,9 +233,8 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
 
 /** One scoped read per source; availability never queries the PMS or sends messages. */
 export async function listarResponsaveis(empresaId) {
-  const [profiles, tipo, cleanings, demands] = await Promise.all([
+  const [profiles, cleanings, demands] = await Promise.all([
     db.collection('usuarios').where('empresaId', '==', empresaId).get(),
-    obterTipoFuncionario(empresaId, TIPO_CAMAREIRA),
     limpezas(empresaId).where('status', 'in', [STATUS.PENDENTE, STATUS.EM_ANDAMENTO]).get(),
     tenantCollection(empresaId, 'demandas').where('status', 'in', [STATUS.PENDENTE, STATUS.EM_ANDAMENTO]).get(),
   ]);
@@ -244,19 +242,17 @@ export async function listarResponsaveis(empresaId) {
     ...cleanings.docs.map(doc => ({ ...doc.data(), tipo: 'limpeza', id: doc.id })),
     ...demands.docs.map(doc => ({ ...doc.data(), tipo: 'demanda', id: doc.id })),
   ];
-  const itens = tipo.ativo ? profiles.docs.filter(doc => {
-    const user = doc.data();
-    return user.role === ROLES.CAMAREIRA && user.ativo === true && (user.tipoFuncionarioId ?? TIPO_CAMAREIRA) === TIPO_CAMAREIRA;
-  }).map(doc => {
-    const user = doc.data(), owned = work.filter(item => item.camareiraId === doc.id);
+  const typed = await anexarTipos(empresaId, profiles.docs.map(doc => ({ uid: doc.id, ...doc.data() })));
+  const itens = typed.filter(user => user.role === ROLES.CAMAREIRA && user.ativo === true && user.permissoesOperacionais?.quartos === true).map(user => {
+    const owned = work.filter(item => item.camareiraId === user.uid);
     const running = owned.filter(item => item.status === STATUS.EM_ANDAMENTO)
       .sort((a, b) => (a.iniciadoEm?.toMillis?.() || 0) - (b.iniciadoEm?.toMillis?.() || 0) || a.id.localeCompare(b.id))[0];
-    return { uid: doc.id, nome: user.nome || 'Camareira', status: running ? 'em_atendimento' : 'livre',
+    return { uid: user.uid, nome: user.nome || 'Camareira', status: running ? 'em_atendimento' : 'livre',
       pendentes: owned.filter(item => item.status === STATUS.PENDENTE).length,
       emAtendimento: running ? { tipo: running.tipo, id: running.id,
         servicoNome: running.servicoNome || running.titulo || 'Limpeza',
         local: running.tipo === 'limpeza' ? running.quartoNumero || null : running.local || running.areaNome || null } : null };
-  }).sort((a, b) => Number(a.status !== 'livre') - Number(b.status !== 'livre') || a.nome.localeCompare(b.nome, 'pt-BR')) : [];
+  }).sort((a, b) => Number(a.status !== 'livre') - Number(b.status !== 'livre') || a.nome.localeCompare(b.nome, 'pt-BR'));
   return { itens, atualizadoEm: new Date().toISOString() };
 }
 
@@ -582,7 +578,7 @@ async function cancelarPelaResponsavel(empresaId, id, user, motivo) {
     const quarto = quartoDoc.exists ? { id: quartoDoc.id, ...quartoDoc.data() } : null;
     const pedidoRef = atual.pedidoQuartoId ? tenantCollection(empresaId, 'pedidos_quarto').doc(atual.pedidoQuartoId) : null;
     const pedidoDoc = pedidoRef ? await tx.get(pedidoRef) : null;
-    const gravarFim = await prepararFimExecucao(tx, empresaId, user.uid, { tipo: 'limpeza', id }, atual.execucaoRevisao);
+    const gravarFim = await prepararFimExecucao(tx, empresaId, atual.camareiraId, { tipo: 'limpeza', id }, atual.execucaoRevisao);
     const pertenceAoQuarto = quarto?.limpezaAtivaId === id;
     const soPreparada = pedidoSomentePreparado(atual);
     const precisaSincronizar = Boolean(pertenceAoQuarto && quarto.artaxId && !soPreparada);
@@ -594,7 +590,7 @@ async function cancelarPelaResponsavel(empresaId, id, user, motivo) {
         esperaLimpeza: soPreparada && quarto.statusLimpeza === STATUS_APP.LIMPO ? null : preservarEspera(quarto, atual),
         artaxPendenteLimpezaId: precisaSincronizar ? id : quarto.artaxPendenteLimpezaId === id ? null : quarto.artaxPendenteLimpezaId || null });
     }
-    if (pedidoDoc?.exists && pedidoDoc.data().limpezaId === id && pedidoDoc.data().camareiraId === user.uid) {
+    if (pedidoDoc?.exists && pedidoDoc.data().limpezaId === id && pedidoDoc.data().camareiraId === atual.camareiraId) {
       tx.update(pedidoRef, { status: 'cancelado', canceladoEm: patch.canceladoEm, canceladoPor: user.uid,
         proximoLembreteEm: null, proximaExpiracaoEm: null, filaAgendadoPara: null, filaCamareiraId: null,
         lembreteStatus: pedidoDoc.data().lembreteStatus === 'enviado' ? 'enviado' : 'cancelado' });
@@ -629,7 +625,7 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId, gestaoOp
   }
   const ref = limpezas(empresaId).doc(id);
   const l = await db.runTransaction(async (tx) => {
-    if (gestaoOperacionalPor) await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx });
+    if (gestaoOperacionalPor) await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx, aba: ['quartos', 'demandas'] });
     const doc = await tx.get(ref);
     if (!doc.exists) throw notFound('Limpeza não encontrada');
     const atual = doc.data();
@@ -662,7 +658,7 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId, gestaoOp
 // do limite de 500 gravações do Firestore, inclusive na reversão de pagamento.
 export const MAX_LOTE_PAGAMENTOS = 200;
 
-export async function marcarPagamento(empresaId, ids, pago, autorId) {
+export async function marcarPagamento(empresaId, ids, pago, autorId, user) {
   if (!Array.isArray(ids) || !ids.length) throw badRequest('Informe as limpezas');
   if (ids.length > MAX_LOTE_PAGAMENTOS) throw badRequest(`Selecione no máximo ${MAX_LOTE_PAGAMENTOS} limpezas por pagamento`);
   if (typeof pago !== 'boolean') throw badRequest('Informe pago como verdadeiro ou falso');
@@ -676,6 +672,7 @@ export async function marcarPagamento(empresaId, ids, pago, autorId) {
   });
 
   return db.runTransaction(async tx => {
+    if (user) await exigirAbaGestao(empresaId, user, 'financeiro', { tx });
     const docs = await tx.getAll(...itens.map(item => item.ref));
     // Valide o lote inteiro antes de escrever: um item inválido não pode deixar
     // pagamentos parcialmente aplicados ou eventos sem a atualização da limpeza.

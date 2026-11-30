@@ -3,6 +3,7 @@ import { docToJson, toJson, inicioDoDia, fimDoDia } from '../utils/serialize.js'
 import { badRequest, notFound } from '../utils/httpError.js';
 import { validarValor, validarValoresPorTipo, normalizarServicoLimpeza, valorDoServico } from './servicos.validation.js';
 import { AVULSAS_SERVICO_ID, registroAvulsoFinanceiro, validarItensPagamento, validarFiltrosFinanceiro, valorHistoricoCentavos } from './financeiro.registros.js';
+import { exigirAbaGestao } from './operationalManagement.service.js';
 
 const configRef = (empresaId) => tenantCollection(empresaId, 'config').doc('financeiro');
 
@@ -17,11 +18,12 @@ export async function obterConfig(empresaId) {
     ...(c.valoresPorSuite !== undefined ? { valoresPorSuite: c.valoresPorSuite } : {}) };
 }
 
-export async function salvarConfig(empresaId, { valorPadrao, valoresPorTipo }) {
+export async function salvarConfig(empresaId, { valorPadrao, valoresPorTipo }, user) {
   const patch = { atualizadoEm: FieldValue.serverTimestamp() };
   if (valorPadrao !== undefined) patch.valorPadrao = validarValor(valorPadrao);
   if (valoresPorTipo !== undefined) patch.valoresPorTipo = validarValoresPorTipo(valoresPorTipo);
   await db.runTransaction(async tx => {
+    if (user) await exigirAbaGestao(empresaId, user, 'configuracoes', { tx });
     const ref = tenantCollection(empresaId, 'servicos').doc('limpeza');
     const [servico, config] = await Promise.all([tx.get(ref), tx.get(configRef(empresaId))]);
     tx.set(configRef(empresaId), { ...(config.data() || {}), ...patch });
@@ -132,12 +134,13 @@ export async function meusLancamentos(empresaId, camareiraId, filtros = {}) {
 }
 
 /** A mixed payment batch is atomic: validate every item before writing any event. */
-export async function marcarPagamentoRegistros(empresaId, itens, pago, autorId) {
+export async function marcarPagamentoRegistros(empresaId, itens, pago, autorId, user) {
   const selection = validarItensPagamento(itens, pago, autorId).map(item => {
     const ref = tenantCollection(empresaId, item.tipo === 'demanda' ? 'demandas' : 'limpezas').doc(item.id);
     return { ...item, ref, event: ref.collection('pagamentos').doc() };
   });
   return db.runTransaction(async tx => {
+    if (user) await exigirAbaGestao(empresaId, user, 'financeiro', { tx });
     const docs = await tx.getAll(...selection.map(item => item.ref));
     docs.forEach((doc, index) => {
       if (!doc.exists) throw notFound('Registro não encontrado');

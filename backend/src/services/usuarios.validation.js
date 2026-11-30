@@ -2,11 +2,8 @@ import { badRequest } from '../utils/httpError.js';
 
 export function validarCamareiraAdmin(value, usuario) {
   if (value !== undefined && typeof value !== 'boolean') throw badRequest('Camareira Adm deve ser verdadeiro ou falso');
-  if (value === true && (usuario.role !== 'camareira' || usuario.ativo !== true
-    || (usuario.tipoFuncionarioId ?? 'camareira') !== 'camareira')) {
-    throw badRequest('Camareira Adm está disponível somente para camareiras ativas');
-  }
-  return value === true;
+  if (value === true) throw badRequest('Configure a gestão e suas abas no tipo de funcionário');
+  return false;
 }
 
 /** Validate before Auth or Firestore mutations, including partial profile edits. */

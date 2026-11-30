@@ -8,6 +8,7 @@ import { listar as listarServicos, resolverSnapshot } from './servicos.service.j
 import { prepararPedidoQuarto, iniciarPedidoQuarto, buscar as buscarLimpeza, cancelar as cancelarLimpeza } from './limpezas.service.js';
 import { configAtual, validarConfig, validarId, validarAgendamento, normalizarIdentificador, PEDIDO_STATUS as S, ATIVOS, FUSO } from './servicoQuarto.validation.js';
 import { exigirPermissaoOperacional } from './tiposFuncionario.service.js';
+import { exigirAbaGestao } from './operationalManagement.service.js';
 
 const hash = value => createHash('sha256').update(String(value)).digest('hex');
 const toMillis = value => value?.toMillis?.() ?? (value ? new Date(value).getTime() : NaN);
@@ -28,8 +29,9 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
   const attempts = new Map();
   const rawConfig = async id => (await configRef(id).get()).data() || {};
   const obterConfig = async id => ({ ...configAtual(await rawConfig(id)), maxPedidosAtivosPorQuarto: 3 });
-  async function salvarConfig(id, input) {
+  async function salvarConfig(id, input, user) {
     await db.runTransaction(async tx => {
+      if (user) await exigirAbaGestao(id, user, 'servico_quarto', { tx });
       const old = await tx.get(configRef(id));
       tx.set(configRef(id), { ...validarConfig(input, old.data()), atualizadoEm: FieldValue.serverTimestamp() });
     });
@@ -242,9 +244,10 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
   }
   async function cancelar(empresaId, id, user) {
     validarId(id, 'Pedido');
-    if (![ROLES.SUPER_ADMIN, ROLES.GESTOR].includes(user.role)) throw forbidden();
+    user = await exigirAbaGestao(empresaId, user, 'servico_quarto');
     const ref = pedidos(empresaId).doc(id);
     const limpezaId = await db.runTransaction(async tx => {
+      await exigirAbaGestao(empresaId, user, 'servico_quarto', { tx });
       const doc = await tx.get(ref); if (!doc.exists) throw notFound('Pedido não encontrado');
       if (doc.data().status === S.CANCELADO) return null;
       // Re-read the link in this transaction: preparation may have committed

@@ -37,7 +37,7 @@ test('tipos de funcionário mantêm autorização, vínculos válidos e compatib
   let gardener, employee, employeeEmail;
   await t.test('fallback legado é somente leitura e CRUD exige gestão', async () => {
     const result = await api(manager, 'GET', '/tipos-funcionario'); assert.equal(result.status, 200);
-    assert.deepEqual(result.body, [{ id: 'camareira', nome: 'Camareira', ativo: true, sistema: true, permissoes: { quartos: true, servicoQuarto: true } }]);
+    assert.deepEqual(result.body, [{ id: 'camareira', nome: 'Camareira', ativo: true, sistema: true, funcaoOperacional: 'camareira', gestao: { ativa: false, abas: [] }, permissoes: { quartos: true, servicoQuarto: true } }]);
     assert.equal((await tenant.collection('tipos_funcionario').get()).size, 0);
     assert.equal((await api(maid, 'GET', '/tipos-funcionario')).status, 403);
     assert.equal((await api(maid, 'POST', '/tipos-funcionario', { nome: 'Jardineiro' })).status, 403);

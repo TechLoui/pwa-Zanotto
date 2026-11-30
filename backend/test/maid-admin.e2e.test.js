@@ -19,8 +19,11 @@ test('Camareira Adm gerencia a operação sem ganhar acessos de administração 
   const suffix = randomUUID(), tenant = db.collection('empresas').doc('maid-admin-' + suffix), other = db.collection('empresas').doc('maid-admin-other-' + suffix), users = [];
   await Promise.all([tenant.set({ nome: 'Maid admin fixture', ativo: true }), other.set({ nome: 'Other fixture', ativo: true }),
     tenant.collection('tipos_funcionario').doc('jardineiro').set({ nome: 'Jardineiro', ativo: true }),
-    tenant.collection('servicos').doc('limpeza').set({ nome: 'Limpeza', ativo: true, valorPadrao: 6, tempoMinimoMin: 5 })]);
+    tenant.collection('servicos').doc('limpeza').set({ nome: 'Limpeza', ativo: true, valorPadrao: 6, tempoMinimoMin: 5 }),
+    tenant.collection('tipos_funcionario').doc('governanta').set({ nome: 'Governanta', ativo: true, funcaoOperacional: 'camareira', gestao: { ativa: true, abas: ['demandas','quartos'] } }),
+    other.collection('tipos_funcionario').doc('governanta').set({ nome: 'Governanta', ativo: true, funcaoOperacional: 'camareira', gestao: { ativa: true, abas: ['demandas','quartos'] } })]);
   async function actor(nome, { role = 'camareira', empresaId = tenant.id, ativo = true, tipoFuncionarioId = 'camareira', camareiraAdmin = false, forgedClaim = false } = {}) {
+    if (camareiraAdmin && tipoFuncionarioId === 'camareira') tipoFuncionarioId = 'governanta';
     const email = randomUUID() + '@maid-admin.test', senha = 'maid-admin-fixture'; const user = await auth.createUser({ email, password: senha }); users.push(user.uid);
     await auth.setCustomUserClaims(user.uid, { role, empresaId, ...(forgedClaim ? { camareiraAdmin: true, gestaoOperacional: true } : {}) });
     await db.collection('usuarios').doc(user.uid).set({ nome, email, telefone: '+5561999991111', role, empresaId, ativo, tipoFuncionarioId, camareiraAdmin });
@@ -49,7 +52,8 @@ test('Camareira Adm gerencia a operação sem ganhar acessos de administração 
     assert.equal((await api(gardener, 'GET', '/auth/me')).body.usuario.camareiraAdmin, false);
   });
   await t.test('permissão não dá finanças, integrações, configuração geral ou criação de usuários', async () => {
-    for (const path of ['/financeiro/config', '/integracoes/artax/monitoramento', '/whatsapp/estado', '/usuarios']) assert.equal((await api(privileged, 'GET', path)).status, 403, path);
+    for (const path of ['/financeiro/config', '/integracoes/artax/monitoramento', '/whatsapp/estado']) assert.equal((await api(privileged, 'GET', path)).status, 403, path);
+    const support = await api(privileged, 'GET', '/usuarios'); assert.equal(support.status, 200); support.body.forEach(person => { assert.equal(person.email, undefined); assert.equal(person.telefone, undefined); });
     assert.equal((await api(privileged, 'PATCH', `/usuarios/${maid.uid}`, { camareiraAdmin: true })).status, 403);
     assert.equal((await api(privileged, 'POST', '/usuarios', { nome: 'Intrusão', email: 'blocked@test.invalid', senha: 'blocked', role: 'gestor' })).status, 403);
     assert.equal((await api(privileged, 'PUT', '/limpezas/regras', { minFotosConclusao: 0 })).status, 403);
@@ -58,7 +62,7 @@ test('Camareira Adm gerencia a operação sem ganhar acessos de administração 
   });
   await t.test('Admin pode cadastrar área e direcionar quarto para outra camareira sem iniciar', async () => {
     assert.equal((await api(privileged, 'GET', '/servicos')).status, 200);
-    assert.equal((await api(privileged, 'GET', '/tipos-funcionario')).body.length, 1);
+    assert.equal((await api(privileged, 'GET', '/tipos-funcionario')).body.length, 2);
     assert.equal((await api(privileged, 'POST', '/areas', { nome: 'Área local', tempoMinimoMin: 5 })).status, 201);
     await room('401'); const created = await api(privileged, 'POST', '/limpezas', { quartoId: '401', servicoId: 'limpeza', camareiraId: maid.uid });
     assert.equal(created.status, 201); assert.equal(created.body.limpeza.camareiraId, maid.uid); assert.equal(created.body.limpeza.status, 'pendente'); assert.equal(created.body.limpeza.iniciadoEm, null);
@@ -67,10 +71,12 @@ test('Camareira Adm gerencia a operação sem ganhar acessos de administração 
   await t.test('só gestão concede, e revogação ou troca de tipo vale com token anterior', async () => {
     assert.equal((await api(maid, 'PATCH', `/usuarios/${maid.uid}`, { camareiraAdmin: true })).status, 403);
     assert.equal((await api(manager, 'PATCH', `/usuarios/${maid.uid}`, { camareiraAdmin: 'on' })).status, 400);
-    assert.equal((await api(manager, 'PATCH', `/usuarios/${maid.uid}`, { camareiraAdmin: true })).status, 200);
+    assert.equal((await api(manager, 'PATCH', `/usuarios/${maid.uid}`, { camareiraAdmin: true })).status, 400);
+    assert.equal((await api(manager, 'PATCH', `/usuarios/${maid.uid}`, { tipoFuncionarioId: 'governanta' })).status, 200);
     assert.equal((await api(maid, 'GET', '/usuarios/operacionais')).status, 200);
-    assert.equal((await api(manager, 'PATCH', `/usuarios/${maid.uid}`, { camareiraAdmin: false })).status, 200);
+    assert.equal((await api(manager, 'PATCH', '/tipos-funcionario/governanta', { gestao: { ativa: false, abas: [] } })).status, 200);
     assert.equal((await api(maid, 'GET', '/usuarios/operacionais')).status, 403);
+    assert.equal((await api(manager, 'PATCH', '/tipos-funcionario/governanta', { gestao: { ativa: true, abas: ['demandas','quartos'] } })).status, 200);
     assert.equal((await api(manager, 'PATCH', `/usuarios/${privileged.uid}`, { tipoFuncionarioId: 'jardineiro' })).status, 200);
     assert.equal((await api(privileged, 'GET', '/auth/me')).body.usuario.camareiraAdmin, false);
     assert.equal((await api(privileged, 'GET', '/servicos')).status, 403);

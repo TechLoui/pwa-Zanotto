@@ -1,8 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import{validarContatoPessoa,validarCamareiraAdmin}from'../src/services/usuarios.validation.js';
 
-test('Camareira Adm is an explicit boolean permission only for active Camareiras',()=>{
+test('individual Camareira Adm input never grants type management',()=>{
  const profile={role:'camareira',ativo:true,tipoFuncionarioId:'camareira'};
- assert.equal(validarCamareiraAdmin(true,profile),true);assert.equal(validarCamareiraAdmin(undefined,profile),false);
+ assert.throws(()=>validarCamareiraAdmin(true,profile),error=>error.status===400);assert.equal(validarCamareiraAdmin(undefined,profile),false);
  for(const value of ['true','on',1,null,{},[]])assert.throws(()=>validarCamareiraAdmin(value,profile),error=>error.status===400);
  for(const patch of [{role:'gestor'},{ativo:false},{tipoFuncionarioId:'jardineiro'}])assert.throws(()=>validarCamareiraAdmin(true,{...profile,...patch}),error=>error.status===400);
  assert.equal(validarCamareiraAdmin(false,{...profile,ativo:false}),false);

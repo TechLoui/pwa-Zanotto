@@ -2,6 +2,8 @@
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { ROLES } from '../config/roles.js';
 import { badRequest, forbidden, notFound } from '../utils/httpError.js';
+import { exigirAbaGestao } from './operationalManagement.service.js';
+import { obter as obterTipoFuncionario } from './tiposFuncionario.service.js';
 
 const abertas = ['pendente', 'em_andamento'];
 function refServico(empresaId, colecao, id) {
@@ -21,7 +23,15 @@ export async function prepararCancelamentoDireto(tx, empresaId, colecao, id, use
   if (![ROLES.CAMAREIRA, ROLES.GESTOR, ROLES.SUPER_ADMIN].includes(user?.role)) throw forbidden();
   let justificativa = null;
   if (user.role === ROLES.CAMAREIRA) {
-    if (atual.camareiraId !== user.uid) throw forbidden('Este serviço não está atribuído a você');
+    if (atual.camareiraId !== user.uid) {
+      await exigirAbaGestao(empresaId, user, colecao === 'demandas' ? 'demandas' : ['servicos', 'quartos', 'demandas', 'servico_quarto'], { tx });
+      if (colecao === 'demandas' && atual.funcaoOperacional !== 'camareira') {
+        let tipoId = atual.tipoFuncionarioId;
+        if (!tipoId && atual.camareiraId) { const profile = await tx.get(db.collection('usuarios').doc(atual.camareiraId)); if (profile.data()?.empresaId === empresaId) tipoId = profile.data().tipoFuncionarioId ?? 'camareira'; }
+        if (!tipoId || (await obterTipoFuncionario(empresaId, tipoId, { tx })).permissoes.quartos !== true) throw forbidden('A gestão delegada só pode cancelar demandas de camareiras');
+      }
+      return { canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid, ...(typeof motivo === 'string' && motivo.trim() ? { motivoCancelamento: motivo.trim().slice(0,1000) } : {}) };
+    }
     if (typeof motivo !== 'string' || !motivo.trim() || motivo.trim().length > 1000) throw badRequest('Informe a justificativa do cancelamento com até 1000 caracteres');
     justificativa = motivo.trim();
     const profile = await tx.get(db.collection('usuarios').doc(user.uid)), pessoa = profile.data();
@@ -49,12 +59,18 @@ export async function solicitarCancelamento(empresaId, colecao, id, user, motivo
   });
 }
 export async function recusarCancelamento(empresaId, colecao, id, user) {
-  if (![ROLES.GESTOR, ROLES.SUPER_ADMIN].includes(user?.role)) throw forbidden();
+  user = await exigirAbaGestao(empresaId, user, colecao === 'demandas' ? 'demandas' : 'servicos');
   const ref = refServico(empresaId, colecao, id);
   await db.runTransaction(async tx => {
+    await exigirAbaGestao(empresaId, user, colecao === 'demandas' ? 'demandas' : 'servicos', { tx });
     const doc = await tx.get(ref);
     if (!doc.exists) throw notFound('Serviço não encontrado');
     const atual = doc.data();
+    if (user.role === ROLES.CAMAREIRA && colecao === 'demandas' && atual.funcaoOperacional !== 'camareira') {
+      let tipoId = atual.tipoFuncionarioId;
+      if (!tipoId && atual.camareiraId) { const profile = await tx.get(db.collection('usuarios').doc(atual.camareiraId)); if (profile.data()?.empresaId === empresaId) tipoId = profile.data().tipoFuncionarioId ?? 'camareira'; }
+      if (!tipoId || (await obterTipoFuncionario(empresaId, tipoId, { tx })).permissoes.quartos !== true) throw forbidden('A gestão delegada só pode revisar demandas de camareiras');
+    }
     if (atual.pedidoCancelamento?.status === 'recusado') return;
     if (!abertas.includes(atual.status) || atual.pedidoCancelamento?.status !== 'pendente') throw badRequest('Não há pedido de cancelamento pendente');
     tx.update(ref, encerrarPedidoCancelamento(atual, user, 'recusado'));

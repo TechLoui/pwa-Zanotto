@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto';
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { badRequest, forbidden, notFound, HttpError } from '../utils/httpError.js';
 import { ROLES } from '../config/roles.js';
-import { TIPO_CAMAREIRA, tipoLegado, validarTipoFuncionario, validarTipoFuncionarioId, tipoIdDoUsuario, isOperational, comTipoFuncionario } from './tiposFuncionario.validation.js';
+import { TIPO_CAMAREIRA, tipoLegado, validarTipoFuncionario, validarTipoFuncionarioId, tipoIdDoUsuario, isOperational, comTipoFuncionario, normalizarGestao, funcaoDoTipo } from './tiposFuncionario.validation.js';
 
 const collection = empresaId => tenantCollection(empresaId, 'tipos_funcionario');
 const names = empresaId => tenantCollection(empresaId, 'tipos_funcionario_nomes');
 const normalized = nome => nome.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('pt-BR').replace(/\s+/g, ' ').trim();
 const nameKey = nome => createHash('sha256').update(normalized(nome)).digest('hex');
-const dto = (id, data) => ({ id, nome: data.nome, ativo: data.ativo === true, sistema: id === TIPO_CAMAREIRA,
-  permissoes: { quartos: id === TIPO_CAMAREIRA, servicoQuarto: id === TIPO_CAMAREIRA } });
+const dto = (id, data) => { const funcaoOperacional = funcaoDoTipo({ ...data, id }); return { id, nome: data.nome, ativo: data.ativo === true, sistema: id === TIPO_CAMAREIRA,
+  funcaoOperacional, gestao: normalizarGestao(data.gestao), permissoes: { quartos: funcaoOperacional === 'camareira', servicoQuarto: funcaoOperacional === 'camareira' } }; };
 
 export async function listar(empresaId) {
   const snapshot = await collection(empresaId).get(), rows = new Map([[TIPO_CAMAREIRA, tipoLegado()]]);

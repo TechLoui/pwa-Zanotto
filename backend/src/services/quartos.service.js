@@ -5,6 +5,7 @@ import { badRequest, notFound, forbidden } from '../utils/httpError.js';
 import { STATUS_APP } from './artax/adapter.js';
 import { esperaDoQuarto, abrirEspera } from './esperaLimpeza.js';
 import { checkinDoSnapshot, compararNumeroQuarto } from './proximosCheckins.js';
+import { exigirAbaGestao } from './operationalManagement.service.js';
 
 const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
 // Índice global token -> quarto, usado pela página pública do QR Code
@@ -88,7 +89,7 @@ async function novoQr(empresaId, quartoId, batch) {
   return token;
 }
 
-export async function criar(empresaId, { numero, nome, tipo, artaxId }, docId) {
+export async function criar(empresaId, { numero, nome, tipo, artaxId }, docId, user) {
   if (!numero) throw badRequest('numero é obrigatório');
   const ref = docId ? quartos(empresaId).doc(docId) : quartos(empresaId).doc();
   const batch = db.batch();
@@ -107,11 +108,18 @@ export async function criar(empresaId, { numero, nome, tipo, artaxId }, docId) {
     ativo: true,
     criadoEm: FieldValue.serverTimestamp(),
   });
-  await batch.commit();
+  if (user) {
+    await db.runTransaction(async tx => {
+      await exigirAbaGestao(empresaId, user, 'quartos', { tx });
+      tx.set(qrcodes().doc(qrToken), { empresaId, quartoId: ref.id, criadoEm: FieldValue.serverTimestamp() });
+      tx.set(ref, { numero: String(numero), nome: nome || null, tipo: tipo || null, artaxId: artaxId || null, statusArtax: null,
+        statusLimpeza: STATUS_APP.LIMPO, limpezaAtivaId: null, limpezaRevisao: 0, artaxPendenteLimpezaId: null, qrToken, ativo: true, criadoEm: FieldValue.serverTimestamp() });
+    });
+  } else await batch.commit();
   return buscar(empresaId, ref.id);
 }
 
-export async function atualizar(empresaId, quartoId, { numero, nome, tipo, ativo }) {
+export async function atualizar(empresaId, quartoId, { numero, nome, tipo, ativo }, user) {
   const ref = quartos(empresaId).doc(quartoId);
   if (!(await ref.get()).exists) throw notFound('Quarto não encontrado');
   const patch = { atualizadoEm: FieldValue.serverTimestamp() };
@@ -119,18 +127,31 @@ export async function atualizar(empresaId, quartoId, { numero, nome, tipo, ativo
   if (nome !== undefined) patch.nome = nome || null;
   if (tipo !== undefined) patch.tipo = tipo || null;
   if (ativo !== undefined) patch.ativo = Boolean(ativo);
-  await ref.update(patch);
+  await db.runTransaction(async tx => {
+    if (user) await exigirAbaGestao(empresaId, user, 'quartos', { tx });
+    if (!(await tx.get(ref)).exists) throw notFound('Quarto não encontrado');
+    tx.update(ref, patch);
+  });
   return buscar(empresaId, quartoId);
 }
 
 /** Invalida o QR antigo (ex.: plaquinha extraviada) e gera outro. */
-export async function regenerarQr(empresaId, quartoId) {
+export async function regenerarQr(empresaId, quartoId, user) {
   const quarto = await buscar(empresaId, quartoId);
   const batch = db.batch();
   if (quarto.qrToken) batch.delete(qrcodes().doc(quarto.qrToken));
   const qrToken = await novoQr(empresaId, quartoId, batch);
   batch.update(quartos(empresaId).doc(quartoId), { qrToken });
-  await batch.commit();
+  if (user) {
+    await db.runTransaction(async tx => {
+      await exigirAbaGestao(empresaId, user, 'servico_quarto', { tx });
+      const current = await tx.get(quartos(empresaId).doc(quartoId));
+      if (!current.exists) throw notFound('Quarto não encontrado');
+      if (current.data().qrToken) tx.delete(qrcodes().doc(current.data().qrToken));
+      tx.set(qrcodes().doc(qrToken), { empresaId, quartoId, criadoEm: FieldValue.serverTimestamp() });
+      tx.update(quartos(empresaId).doc(quartoId), { qrToken });
+    });
+  } else await batch.commit();
   return { ...quarto, qrToken };
 }
 

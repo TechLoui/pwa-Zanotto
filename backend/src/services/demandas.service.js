@@ -7,8 +7,8 @@ import { docToJson } from '../utils/serialize.js';
 import { badRequest, forbidden, notFound, HttpError } from '../utils/httpError.js';
 import { camposInicioComTempo, comRelogioExecucao, exigirTempoParaConcluir } from './tempoExecucao.js';
 import { validarTempoMinimo, validarValor } from './servicos.validation.js';
-import { exigirPermissaoOperacional, obter as obterTipoFuncionario } from './tiposFuncionario.service.js';
-import { exigirGestaoOperacional, assertOperationalTarget } from './operationalManagement.service.js';
+import { exigirPermissaoOperacional, obter as obterTipoFuncionario, listar as listarTipos } from './tiposFuncionario.service.js';
+import { exigirGestaoOperacional, exigirAbaGestao, assertOperationalTarget } from './operationalManagement.service.js';
 import { enviarMensagemModelo } from './notificacao.service.js';
 import { contextoDemandaDirecionada } from './whatsapp/contextos.js';
 import { ABERTAS, validarDemanda, validarId, validarFiltros, texto } from './demandas.validation.js';
@@ -22,10 +22,18 @@ const gestao = user => [ROLES.GESTOR,ROLES.SUPER_ADMIN].includes(user?.role) || 
 function exigirGestao(user) { if (!gestao(user)) throw forbidden(); }
 const limitedManager=user=>user?.role===ROLES.CAMAREIRA&&user.gestaoOperacional===true;
 const recordType=(record,profile)=>record.tipoFuncionarioId||(profile?.role===ROLES.CAMAREIRA?profile.tipoFuncionarioId||'camareira':null);
+export async function filtrarDemandasGestao(empresaId, docs, user) {
+  if (!limitedManager(user)) return docs;
+  const [types, profiles] = await Promise.all([listarTipos(empresaId), docs.some(doc => !doc.data().tipoFuncionarioId) ? db.collection('usuarios').where('empresaId', '==', empresaId).get() : null]);
+  const catalog = new Map(types.map(tipo => [tipo.id, tipo])), people = new Map(profiles?.docs.map(doc => [doc.id, doc.data()]) || []);
+  return docs.filter(doc => { const value = doc.data(); return value.funcaoOperacional === 'camareira' || catalog.get(recordType(value, people.get(value.camareiraId)))?.permissoes.quartos === true; });
+}
 export async function exigirEscopoDemanda(tx,empresaId,record,user){
   if(!limitedManager(user))return;
   let profile=null;if(!record.tipoFuncionarioId&&record.camareiraId){const ref=db.collection('usuarios').doc(record.camareiraId),snapshot=await(tx?tx.get(ref):ref.get());profile=snapshot.data();if(profile?.empresaId!==empresaId)profile=null;}
-  if(recordType(record,profile)!=='camareira')throw forbidden('Camareira Adm só pode gerenciar demandas de camareiras');
+  const id = recordType(record, profile);
+  const tipo = id ? await obterTipoFuncionario(empresaId, id, { tx }) : null;
+  if(record.funcaoOperacional !== 'camareira' && tipo?.permissoes.quartos !== true)throw forbidden('A gestão delegada só pode gerenciar demandas de camareiras');
 }
 
 /** Cache each area's current preview per response; execution keeps its applied rule. */
@@ -80,6 +88,7 @@ export async function avisarDemanda(empresaId,id,camareira,demanda,versao) {
 }
 
 export async function buscar(empresaId,id,user) {
+  if (limitedManager(user)) user = await exigirAbaGestao(empresaId, user, ['inicio', 'demandas', 'servicos', 'financeiro', 'relatorios']);
   const doc = await demandaRef(empresaId,id).get();
   if (!doc.exists) throw notFound('Demanda não encontrada');
   await exigirEscopoDemanda(null,empresaId,doc.data(),user);
@@ -88,6 +97,7 @@ export async function buscar(empresaId,id,user) {
   return demanda;
 }
 export async function listar(empresaId,filtros,user) {
+  if (limitedManager(user)) user = await exigirAbaGestao(empresaId, user, ['inicio', 'demandas', 'servicos', 'financeiro', 'relatorios']);
   const filter = validarFiltros(filtros);
   let docs;
   if (user.role === ROLES.CAMAREIRA && !gestao(user)) {
@@ -100,7 +110,7 @@ export async function listar(empresaId,filtros,user) {
   } else {
     exigirGestao(user);
     docs = (await demandas(empresaId).orderBy('solicitadoEm','desc').limit(1000).get()).docs;
-    if(limitedManager(user)){const legacy=docs.some(doc=>!doc.data().tipoFuncionarioId),profiles=legacy?await db.collection('usuarios').where('empresaId','==',empresaId).get():null,map=new Map(profiles?.docs.map(doc=>[doc.id,doc.data()])||[]);docs=docs.filter(doc=>recordType(doc.data(),map.get(doc.data().camareiraId))==='camareira');}
+    docs = await filtrarDemandasGestao(empresaId, docs, user);
   }
   return comTempoPrevisto(empresaId, docs.map(doc => documentar(doc,user)).filter(d => (!filter.status || d.status === filter.status)
     && (!filter.areaId || d.areaId === filter.areaId) && (!filter.camareiraId || d.camareiraId === filter.camareiraId) && (!filter.tipo || d.tipo === filter.tipo))
@@ -127,17 +137,18 @@ export async function criar(empresaId,input,user) {
 }
 /** Reads only; callers commit after all transaction reads, including schedule guards. */
 export async function prepararConteudoDemanda(tx,empresaId,dados,user,id) {
+    user = await exigirGestaoOperacional(empresaId, user, { tx });
     const areaDoc = dados.tipo === 'area' ? await tx.get(areaRef(empresaId,dados.areaId)) : null;
     if (dados.tipo === 'area' && (!areaDoc.exists || areaDoc.data().ativo !== true)) throw badRequest('Área inativa ou não encontrada');
     const camareira = dados.destino==='equipe'?null:await validarCamareira(tx,empresaId,dados.camareiraId);
     if(camareira)assertOperationalTarget(user,camareira);
-    const tipo=camareira?{id:camareira.tipoFuncionarioId,nome:camareira.tipoFuncionarioNome}:await obterTipoFuncionario(empresaId,dados.tipoFuncionarioId,{tx,exigirAtivo:true});
-    if(!camareira)assertOperationalTarget(user,{role:ROLES.CAMAREIRA,tipoFuncionarioId:tipo.id,ativo:true});
+    const tipo=camareira?{id:camareira.tipoFuncionarioId,nome:camareira.tipoFuncionarioNome,funcaoOperacional:camareira.funcaoOperacional}:await obterTipoFuncionario(empresaId,dados.tipoFuncionarioId,{tx,exigirAtivo:true});
+    if(!camareira)assertOperationalTarget(user,{role:ROLES.CAMAREIRA,tipoFuncionarioId:tipo.id,funcaoOperacional:tipo.funcaoOperacional,permissoesOperacionais:tipo.permissoes,ativo:true});
     const gravarFila=await prepararEntradaFila(tx,empresaId,camareira?.uid,{tipo:'demanda',id});
     const demanda={
       tipo: dados.tipo, areaId: dados.areaId, areaNome: areaDoc?.data().nome || null, local: dados.local,
       titulo: dados.titulo, descricao: dados.descricao, tempoMinimoMin: dados.tempoMinimoMin,
-      ...atribuicao(camareira),destino:dados.destino||'direcionada',filaPublica:dados.destino==='equipe',filaPublicaTipo:dados.destino==='equipe'?tipo.id:null,tipoFuncionarioId:tipo.id,tipoFuncionarioNome:tipo.nome,
+      ...atribuicao(camareira),destino:dados.destino||'direcionada',filaPublica:dados.destino==='equipe',filaPublicaTipo:dados.destino==='equipe'?tipo.id:null,tipoFuncionarioId:tipo.id,tipoFuncionarioNome:tipo.nome,funcaoOperacional:tipo.funcaoOperacional,
       atribuicaoVersao: 1, status: 'pendente', valorAplicado: dados.valorAplicado, valor: dados.tipo === 'area' ? 0 : null, pago: false, pagoEm: null,
       solicitadoPor: user.uid, solicitadoEm: FieldValue.serverTimestamp(), atualizadoEm: FieldValue.serverTimestamp(),
       iniciadoEm: null, concluidoEm: null, canceladoEm: null, fotos: [],
@@ -224,6 +235,7 @@ export async function cancelar(empresaId,id,user,{motivo}={}) {
     const doc = await tx.get(ref);
     if (!doc.exists) throw notFound('Demanda não encontrada');
     const atual = doc.data();
+    if (user.role === ROLES.CAMAREIRA && atual.camareiraId !== user.uid) { user = await exigirAbaGestao(empresaId, user, 'demandas', { tx }); await exigirEscopoDemanda(tx, empresaId, atual, user); }
     const cancelamento=await prepararCancelamentoDireto(tx,empresaId,'demandas',id,user,atual,motivo);
     if (atual.status === 'cancelada') return;
     if (!ABERTAS.includes(atual.status)) throw badRequest('A demanda já foi concluída');

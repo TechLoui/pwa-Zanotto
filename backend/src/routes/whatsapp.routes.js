@@ -1,13 +1,13 @@
 import { Router } from 'express';
-import { authenticate, requireRole, resolveTenant } from '../middlewares/auth.js';
-import { ROLES } from '../config/roles.js';
+import { authenticate, resolveTenant } from '../middlewares/auth.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as defaultService from '../services/whatsapp.service.js';
 import * as modelos from '../services/whatsapp/modelos.service.js';
+import { requireManagementTab } from '../services/operationalManagement.service.js';
 
 export function createWhatsappRouter(service = defaultService) {
   const router = Router();
-  router.use(authenticate, requireRole(ROLES.SUPER_ADMIN, ROLES.GESTOR), resolveTenant);
+  router.use(authenticate, resolveTenant, requireManagementTab('whatsapp'));
   router.get('/modelos', asyncHandler(async (req, res) => res.json(await modelos.listarModelos(req.empresaId))));
   router.patch('/modelos/:id', asyncHandler(async (req, res) => res.json(await modelos.salvarModelo(req.empresaId, req.params.id, req.body?.conteudo, req.user))));
   router.post('/modelos/:id/restaurar', asyncHandler(async (req, res) => res.json(await modelos.restaurarModelo(req.empresaId, req.params.id, req.user))));

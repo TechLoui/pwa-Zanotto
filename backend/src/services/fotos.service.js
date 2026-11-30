@@ -10,6 +10,8 @@ import { db, bucket, tenantCollection } from '../config/firebase.js';
 import { ROLES } from '../config/roles.js';
 import { randomToken } from '../utils/crypto.js';
 import { badRequest, forbidden, notFound } from '../utils/httpError.js';
+import { exigirAbaGestao } from './operationalManagement.service.js';
+import { obter as obterTipoFuncionario } from './tiposFuncionario.service.js';
 
 export const MAX_FOTOS = 10;
 export const MAX_BYTES = 5 * 1024 * 1024;
@@ -96,7 +98,14 @@ export function createFotosService({ colecao = 'limpezas', somenteEmAndamento = 
     const doc = await refDoServico(empresaId, limpezaId).get();
     if (!doc.exists) throw notFound(demanda ? 'Demanda não encontrada' : 'Limpeza não encontrada');
     const l = doc.data();
-    if (user.role === ROLES.CAMAREIRA && l.camareiraId !== user.uid) throw forbidden();
+    if (user.role === ROLES.CAMAREIRA && l.camareiraId !== user.uid) {
+      await exigirAbaGestao(empresaId, user, demanda ? ['demandas', 'relatorios'] : ['servicos', 'relatorios', 'quartos', 'servico_quarto']);
+      if (demanda && l.funcaoOperacional !== 'camareira') {
+        let tipoId = l.tipoFuncionarioId;
+        if (!tipoId && l.camareiraId) { const profile = await db.collection('usuarios').doc(l.camareiraId).get(); if (profile.data()?.empresaId === empresaId) tipoId = profile.data().tipoFuncionarioId ?? 'camareira'; }
+        if (!tipoId || (await obterTipoFuncionario(empresaId, tipoId)).permissoes.quartos !== true) throw forbidden();
+      }
+    }
     const expires = Date.now() + 60 * 60 * 1000;
     return Promise.all((l.fotos || []).map(async (f) => {
       const [url] = await bucket().file(f.path).getSignedUrl({ action: 'read', expires });

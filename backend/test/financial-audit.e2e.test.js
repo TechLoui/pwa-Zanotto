@@ -195,7 +195,7 @@ test('pagamentos com validação atômica, reversão e trilha de auditoria', { t
     assert.ok(Array.isArray(resultado.body));
     assert.deepEqual(Object.keys(resultado.body[0]).sort(), [
       'id', 'quartoId', 'quartoNumero', 'quartoTipo', 'servicoId', 'servicoNome', 'camareiraId',
-      'status', 'valor', 'pago', 'pagoEm', 'iniciadoEm', 'concluidoEm',
+      'status', 'valor', 'pago', 'pagoEm', 'iniciadoEm', 'concluidoEm', 'registroId', 'tipoRegistro', 'localNome', 'tituloTarefa',
     ].sort());
     const paga = resultado.body.find(l => l.id === 'propria-recebida');
     assert.equal(paga.pago, true);
@@ -217,7 +217,7 @@ test('pagamentos com validação atômica, reversão e trilha de auditoria', { t
     assert.deepEqual(servico.body.itens.map(l => l.id), ['propria-dia-seguinte', 'propria-virada']);
     assert.equal(servico.body.totais.aPagar, 12.55);
     const resumo = await consultar(`/financeiro/resumo?camareiraId=${outraCamareira.uid}`, camareira, { 'X-Empresa-Id': outraEmpresaId });
-    assert.deepEqual(resumo.body.totais, { quantidade: 4, total: 50, pago: 12.35, aPagar: 37.65 });
+    assert.deepEqual(resumo.body.totais, { quantidade: 4, total: 50, pago: 12.35, aPagar: 37.65, quantidadeSemValor: 0 });
   });
 
   await t.test('extrato pessoal valida filtros e mantém pagamentos, configuração e auditoria restritos à gestão', async () => {
