@@ -1,0 +1,68 @@
+{
+  "date": "2026-11-30",
+  "scope": "Prontidão e diagnóstico da instalação no login mobile",
+  "userReport": {
+    "browser": "Chrome 157.0.8103.78",
+    "openedDirectlyInChrome": true,
+    "buttonOpensOnlyInstructions": true,
+    "noAppIconReported": true
+  },
+  "publicAuditBeforeChange": {
+    "url": "https://app.grupozanottohotelaria.com.br/login",
+    "desktopAndAndroidUserAgentReceiveSameInstaller": true,
+    "installerMatchesPreviousSource": true,
+    "manifestErrors": [],
+    "installabilityErrors": [],
+    "observedWorkerCache": "zanotto-static-v42",
+    "legacyEventReceivedWithModernApiDisabled": true,
+    "eventAfterLoadAndInstallerInitialized": true,
+    "method": "Chrome desktop 158 com viewport e User-Agent Android, perfil normal isolado, API moderna desabilitada e nenhuma chamada de instalação nativa",
+    "isPhysicalAndroid": false,
+    "physicalDeviceRootCauseConfirmed": false
+  },
+  "changes": [
+    "Prioriza beforeinstallprompt capturado para o aplicativo atual; API moderna continua como alternativa",
+    "Mostra prontidão real e atualiza o diálogo quando chega uma oferta tardia, sem prompt automático",
+    "Distingue cancelamento de possível impedimento em AbortError sem inferir a causa",
+    "Diagnóstico copiável com versão, HTTPS, manifesto, worker e eventos, sem conta, token, senha, API ou detalhes privados de rota",
+    "Cópia manual disponível se o clipboard for recusado",
+    "Cache estático v44, preservando identidade, escopo e política de não cachear HTML ou API"
+  ],
+  "verification": {
+    "pwaUnitTestsPassed": 20,
+    "pwaUnitTestsFailed": 0,
+    "browserCasesPassed": 4,
+    "final320RepeatPassed": true,
+    "viewports": ["320x640", "390x844", "1366x600"],
+    "finalWaitingDialogFits320WithoutInternalScroll": true,
+    "diagnosticsExpandedUseBoundedInternalScroll": true,
+    "lateOfferDoesNotPromptAutomatically": true,
+    "onePromptPerClickAndSingleUseEvent": true,
+    "spaRetainsOneInstaller": true,
+    "nativeCallsMocked": true,
+    "realOsInstallation": false,
+    "businessApiCalls": 0,
+    "pmsCalls": 0,
+    "businessMutations": 0
+  },
+  "bundle": {
+    "archive": "../output/SUBIR-NA-PUBLIC_HTML.zip",
+    "files": 163,
+    "hashesVerified": 162,
+    "sourceIdentical": 155,
+    "phpLint": 25,
+    "inlineModulesParsed": 91,
+    "routes": 19,
+    "assets": 108,
+    "cache": "zanotto-static-v44",
+    "zipBytes": 2255502,
+    "zipSha256": "a600df86472d82a19dd0234a839444be06337c85e94699b36757eb3b36b0e830",
+    "frontendUploadedByAgent": false,
+    "backendChanged": false
+  },
+  "remaining": "Atualizar a public_html com o pacote v44 e testar no celular físico. Se continuar sem oferta, copiar o diagnóstico do próprio aparelho. A ausência do evento não prova modo anônimo, aplicativo já instalado ou falha do manifesto.",
+  "references": [
+    "https://web.dev/articles/install-criteria",
+    "https://developer.chrome.com/docs/modern-web-guidance/guides/pwa/install-web-app"
+  ]
+}

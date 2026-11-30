@@ -25,6 +25,13 @@
 .pwa-install-dialog [data-pwa-install-status] { padding: 12px; margin: 16px 0 0; border-radius: 12px; background: #f8efe6; font-size: 13px; line-height: 1.5; }
 .pwa-install-actions { display: grid; gap: 10px; margin-top: 22px; }
 .pwa-install-actions .btn { width: 100%; min-height: 44px; }
+.pwa-install-readiness { margin: 16px 0 0; padding: 12px; border-radius: 12px; background: #f8efe6; font-size: 13px; line-height: 1.5; }
+.pwa-install-readiness.is-ready { background: #e8f4ed; color: #276341; font-weight: 650; }
+.pwa-install-readiness:not([hidden]) + [data-pwa-manual]:not([hidden]) { margin-top: 16px; }
+.pwa-install-diagnostics { margin-top: 18px; border-top: 1px solid #eee3d9; padding-top: 14px; font-size: 13px; }
+.pwa-install-diagnostics summary { color: #8b461a; cursor: pointer; }
+.pwa-install-diagnostics p { margin: 12px 0; line-height: 1.5; }
+.pwa-install-diagnostics textarea { width: 100%; box-sizing: border-box; margin-top: 12px; font: 11px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
 @media (min-width: 961px) {
   html[data-sidebar-collapsed=true] .pwa-install-sidebar { width: 48px; align-self: center; padding: 7px; }
   html[data-sidebar-collapsed=true] .pwa-install-sidebar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

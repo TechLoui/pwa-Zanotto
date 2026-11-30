@@ -195,9 +195,11 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <dialog id="pwa-install-dialog" class="dialog compact-form-dialog pwa-install-dialog" aria-labelledby="pwa-install-title">
     <div class="dialog-heading"><h2 id="pwa-install-title">Instalar aplicativo</h2><button type="button" class="btn btn-link" data-pwa-close aria-label="Fechar instruções"><span aria-hidden="true">×</span></button></div>
     <div class="pwa-install-app"><img src="/assets/img/pwa/icon-192.png" alt="" width="62" height="62"><div><strong>Casa Zanotto</strong><span>Gestão & hospitalidade</span></div></div>
+    <p class="pwa-install-readiness" data-pwa-readiness role="status" hidden></p>
     <div data-pwa-manual></div>
     <p data-pwa-install-status role="status" hidden></p>
     <div class="pwa-install-actions"><button type="button" class="btn btn-primary" data-pwa-native-install hidden>Instalar agora</button><button type="button" class="btn btn-secundario" data-pwa-close>Entendi</button></div>
+    <details class="pwa-install-diagnostics"><summary>Não aparece no Chrome?</summary><p>Copie o diagnóstico para conferirmos a instalação neste aparelho.</p><button type="button" class="btn btn-outline" data-pwa-diagnostics>Copiar diagnóstico</button><textarea data-pwa-report readonly rows="7" aria-label="Diagnóstico da instalação" hidden></textarea></details>
 </dialog>
 <?php endif; ?>
 <?php if (!$public): ?><div class="navigation-progress" aria-hidden="true"><span></span></div><?php endif; ?>
