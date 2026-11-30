@@ -62,3 +62,61 @@
   :root, .page-private * { scrollbar-color: auto; }
   ::-webkit-scrollbar-thumb { background-color: ButtonText; }
 }
+/* A single geometric close icon stays centered regardless of font or button gap. */
+:is(.wizard-dialog .dialog-heading > button.btn, .compact-form-dialog .dialog-heading > button.btn,
+    .more-close, .demands-close, .employee-history-close, .property-switcher-close,
+    .productivity-report-close, .reports-dialog-close, .work-details-close) {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  flex: 0 0 var(--close-control-size, 34px);
+  width: var(--close-control-size, 34px);
+  height: var(--close-control-size, 34px);
+  min-width: var(--close-control-size, 34px);
+  min-height: var(--close-control-size, 34px);
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  border: 1px solid #f1d5ce;
+  border-radius: 50%;
+  background: #fff0ec;
+  color: #b63728;
+  font-size: 0;
+  line-height: 0;
+  text-indent: 0;
+  text-decoration: none;
+  vertical-align: middle;
+}
+:is(.wizard-dialog .dialog-heading > button.btn, .compact-form-dialog .dialog-heading > button.btn,
+    .more-close, .demands-close, .employee-history-close, .property-switcher-close,
+    .productivity-report-close, .reports-dialog-close, .work-details-close)::before,
+:is(.wizard-dialog .dialog-heading > button.btn, .compact-form-dialog .dialog-heading > button.btn,
+    .more-close, .demands-close, .employee-history-close, .property-switcher-close,
+    .productivity-report-close, .reports-dialog-close, .work-details-close)::after {
+  content: '';
+  position: absolute;
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 2px;
+  border: 0;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: center;
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+}
+:is(.wizard-dialog .dialog-heading > button.btn, .compact-form-dialog .dialog-heading > button.btn,
+    .more-close, .demands-close, .employee-history-close, .property-switcher-close,
+    .productivity-report-close, .reports-dialog-close, .work-details-close)::after {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+:is(.more-close, .demands-close) > span { display: none; }
+.more-close { --close-control-size: 44px; }
+.demands-close, .employee-history-close { --close-control-size: 32px; }
+.property-switcher-close { --close-control-size: 36px; }
+@media (max-width: 960px) {
+  .property-switcher-close { --close-control-size: 40px; }
+}
