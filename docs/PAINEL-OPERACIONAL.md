@@ -23,6 +23,10 @@ validado pelo servidor, a câmera faz a foto ao vivo e Ajuda solicita análise.
 Cada pessoa executa somente um trabalho por vez. Ao voltar ao app, a validação
 retoma o atendimento salvo antes de liberar navegação ou novas ações.
 
+Nos cards, rótulos e etiquetas usam pelo menos 13 px e observações usam 14 px,
+com contraste reforçado. Em celulares estreitos, a etiqueta ocupa uma linha
+própria para não comprimir o nome do quarto ou do local.
+
 ## Histórico
 
 Reúne os quartos, pedidos de hóspedes, áreas e avulsas encerrados da própria
@@ -47,6 +51,6 @@ os avisos existentes. Os filtros operam sobre os dados recebidos, sem novas
 consultas. A atualização manual mantém o intervalo de três minutos. Não há
 mudança nas chaves nem novas chamadas ao Artax por conta da navegação.
 
-A interface usa `zanotto-static-v32`. Os PDFs da coleção v29 registram a versão
+A interface usa `zanotto-static-v33`. Os PDFs da coleção v29 registram a versão
 anterior da navegação operacional; para a estrutura atual de duas abas, este
 documento é a referência de implementação.
