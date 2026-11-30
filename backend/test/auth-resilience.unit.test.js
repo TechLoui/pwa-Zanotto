@@ -41,3 +41,45 @@ test('token válido ainda verifica revogação e libera somente o perfil verific
   const result=await verifyWith(()=>({uid:'maid-1',email:'fixture@example.test',role:'camareira',empresaId:'property-1'}));
   assert.equal(result.error,undefined);assert.equal(result.protectedCalls,1);assert.deepEqual(result.calls,[['fixture-token',true]]);assert.deepEqual(result.req.user,{uid:'maid-1',email:'fixture@example.test',role:'camareira',empresaId:'property-1'});
 });
+
+test('leituras paralelas compartilham apenas a verificação em andamento; próxima chamada revalida revogação',async()=>{
+  const original=auth.verifyIdToken,calls=[];let release;
+  auth.verifyIdToken=(token,revoked)=>{calls.push([token,revoked]);return new Promise(resolve=>{release=resolve;});};
+  const requests=Array.from({length:6},()=>({method:'GET',headers:{authorization:'Bearer parallel-token'}}));
+  const errors=[];
+  try{
+    const pending=requests.map(req=>authenticate(req,{},error=>errors.push(error)));
+    await Promise.resolve();assert.deepEqual(calls,[['parallel-token',true]]);
+    release({uid:'parallel-user',role:'camareira',empresaId:'property'});await Promise.all(pending);
+    assert.ok(errors.every(error=>error===undefined));assert.ok(requests.every(req=>req.user.uid==='parallel-user'));
+    assert.notEqual(requests[0].user,requests[1].user);
+    auth.verifyIdToken=async(token,revoked)=>{calls.push([token,revoked]);const error=new Error('revoked');error.code='auth/id-token-revoked';throw error;};
+    let denied;const next={method:'GET',headers:{authorization:'Bearer parallel-token'}};await authenticate(next,{},error=>{denied=error;});
+    assert.equal(calls.length,2);assert.equal(denied.status,401);assert.equal(next.user,undefined);
+  }finally{auth.verifyIdToken=original;}
+});
+
+test('tokens distintos não compartilham resultado e erro de infraestrutura não fica armazenado',async()=>{
+  const original=auth.verifyIdToken,calls=[];const releases=new Map();
+  auth.verifyIdToken=(token,revoked)=>{calls.push([token,revoked]);return new Promise((resolve,reject)=>releases.set(token,{resolve,reject}));};
+  try{
+    const a={method:'GET',headers:{authorization:'Bearer token-a'}},b={method:'GET',headers:{authorization:'Bearer token-b'}};let denied;
+    const first=authenticate(a,{},error=>{denied=error;}),second=authenticate(b,{},()=>{});await Promise.resolve();assert.equal(calls.length,2);
+    const error=new Error('PRIVATE infrastructure');error.code='auth/internal-error';releases.get('token-a').reject(error);releases.get('token-b').resolve({uid:'b',role:'gestor',empresaId:'other'});await Promise.all([first,second]);
+    assert.equal(denied.status,503);assert.equal(a.user,undefined);assert.equal(b.user.uid,'b');
+    auth.verifyIdToken=async(token,revoked)=>{calls.push([token,revoked]);return{uid:'a',role:'camareira',empresaId:'mine'};};
+    const retry={method:'GET',headers:{authorization:'Bearer token-a'}};await authenticate(retry,{},error=>assert.equal(error,undefined));assert.equal(calls.length,3);assert.equal(retry.user.uid,'a');
+  }finally{auth.verifyIdToken=original;}
+});
+
+test('alterações nunca reutilizam uma leitura concorrente para verificar revogação',async()=>{
+  const original=auth.verifyIdToken;let calls=0,release;
+  auth.verifyIdToken=async()=>{calls++;if(calls===1)return new Promise(resolve=>{release=resolve;});const error=new Error('revoked');error.code='auth/id-token-revoked';throw error;};
+  try{
+    const reading={method:'GET',headers:{authorization:'Bearer mutation-token'}};
+    const pending=authenticate(reading,{},error=>assert.equal(error,undefined));await Promise.resolve();
+    const mutation={method:'POST',headers:{authorization:'Bearer mutation-token'}};let denied;
+    await authenticate(mutation,{},error=>{denied=error;});assert.equal(calls,2);assert.equal(denied.status,401);assert.equal(mutation.user,undefined);
+    release({uid:'reader',role:'gestor',empresaId:'house'});await pending;
+  }finally{auth.verifyIdToken=original;}
+});

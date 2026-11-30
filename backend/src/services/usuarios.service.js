@@ -45,9 +45,18 @@ export async function listarUsuariosDaEmpresa(empresaId) {
 }
 
 export async function buscarUsuario(uid) {
+  return anexarPermissoesUsuario(await buscarPerfilUsuario(uid));
+}
+
+/** The session loader overlaps independent reads after validating this profile. */
+export async function buscarPerfilUsuario(uid) {
   const doc = await usuarios().doc(uid).get();
   if (!doc.exists) throw notFound('Usuário não encontrado');
-  return comAdministracao(await tipos.anexarTipo({ uid: doc.id, ...doc.data() }));
+  return { uid: doc.id, ...doc.data() };
+}
+
+export async function anexarPermissoesUsuario(perfil) {
+  return comAdministracao(await tipos.anexarTipo(perfil));
 }
 
 export async function atualizarUsuario(uid, { nome, ativo, role, telefone, tipoFuncionarioId, camareiraAdmin }) {
