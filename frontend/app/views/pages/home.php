@@ -321,9 +321,10 @@
                 const l = limpezasAtuais[q.id];
                 const ativo = Boolean(l || q.limpezaAtivaId);
                 const request = roomServiceRequest(q, roomServiceIndex);
-                const resumo = l ? `${esc(l.servicoNome || 'Limpeza')} · ${esc(l.camareiraNome || 'Aguardando equipe')}` : ativo ? 'Serviço em aberto' : request ? '' : 'Sem serviço ativo';
+                const camareiraLimpando = l?.status === 'em_andamento' && l.camareiraId && typeof l.camareiraNome === 'string' ? l.camareiraNome.trim() : '';
+                const responsavel = camareiraLimpando ? `<small class="room-cleaning-owner" aria-label="Camareira limpando: ${esc(camareiraLimpando)}"><img src="${esc(ROOM_ART.em_limpeza)}" width="20" height="20" alt="" aria-hidden="true"><span>${esc(camareiraLimpando)}</span></small>` : '';
                 const acoes = request && !ativo ? '<div class="room-quick-actions"><a class="room-quick-primary" href="/servico-de-quarto">Ver pedido</a></div>' : `<div class="room-quick-actions"><button type="button" class="room-quick-primary" data-room-action="${ativo ? 'active' : 'request'}" data-room-id="${esc(q.id)}" aria-label="${ativo ? 'Ver serviço' : 'Solicitar serviço'} do quarto ${esc(q.numero)}">${ativo ? 'Ver serviço' : 'Solicitar'}</button></div>`;
-                return cardQuarto(q, `${resumo ? `<small class="room-assignee">${resumo}</small>` : ''}${acoes}`);
+                return cardQuarto(q, `${responsavel}${acoes}`);
             }).join('')
             : `<div class="empty-state"><strong>${quartosAtuais.length ? 'Nenhum quarto encontrado' : 'Sua operação começa aqui'}</strong><p>${quartosAtuais.length ? 'Experimente outro número ou filtro.' : 'Conecte o Artax para importar os quartos da propriedade.'}</p>${quartosAtuais.length ? '' : '<a class="btn btn-primary" href="/integracao">Conectar Artax</a>'}</div>`;
     }
