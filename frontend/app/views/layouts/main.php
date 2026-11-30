@@ -33,6 +33,7 @@ $clientConfig = [
     'pageScopeModuleUrl' => asset('js/page-scope.js'),
 ];
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
+$installablePage = !$public || $currentPath === '/login';
 $management = 'super_admin,gestor';
 $primary = [
     ['/', 'Início', 'overview', $management],
@@ -137,6 +138,10 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/historico'): ?><link rel="stylesheet" href="<?= asset('css/employee-history.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos', '/admin-operacional'], true)): ?><link rel="stylesheet" href="<?= asset('css/maid-assignee-picker.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/admin-operacional'): ?><link rel="stylesheet" href="<?= asset('css/operational-admin.css') ?>"><?php endif; ?>
+    <?php if ($installablePage): ?>
+    <link rel="stylesheet" href="<?= asset('css/pwa-install.css') ?>">
+    <script defer src="<?= asset('js/pwa-install.js') ?>"></script>
+    <?php endif; ?>
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
 <body class="<?= $public ? 'page-public' : 'page-private is-loading' ?> <?= $currentPath === '/login' ? 'page-login' : '' ?>">
@@ -151,6 +156,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
         <span class="nav-group-label" data-roles="<?= e($management) ?>" hidden>Gestão da casa</span>
         <?php foreach ($secondary as $item) $navLink($item); ?>
     </nav>
+    <button type="button" class="pwa-install-button pwa-install-sidebar" data-pwa-install aria-label="Instalar aplicativo" title="Instalar aplicativo"><img src="/assets/img/pwa/icon-192.png" alt="" width="28" height="28"><span>Instalar aplicativo</span></button>
     <div class="sidebar-account">
         <span class="account-initial" data-bind="inicial" data-sidebar-account role="img" tabindex="-1" aria-label="Sua conta">C</span>
         <span class="account-copy"><strong data-bind="usuario">Sua conta</strong><small data-bind="perfil">Sua equipe</small></span>
@@ -161,6 +167,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <div class="app-workspace">
     <header class="app-header brand-header">
         <button type="button" class="mobile-brand brand-lockup" data-brand-lockup data-property-trigger aria-label="Início" disabled><img src="/assets/img/logo-horizontal.webp" data-brand-logo alt="Casa Zanotto" width="148" height="49"></button>
+        <button type="button" class="pwa-install-button pwa-install-header" data-pwa-install aria-label="Instalar aplicativo"><img src="/assets/img/pwa/icon-192.png" alt="" width="28" height="28"><span>Instalar</span></button>
     </header>
     <div class="page-loading" role="status" aria-live="polite"><p>Carregando…</p><div class="page-loading-stats" aria-hidden="true"><span></span><span></span><span></span></div><div class="page-loading-panel" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
 <?php endif; ?>
@@ -184,6 +191,15 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 </nav>
 <?php endif; ?>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<?php if ($installablePage): ?>
+<dialog id="pwa-install-dialog" class="dialog compact-form-dialog pwa-install-dialog" aria-labelledby="pwa-install-title">
+    <div class="dialog-heading"><h2 id="pwa-install-title">Instalar aplicativo</h2><button type="button" class="btn btn-link" data-pwa-close aria-label="Fechar instruções"><span aria-hidden="true">×</span></button></div>
+    <div class="pwa-install-app"><img src="/assets/img/pwa/icon-192.png" alt="" width="62" height="62"><div><strong>Casa Zanotto</strong><span>Gestão & hospitalidade</span></div></div>
+    <div data-pwa-manual></div>
+    <p data-pwa-install-status role="status" hidden></p>
+    <div class="pwa-install-actions"><button type="button" class="btn btn-primary" data-pwa-native-install hidden>Instalar agora</button><button type="button" class="btn btn-secundario" data-pwa-close>Entendi</button></div>
+</dialog>
+<?php endif; ?>
 <?php if (!$public): ?><div class="navigation-progress" aria-hidden="true"><span></span></div><?php endif; ?>
 <script type="module" src="<?= asset('js/navigation.js') ?>"></script>
 <?php if (!$public): ?><script type="module" src="<?= asset('js/sidebar.js') ?>"></script><?php endif; ?>

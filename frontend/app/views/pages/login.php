@@ -27,6 +27,7 @@
                 <button type="submit" class="btn btn-primary login-submit" disabled><span>Entrar na minha área</span></button>
                 <p class="erro login-error" data-bind="erro" role="alert" hidden></p>
             </form>
+            <button type="button" class="pwa-install-button pwa-install-login" data-pwa-install><img src="/assets/img/pwa/icon-192.png" alt="" width="28" height="28"><span>Instalar aplicativo</span></button>
         </div>
     </div>
 </section>

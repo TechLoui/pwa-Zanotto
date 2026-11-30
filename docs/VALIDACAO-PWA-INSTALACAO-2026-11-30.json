@@ -1,0 +1,92 @@
+{
+  "date": "2026-11-30",
+  "branch": "feat/casa-zanotto-php",
+  "scope": "Instalação PWA independente do login, botão no login e no painel, guia por plataforma e ajuste do login em tela pequena",
+  "productionAuditBeforeChange": {
+    "url": "https://app.grupozanottohotelaria.com.br/login",
+    "https": true,
+    "manifestErrors": [],
+    "installabilityErrors": [],
+    "workerActivatedAndControlling": true,
+    "observedCache": "zanotto-static-v38",
+    "customInstallControl": false,
+    "method": "Chrome em perfil normal isolado; sem conta real e sem instalar aplicativo no sistema operacional"
+  },
+  "unitTests": {
+    "command": "node --experimental-vm-modules --test frontend/test/*.test.mjs",
+    "passed": 116,
+    "failed": 0,
+    "pwaSpecificPassed": 14,
+    "coverage": [
+      "Nenhuma instalação automática; registro independente de Firebase",
+      "beforeinstallprompt utilizado uma única vez, com aceite, recusa, erro e novo evento",
+      "Cliques repetidos não duplicam a solicitação pendente",
+      "navigator.install sem argumentos, acionado sincronamente pelo clique",
+      "Cancelamento e erro da API moderna mantêm guia e nova tentativa",
+      "appinstalled e modo independente ocultam controles",
+      "Resultado tardio não reabre controles depois da instalação",
+      "Guia para Android, iOS e computador quando não existe prompt nativo",
+      "Falha de registro do worker não impede abrir o guia",
+      "Inicialização repetida não duplica listeners nem registro",
+      "Origem insegura orienta HTTPS sem chamar instalação ou worker"
+    ]
+  },
+  "browserUi": {
+    "passed": 6,
+    "failed": 0,
+    "loginViewports": ["320x640", "390x844", "1366x600"],
+    "loginNoHorizontalOrVerticalOverflow": true,
+    "dialogWithinViewport": true,
+    "privateViewports": ["390x844", "1366x600"],
+    "spaPreservesDocument": true,
+    "installerScriptRequestsPerDocument": 1,
+    "dialogsPerDocument": 1,
+    "activeWorkHidesControls": true,
+    "nativeInstallMocked": true,
+    "apiFixturesOnly": true,
+    "mutations": 0
+  },
+  "localRealServiceWorker": {
+    "browser": "Chrome em perfil normal isolado",
+    "authenticationBootstrapDeliberatelyFailed": true,
+    "activeAndControlling": true,
+    "cache": "zanotto-static-v42",
+    "precacheEntries": 7,
+    "privateHtmlAndApiCached": false,
+    "installabilityErrors": [],
+    "manifestErrors": [],
+    "realBeforeInstallPromptEvents": 1,
+    "nativeInstallCalled": false,
+    "guestQrHasInstallControlsOrBootstrap": false
+  },
+  "bundle": {
+    "folder": "../output/SUBIR-NA-PUBLIC_HTML",
+    "archive": "../output/SUBIR-NA-PUBLIC_HTML.zip",
+    "passed": true,
+    "files": 162,
+    "manifestHashesVerified": 161,
+    "sourceIdentical": 154,
+    "phpLint": 25,
+    "inlineModulesParsed": 91,
+    "routes": 19,
+    "assetsServed": 108,
+    "cache": "zanotto-static-v42",
+    "zipBytes": 2239530,
+    "zipSha256": "52cda86d2cc1c3cca63fb4fe77b83cc2d08f1754cb598b78368855104429287f",
+    "documentRoot": "/",
+    "uploadTarget": "public_html/",
+    "privateConfigurationExcluded": true,
+    "apacheRulesVerification": "Revisão estrutural; servidor PHP local não aplica regras Apache/LiteSpeed"
+  },
+  "limits": {
+    "physicalAndroidTest": false,
+    "physicalIosTest": false,
+    "realOsInstallation": false,
+    "frontendUploadedByAgent": false,
+    "backendChanged": false,
+    "businessApiCalls": 0,
+    "pmsCalls": 0,
+    "credentialsChanged": false,
+    "remaining": "Extrair o pacote atualizado na public_html do subdomínio e confirmar a instalação no celular físico"
+  }
+}

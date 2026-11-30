@@ -423,10 +423,4 @@ window.addEventListener('offline', () => {
 });
 window.addEventListener('focus', () => { if (needsResume && !document.hidden && performance.now() - lastVerified > 1000) void startBoot(true); });
 
-if ('serviceWorker' in navigator) {
-  const registerServiceWorker = () => navigator.serviceWorker.register('/sw.js').catch(console.warn);
-  if (document.readyState === 'complete') registerServiceWorker();
-  else window.addEventListener('load', registerServiceWorker, { once: true });
-}
-
 void startBoot();
