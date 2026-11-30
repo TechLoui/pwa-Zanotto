@@ -1,6 +1,9 @@
 <section class="login-layout" aria-label="Acesso ao sistema">
     <div class="login-story">
-        <img class="login-photo" src="/assets/img/casa-zanotto.webp" alt="Jardim e varanda da Pousada Casa Zanotto" width="1536" height="1024">
+        <picture>
+            <source media="(min-width: 701px)" srcset="/assets/img/casa-zanotto.webp">
+            <img class="login-photo" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Jardim e varanda da Pousada Casa Zanotto" width="1536" height="1024">
+        </picture>
         <div class="login-story-content">
             <img class="login-story-logo" src="/assets/img/logo-horizontal.webp" alt="Pousada Casa Zanotto" width="250" height="84">
             <div class="login-message">
