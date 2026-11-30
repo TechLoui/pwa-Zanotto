@@ -11,10 +11,14 @@ export function employeeTypeName(user) {
 }
 export function canSeeEmployeeRoute(user, pathname) {
   if (user?.role !== 'camareira') return true;
-  const policy = employeePermissions(user), path = String(pathname || '/').replace(/\/$/,'') || '/';
-  if (path === '/quartos' || path === '/servicos' || path === '/limpezas') return policy.quartos;
-  if (path === '/servico-de-quarto') return policy.servicoQuarto;
-  return true;
+  const path = String(pathname || '/').replace(/\/$/,'') || '/';
+  return path === '/demandas' || path === '/historico';
+}
+/** Legacy bookmarks converge to the two staff pages, without changing permissions. */
+export function employeeRouteTarget(user, pathname) {
+  if (user?.role !== 'camareira' || canSeeEmployeeRoute(user, pathname)) return null;
+  const path = String(pathname || '/').replace(/\/$/,'') || '/';
+  return ['/servicos', '/limpezas', '/financeiro'].includes(path) ? '/historico' : '/demandas';
 }
 export function canSeeEmployeeLink(user, pathname, allowedRoles = '') {
   const roles = String(allowedRoles).split(',').map(role=>role.trim()).filter(Boolean);

@@ -1,5 +1,5 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
-const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext }, { applyBrand }, { employeePermissions, employeeTypeName, canSeeEmployeeRoute, canSeeEmployeeLink }] = await Promise.all([
+const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext }, { applyBrand }, { employeePermissions, employeeTypeName, canSeeEmployeeLink, employeeRouteTarget }] = await Promise.all([
   import(window.APP_CONFIG.authModuleUrl),
   import(window.APP_CONFIG.apiModuleUrl),
   import(window.APP_CONFIG.brandModuleUrl),
@@ -101,14 +101,14 @@ function applyEmployeeScope() {
   const policy = employeePermissions(state.usuario);
   document.body.dataset.employeeType = state.usuario.tipoFuncionarioId || 'camareira';
   document.body.dataset.employeeRooms = String(policy.quartos);
-  document.querySelectorAll('a[href="/quartos"],a[href="/servicos"],a[href="/servico-de-quarto"]').forEach(link => {
+  document.querySelectorAll('.desktop-nav a,.bottom-nav a,.more-links a').forEach(link => {
     link.hidden = !canSeeEmployeeLink(state.usuario, link.getAttribute('href'), link.dataset.roles || '');
   });
   document.querySelectorAll('[data-requires-rooms]').forEach(element => element.hidden = !policy.quartos);
   document.querySelectorAll('[data-requires-room-service]').forEach(element => element.hidden = !policy.servicoQuarto);
   bind('perfil', employeeTypeName(state.usuario));
-  // An already running service is restored by the coordinator before any route gate.
-  if (!canSeeEmployeeRoute(state.usuario, location.pathname) && !state.atendimentoAtual?.execucao?.id) { location.replace('/'); return false; }
+  const target = employeeRouteTarget(state.usuario, location.pathname);
+  if (target) { location.replace(target); return false; }
   return true;
 }
 
@@ -162,11 +162,12 @@ function bind(name, value) {
 function renderBrandProperty(empresa, empresas = null, activeId = null) {
   const triggers = [...document.querySelectorAll('[data-property-trigger]')];
   if (!triggers.length) return;
-  const fallback = () => location.assign(empresas ? '/empresas' : '/');
+  const staff = state.usuario?.role === 'camareira';
+  const fallback = () => location.assign(empresas ? '/empresas' : staff ? '/demandas' : '/');
   triggers.forEach(trigger => {
     trigger.disabled = false;
-    trigger.setAttribute('aria-label', empresas ? 'Escolher propriedade' : `Início. ${empresa?.nome || 'Sua propriedade'}`);
-    trigger.title = empresas ? 'Trocar propriedade' : 'Início';
+    trigger.setAttribute('aria-label', empresas ? 'Escolher propriedade' : `${staff ? 'Demandas' : 'Início'}. ${empresa?.nome || 'Sua propriedade'}`);
+    trigger.title = empresas ? 'Trocar propriedade' : staff ? 'Demandas' : 'Início';
     trigger.addEventListener('click', fallback);
   });
   if (!empresas || !window.APP_CONFIG.propertySwitcherModuleUrl) return;
@@ -235,7 +236,7 @@ async function boot(resuming = false) {
       try {
         const me = await api.get('/auth/me');
         if (getLoginPending?.()) return readyResolve();
-        location.replace(me.usuario.role === 'super_admin' ? '/empresas' : '/');
+        location.replace(me.usuario.role === 'super_admin' ? '/empresas' : me.usuario.role === 'camareira' ? '/demandas' : '/');
       } catch (error) { if (error.sessionCleared) return; if ([401, 403, 404].includes(error.status)) return logout(); throw error; }
     }
     if (!user) sessionVerified(!booted);
@@ -259,6 +260,11 @@ async function boot(resuming = false) {
     throw e;
   }
 
+  // Old links are redirected before a page engine loads. An active service is
+  // restored on Demandas from the same server pointer, without a job mutation.
+  const employeeTarget = employeeRouteTarget(state.usuario, location.pathname);
+  if (employeeTarget) { location.replace(employeeTarget); return; }
+
   async function verifyCurrentWork() {
     if (state.usuario.role !== 'camareira') return true;
     if (!activeWork) {
@@ -277,7 +283,7 @@ async function boot(resuming = false) {
     el.hidden = !el.dataset.roles.split(',').includes(role);
   });
   if (role === 'camareira') {
-    const titles = { '/': 'Meu dia', '/quartos': 'Quartos', '/servicos': 'Meu histórico', '/financeiro': 'Meus recebimentos', '/servico-de-quarto': 'Pedidos dos hóspedes' };
+    const titles = { '/demandas': 'Demandas', '/historico': 'Histórico' };
     const title = titles[location.pathname.replace(/\/$/, '') || '/'];
     if (title) document.title = `${title} · ${state.empresa?.nome || 'Casa Zanotto'}`;
     if (document.querySelector('.bottom-nav a[aria-current="page"]:not([hidden])')) document.querySelector('.more-trigger')?.classList.remove('is-current');

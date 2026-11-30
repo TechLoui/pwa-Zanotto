@@ -15,7 +15,7 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
   const open = record => ['pendente', 'em_andamento'].includes(record?.status);
   const pointer = value => value && ['limpeza', 'demanda'].includes(value.tipo) && typeof value.id === 'string' && value.id ? { kind: value.tipo, id: value.id } : null;
   const identity = value => value ? `${value.kind}:${value.id}` : '';
-  const pathFor = value => value.kind === 'demanda' ? '/demandas' : '/';
+  const pathFor = () => '/demandas';
   function sourceFor(value = selected) {
     if (!value) return null;
     return main?.querySelector(`[${value.kind === 'demanda' ? 'data-demand-id' : 'data-my-cleaning-id'}="${CSS.escape(value.id)}"]`) || null;
@@ -88,7 +88,7 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     verified = true;
     if (!selected) { release(previous); return true; }
     if (location.pathname.replace(/\/$/, '') !== pathFor(selected).replace(/\/$/, '')) {
-      location.replace(selected.kind === 'demanda' ? '/demandas' : '/#meus-servicos'); return false;
+      location.replace('/demandas'); return false;
     }
     document.body.classList.add('has-active-work'); surface.hidden = false;
     if (!screen) waiting();

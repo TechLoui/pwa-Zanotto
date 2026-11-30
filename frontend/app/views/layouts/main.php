@@ -32,19 +32,18 @@ $clientConfig = [
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
 $management = 'super_admin,gestor';
 $primary = [
-    ['/', 'Início', 'overview', ''],
-    ['/quartos', 'Quartos', 'rooms', ''],
+    ['/', 'Início', 'overview', $management],
+    ['/quartos', 'Quartos', 'rooms', $management],
     ['/servicos', 'Serviços', 'services', $management],
     ['/demandas', 'Demandas', 'demands', 'camareira'],
-    ['/financeiro', 'Valores', 'finance', 'camareira'],
+    ['/historico', 'Histórico', 'history', 'camareira'],
     ['/usuarios', 'Equipe', 'team', $management],
 ];
 $secondary = [
     ['/demandas', 'Demandas', 'demands', $management, 'Áreas e tarefas da equipe'],
-    ['/servicos', 'Histórico', 'history', 'camareira', 'Seus serviços concluídos'],
     ['/financeiro', 'Financeiro', 'finance', $management, 'Pagamentos, saldos e histórico da equipe'],
     ['/relatorios', 'Relatórios', 'reports', $management, 'Indicadores, gráficos e relatórios PDF'],
-    ['/servico-de-quarto', 'Serviço de quarto', 'room-service', 'super_admin,gestor,camareira', 'Pedidos dos hóspedes'],
+    ['/servico-de-quarto', 'Serviço de quarto', 'room-service', $management, 'Pedidos dos hóspedes'],
     ['/configuracoes', 'Configurações', 'settings', $management, 'Conferência, serviços e preferências'],
     ['/whatsapp', 'WhatsApp', 'whatsapp', $management, 'Conexão e avisos para a equipe'],
     ['/empresas', 'Propriedades', 'properties', 'super_admin', 'As casas do grupo'],
@@ -121,6 +120,8 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/room-wait.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/room-service-priority.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/layout.css') ?>">
+    <?php if ($currentPath === '/demandas'): ?><link rel="stylesheet" href="<?= asset('css/employee-tasks.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/historico'): ?><link rel="stylesheet" href="<?= asset('css/employee-history.css') ?>"><?php endif; ?>
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
 <body class="<?= $public ? 'page-public' : 'page-private is-loading' ?> <?= $currentPath === '/login' ? 'page-login' : '' ?>">
@@ -159,13 +160,12 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php foreach ($secondary as [$href, $label, $name, $allowed, $description]): ?>
         <a href="<?= e($href) ?>" data-roles="<?= e($allowed) ?>" hidden <?= ($currentPath === $href || ($href === '/configuracoes' && str_starts_with($currentPath, '/configuracoes/'))) ? 'aria-current="page"' : '' ?>><?= icon($name) ?><span><strong><?= e($label) ?></strong><small><?= e($description) ?></small></span></a>
     <?php endforeach; ?>
-        <a href="/financeiro" data-roles="camareira" hidden><?= icon('finance') ?><span><strong>Meus recebimentos</strong><small>A receber e já recebido pelos seus serviços</small></span></a>
     </nav>
     <div class="more-account"><span class="account-initial" data-bind="inicial" aria-hidden="true">C</span><span class="account-copy"><strong data-bind="usuario">Sua conta</strong><small data-bind="perfil">Sua equipe</small></span><button type="button" class="account-logout" data-action="logout">Sair</button></div>
 </section>
 <nav class="bottom-nav" aria-label="Navegação principal no celular">
     <?php foreach ($primary as $item) $navLink($item, 'bottom-nav-item'); ?>
-    <button type="button" class="bottom-nav-item more-trigger <?= $secondaryActive ? 'is-current' : '' ?>" data-toggle-more aria-controls="more-panel" aria-expanded="false" aria-haspopup="dialog"><?= icon('more') ?><span>Mais</span></button>
+    <button type="button" class="bottom-nav-item more-trigger <?= $secondaryActive ? 'is-current' : '' ?>" data-roles="<?= e($management) ?>" hidden data-toggle-more aria-controls="more-panel" aria-expanded="false" aria-haspopup="dialog"><?= icon('more') ?><span>Mais</span></button>
 </nav>
 <?php endif; ?>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

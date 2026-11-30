@@ -1,5 +1,10 @@
 # Guias da operação por perfil
 
+Esta coleção registra a interface v29. A partir da v30, a navegação operacional
+passou a ter somente Demandas e Histórico; os prints antigos desse perfil não
+representam essa reorganização. Consulte [Painel operacional](PAINEL-OPERACIONAL.md)
+para as rotas e o contexto atuais.
+
 A edição v29 substitui a leitura obrigatória do manual único por sete PDFs
 independentes. Cada arquivo tem capa, índice clicável, paginação própria e
 capturas com indicadores. A coleção cobre os 14 blocos de gestão e as 18 jornadas

@@ -82,7 +82,7 @@ async function validateLoginUser(user) {
     if ([401, 403, 404].includes(response.status)) { await sdk.signOut(auth); clearPendingChoice(); setLoginPending(false); }
     throw new Error(data?.error || 'Não foi possível validar seu perfil. Fale com o administrador.');
   }
-  return { user, usuario: data.usuario, destination: data.usuario.role === 'super_admin' ? '/empresas' : '/' };
+  return { user, usuario: data.usuario, destination: data.usuario.role === 'super_admin' ? '/empresas' : data.usuario.role === 'camareira' ? '/demandas' : '/' };
 }
 
 function clearPendingChoice(strict = false) {

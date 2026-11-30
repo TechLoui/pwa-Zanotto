@@ -1,0 +1,189 @@
+const [{ createManualRefresh }, { createServiceTimerController, timerMarkup, formatDuration }, { createWorkHelpController, workHelpMarkup }, { sortRoomsByWaiting }] = await Promise.all([
+  import(window.APP_CONFIG.refreshCooldownModuleUrl),
+  import(window.APP_CONFIG.serviceTimerModuleUrl),
+  import(window.APP_CONFIG.workHelpModuleUrl),
+  import(window.APP_CONFIG.roomWaitModuleUrl),
+]);
+
+const OPEN = new Set(['pendente', 'em_andamento']);
+const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
+const activeRequest = item => ['aguardando_aceite', 'aceito', 'em_atendimento'].includes(item?.status);
+const guestJob = task => task?.origem === 'hospede' || task?.pedidoQuartoId || task?.solicitacaoHospedeId;
+const timestamp = value => Number.isFinite(Date.parse(value || '')) ? Date.parse(value) : Infinity;
+
+/** The work list contains only open records; the API still enforces ownership. */
+export function employeeTaskEntries({ rooms = [], jobs = [], demands = [], requests = [], usuarioId, policy, now = NaN }) {
+  const ownJobs = jobs.filter(job => job?.camareiraId === usuarioId && OPEN.has(job.status));
+  const guestRequests = policy.servicoQuarto ? requests.filter(item => activeRequest(item) && (item.status === 'aguardando_aceite' && item.podeAceitar === true || item.camareiraId === usuarioId && ['aceito', 'em_atendimento'].includes(item.status))) : [];
+  const guestRooms = new Set(guestRequests.map(item => item.quartoId));
+  const result = guestRequests.map(record => ({ type: 'pedido', id: record.id, record, job: ownJobs.find(job => job.pedidoQuartoId === record.id || job.solicitacaoHospedeId === record.id), place: record.quartoNumero || 'Quarto', title: record.servicoNome || 'Serviço de quarto' }));
+  if (policy.quartos) {
+    const roomEntries = sortRoomsByWaiting(rooms.filter(room => room?.ativo !== false), now).filter(room => {
+      const task = room.limpezaAtiva;
+      return !guestRooms.has(room.id) && (room.statusLimpeza === 'sujo' || room.statusLimpeza === 'em_limpeza' || OPEN.has(task?.status));
+    }).map(room => { const record=ownJobs.find(job => job.quartoId === room.id) || room.limpezaAtiva || null; return { type: guestJob(record) && policy.servicoQuarto ? 'pedido' : 'quarto', id: room.id, room, record, prepared: Boolean(guestJob(record) && record.camareiraId === usuarioId), place: String(room.numero || room.nome || 'Quarto'), title: record?.servicoNome || 'Limpeza' }; });
+    result.push(...roomEntries);
+    for (const job of ownJobs) {
+      if (result.some(entry => entry.record?.id === job.id || entry.job?.id === job.id || entry.room?.id === job.quartoId)) continue;
+      result.push({ type: guestJob(job) ? 'pedido' : 'quarto', id: job.id, record: job, job, place: job.quartoNumero || 'Quarto', title: job.servicoNome || 'Limpeza', prepared: true });
+    }
+  }
+  result.push(...demands.filter(record => record?.camareiraId === usuarioId && OPEN.has(record.status)).sort((a,b) => timestamp(a.solicitadoEm || a.criadoEm) - timestamp(b.solicitadoEm || b.criadoEm)).map(record => ({ type: record.tipo === 'avulsa' ? 'avulsa' : 'area', id: record.id, record, place: record.tipo === 'avulsa' ? record.local || 'Tarefa avulsa' : record.areaNome || 'Área adicional', title: record.titulo || 'Demanda' })));
+  const rank = entry => entry.type === 'pedido' ? 0 : entry.record?.camareiraId === usuarioId || entry.job?.camareiraId === usuarioId ? 1 : 2;
+  return result.map((entry,position)=>({entry,position})).sort((a,b)=>rank(a.entry)-rank(b.entry)||a.position-b.position).map(item=>item.entry);
+}
+
+export function createEmployeeTasks({ usuario, empresa, state, api, getServerTimeAnchor, toast, esc, dataHora, getRoomServiceFeed, employeePermissions, tirarFoto }) {
+  const root = document.getElementById('employee-tasks');
+  if (!root || usuario.role !== 'camareira') return;
+  const list = document.getElementById('employee-task-list'), sources = document.getElementById('employee-work-sources');
+  const feedback = document.getElementById('employee-task-feedback'), search = document.getElementById('employee-task-search');
+  const photosDialog=document.getElementById('employee-task-photos');
+  if (photosDialog) { document.body.appendChild(photosDialog);photosDialog.querySelector('[data-employee-photo-close]')?.addEventListener('click',()=>photosDialog.close()); }
+  const policy = employeePermissions(usuario), uid = usuario.uid;
+  let rooms = [], jobs = [], demands = [], requests = [], minPhotos = 0, filter = 'todos', busy = false, loaded = false, verified = true, generation = 0, pending = null, needsRefresh = false, feed = null;
+  const photoCache = new Map();
+  const own = record => record?.camareiraId === uid;
+  const restricted = record => !policy.quartos || Boolean(guestJob(record) && !policy.servicoQuarto);
+  const find = (kind,id) => (kind === 'limpeza' ? jobs : demands).find(record => record.id === id && own(record));
+  const endpoint = kind => kind === 'limpeza' ? 'limpezas' : 'demandas';
+  const art = name => `<img src="/assets/img/icons-modern/${name}.webp" width="42" height="42" alt="" aria-hidden="true">`;
+  const fieldTypes = [['todos','Todas','demands'], ...(policy.quartos ? [['quarto','Quartos','rooms']] : []), ...(policy.servicoQuarto ? [['pedido','Pedidos','room-service']] : []), ['area','Áreas','areas'], ['avulsa','Avulsas','demands']];
+  const requestedType = new URL(location.href).searchParams.get('tipo');
+  if (fieldTypes.some(([id]) => id === requestedType)) filter = requestedType;
+  document.getElementById('employee-task-filters').innerHTML = fieldTypes.map(([id,label,icon]) => `<button type="button" data-employee-kind="${id}" aria-pressed="${filter === id}">${art(icon)}<span>${label}</span><strong data-employee-count="${id}">0</strong></button>`).join('');
+  const timers = createServiceTimerController({ root: sources, getServerTimeAnchor, onChange: updateControls });
+  const refresh = createManualRefresh(document.getElementById('employee-tasks-refresh'), () => load({ withFeed: true }), { label: 'Atualizar' });
+  function message(text, error = false) { feedback.textContent = text; feedback.hidden = !text; feedback.classList.toggle('is-error', error); }
+  const now = () => { const anchor = getServerTimeAnchor(); return anchor ? anchor.serverEpochMs + Math.max(0,performance.now()-anchor.performanceMs) : NaN; };
+  function photoMarkup(kind,record) {
+    const items = (photoCache.get(`${kind}:${record.id}`) || record.fotos || []).filter(photo => photo && typeof photo.id === 'string' && photo.id && typeof photo.url === 'string' && /^(?:https?:|data:image\/)/.test(photo.url));
+    const count=record.fotos?.length || 0;
+    return `<div class="fotos"><div class="maid-photo-heading"><strong>Fotos do serviço</strong><span>${count}${minPhotos ? ` / ${minPhotos} obrigatória${minPhotos === 1 ? '' : 's'}` : ` enviada${count === 1 ? '' : 's'} · opcional`}</span></div><div class="fotos-thumbs">${items.map((photo,index) => `<div class="thumb"><img src="${esc(photo.url)}" alt="Foto ${index+1} do serviço"><button type="button" data-remover="${esc(photo.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" aria-label="Remover foto ${index+1}">Remover</button></div>`).join('')}</div><button type="button" ${kind === 'limpeza' ? `data-foto="${esc(record.id)}"` : `data-demand-action="foto" data-id="${esc(record.id)}"`} data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">Tirar foto do serviço</button></div>`;
+  }
+  function renderSources() {
+    sources.innerHTML = [...jobs.filter(record => own(record) && OPEN.has(record.status)).map(record => ['limpeza',record]), ...demands.filter(record => own(record) && OPEN.has(record.status)).map(record => ['demanda',record])].map(([kind,record]) => `<article ${kind === 'limpeza' ? 'data-my-cleaning-id' : 'data-demand-id'}="${esc(record.id)}" ${kind === 'limpeza' && restricted(record) && record.status === 'pendente' ? 'data-work-restriction="Seu tipo de acesso mudou. Use Ajuda para revisar este atendimento antes de iniciar."' : ''}>${timerMarkup(record,esc)}${photoMarkup(kind,record)}<button type="button" ${kind === 'limpeza' ? 'data-acao="iniciar"' : 'data-demand-action="iniciar"'} data-id="${esc(record.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">Iniciar</button><button type="button" ${kind === 'limpeza' ? 'data-acao="concluir"' : 'data-demand-action="concluir"'} data-id="${esc(record.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" disabled>Finalizar</button>${workHelpMarkup(record,esc,kind)}</article>`).join('');
+    timers.sync([...jobs,...demands]);
+    window.dispatchEvent(new CustomEvent('zanotto:work-updated',{detail:{kind:'limpeza',records:jobs}}));
+    window.dispatchEvent(new CustomEvent('zanotto:work-updated',{detail:{kind:'demanda',records:demands}}));
+  }
+  function updateControls() {
+    const locked = !verified || !loaded || busy || Boolean(pending);
+    root.setAttribute('aria-busy',String(busy || Boolean(pending)));
+    refresh?.setBusy(!verified || busy || Boolean(pending));
+    root.querySelectorAll('[data-employee-kind],#employee-task-search,[data-employee-action],[data-work-select]').forEach(button => { button.disabled = locked || button.dataset.unavailable === 'true'; });
+    sources.querySelectorAll('button[data-work-source-kind]').forEach(button => {
+      const record = find(button.dataset.workSourceKind,button.dataset.workSourceId);
+      const action = button.dataset.acao || button.dataset.demandAction || (button.hasAttribute('data-foto') ? 'foto' : button.hasAttribute('data-remover') ? 'remover' : '');
+      const clock = timers?.state(record);
+      button.disabled = locked || !record || (action === 'iniciar' ? record.status !== 'pendente' || (button.dataset.workSourceKind === 'limpeza' && restricted(record)) : record.status !== 'em_andamento');
+      if (action === 'concluir') {
+        button.disabled ||= !clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < minPhotos;
+        button.textContent = !clock.synchronized ? 'Sincronizando tempo…' : clock.remainingMs > 0 ? `Aguarde ${formatDuration(clock.remainingMs)}` : 'Finalizar serviço';
+      }
+      if (action === 'foto') button.disabled ||= (record.fotos?.length || 0) >= 10;
+    });
+  }
+  function card(entry) {
+    const record = entry.record, mine = own(record), running = record?.status === 'em_andamento' || record?.status === 'em_atendimento';
+    const guest = entry.type === 'pedido', directed = ['area','avulsa'].includes(entry.type), other = !mine && record?.camareiraId;
+    const stateLabel = running ? 'Em execução' : other ? 'Já assumido' : mine ? 'Na sua fila' : guest ? 'Para aceitar' : 'Sujo';
+    const icon = guest ? 'room-service' : entry.type === 'quarto' ? running ? 'progress' : 'pending' : entry.type === 'area' ? 'areas' : 'demands';
+    const note = record?.descricao || record?.observacao || '';
+    let action = '';
+    if (directed || entry.prepared || entry.type === 'quarto' && mine) {
+      const kind = directed ? 'demanda' : 'limpeza';
+      action = record.status === 'pendente' ? `<button type="button" class="btn btn-primary" data-work-select data-work-kind="${kind}" data-work-id="${esc(record.id)}">Ver detalhes</button>` : `<button type="button" class="btn btn-primary" data-employee-action="continue" data-kind="${kind}" data-id="${esc(record.id)}">Continuar</button>`;
+    } else if (guest && !other) {
+      const owned = entry.record.camareiraId === uid;
+      action = owned ? `<button type="button" class="btn btn-primary" data-employee-action="${running ? 'continue' : 'prepare'}" data-kind="limpeza" data-id="${esc(entry.id)}" ${!running && record.podeIniciar !== true ? 'disabled data-unavailable="true"' : ''}>${running ? 'Continuar' : 'Ver detalhes'}</button>` : `<button type="button" class="btn btn-primary" data-employee-action="accept" data-id="${esc(entry.id)}">Aceitar pedido</button>`;
+    } else if (!other && (record?.status === 'pendente' || !entry.room?.limpezaAtivaId && entry.room?.statusLimpeza === 'sujo')) action = `<button type="button" class="btn btn-primary" data-employee-action="claim" data-id="${esc(entry.room.id)}">Assumir serviço</button>`;
+    return `<article class="employee-task-card ${guest ? 'is-guest' : ''} ${running ? 'is-running' : ''}"><div class="employee-task-heading">${art(icon)}<div><span>${guest ? 'Pedido do hóspede' : entry.type === 'quarto' ? 'Quarto' : entry.type === 'avulsa' ? 'Tarefa avulsa' : 'Área adicional'}</span><h2>${esc(entry.place)}</h2></div><span class="employee-task-state ${running ? 'is-running' : mine ? 'is-own' : ''}">${esc(stateLabel)}</span></div><strong class="employee-task-title">${esc(entry.title)}</strong>${guest && record.agendadoParaISO ? `<time class="employee-task-schedule" datetime="${esc(record.agendadoParaISO)}">${art('schedule')}<span>${esc(dataHora(record.agendadoParaISO))}</span></time>` : ''}${note ? `<p class="employee-task-note">${esc(note)}</p>` : ''}${other ? `<div class="employee-task-owner">${art('team')}<span>${esc(record.camareiraNome || 'Outra camareira')}<small>${running ? 'Em atendimento' : 'Aguardando início'}</small></span></div>` : mine ? '<p class="employee-task-owned">Sob sua responsabilidade</p>' : ''}${action ? `<div class="employee-task-action">${action}</div>` : ''}${guest && mine && !running && record.podeIniciar !== true ? '<small class="employee-task-wait">Os detalhes abrem no horário agendado.</small>' : ''}</article>`;
+  }
+  function render() {
+    const entries = employeeTaskEntries({rooms,jobs,demands,requests,usuarioId:uid,policy,now:now()});
+    root.querySelectorAll('[data-employee-count]').forEach(counter => { counter.textContent = entries.filter(entry => counter.dataset.employeeCount === 'todos' || entry.type === counter.dataset.employeeCount).length; });
+    const term = normalize(search.value);
+    const visible = entries.filter(entry => (filter === 'todos' || entry.type === filter) && (!term || normalize([entry.place,entry.title,entry.record?.descricao,entry.record?.observacao,entry.record?.camareiraNome].join(' ')).includes(term)));
+    list.innerHTML = visible.length ? visible.map(card).join('') : `<div class="employee-task-empty">${art('clean')}<h2>${term ? 'Nenhuma demanda encontrada' : 'Tudo em dia por aqui'}</h2><p>${term ? 'Tente outro quarto, local ou orientação.' : 'As demandas em aberto aparecem aqui.'}</p></div>`;
+    list.setAttribute('aria-busy',String(!loaded));
+    document.getElementById('employee-tasks-count').textContent = loaded ? `${visible.length} demanda${visible.length === 1 ? '' : 's'} em aberto` : 'Carregando demandas…';
+    updateControls();
+  }
+  async function load({ withFeed = false } = {}) {
+    if (pending) return pending.then(() => needsRefresh && verified && !document.hidden ? load({withFeed}) : undefined);
+    if (!verified || document.hidden || busy) return;
+    const ticket = generation;
+    pending = (async () => {
+      const currentRoomWork = [state.atendimentoAtual?.execucao,state.atendimentoAtual?.trabalho].some(pointer => pointer?.tipo === 'limpeza');
+      const result = await Promise.all([policy.quartos ? api.get('/quartos') : [], policy.quartos || currentRoomWork ? api.get('/limpezas/ativas') : [], api.get('/demandas'), api.get('/limpezas/regras')]);
+      if (ticket !== generation || !verified || document.hidden) { needsRefresh = true; return; }
+      rooms = Array.isArray(result[0]) ? result[0] : [];
+      jobs = Array.isArray(result[1]) ? result[1].filter(own) : [];
+      demands = Array.isArray(result[2]) ? result[2].filter(own) : [];
+      minPhotos = Number.isInteger(result[3]?.minFotosConclusao) ? result[3].minFotosConclusao : 0;
+      loaded = true; needsRefresh = false; message(''); renderSources(); render();
+      if (withFeed && feed) await feed.refresh().catch(error => message(error.message,true));
+    })().catch(error => { if (ticket === generation) { loaded = false; timers.suspend(); message('Não foi possível atualizar suas demandas. Confira a conexão e tente novamente.',true); } throw error; }).finally(() => { pending = null; updateControls(); });
+    updateControls();
+    return pending;
+  }
+  async function syncMutation({ guest = false } = {}) {
+    if (guest && feed) await feed.refreshAfterMutation().catch(error => message(error.message,true));
+    await load();
+  }
+  async function mutate(action,success,{guest=false}={}) {
+    if (!verified || !loaded || busy || pending) return;
+    busy = true; updateControls();
+    try { await action(); if (success) toast(success); }
+    catch (error) { toast(error.message,true); message(error.message,true); }
+    finally { busy = false; await syncMutation({guest}).catch(error => toast(error.message,true)); updateControls(); }
+  }
+  createWorkHelpController({ api,toast,getRecord:find,isAvailable:record => verified && loaded && !busy && !pending && own(record),onBusy:value => { busy=value;updateControls(); },onRequested:(updated,kind) => { if (kind === 'limpeza') jobs=jobs.map(r=>r.id===updated.id?updated:r); else demands=demands.map(r=>r.id===updated.id?updated:r);renderSources();render(); } });
+  root.addEventListener('click',async event => {
+    const kindButton = event.target.closest('[data-employee-kind]');
+    if (kindButton) { filter=kindButton.dataset.employeeKind;root.querySelectorAll('[data-employee-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b===kindButton)));render();return; }
+    const button=event.target.closest('[data-employee-action]');
+    if (!button || button.disabled || busy || pending || !verified || !loaded) return;
+    const {employeeAction:action,id,kind}=button.dataset;
+    if (action==='continue') { await load();window.dispatchEvent(new CustomEvent('zanotto:work-mutation'));return; }
+    if (action==='claim') { const room=rooms.find(r=>r.id===id);if (!room || room.limpezaAtiva?.camareiraId) return;await mutate(()=>api.post('/limpezas/assumir',{quartoId:id}),'Serviço assumido. Confira os detalhes.');return; }
+    const request=requests.find(item=>item.id===id);
+    if (!request || (action==='accept' ? request.podeAceitar!==true || request.status!=='aguardando_aceite' : request.camareiraId!==uid || request.podeIniciar!==true || request.status!=='aceito')) return;
+    await mutate(()=>api.post(`/servico-quarto/pedidos/${encodeURIComponent(id)}/${action==='accept'?'aceitar':'preparar'}`,{}),action==='accept'?'Pedido aceito':'Confira os detalhes antes de iniciar',{guest:true});
+  });
+  sources.addEventListener('click',async event => {
+    const button=event.target.closest('[data-work-source-kind]');
+    if (!button || button.disabled || !verified || !loaded || busy || pending) return;
+    const kind=button.dataset.workSourceKind,id=button.dataset.workSourceId,record=find(kind,id);
+    if (!record || !OPEN.has(record.status)) return;
+    const action=button.dataset.acao || button.dataset.demandAction || (button.hasAttribute('data-foto')?'foto':button.hasAttribute('data-remover')?'remover':'');
+    const path=`/${endpoint(kind)}/${encodeURIComponent(id)}`;
+    if (action==='iniciar' && record.status==='pendente') { await mutate(()=>api.post(path+'/iniciar',{}),'Serviço iniciado');return; }
+    if (action==='concluir' && record.status==='em_andamento') { const clock=timers.state(record);if (!clock.synchronized || !clock.canConclude || (record.fotos?.length||0)<minPhotos) return;await mutate(()=>api.post(path+'/concluir',{}),'Serviço concluído',{guest:Boolean(guestJob(record))});return; }
+    if (action==='remover' && record.status==='em_andamento') { photoCache.delete(`${kind}:${id}`);await mutate(()=>api.del(path+`/fotos/${encodeURIComponent(button.dataset.remover)}`),'Foto removida');return; }
+    if (action==='foto' && record.status==='em_andamento') {
+      busy=true;updateControls();
+      try { const blob=await tirarFoto({legenda:`${empresa?.nome||'Casa Zanotto'} · ${kind==='limpeza'?'Quarto '+record.quartoNumero:record.areaNome||record.titulo}`});if (blob && verified) { await api.post(path+'/fotos',blob);photoCache.delete(`${kind}:${id}`);toast('Foto enviada'); } }
+      catch(error) { toast(error.message,true); }
+      finally { busy=false;await load().catch(error=>toast(error.message,true));updateControls(); }
+    }
+  });
+  search.addEventListener('input',render);
+  window.addEventListener('zanotto:work-focus',async event => {
+    const {kind,id}=event.detail||{},record=find(kind,id);
+    if (!record?.fotos?.length || !verified || photoCache.has(`${kind}:${id}`)) return;
+    photoCache.set(`${kind}:${id}`,record.fotos);
+    const ticket=generation;
+    try { const photos=await api.get(`/${endpoint(kind)}/${encodeURIComponent(id)}/fotos`);if (ticket===generation && verified) { photoCache.set(`${kind}:${id}`,photos);renderSources(); } }
+    catch { photoCache.delete(`${kind}:${id}`); }
+  });
+  const suspend=()=>{verified=false;generation++;loaded=false;needsRefresh=true;requests=[];photoCache.clear();timers.suspend();render();};
+  window.addEventListener('zanotto:suspend',suspend);
+  window.addEventListener('zanotto:resume',event=>{verified=true;if (!event.detail?.initial) void load({withFeed:true}).catch(()=>{});});
+  window.addEventListener('pagehide',suspend);
+  root.hidden=false;
+  if (policy.servicoQuarto) Promise.resolve(getRoomServiceFeed()).then(shared=>{feed=shared;shared?.subscribe(response=>{if (!verified||document.hidden)return;requests=Array.isArray(response?.itens)?response.itens:[];render();});}).catch(()=>message('Os pedidos de hóspedes não puderam ser atualizados.',true));
+  void load().catch(()=>{});
+  return {refresh:load};
+}

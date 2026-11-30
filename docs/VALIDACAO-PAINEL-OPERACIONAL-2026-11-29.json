@@ -1,0 +1,55 @@
+{
+  "edition": "v30",
+  "date": "2026-11-29",
+  "passed": true,
+  "scope": "Two operational tabs: Demandas for open work and Historico for the employee's closed records. Management navigation and backend business rules are preserved.",
+  "routes": ["/demandas", "/historico"],
+  "legacyRoutes": {
+    "/": "/demandas",
+    "/quartos": "/demandas",
+    "/servico-de-quarto": "/demandas",
+    "/financeiro": "/historico",
+    "/servicos": "/historico",
+    "/limpezas": "/historico"
+  },
+  "unit": {
+    "command": "node --experimental-vm-modules --test frontend/test/*.test.mjs",
+    "passed": 79,
+    "failed": 0
+  },
+  "isolatedChrome": {
+    "navigationAndAliases": {"passed": 12, "failed": 0},
+    "activeWorkResume": {"passed": 4, "failed": 0},
+    "unifiedTasks": {"passed": 7, "failed": 0},
+    "taskResponsiveReviews": {"passed": 3, "failed": 0},
+    "history": {"passed": 9, "failed": 0},
+    "historyResponsiveReviews": {"passed": 3, "failed": 0},
+    "viewportWidths": [320, 390, 1366, 1920],
+    "coverage": [
+      "Only Demandas and Historico in operational navigation; management unchanged",
+      "No duplicated top shortcuts or standalone finance API request",
+      "Guest requests, owned work and waiting room order; no idle clean rooms",
+      "Directed work scoped to the recipient and current type permissions",
+      "Claim, minimum duration, single execution, live camera, return from conference and completion",
+      "Guest acceptance and scheduled preparation without automatic start",
+      "Help request preserves active responsibility",
+      "Suspension and reload preserve selected stage and persisted execution time",
+      "Closed own history from both collections; guest records deduplicated",
+      "Historical room work retained after an employee type change",
+      "Period/type/status/search filters, partial coverage, lazy photo reads and bounded caches"
+    ]
+  },
+  "productionMutations": 0,
+  "externalBusinessCalls": 0,
+  "backendChanged": false,
+  "bundle": {
+    "file": "pwa-frontend-hostinger-two-tabs-v30.zip",
+    "cache": "zanotto-static-v30",
+    "files": 151,
+    "bytes": 2202416,
+    "sha256": "642d878db015ce3a51c76596c336116d7358e6d2e0322196837fe3c4a16ebe55",
+    "sourceAndArchiveHashesVerified": true,
+    "privateFilesExcluded": true,
+    "hostingerUploadPerformed": false
+  }
+}

@@ -1,3 +1,4 @@
+<?php require __DIR__ . '/employee-tasks.php'; ?>
 <section class="casa-page demands-page" id="demands-page" hidden>
     <h1 class="sr-only">Demandas e tarefas da equipe</h1>
     <div class="demands-topline"><div class="demands-tabs" role="tablist" aria-label="Organizar demandas"><button type="button" role="tab" id="demands-tab-tasks" aria-controls="demands-panel-tasks" aria-selected="true" data-demand-tab="tasks"><?= icon('demands') ?>Demandas</button><button type="button" role="tab" id="demands-tab-areas" aria-controls="demands-panel-areas" aria-selected="false" tabindex="-1" data-demand-tab="areas" hidden><?= icon('areas') ?>Áreas adicionais</button></div><div class="demands-actions"><button type="button" class="btn btn-outline" id="demands-refresh" disabled>Atualizar</button><button type="button" class="btn btn-secundario" id="demands-new" disabled hidden>Demanda de área</button><button type="button" class="btn btn-primary" id="tasks-new" disabled hidden>Nova tarefa avulsa</button><button type="button" class="btn btn-primary" id="areas-new" disabled hidden>Cadastrar área</button></div></div>
@@ -43,5 +44,8 @@
     import { createServiceTimerController, timerMarkup, formatDuration } from '<?= asset('js/service-timer.js') ?>';
     import { tirarFoto } from '<?= asset('js/camera.js') ?>';
     import { createDemandsPage } from '<?= asset('js/demandas.js') ?>';
-    onReady(({ usuario, empresa }) => createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, toast, esc, dataHora, animateNumber, createWizard, createManualRefresh, createServiceTimerController, timerMarkup, formatDuration, tirarFoto }));
+    onReady(({ usuario, empresa }) => {
+        if (usuario.role === 'camareira') return;
+        createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, toast, esc, dataHora, animateNumber, createWizard, createManualRefresh, createServiceTimerController, timerMarkup, formatDuration, tirarFoto });
+    });
 </script>

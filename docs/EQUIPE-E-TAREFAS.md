@@ -21,6 +21,10 @@ O tipo Camareira preserva os acessos existentes. Somente esse tipo assume quarto
 
 ## Executar e receber
 
+O [painel operacional](PAINEL-OPERACIONAL.md) tem somente Demandas e Histórico.
+Demandas reúne o trabalho em aberto; Histórico reúne os registros encerrados da
+própria pessoa. Não há aba separada de Valores nem atalhos de navegação no topo.
+
 O fluxo é Detalhes → Execução → Conferência. O relógio começa somente no botão verde Iniciar. A borda amarela indica o mínimo em contagem; após o mínimo, fica verde. A foto é feita ao vivo pela câmera. Voltar da conferência não reinicia a execução. Ajuda permite solicitar análise da gestão sem abandonar o atendimento.
 
 Nas avulsas, o valor definido na criação fica preservado no histórico e é consolidado ao concluir. Quando o adicional é positivo, a tarefa concluída entra no Financeiro e nos recebimentos do funcionário. Avulsa sem adicional (R$ 0,00) continua no histórico e na produtividade, sem gerar dívida de pagamento. As áreas também não geram adicional.
@@ -29,6 +33,6 @@ O Financeiro reúne quartos e avulsas remuneradas, com baixa/reversão e trilha 
 
 ## Publicação e manual
 
-O frontend atual usa o cache estático `zanotto-static-v29`, com enquadramento e rolagem ajustados, cards de pedidos em largura inteira no celular, cores de situação e a aba Relatórios para os indicadores e PDFs. Nos pedidos, quarto e situação ficam no cabeçalho; serviço, horário e observação ficam juntos, seguidos da ação. O backend é publicado no Railway pela branch `feat/casa-zanotto-php`; o frontend PHP precisa do pacote v29 na Hostinger. O treinamento está dividido em [sete guias por perfil e contexto](GUIAS-OPERACAO.md), de 9 a 34 páginas, na pasta `../output/pdf/guias-por-perfil-v29/`, fora do Git. O Administrador do grupo tem um guia próprio com os fluxos entre painéis. O manual único v28 permanece arquivado como referência. O pacote não inclui chaves privadas, senhas ou arquivos administrativos do Firebase.
+O frontend atual usa o cache estático `zanotto-static-v30`, com o painel operacional de duas abas, destaque dos pedidos e a aba Relatórios da gestão para indicadores e PDFs. O backend é publicado no Railway pela branch `feat/casa-zanotto-php`; o frontend PHP precisa do pacote v30 na Hostinger. Os [sete guias ilustrados v29](GUIAS-OPERACAO.md) ficam em `../output/pdf/guias-por-perfil-v29/`, fora do Git, e documentam a navegação anterior do funcionário. A estrutura atual está descrita em [Painel operacional](PAINEL-OPERACIONAL.md). O manual único v28 permanece arquivado como referência. O pacote não inclui chaves privadas, senhas ou arquivos administrativos do Firebase.
 
 Os testes de criação, execução e pagamento usam emuladores locais e transporte bloqueado para fora. A verificação de produção é somente leitura, sem criar tipos de exemplo, tarefas, pessoas, mensagens ou alterações no Artax.
