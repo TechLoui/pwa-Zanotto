@@ -1,6 +1,6 @@
-# Instalação do aplicativo
+# Instalação do Zanotto Hub
 
-O aplicativo é instalado a partir de `https://app.grupozanottohotelaria.com.br`. O manifesto mantém a identidade existente (`id`, `start_url` e `scope` iguais a `/`) e a abertura em modo independente. Não é necessário gerar um APK.
+O **Zanotto Hub** é instalado a partir de `https://app.grupozanottohotelaria.com.br`, com o monograma oficial do Grupo Zanotto Hotelaria. O manifesto mantém a identidade existente (`id`, `start_url` e `scope` iguais a `/`) e a abertura em modo independente. Não é necessário gerar um APK.
 
 ## Acesso à instalação
 
@@ -23,7 +23,7 @@ Quando a instalação nativa não está disponível naquele momento, o botão ab
 
 O bootstrap clássico `pwa-install.js` é global, carregado com `defer`, independente de Firebase, autenticação, API e módulos das abas. Ele registra `/sw.js` sem aguardar o login ou o evento `load`. A navegação entre abas mantém uma única instância do instalador e do diálogo.
 
-O service worker usa `zanotto-static-v46`. Apenas assets estáticos entram no cache; HTML, respostas da API e páginas privadas continuam pela rede. A alteração não cria consultas ao Artax, atualizadores periódicos ou alterações de credenciais. O controle de sessão e o contador dos serviços permanecem nos módulos existentes.
+O service worker usa `zanotto-static-v47`. Apenas assets estáticos entram no cache; HTML, respostas da API e páginas privadas continuam pela rede. A alteração não cria consultas ao Artax, atualizadores periódicos ou alterações de credenciais. O controle de sessão e o contador dos serviços permanecem nos módulos existentes.
 
 O navegador controla a oferta de instalação. Não é possível garantir a posição do item no menu em cada aparelho ou exibir sua confirmação sem suporte e ação da pessoa. Não persistimos uma marca permanente de instalação no armazenamento local, pois ela ficaria incorreta depois de uma desinstalação.
 
@@ -34,6 +34,8 @@ A auditoria pública de 30/11/2026 encontrou HTTPS válido, manifesto e ícones 
 Os testes locais usam instalação nativa simulada, incluindo aceite, recusa, erro, novo evento, cliques duplicados, modo independente e falha do registro do worker. A verificação visual usa Chrome no computador com larguras móveis, sem instalar software no sistema operacional. A instalação em um Android físico deve ser conferida depois do upload.
 
 Para publicar, extraia o conteúdo do único `SUBIR-NA-PUBLIC_HTML.zip` diretamente na raiz `public_html` do subdomínio, incluindo `.htaccess`, substituindo os arquivos anteriores. Não crie uma pasta `public` dentro dessa raiz. Reabra o endereço e confira o botão no login. O backend Railway não recebe alterações nesta entrega.
+
+Quem já instalou pode receber uma opção de revisar/aceitar a atualização do nome e do ícone no Chrome. Foram usadas URLs novas para os ícones e mantidos manifesto, origem e `id`, permitindo atualizar o aplicativo existente. O consentimento e a aplicação da identidade no aparelho são controlados pelo navegador. Consulte [Identidade do Zanotto Hub](ZANOTTO-HUB-PWA.md).
 
 ## Referências
 

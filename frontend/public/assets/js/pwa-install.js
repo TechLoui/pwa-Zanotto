@@ -152,7 +152,7 @@
       registration = await navigator.serviceWorker?.getRegistration?.('/');
     } catch { /* A local registration lookup may be unavailable in a restricted browser. */ }
     const report = {
-      app: 'Casa Zanotto', build: 'pwa44',
+      app: 'Zanotto Hub', build: 'pwa47',
       page: location.origin + (location.pathname === '/login' ? '/login' : '/painel'),
       browser: navigator.userAgent,
       secure: window.isSecureContext,

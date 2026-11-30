@@ -1,7 +1,7 @@
 {
-  "name": "Casa Zanotto · Gestão e Hospitalidade",
-  "short_name": "Casa Zanotto",
-  "description": "Acompanhe quartos, limpezas e equipe da sua propriedade.",
+  "name": "Zanotto Hub",
+  "short_name": "Zanotto Hub",
+  "description": "Gestão da operação e das equipes do Grupo Zanotto Hotelaria.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -10,8 +10,8 @@
   "theme_color": "#b9470b",
   "lang": "pt-BR",
   "icons": [
-    { "src": "/assets/img/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/img/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/assets/img/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/assets/img/pwa/zanotto-hub-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/pwa/zanotto-hub-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/pwa/zanotto-hub-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

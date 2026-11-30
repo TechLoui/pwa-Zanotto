@@ -71,6 +71,8 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f3f0eb">
     <meta name="color-scheme" content="light">
+    <meta name="application-name" content="Zanotto Hub">
+    <meta name="apple-mobile-web-app-title" content="Zanotto Hub">
     <style data-app-critical>
         html,body{margin:0;background:#f3f0eb;color:#2a211c}body{min-height:100svh;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}[hidden]{display:none!important}
         .page-private.is-loading main,.page-private.is-loading .desktop-nav,.page-private.is-loading .bottom-nav{visibility:hidden}.sidebar-brand-emblem{display:none}.page-loading{display:none}
@@ -79,11 +81,11 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
         .page-loading-panel{display:grid;align-content:start;gap:15px;min-height:220px;padding:24px;border:1px solid #e9e3dc;border-radius:24px;background:#fffdfa}.page-loading-panel>span{display:block;height:20px;border-radius:6px;background:#f0ebe5}
         @media(max-width:960px){.page-loading-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.page-loading-stats>span:last-child{display:none}}
     </style>
-    <title><?= e($title) ?> · Casa Zanotto</title>
+    <title><?= e($title) ?> · Zanotto Hub</title>
     <?php if (!$public): ?><script>(() => { try { if (localStorage.getItem('zanotto:sidebar:collapsed') === 'true') document.documentElement.dataset.sidebarCollapsed = 'true'; } catch {} })();</script><?php endif; ?>
     <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" href="/assets/img/logo.webp" type="image/webp">
-    <link rel="apple-touch-icon" href="/assets/img/pwa/apple-touch-icon.png" sizes="180x180">
+    <link rel="icon" href="/assets/img/pwa/zanotto-hub-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/assets/img/pwa/zanotto-hub-apple-touch.png" sizes="180x180">
     <link rel="preload" href="/assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
     <?php if ($currentPath === '/login'): ?><link rel="preload" href="/assets/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin><?php endif; ?>
     <?php if (!$public || $currentPath === '/login'): ?>
@@ -156,7 +158,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
         <span class="nav-group-label" data-roles="<?= e($management) ?>" hidden>Gestão da casa</span>
         <?php foreach ($secondary as $item) $navLink($item); ?>
     </nav>
-    <button type="button" class="pwa-install-button pwa-install-sidebar" data-pwa-install aria-label="Instalar aplicativo" title="Instalar aplicativo"><img src="/assets/img/pwa/icon-192.png" alt="" width="28" height="28"><span>Instalar aplicativo</span></button>
+    <button type="button" class="pwa-install-button pwa-install-sidebar" data-pwa-install aria-label="Instalar aplicativo" title="Instalar aplicativo"><img src="/assets/img/pwa/zanotto-hub-192.png" alt="" width="28" height="28"><span>Instalar aplicativo</span></button>
     <div class="sidebar-account">
         <span class="account-initial" data-bind="inicial" data-sidebar-account role="img" tabindex="-1" aria-label="Sua conta">C</span>
         <span class="account-copy"><strong data-bind="usuario">Sua conta</strong><small data-bind="perfil">Sua equipe</small></span>
@@ -167,7 +169,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <div class="app-workspace">
     <header class="app-header brand-header">
         <button type="button" class="mobile-brand brand-lockup" data-brand-lockup data-property-trigger aria-label="Início" disabled><img src="/assets/img/logo-horizontal.webp" data-brand-logo alt="Casa Zanotto" width="148" height="49"></button>
-        <button type="button" class="pwa-install-button pwa-install-header" data-pwa-install aria-label="Instalar aplicativo"><img src="/assets/img/pwa/icon-192.png" alt="" width="28" height="28"><span>Instalar</span></button>
+        <button type="button" class="pwa-install-button pwa-install-header" data-pwa-install aria-label="Instalar aplicativo"><img src="/assets/img/pwa/zanotto-hub-192.png" alt="" width="28" height="28"><span>Instalar</span></button>
     </header>
     <div class="page-loading" role="status" aria-live="polite"><p>Carregando…</p><div class="page-loading-stats" aria-hidden="true"><span></span><span></span><span></span></div><div class="page-loading-panel" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>
 <?php endif; ?>
@@ -194,7 +196,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <?php if ($installablePage): ?>
 <dialog id="pwa-install-dialog" class="dialog compact-form-dialog pwa-install-dialog" aria-labelledby="pwa-install-title">
     <div class="dialog-heading"><h2 id="pwa-install-title">Instalar aplicativo</h2><button type="button" class="btn btn-link" data-pwa-close aria-label="Fechar instruções"><span aria-hidden="true">×</span></button></div>
-    <div class="pwa-install-app"><img src="/assets/img/pwa/icon-192.png" alt="" width="62" height="62"><div><strong>Casa Zanotto</strong><span>Gestão & hospitalidade</span></div></div>
+    <div class="pwa-install-app"><img src="/assets/img/pwa/zanotto-hub-192.png" alt="" width="62" height="62"><div><strong>Zanotto Hub</strong><span>Grupo Zanotto Hotelaria</span></div></div>
     <p class="pwa-install-readiness" data-pwa-readiness role="status" hidden></p>
     <div data-pwa-manual></div>
     <p data-pwa-install-status role="status" hidden></p>

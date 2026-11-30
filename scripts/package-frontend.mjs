@@ -107,7 +107,7 @@ if (productionConfig === sourceConfig || productionConfig.includes("'auth_emulat
 await fs.writeFile(path.join(destination, 'app/config.php'), productionConfig);
 const phpString = value => "'" + String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
 const publicConfig = {
-  APP_NAME: 'Casa Zanotto', API_URL: apiUrl,
+  APP_NAME: 'Zanotto Hub', API_URL: apiUrl,
   ...Object.fromEntries(Object.entries(firebaseFields).map(([env, key]) => [env, web.firebase[key]])),
   FIREBASE_SDK_VERSION: web.sdkVersion,
 };
