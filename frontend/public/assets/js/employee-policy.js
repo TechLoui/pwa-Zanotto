@@ -5,7 +5,7 @@ export const EMPLOYEE_MANAGEMENT_TABS = Object.freeze([
   { id: 'servicos', label: 'Serviços', icon: 'services', href: '/servicos' },
   { id: 'equipe', label: 'Equipe', icon: 'team', href: '/usuarios' },
   { id: 'demandas', label: 'Demandas', icon: 'demands', href: '/gestao/demandas' },
-  { id: 'financeiro', label: 'Financeiro', icon: 'finance', href: '/financeiro' },
+  { id: 'financeiro', label: 'Financeiro', icon: 'finance-dollar', href: '/financeiro' },
   { id: 'relatorios', label: 'Relatórios', icon: 'reports', href: '/relatorios' },
   { id: 'servico_quarto', label: 'Serviço de quarto', icon: 'room-service', href: '/servico-de-quarto' },
   { id: 'configuracoes', label: 'Configurações', icon: 'settings', href: '/configuracoes' },

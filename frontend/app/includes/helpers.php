@@ -17,7 +17,8 @@ function icon(string $name, string $class = ''): string
 {
     $allowed = ['overview', 'rooms', 'housekeeping', 'team', 'finance', 'properties', 'brand', 'more', 'integration', 'clean', 'progress', 'pending', 'services', 'whatsapp', 'settings', 'logout', 'demands', 'areas', 'room-service', 'message-templates', 'send-test', 'notifications', 'history', 'reports', 'schedule', 'arrumacao', 'payment-received', 'camera-proof', 'restaurant', 'reception', 'deck', 'outdoor-furniture'];
     if (!in_array($name, $allowed, true)) return '';
-    return '<img class="ui-icon icon-' . e($name) . ' ' . e($class) . '" src="' . e(asset('img/icons-modern/' . $name . '.webp')) . '" width="28" height="28" alt="" aria-hidden="true" loading="lazy" decoding="async">';
+    $filename = $name === 'finance' ? 'finance-dollar' : $name;
+    return '<img class="ui-icon icon-' . e($name) . ' ' . e($class) . '" src="' . e(asset('img/icons-modern/' . $filename . '.webp')) . '" width="28" height="28" alt="" aria-hidden="true" loading="lazy" decoding="async">';
 }
 
 /** Keep page controllers mountable while the verified application shell stays alive. */
