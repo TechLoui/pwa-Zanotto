@@ -119,6 +119,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (in_array($currentPath, ['/', '/quartos', '/admin-operacional'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/service-picker.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-reports.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/financeiro'): ?><link rel="stylesheet" href="<?= asset('css/finance-overview.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/admin-operacional'): ?><link rel="stylesheet" href="<?= asset('css/operational-room-admin.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/integracao'): ?><link rel="stylesheet" href="<?= asset('css/artax-monitor.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/configuracoes'): ?><link rel="stylesheet" href="<?= asset('css/settings.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/maid-portal.css') ?>"><?php endif; ?>

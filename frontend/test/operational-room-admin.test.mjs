@@ -1,0 +1,64 @@
+// Pure UI selection rules. No browser, network, credentials or business mutations.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+
+const source = await fs.readFile(new URL('../public/assets/js/operational-room-admin.js', import.meta.url), 'utf8');
+const ordering = await fs.readFile(new URL('../public/assets/js/room-wait.js', import.meta.url), 'utf8');
+const dependency = 'data:text/javascript;base64,' + Buffer.from(ordering).toString('base64');
+const moduleSource = source.replace("'./room-wait.js'", JSON.stringify(dependency));
+const { operationalRoomIdentity, operationalRoomState, operationalRequestRooms, operationalRequestServices, operationalAssignableMaids } = await import('data:text/javascript;base64,' + Buffer.from(moduleSource).toString('base64'));
+
+test('the dispatch map includes all active room states in numeric order without rearranging its input', () => {
+  const input = [
+    { id: 'master', numero: 'Suíte Gold Master(23)', statusLimpeza: 'limpo' },
+    { id: 'bangalo', numero: 'Bangalô Colonial', statusLimpeza: 'sujo' },
+    { id: 'ten', numero: '10', statusLimpeza: 'em_limpeza', limpezaAtivaId: 'running' },
+    { id: 'two', numero: 'Suíte Standard(02)', statusLimpeza: 'sujo' },
+    { id: 'gone', numero: '01', ativo: false },
+    null, { numero: '03' }, { id: '', numero: '04' },
+  ];
+  const original = [...input];
+  assert.deepEqual(operationalRequestRooms(input).map(room => room.id), ['two', 'ten', 'master', 'bangalo']);
+  assert.deepEqual(input, original);
+  for (const value of [undefined, null, {}, 'rooms']) assert.deepEqual(operationalRequestRooms(value), []);
+});
+
+test('room identity separates the room number from the suite category and keeps named accommodations readable', () => {
+  assert.deepEqual(operationalRoomIdentity({ numero: 'Suíte Gold Master(23)' }), { full: 'Suíte Gold Master(23)', title: '23', category: 'Suíte Gold Master' });
+  assert.deepEqual(operationalRoomIdentity({ numero: '09', tipo: 'Suíte Gold | Pousada Casa Zanotto' }), { full: '09', title: '09', category: 'Suíte Gold' });
+  assert.deepEqual(operationalRoomIdentity({ numero: 'Bangalô Colonial', tipo: 'Bangalô Colonial' }), { full: 'Bangalô Colonial', title: 'Bangalô Colonial', category: '' });
+  assert.deepEqual(operationalRoomIdentity(null), { full: 'Quarto', title: 'Quarto', category: '' });
+});
+
+test('a running cleaning remains visibly busy even if the last room snapshot still says clean', () => {
+  assert.equal(operationalRoomState({ statusLimpeza: 'limpo', limpezaAtiva: { status: 'em_andamento', camareiraNome: 'Camila' } }), 'em_limpeza');
+  assert.equal(operationalRoomState({ statusLimpeza: 'sujo', limpezaAtiva: { status: 'pendente', camareiraNome: 'Camila' } }), 'sujo');
+  for (const state of ['limpo', 'em_limpeza', 'sujo']) assert.equal(operationalRoomState({ statusLimpeza: state }), state);
+});
+
+test('only active Limpeza and Arrumação can be requested, regardless of other catalog names or duplicates', () => {
+  const input = [
+    { id: 'jardim', nome: 'Limpeza', ativo: true },
+    { id: 'arrumacao', nome: 'Arrumação', ativo: true },
+    { id: 'limpeza', nome: 'Limpeza', ativo: true },
+    { id: 'limpeza', nome: 'Duplicada', ativo: true },
+    { id: 'lavanderia', nome: 'Lavanderia', ativo: true },
+    { id: 'arrumacao', nome: 'Inativa', ativo: false },
+    { id: 'limpeza', ativo: 'true' }, null,
+  ];
+  assert.deepEqual(operationalRequestServices(input).map(service => [service.id, service.nome]), [['limpeza', 'Limpeza'], ['arrumacao', 'Arrumação']]);
+  assert.deepEqual(operationalRequestServices([{ id: 'limpeza', ativo: false }, { id: 'arrumacao' }]), []);
+  assert.deepEqual(operationalRequestServices(undefined), []);
+});
+
+test('Dayane cannot select herself, while a busy teammate remains available for a queued request', () => {
+  const own = { uid: 'dayane', nome: 'Dayane', status: 'livre' };
+  const busy = { uid: 'camila', nome: 'Camila', status: 'em_atendimento', pendentes: 1, emAtendimento: { local: 'Quarto 23' } };
+  const free = { uid: 'francinete', nome: 'Francinete', status: 'livre', pendentes: 0 };
+  const input = [free, own, busy, { ...busy, nome: 'Duplicada' }, { uid: 'invalid', nome: 'Inativa', status: 'inativo' }, { uid: 'empty', nome: ' ', status: 'livre' }, { uid: '', nome: 'Sem acesso', status: 'livre' }, null];
+  assert.deepEqual(operationalAssignableMaids(input, 'dayane'), [busy, free]);
+  assert.deepEqual(input.slice(0, 3), [free, own, busy]);
+  assert.deepEqual(operationalAssignableMaids([own], 'dayane'), []);
+  assert.deepEqual(operationalAssignableMaids(undefined, 'dayane'), []);
+});

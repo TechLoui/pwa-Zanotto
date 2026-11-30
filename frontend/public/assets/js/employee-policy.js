@@ -1,5 +1,6 @@
 // The server derives both operational function and management access from the live employee type.
 export const EMPLOYEE_MANAGEMENT_TABS = Object.freeze([
+  { id: 'solicitacoes', label: 'Solicitar serviços', icon: 'housekeeping', href: '/admin-operacional' },
   { id: 'inicio', label: 'Início', icon: 'overview', href: '/' },
   { id: 'quartos', label: 'Quartos', icon: 'rooms', href: '/quartos' },
   { id: 'servicos', label: 'Serviços', icon: 'services', href: '/servicos' },

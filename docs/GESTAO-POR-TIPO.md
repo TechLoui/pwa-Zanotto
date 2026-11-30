@@ -1,6 +1,6 @@
 # Gestão por tipo de funcionário
 
-Atualização de 30/11/2026, v40. A gestão é uma configuração do **tipo de funcionário**. Uma pessoa herda a função operacional e as abas autorizadas do tipo ao qual está vinculada. Não existe uma autorização individual para Camareira Adm.
+Atualização de 30/11/2026, v49. A gestão é uma configuração do **tipo de funcionário**. Uma pessoa herda a função operacional e as abas autorizadas do tipo ao qual está vinculada. Não existe uma autorização individual para Camareira Adm.
 
 ## Configurar uma governanta
 
@@ -14,7 +14,9 @@ Na próxima conferência de sessão ou ao atualizar o aplicativo, a funcionária
 
 ## Seleção de abas
 
-Podem ser autorizados: Início, Quartos, Serviços, Equipe, Demandas, Financeiro, Relatórios, Serviço de quarto, Configurações, WhatsApp, Integração Artax e Perfil da propriedade. **Propriedades**, que permite administrar as casas do grupo, permanece exclusiva do administrador do grupo.
+Podem ser autorizados: Solicitar serviços, Início, Quartos, Serviços, Equipe, Demandas, Financeiro, Relatórios, Serviço de quarto, Configurações, WhatsApp, Integração Artax e Perfil da propriedade. **Propriedades**, que permite administrar as casas do grupo, permanece exclusiva do administrador do grupo.
+
+**Solicitar serviços** é a opção simples para quem apenas distribui Limpeza e Arrumação. O início de **Admin** abre diretamente os quartos, com filtros de situação e o botão **Solicitar serviço**. A solicitação tem três etapas: quarto, serviço e camareira responsável. A pessoa que está solicitando não aparece como destinatária e a API também rejeita a atribuição para si própria. Uma camareira ocupada pode receber o serviço na fila. Essa autorização não libera áreas, tarefas avulsas, recorrências, alterações de quartos ou configurações. Para executar serviços, a solicitante usa **Governança**, como as demais camareiras.
 
 Cada autorização abre a área correspondente. Algumas ações pertencem a outra área: distribuir um serviço em quarto exige Quartos ou Demandas; configurar o catálogo e a conferência exige Configurações; registrar pagamentos exige Financeiro. Integração Artax delegada permite consultar o estado e os registros, sem alterar as credenciais nem forçar sincronização.
 
@@ -26,7 +28,7 @@ O tipo Camareira padrão pode ter a gestão configurada, mas seu nome, sua atua�
 
 Tipos de outras funções continuam com suas demandas direcionadas e seu histórico. A função Camareira permite realizar trabalhos em quartos e pedidos dos hóspedes; selecionar abas de gestão, por si só, não concede essa função operacional.
 
-Os tipos anteriores ficam com gestão desativada por padrão. O boolean antigo `camareiraAdmin` deixa de ser uma fonte de autorização e não promove automaticamente nenhuma pessoa ou tipo. Nenhum tipo real foi criado ou alterado durante a implantação desta mudança.
+Os tipos anteriores ficam com gestão desativada por padrão. O boolean antigo `camareiraAdmin` deixa de ser uma fonte de autorização e não promove automaticamente nenhuma pessoa ou tipo. A configuração do tipo ativo é a fonte de autorização.
 
 ## Validação de acesso
 
