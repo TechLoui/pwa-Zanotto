@@ -40,8 +40,8 @@
 
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
-    import { roomWaitServerNow, sortRoomsByWaiting } from '<?= asset('js/room-wait.js') ?>';
-    import { createRoomServiceIndex, roomServiceRequest, prioritizeRoomServices, roomServiceMarkup } from '<?= asset('js/room-service-priority.js') ?>';
+    import { roomWaitServerNow, sortRoomsNumerically, roomCheckinMarkup } from '<?= asset('js/room-wait.js') ?>';
+    import { createRoomServiceIndex, roomServiceRequest, roomServiceMarkup } from '<?= asset('js/room-service-priority.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createMaidAssigneePicker } from '<?= asset('js/maid-assignee-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
@@ -80,8 +80,8 @@
 
     function renderQuartos() {
         const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
-        const quartos = prioritizeRoomServices(sortRoomsByWaiting(quartosAtuais.filter(q => (!situacao || (situacao === 'servico_quarto' ? Boolean(roomServiceRequest(q, roomServiceIndex)) : q.statusLimpeza === situacao))
-            && `${q.numero} ${q.tipo || ''} ${q.nome || ''}`.toLocaleLowerCase('pt-BR').includes(termo)), roomWaitServerNow(getServerTimeAnchor())), roomServiceIndex);
+        const quartos = sortRoomsNumerically(quartosAtuais.filter(q => (!situacao || (situacao === 'servico_quarto' ? Boolean(roomServiceRequest(q, roomServiceIndex)) : q.statusLimpeza === situacao))
+            && `${q.numero} ${q.tipo || ''} ${q.nome || ''}`.toLocaleLowerCase('pt-BR').includes(termo)));
         document.getElementById('quartos-status-servico-quarto').textContent = quartosAtuais.filter(q => roomServiceRequest(q, roomServiceIndex)).length;
         document.getElementById('quartos-resultados').textContent = `${quartos.length} de ${quartosAtuais.length} acomodações`;
         tbody.innerHTML = quartos.length ? quartos.map(q => {
@@ -91,7 +91,7 @@
             <tr class="${request ? `has-room-service${request.status !== 'em_atendimento' ? ' has-room-service-pending' : ''}` : ''}" data-room-card-id="${esc(q.id)}">
                 <td class="room-number" data-label="Quarto" title="${esc(nome.completo)}" aria-label="Quarto ${esc(nome.completo)}"><strong class="${nome.numerico ? 'room-title-number' : 'room-title-name'}">${esc(nome.titulo)}</strong>${q.artaxId ? ' <small class="room-source">Artax</small>' : ''}</td>
                 <td class="room-category" data-label="Categoria" title="${esc(q.tipo || '')}">${esc(nome.categoria)}</td>
-                <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}${roomServiceMarkup(q, roomServiceIndex, esc)}</td>
+                <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}${roomCheckinMarkup(q, esc, roomWaitServerNow(getServerTimeAnchor()))}${roomServiceMarkup(q, roomServiceIndex, esc)}</td>
                 <td class="acoes room-actions">
                     ${request ? '<a class="btn btn-link" href="/servico-de-quarto">Ver pedido</a>' : `<button type="button" class="btn btn-link" data-limpeza="${esc(q.id)}" ${q.limpezaAtivaId || !catalogoCarregado || !servicos.length ? 'disabled' : ''}>Solicitar serviço</button>`}
                 </td>

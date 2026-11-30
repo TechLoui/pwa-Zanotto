@@ -17,6 +17,7 @@ export function reconciliationAction(limpeza, quarto) {
   const active = ['pendente', 'em_andamento'].includes(limpeza.status);
   if (active && quarto.limpezaAtivaId !== limpeza.id) return 'skip';
   if (!active && quarto.limpezaAtivaId) return 'skip';
+  if (!active && limpeza.status === 'cancelada' && limpeza.cancelamentoDireto === true) return quarto.statusLimpeza === 'sujo' ? 'dirty' : 'skip';
   if (!active) return 'close';
   // No primeiro envio de check-out, a unidade já veio suja do Artax.
   if (['checkout', 'artax'].includes(limpeza.origem)

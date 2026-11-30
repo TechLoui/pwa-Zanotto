@@ -9,3 +9,6 @@
 .room-wait-compact strong { font-size: 15px; }
 .room-wait-compact .room-wait-reference { display: none; }
 @media (max-width: 360px) { .room-wait { gap: 7px; padding: 10px 8px; }.room-wait > img { width: 19px; height: 19px; flex-basis: 19px; }.room-wait strong { font-size: 16px; }.room-wait small { font-size: 10px; } }
+.room-checkin { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; width: fit-content; padding: 6px 9px; margin-top: 7px; border: 1px solid #ead9b2; border-radius: 11px; background: #fff4de; color: #795326; font-size: 13px; font-weight: 650; line-height: 1.4; }
+.room-checkin > img { flex: 0 0 21px; width: 21px; height: 21px; object-fit: contain; }
+.room-checkin > span { min-width: 0; overflow-wrap: anywhere; }

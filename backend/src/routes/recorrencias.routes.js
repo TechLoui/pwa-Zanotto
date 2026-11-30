@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { authenticate,resolveTenant } from '../middlewares/auth.js';
+import { requireOperationalManager } from '../services/operationalManagement.service.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { listarRecorrencias,salvarRecorrencia } from '../services/recorrencias.service.js';
+const router=Router();router.use(authenticate,resolveTenant,requireOperationalManager);
+router.get('/',asyncHandler(async(req,res)=>res.json(await listarRecorrencias(req.empresaId,req.user))));
+router.post('/',asyncHandler(async(req,res)=>res.status(201).json(await salvarRecorrencia(req.empresaId,null,req.body,req.user))));
+router.patch('/:id',asyncHandler(async(req,res)=>res.json(await salvarRecorrencia(req.empresaId,req.params.id,req.body,req.user))));
+export default router;

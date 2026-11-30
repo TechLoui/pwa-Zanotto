@@ -90,7 +90,7 @@
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createMaidAssigneePicker } from '<?= asset('js/maid-assignee-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
-    import { roomWaitServerNow, sortRoomsByWaiting } from '<?= asset('js/room-wait.js') ?>';
+    import { roomWaitServerNow, sortRoomsByWaiting, roomCheckinMarkup } from '<?= asset('js/room-wait.js') ?>';
     import { createRoomServiceIndex, roomServiceRequest, prioritizeRoomServices, roomServiceMarkup } from '<?= asset('js/room-service-priority.js') ?>';
     import { createServiceTimerController, timerMarkup, formatDuration } from '<?= asset('js/service-timer.js') ?>';
     import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber, getRoomServiceFeed, employeePermissions } from '<?= asset('js/app.js') ?>';
@@ -309,6 +309,7 @@
             : `<span class="room-card-top"><span class="room-prefix">QUARTO</span><img class="room-status-art" src="${esc(ROOM_ART[q.statusLimpeza] || ROOM_ART.sujo)}" width="26" height="26" alt="" aria-hidden="true"></span>${identity}${category}${badge(STATUS_QUARTO, q.statusLimpeza)}`;
         return `<div class="quarto ${st.classe || ''}${request ? ' has-room-service' : ''}${request && request.status !== 'em_atendimento' ? ' has-room-service-pending' : ''}" data-room-card-id="${esc(q.id)}" role="group" aria-label="Quarto ${esc(nome.completo)}${request ? ', com serviço de quarto' : ''}">
             ${header}
+            ${roomCheckinMarkup(q, esc, roomWaitServerNow(getServerTimeAnchor()))}
             ${roomServiceMarkup(q, roomServiceIndex, esc)}
             ${extra}
         </div>`;

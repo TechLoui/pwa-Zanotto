@@ -16,6 +16,13 @@ test('retentativa de conclusão sem tarefa nova fecha a ordem remota', () => {
   assert.equal(reconciliationAction({ ...cleaning, status: 'cancelada' }, { ...room, limpezaAtivaId: null }), 'close');
 });
 
+test('cancelamento direto mantém dirty e nunca conclui uma limpeza interrompida', () => {
+  const cancelled = { ...cleaning, status: 'cancelada', cancelamentoDireto: true };
+  assert.equal(reconciliationAction(cancelled, { ...room, limpezaAtivaId: null, statusLimpeza: 'sujo' }), 'dirty');
+  assert.equal(reconciliationAction(cancelled, { ...room, limpezaAtivaId: null, statusLimpeza: 'limpo' }), 'skip');
+  assert.equal(reconciliationAction(cancelled, { ...room, limpezaAtivaId: 'newer', statusLimpeza: 'em_limpeza' }), 'skip');
+});
+
 test('primeiro check-out evita PATCH redundante; retentativa garante dirty', () => {
   assert.equal(reconciliationAction(cleaning, room), 'create');
   assert.equal(reconciliationAction({ ...cleaning, artaxTentativas: 1 }, room), 'open');

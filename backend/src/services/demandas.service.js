@@ -7,18 +7,26 @@ import { docToJson } from '../utils/serialize.js';
 import { badRequest, forbidden, notFound, HttpError } from '../utils/httpError.js';
 import { camposInicioComTempo, comRelogioExecucao, exigirTempoParaConcluir } from './tempoExecucao.js';
 import { validarTempoMinimo, validarValor } from './servicos.validation.js';
-import { exigirPermissaoOperacional } from './tiposFuncionario.service.js';
+import { exigirPermissaoOperacional, obter as obterTipoFuncionario } from './tiposFuncionario.service.js';
+import { exigirGestaoOperacional, assertOperationalTarget } from './operationalManagement.service.js';
 import { enviarMensagemModelo } from './notificacao.service.js';
 import { contextoDemandaDirecionada } from './whatsapp/contextos.js';
 import { ABERTAS, validarDemanda, validarId, validarFiltros, texto } from './demandas.validation.js';
 import { prepararInicioExecucao, prepararFimExecucao, prepararFocoTrabalho, prepararEntradaFila } from './execucaoAtiva.service.js';
-import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamento as registrarRecusaCancelamento, encerrarPedidoCancelamento } from './cancelamento.service.js';
+import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamento as registrarRecusaCancelamento, encerrarPedidoCancelamento, prepararCancelamentoDireto } from './cancelamento.service.js';
 
 const demandas = empresaId => tenantCollection(empresaId, 'demandas');
 const areaRef = (empresaId,id) => tenantCollection(empresaId, 'areas').doc(id);
 const demandaRef = (empresaId,id) => demandas(empresaId).doc(validarId(id, 'Demanda'));
-const gestao = user => [ROLES.GESTOR,ROLES.SUPER_ADMIN].includes(user?.role);
+const gestao = user => [ROLES.GESTOR,ROLES.SUPER_ADMIN].includes(user?.role) || user?.gestaoOperacional === true;
 function exigirGestao(user) { if (!gestao(user)) throw forbidden(); }
+const limitedManager=user=>user?.role===ROLES.CAMAREIRA&&user.gestaoOperacional===true;
+const recordType=(record,profile)=>record.tipoFuncionarioId||(profile?.role===ROLES.CAMAREIRA?profile.tipoFuncionarioId||'camareira':null);
+export async function exigirEscopoDemanda(tx,empresaId,record,user){
+  if(!limitedManager(user))return;
+  let profile=null;if(!record.tipoFuncionarioId&&record.camareiraId){const ref=db.collection('usuarios').doc(record.camareiraId),snapshot=await(tx?tx.get(ref):ref.get());profile=snapshot.data();if(profile?.empresaId!==empresaId)profile=null;}
+  if(recordType(record,profile)!=='camareira')throw forbidden('Camareira Adm só pode gerenciar demandas de camareiras');
+}
 
 /** Cache each area's current preview per response; execution keeps its applied rule. */
 async function comTempoPrevisto(empresaId, itens) {
@@ -34,9 +42,10 @@ async function comTempoPrevisto(empresaId, itens) {
   }));
 }
 
+const publicaPara = (value,user) => value.destino === 'equipe' && !value.camareiraId && value.status === 'pendente' && value.tipoFuncionarioId === user?.tipoFuncionarioAtual;
 function documentar(doc, user) {
   const raw = docToJson(doc), { solicitacaoHash, ...value } = raw;
-  if (user?.role === ROLES.CAMAREIRA && value.camareiraId !== user.uid) {
+  if (user?.role === ROLES.CAMAREIRA && !gestao(user) && value.camareiraId !== user.uid && !publicaPara(value,user)) {
     throw forbidden('Esta demanda não está atribuída a você');
   }
   const tipo = value.tipo === 'avulsa' ? 'avulsa' : 'area';
@@ -52,7 +61,7 @@ function atribuicao(camareira) {
 function exigirPropria(user, demanda) {
   if (user?.role !== ROLES.CAMAREIRA || demanda.camareiraId !== user.uid) throw forbidden('Somente o funcionário responsável pode executar esta demanda');
 }
-async function avisar(empresaId,id,camareira,demanda,versao) {
+export async function avisarDemanda(empresaId,id,camareira,demanda,versao) {
   if (!camareira) return;
   let resultado;
   if (!camareira.telefone) resultado = { enviado: false, motivo: 'Funcionário sem WhatsApp cadastrado' };
@@ -73,53 +82,68 @@ async function avisar(empresaId,id,camareira,demanda,versao) {
 export async function buscar(empresaId,id,user) {
   const doc = await demandaRef(empresaId,id).get();
   if (!doc.exists) throw notFound('Demanda não encontrada');
+  await exigirEscopoDemanda(null,empresaId,doc.data(),user);
+  if(user?.role===ROLES.CAMAREIRA&&!gestao(user)&&doc.data().camareiraId!==user.uid){ const perfil=await exigirPermissaoOperacional(empresaId,user.uid);user={...user,tipoFuncionarioAtual:perfil.tipoFuncionarioId}; }
   const [demanda] = await comTempoPrevisto(empresaId, [documentar(doc,user)]);
   return demanda;
 }
 export async function listar(empresaId,filtros,user) {
   const filter = validarFiltros(filtros);
   let docs;
-  if (user.role === ROLES.CAMAREIRA) {
+  if (user.role === ROLES.CAMAREIRA && !gestao(user)) {
     if (filter.camareiraId && filter.camareiraId !== user.uid) throw forbidden('Você só pode consultar suas próprias demandas');
-    // Area work is always directed. Never read the shared/open queue for a maid.
-    docs = (await demandas(empresaId).where('camareiraId','==',user.uid).limit(1000).get()).docs;
+    const perfil=await exigirPermissaoOperacional(empresaId,user.uid);
+    user={...user,tipoFuncionarioAtual:perfil.tipoFuncionarioId};
+    let ownedQuery=demandas(empresaId).where('camareiraId','==',user.uid);if(filter.abertas)ownedQuery=ownedQuery.where('status','in',ABERTAS);
+    const [own,pool]=await Promise.all([ownedQuery.limit(1000).get(),demandas(empresaId).where('filaPublicaTipo','==',perfil.tipoFuncionarioId).limit(1000).get()]);
+    docs=[...own.docs,...pool.docs.filter(doc=>publicaPara(doc.data(),user))];
   } else {
     exigirGestao(user);
     docs = (await demandas(empresaId).orderBy('solicitadoEm','desc').limit(1000).get()).docs;
+    if(limitedManager(user)){const legacy=docs.some(doc=>!doc.data().tipoFuncionarioId),profiles=legacy?await db.collection('usuarios').where('empresaId','==',empresaId).get():null,map=new Map(profiles?.docs.map(doc=>[doc.id,doc.data()])||[]);docs=docs.filter(doc=>recordType(doc.data(),map.get(doc.data().camareiraId))==='camareira');}
   }
   return comTempoPrevisto(empresaId, docs.map(doc => documentar(doc,user)).filter(d => (!filter.status || d.status === filter.status)
     && (!filter.areaId || d.areaId === filter.areaId) && (!filter.camareiraId || d.camareiraId === filter.camareiraId) && (!filter.tipo || d.tipo === filter.tipo))
-    .sort((a,b) => String(b.solicitadoEm).localeCompare(String(a.solicitadoEm)) || a.id.localeCompare(b.id)));
+    .filter(d=>!filter.abertas||ABERTAS.includes(d.status)).sort((a,b) => String(b.solicitadoEm).localeCompare(String(a.solicitadoEm)) || a.id.localeCompare(b.id)));
 }
 export async function criar(empresaId,input,user) {
   exigirGestao(user);
   const dados = validarDemanda(input), ref = dados.chaveUnica ? demandas(empresaId).doc('req_' + createHash('sha256').update(dados.chaveUnica).digest('hex')) : demandas(empresaId).doc();
   const hash = createHash('sha256').update(JSON.stringify({ ...dados, solicitadoPor: user.uid })).digest('hex');
   const result = await db.runTransaction(async tx => {
+    await exigirGestaoOperacional(empresaId,user,{tx});
     const existente = await tx.get(ref);
     if (existente.exists) {
       if (existente.data().solicitacaoHash !== hash) throw new HttpError(409,'Esta chave já foi utilizada para outra solicitação');
       return { criada: false };
     }
-    const areaDoc = dados.tipo === 'area' ? await tx.get(areaRef(empresaId,dados.areaId)) : null;
-    if (dados.tipo === 'area' && (!areaDoc.exists || areaDoc.data().ativo !== true)) throw badRequest('Área inativa ou não encontrada');
-    const camareira = await validarCamareira(tx,empresaId,dados.camareiraId);
-    const gravarFila = await prepararEntradaFila(tx, empresaId, camareira.uid, { tipo: 'demanda', id: ref.id });
-    const demanda = {
-      tipo: dados.tipo, areaId: dados.areaId, areaNome: areaDoc?.data().nome || null, local: dados.local,
-      titulo: dados.titulo, descricao: dados.descricao, tempoMinimoMin: dados.tempoMinimoMin,
-      ...atribuicao(camareira), tipoFuncionarioId: camareira.tipoFuncionarioId, tipoFuncionarioNome: camareira.tipoFuncionarioNome,
-      atribuicaoVersao: 1, status: 'pendente', valorAplicado: dados.valorAplicado, valor: dados.tipo === 'area' ? 0 : null, pago: false, pagoEm: null,
-      solicitadoPor: user.uid, solicitadoEm: FieldValue.serverTimestamp(), atualizadoEm: FieldValue.serverTimestamp(),
-      iniciadoEm: null, concluidoEm: null, canceladoEm: null, fotos: [],
-      solicitacaoHash: hash, notificacao: null,
-    };
-    tx.create(ref,demanda);
+    const {demanda,camareira,gravarFila}=await prepararConteudoDemanda(tx,empresaId,dados,user,ref.id);
+    tx.create(ref,{...demanda,solicitacaoHash:hash});
     gravarFila();
     return { criada: true, camareira, demanda };
   });
-  if (result.criada && result.camareira) await avisar(empresaId,ref.id,result.camareira,result.demanda,1);
+  if (result.criada && result.camareira) await avisarDemanda(empresaId,ref.id,result.camareira,result.demanda,1);
   return { criada: result.criada, demanda: await buscar(empresaId,ref.id,user) };
+}
+/** Reads only; callers commit after all transaction reads, including schedule guards. */
+export async function prepararConteudoDemanda(tx,empresaId,dados,user,id) {
+    const areaDoc = dados.tipo === 'area' ? await tx.get(areaRef(empresaId,dados.areaId)) : null;
+    if (dados.tipo === 'area' && (!areaDoc.exists || areaDoc.data().ativo !== true)) throw badRequest('Área inativa ou não encontrada');
+    const camareira = dados.destino==='equipe'?null:await validarCamareira(tx,empresaId,dados.camareiraId);
+    if(camareira)assertOperationalTarget(user,camareira);
+    const tipo=camareira?{id:camareira.tipoFuncionarioId,nome:camareira.tipoFuncionarioNome}:await obterTipoFuncionario(empresaId,dados.tipoFuncionarioId,{tx,exigirAtivo:true});
+    if(!camareira)assertOperationalTarget(user,{role:ROLES.CAMAREIRA,tipoFuncionarioId:tipo.id,ativo:true});
+    const gravarFila=await prepararEntradaFila(tx,empresaId,camareira?.uid,{tipo:'demanda',id});
+    const demanda={
+      tipo: dados.tipo, areaId: dados.areaId, areaNome: areaDoc?.data().nome || null, local: dados.local,
+      titulo: dados.titulo, descricao: dados.descricao, tempoMinimoMin: dados.tempoMinimoMin,
+      ...atribuicao(camareira),destino:dados.destino||'direcionada',filaPublica:dados.destino==='equipe',filaPublicaTipo:dados.destino==='equipe'?tipo.id:null,tipoFuncionarioId:tipo.id,tipoFuncionarioNome:tipo.nome,
+      atribuicaoVersao: 1, status: 'pendente', valorAplicado: dados.valorAplicado, valor: dados.tipo === 'area' ? 0 : null, pago: false, pagoEm: null,
+      solicitadoPor: user.uid, solicitadoEm: FieldValue.serverTimestamp(), atualizadoEm: FieldValue.serverTimestamp(),
+      iniciadoEm: null, concluidoEm: null, canceladoEm: null, fotos: [],
+      notificacao: null,
+    };
+    return {demanda,camareira,gravarFila};
 }
 export async function assumir(empresaId,id,user) {
   if (user.role !== ROLES.CAMAREIRA) throw forbidden();
@@ -127,11 +151,12 @@ export async function assumir(empresaId,id,user) {
   await db.runTransaction(async tx => {
     const doc = await tx.get(ref);
     if (!doc.exists) throw notFound('Demanda não encontrada');
-    const atual = doc.data(); exigirPropria(user,atual);
-    await validarCamareira(tx,empresaId,user.uid);
+    const atual=doc.data(),perfil=await validarCamareira(tx,empresaId,user.uid);
+    const podeAssumir=publicaPara(atual,{...user,tipoFuncionarioAtual:perfil.tipoFuncionarioId});
+    if(!podeAssumir)exigirPropria(user,atual);
     if (!ABERTAS.includes(atual.status)) throw badRequest('Esta demanda já foi encerrada');
-    // Compatibility endpoint selects only work already directed by management.
     const gravarFoco = await prepararFocoTrabalho(tx, empresaId, user.uid, { tipo: 'demanda', id, status: atual.status });
+    if(podeAssumir)tx.update(ref,{...atribuicao(perfil),filaPublica:false,filaPublicaTipo:null,atribuicaoVersao:FieldValue.increment(1),atualizadoEm:FieldValue.serverTimestamp()});
     gravarFoco();
   });
   return buscar(empresaId,id,user);
@@ -140,18 +165,21 @@ export async function atribuir(empresaId,id,uid,user) {
   exigirGestao(user);
   const nextId = validarId(uid,'Funcionário responsável'), ref = demandaRef(empresaId,id);
   const result = await db.runTransaction(async tx => {
+    await exigirGestaoOperacional(empresaId,user,{tx});
     const doc = await tx.get(ref);
     if (!doc.exists) throw notFound('Demanda não encontrada');
     const atual = doc.data();
+    await exigirEscopoDemanda(tx,empresaId,atual,user);
     if (atual.status !== 'pendente') throw badRequest('Só é possível direcionar uma demanda aguardando início');
     const camareira = await validarCamareira(tx,empresaId,nextId), versao = (atual.atribuicaoVersao || 0) + 1;
+    assertOperationalTarget(user,camareira);
     if ((atual.camareiraId || null) === nextId) return { changed: false };
     const gravarFila = await prepararEntradaFila(tx, empresaId, camareira.uid, { tipo: 'demanda', id });
-    tx.update(ref,{ ...atribuicao(camareira), tipoFuncionarioId: camareira.tipoFuncionarioId, tipoFuncionarioNome: camareira.tipoFuncionarioNome, atribuicaoVersao: versao, atualizadoEm: FieldValue.serverTimestamp(), notificacao: null });
+    tx.update(ref,{ ...atribuicao(camareira),filaPublica:false,filaPublicaTipo:null,tipoFuncionarioId: camareira.tipoFuncionarioId, tipoFuncionarioNome: camareira.tipoFuncionarioNome, atribuicaoVersao: versao, atualizadoEm: FieldValue.serverTimestamp(), notificacao: null });
     gravarFila();
     return { changed: true, camareira, demanda: atual, versao };
   });
-  if (result.changed && result.camareira) await avisar(empresaId,id,result.camareira,result.demanda,result.versao);
+  if (result.changed && result.camareira) await avisarDemanda(empresaId,id,result.camareira,result.demanda,result.versao);
   return buscar(empresaId,id,user);
 }
 export async function iniciar(empresaId,id,user) {
@@ -190,18 +218,18 @@ export async function concluir(empresaId,id,user,input = {}) {
   });
   return buscar(empresaId,id,user);
 }
-export async function cancelar(empresaId,id,user) {
-  exigirGestao(user);
+export async function cancelar(empresaId,id,user,{motivo}={}) {
   const ref = demandaRef(empresaId,id);
   await db.runTransaction(async tx => {
     const doc = await tx.get(ref);
     if (!doc.exists) throw notFound('Demanda não encontrada');
     const atual = doc.data();
+    const cancelamento=await prepararCancelamentoDireto(tx,empresaId,'demandas',id,user,atual,motivo);
     if (atual.status === 'cancelada') return;
     if (!ABERTAS.includes(atual.status)) throw badRequest('A demanda já foi concluída');
     const gravarFim = await prepararFimExecucao(tx, empresaId, atual.camareiraId, { tipo: 'demanda', id }, atual.execucaoRevisao);
-    tx.update(ref,{ status: 'cancelada', canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid, atualizadoEm: FieldValue.serverTimestamp(),
-      ...encerrarPedidoCancelamento(atual, user, 'aprovado') });
+    tx.update(ref,{ status: 'cancelada',filaPublica:false,filaPublicaTipo:null, canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid, atualizadoEm: FieldValue.serverTimestamp(),
+      ...encerrarPedidoCancelamento(atual, user, 'aprovado'),...cancelamento });
     gravarFim();
   });
   return buscar(empresaId,id,user);

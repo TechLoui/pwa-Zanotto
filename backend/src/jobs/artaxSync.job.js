@@ -19,8 +19,10 @@ import { obterArtax, registrarSync } from '../services/integracao.service.js';
 import * as quartosSvc from '../services/quartos.service.js';
 import { solicitar, reconciliarPendenciasArtax } from '../services/limpezas.service.js';
 import { syncGuard, checkoutGuard } from '../services/artax/syncGuard.js';
+import { createUpcomingCheckinReader } from '../services/proximosCheckins.js';
 
 const reservasProcessadas = (empresaId) => tenantCollection(empresaId, 'artax_reservas');
+const lerProximosCheckins = createUpcomingCheckinReader();
 
 /** Abre limpeza para cada unidade de uma reserva em check-out. Idempotente. */
 export async function processarCheckout(empresaId, bookingId, client) {
@@ -84,6 +86,19 @@ async function executarEmpresa(empresaId) {
     const revisoes = await quartosSvc.obterRevisoesLimpeza(empresaId);
     const unidades = await artax.listarQuartos(client);
     resumo.quartos = await quartosSvc.sincronizarDoArtax(empresaId, unidades, { revisoesObservadas: revisoes });
+
+    // A single bounded confirmed-list scan supplies every room. The list view
+    // only reads this local snapshot; it never queries Artax per room/poll.
+    const observadoEm = Date.now();
+    try {
+      const chegadas = await lerProximosCheckins(empresaId, client, unidades.map(unidade => ({ ...unidade, id: `artax_${unidade.artaxId}` })));
+      await quartosSvc.salvarProximosCheckins(empresaId, chegadas, { observadoEm });
+      resumo.proximosCheckins = { atualizados: chegadas.completa === true, candidatas: chegadas.candidatas || 0,
+        naoMapeadas: chegadas.naoMapeadas || 0, paginas: chegadas.paginas || 0 };
+    } catch {
+      await quartosSvc.salvarProximosCheckins(empresaId, { completa: false }, { observadoEm });
+      resumo.proximosCheckins = { atualizados: false, motivo: 'Próximas entradas indisponíveis nesta sincronização.' };
+    }
 
     // 2. Check-outs de hoje
     const hoje = artax.agoraArtax().data;

@@ -1,8 +1,10 @@
 import { createWorkHelpController, workHelpMarkup, cancellationRequestMarkup } from './work-help.js';
+import { createRecurringDemands } from './recurring-demands.js';
 
 export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, toast, esc, dataHora, animateNumber, createWizard, createManualRefresh, createServiceTimerController, timerMarkup, formatDuration, tirarFoto }) {
   const page = document.getElementById('demands-page');
-  const manager = ['gestor', 'super_admin'].includes(usuario.role);
+  const manager = ['gestor', 'super_admin'].includes(usuario.role) || usuario.camareiraAdmin === true && location.pathname.replace(/\/$/,'') === '/admin-operacional';
+  const limitedManager=usuario.role==='camareira'&&manager;
   page.dataset.manager = String(manager);
   const $ = id => document.getElementById(id);
   const openStatuses = ['pendente', 'em_andamento'];
@@ -11,6 +13,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
   let busy = false, loading = null, verified = false, sessionVerified = true, generation = 0, editingArea = null, assigning = null, confirmAction = null;
   let creationKey = null, focusReturn = null, focusedDemandId = null;
   const list = $('demands-list');
+  const recurring=createRecurringDemands({root:page,api,esc,toast,dataHora,createWizard,getCatalog:()=>({areas,maids}),getReady:()=>verified&&sessionVerified&&!busy&&!loading});
   const timers = createServiceTimerController({ root: list, getServerTimeAnchor, onChange: updateControls });
   const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const areaIcon = name => {
@@ -84,6 +87,8 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
       button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
     });
     $('demands-panel-tasks').hidden = next !== 'tasks'; $('demands-panel-areas').hidden = next !== 'areas';
+    $('demands-panel-recurrences').hidden = next !== 'recurrences';
+    $('recurrences-new').hidden=!manager||next!=='recurrences';if(next==='recurrences')void recurring.show();
     $('demands-new').hidden = !manager || next !== 'tasks'; $('tasks-new').hidden = !manager || next !== 'tasks'; $('areas-new').hidden = !manager || next !== 'areas';
   }
   function countsFor(record, key) {
@@ -98,24 +103,25 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     $('demands-caption').textContent = `${visible.length} demanda${visible.length === 1 ? '' : 's'}${!manager && ['concluida', 'cancelada'].includes(filter) ? ' do seu histórico' : ''}`;
     list.innerHTML = visible.length ? visible.map(record => {
       const mine = own(record), unassigned = !record.camareiraId && record.status === 'pendente';
-      const canPhotos = manager || mine;
-      const status = unassigned ? 'Definir responsável' : label[record.status] || record.status;
+      const canPhotos = manager && !limitedManager || mine;
+      const shared=unassigned&&record.destino==='equipe';
+      const status = unassigned ? shared?'Disponível para a equipe':'Definir responsável' : label[record.status] || record.status;
       return `<article class="demand-card ${mine ? 'is-own' : ''}" data-demand-id="${esc(record.id)}" tabindex="-1">
         <div class="demand-card-top"><img src="/assets/img/icons-modern/${isAvulsa(record) ? 'demands' : areaIcon(record.areaNome)}.webp" width="40" height="40" alt="" aria-hidden="true"><span class="demand-status demand-status-${esc(record.status)}">${esc(status)}</span></div>
         <p class="demand-area-label">${isAvulsa(record) ? 'Tarefa avulsa' : esc(record.areaNome || 'Área adicional')}</p><h2>${esc(record.titulo)}</h2>${isAvulsa(record) && record.local ? `<p class="demand-location">Local: ${esc(record.local)}</p>` : ''}<p class="demand-description">${esc(record.descricao || '')}</p>
-        <div class="demand-assignee"><span class="demand-avatar" aria-hidden="true">${esc((record.camareiraNome || '!').slice(0, 1))}</span><div><strong>${mine ? 'Sob sua responsabilidade' : esc(record.camareiraNome || 'Sem responsável')}</strong><span>${record.camareiraId ? mine ? esc(usuario.nome) : 'Responsável pela demanda' : 'A gestão precisa direcionar esta demanda'}</span></div></div>
+        <div class="demand-assignee"><span class="demand-avatar" aria-hidden="true">${esc((record.camareiraNome || '!').slice(0, 1))}</span><div><strong>${mine ? 'Sob sua responsabilidade' : esc(record.camareiraNome || (shared?'Equipe elegível':'Sem responsável'))}</strong><span>${record.camareiraId ? mine ? esc(usuario.nome) : 'Responsável pela demanda' : shared?'A primeira pessoa do tipo que assumir fica responsável':'A gestão precisa direcionar esta demanda'}</span></div></div>
         <div class="demand-card-details"><span>${isAvulsa(record) ? `Adicional · ${esc(money(record.valor ?? record.valorAplicado))}` : 'Sem adicional · R$ 0,00'}</span><span>${esc(dataHora(record.concluidoEm || record.solicitadoEm || record.criadoEm))}</span></div>
         ${manager && record.camareiraId ? `<p class="demand-notification ${record.notificacao?.enviado === true ? 'is-accepted' : ''}">${record.notificacao ? record.notificacao.enviado === true ? 'Aviso aceito pelo disparador' : `Aviso não enviado: ${esc(record.notificacao.motivo || 'Confira a conexão do WhatsApp')}` : 'Sem resultado de aviso registrado'}</p>` : ''}
         ${(manager || mine) && record.status === 'em_andamento' || record.status === 'concluida' ? timerMarkup(record, esc) : ''}
         ${mine && record.status === 'pendente' ? '<p class="demand-task-hint">Inicie quando começar. O contador continua ao fechar o app.</p>' : ''}
         ${mine && record.status === 'em_andamento' ? `<div class="demand-photo-summary"><strong>Registro do cuidado</strong><span>${photoCount(record)} foto${photoCount(record) === 1 ? '' : 's'}${minPhotos ? ` · mínimo ${minPhotos}` : ' · opcional'}</span></div>` : ''}
-        ${manager ? cancellationRequestMarkup(record, esc, { kind: 'demanda', review: true, formatTime: dataHora }) : ''}
+        ${manager && !limitedManager ? cancellationRequestMarkup(record, esc, { kind: 'demanda', review: true, formatTime: dataHora }) : ''}
         <div class="demand-card-actions">
           ${!manager && mine && record.status === 'pendente' ? `<button type="button" class="btn btn-primary" data-work-select data-work-kind="demanda" data-work-id="${esc(record.id)}">Ver detalhes</button><button type="button" data-demand-action="iniciar" data-id="${esc(record.id)}" hidden>Iniciar demanda</button>` : ''}
           ${!manager && mine && record.status === 'em_andamento' ? `<button type="button" class="btn btn-secundario" data-demand-action="foto" data-id="${esc(record.id)}" ${photoCount(record) >= 10 ? 'disabled' : ''}>Tirar foto do cuidado</button><button type="button" class="btn btn-sucesso" data-demand-action="concluir" data-id="${esc(record.id)}" disabled>Finalizar demanda</button>${workHelpMarkup(record, esc, 'demanda')}` : ''}
           ${canPhotos && photoCount(record) ? `<button type="button" class="btn btn-link" data-demand-action="fotos" data-id="${esc(record.id)}">Ver fotos (${photoCount(record)})</button>` : ''}
           ${manager && record.status === 'pendente' ? `<button type="button" class="btn btn-secundario" data-demand-action="atribuir" data-id="${esc(record.id)}">${record.camareiraId ? 'Alterar responsável' : 'Direcionar demanda'}</button>` : ''}
-          ${manager && active(record) && record.pedidoCancelamento?.status !== 'pendente' ? `<button type="button" class="btn btn-link demand-cancel" data-demand-action="cancelar" data-id="${esc(record.id)}">Cancelar demanda</button>` : ''}
+          ${!limitedManager && manager && active(record) && record.pedidoCancelamento?.status !== 'pendente' ? `<button type="button" class="btn btn-link demand-cancel" data-demand-action="cancelar" data-id="${esc(record.id)}">Cancelar demanda</button>` : ''}
         </div>
       </article>`;
     }).join('') : `<div class="demands-empty"><img src="/assets/img/icons-modern/${filter === 'concluida' ? 'clean' : 'demands'}.webp" width="62" height="62" alt="" aria-hidden="true"><h2>${query ? 'Nenhuma demanda encontrada' : filter === 'concluida' ? 'Nenhuma demanda concluída' : 'Nenhuma demanda por aqui'}</h2><p>${query ? 'Tente buscar por outra tarefa ou orientação.' : manager ? 'Direcione uma tarefa ou um cuidado para uma área da casa.' : 'As demandas direcionadas para você aparecem aqui.'}</p></div>`;
@@ -143,18 +149,18 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     verified = false; timers.suspend(); setBusy(busy);
     loading = (async () => {
       refresh.setBusy(true); list.setAttribute('aria-busy', 'true');
-      const jobs = [api.get('/demandas')];
-      if (catalog) jobs.push(manager ? api.get('/areas') : Promise.resolve([]), api.get('/limpezas/regras'), manager ? api.get('/usuarios') : Promise.resolve([]), manager ? api.get('/limpezas/ativas') : Promise.resolve([]));
+      const jobs = [api.get(limitedManager?'/demandas?gestao=1':'/demandas')];
+      if (catalog) jobs.push(manager ? api.get('/areas') : Promise.resolve([]), api.get('/limpezas/regras'), manager ? api.get('/usuarios/operacionais') : Promise.resolve([]), manager ? api.get(limitedManager?'/limpezas/responsaveis':'/limpezas/ativas') : Promise.resolve([]));
       const result = await Promise.all(jobs);
       if (version !== generation || !sessionVerified || document.hidden) return;
       demands = manager ? result[0] : result[0].filter(record => own(record));
-      if (catalog) { areas = result[1]; minPhotos = result[2].minFotosConclusao || 0; maids = result[3].filter(person => person.role === 'camareira' && person.ativo === true); roomJobs = result[4]; }
+      if (catalog) { areas = result[1]; minPhotos = result[2].minFotosConclusao || 0; maids = result[3].filter(person => person.role === 'camareira' && person.ativo === true); roomJobs = limitedManager?(result[4].itens||[]).filter(p=>p.status==='em_atendimento').map(p=>({camareiraId:p.uid,status:'em_andamento'})):result[4]; }
       verified = true;
       renderDemands(); renderAreas(); feedback('');
     })().catch(error => {
       if (version !== generation) return;
       verified = false; list.setAttribute('aria-busy', 'false'); timers.suspend(); feedback(error.message || 'Não foi possível carregar as demandas. Atualize para tentar de novo.', true); throw error;
-    }).finally(() => { loading = null; setBusy(busy); });
+    }).finally(() => { loading = null; setBusy(busy);if(section==='recurrences'&&verified)void recurring.show(); });
     return loading;
   }
   async function mutate(action, success, { catalog = false } = {}) {
@@ -164,7 +170,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     catch (error) { toast(error.message, true); if ([403, 404, 409].includes(error.status)) await load({ catalog: false }).catch(() => {}); }
     finally { setBusy(false); }
   }
-  const refresh = createManualRefresh($('demands-refresh'), () => busy ? Promise.resolve() : load().catch(() => {}), { label: 'Atualizar' });
+  const refresh = createManualRefresh($('demands-refresh'), () => busy ? Promise.resolve() : load().then(()=>section==='recurrences'?recurring.show({force:true}):undefined).catch(() => {}), { label: 'Atualizar' });
   const demandForm = $('demand-create-form'), areaForm = $('area-create-form'), assignForm = $('demand-assign-form');
   const demandDialog = $('demand-create-dialog'), areaDialog = $('area-create-dialog');
   function applyCreationType(blocked = busy || !verified || Boolean(loading)) {
@@ -307,7 +313,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     const action = button.dataset.demandAction, path = `/demandas/${encodeURIComponent(demand.id)}`;
     if (action === 'fotos') { await showPhotos(demand, button); return; }
     if (action === 'atribuir' && manager && demand.status === 'pendente') { openAssign(demand, button); return; }
-    if (action === 'cancelar' && manager && active(demand)) { ask({ title: 'Cancelar demanda', description: `Cancelar “${demand.titulo}”${demand.areaNome || demand.local ? ` em ${demand.areaNome || demand.local}` : ''}? O registro ficará no histórico.`, action: () => api.post(path + '/cancelar', {}), success: 'Demanda cancelada', trigger: button }); return; }
+    if (action === 'cancelar' && manager && !limitedManager && active(demand)) { ask({ title: 'Cancelar demanda', description: `Cancelar “${demand.titulo}”${demand.areaNome || demand.local ? ` em ${demand.areaNome || demand.local}` : ''}? O registro ficará no histórico.`, action: () => api.post(path + '/cancelar', {}), success: 'Demanda cancelada', trigger: button }); return; }
     if (manager) return;
     if (!own(demand)) return;
     if (action === 'iniciar' && demand.status === 'pendente') { await mutate(() => api.post(path + '/iniciar', {}), null); return; }
@@ -343,7 +349,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     button.addEventListener('click', () => setSection(button.dataset.demandTab));
     button.addEventListener('keydown', event => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || !manager) return;
-      event.preventDefault(); const next = event.key === 'Home' ? 'tasks' : event.key === 'End' ? 'areas' : section === 'tasks' ? 'areas' : 'tasks'; setSection(next); page.querySelector(`[data-demand-tab="${next}"]`).focus();
+      event.preventDefault();const tabs=['tasks','areas','recurrences'],index=tabs.indexOf(section),next=tabs[event.key==='Home'?0:event.key==='End'?2:(index+(event.key==='ArrowLeft'?2:1))%3];setSection(next);page.querySelector(`[data-demand-tab="${next}"]`).focus();
     });
   });
   window.addEventListener('zanotto:suspend', () => { generation++; sessionVerified = false; verified = false; timers.suspend(); setBusy(busy); });
@@ -353,6 +359,7 @@ export function createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, 
     if (!busy) load().then(() => setBusy(false)).catch(() => {});
   });
   $('demands-tab-areas').hidden = !manager;
+  $('demands-tab-recurrences').hidden=!manager;
   if (!manager) document.querySelector('.more-trigger')?.classList.remove('is-current');
   page.hidden = false; setSection('tasks');
   load().finally(() => setBusy(false)).catch(() => {});

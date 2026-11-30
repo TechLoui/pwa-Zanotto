@@ -51,8 +51,8 @@ O manifesto registra hashes, origem e raiz de publicação. O ZIP inclui .htacce
 
 ## PWA e versão atual
 
-A versão estática atual é zanotto-static-v36. O manifest tem escopo e início /, ícones 192×192, 512×512 e maskable, usando o brasão oficial. No Android, instale pelo Chrome/Edge; no iPhone, Safari → Adicionar à Tela de Início.
+A versão estática atual é zanotto-static-v37. O manifest tem escopo e início /, ícones 192×192, 512×512 e maskable, usando o brasão oficial. No Android, instale pelo Chrome/Edge; no iPhone, Safari → Adicionar à Tela de Início.
 
 Somente assets estáticos entram no cache. Páginas, fotos privadas e respostas API continuam na rede. A sessão persistente e a execução são revalidadas ao voltar da suspensão. Não há nova consulta Artax por trocar filtros locais.
 
-O painel operacional tem Demandas e Histórico. No Histórico, período, atendimento e situação usam dropdowns; Datas abre o intervalo personalizado. O guia de implementação atual está em [Painel operacional](PAINEL-OPERACIONAL.md). Os PDFs v29 documentam a navegação anterior e não substituem esse guia.
+O painel comum tem Demandas e Histórico. A Camareira Adm tem Governança, Admin e Histórico. A gestão de recorrências, o cancelamento direto com justificativa e a prioridade por check-in estão descritos em [Rotinas e governança](ROTINAS-E-GOVERNANCA.md). Os PDFs v29 documentam a navegação anterior e não substituem os guias atuais.

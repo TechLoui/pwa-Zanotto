@@ -7,12 +7,16 @@ export function employeePermissions(user) {
   return { quartos: true, servicoQuarto: true };
 }
 export function employeeTypeName(user) {
+  if (employeeIsAdmin(user)) return 'Camareira Adm';
   return user?.tipoFuncionarioNome || (!user?.tipoFuncionarioId || user.tipoFuncionarioId === 'camareira' ? 'Camareira' : 'Funcionário');
+}
+export function employeeIsAdmin(user) {
+  return user?.role === 'camareira' && user.camareiraAdmin === true && user.ativo !== false && employeePermissions(user).quartos;
 }
 export function canSeeEmployeeRoute(user, pathname) {
   if (user?.role !== 'camareira') return true;
   const path = String(pathname || '/').replace(/\/$/,'') || '/';
-  return path === '/demandas' || path === '/historico';
+  return path === '/demandas' || path === '/historico' || path === '/admin-operacional' && employeeIsAdmin(user);
 }
 /** Legacy bookmarks converge to the two staff pages, without changing permissions. */
 export function employeeRouteTarget(user, pathname) {

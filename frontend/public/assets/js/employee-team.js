@@ -6,7 +6,7 @@ export function createEmployeeTeam({ api, toast, esc, createWizard, createManual
   let people = [], types = [], busy = false, verified = true, loaded = false, generation = 0, loading = null, loadingGeneration = null, tab = 'people';
   let editingPerson = null, editingType = null, confirmation = null, returnFocus = null;
   const typeId = person => person.tipoFuncionarioId || 'camareira';
-  const typeName = person => person.tipoFuncionarioNome || types.find(item => item.id === typeId(person))?.nome || 'Camareira';
+  const typeName = person => person.camareiraAdmin === true ? 'Camareira Adm' : person.tipoFuncionarioNome || types.find(item => item.id === typeId(person))?.nome || 'Camareira';
   const feedback = message => { $('team-feedback').textContent = message; $('team-feedback').hidden = !message; };
   function showError(id, value) { $(id).textContent = value; $(id).hidden = !value; }
   const refresh = createManualRefresh($('team-refresh'), () => load(), { label: 'Atualizar' });
@@ -24,6 +24,13 @@ export function createEmployeeTeam({ api, toast, esc, createWizard, createManual
     form.querySelector('[data-team-type-review]').hidden = !employee;
     $('titulo-cadastro-camareira').textContent = employee ? 'Cadastrar funcionário' : 'Cadastrar gestor';
     $('salvar-usuario').textContent = busy ? 'Cadastrando…' : employee ? 'Cadastrar funcionário' : 'Cadastrar gestor';
+    adminField(form, employee && form.tipoFuncionarioId.value === 'camareira');
+  }
+  function adminField(target, eligible) {
+    const input = target.elements.namedItem('camareiraAdmin');
+    target.querySelector('[data-team-admin-field]').hidden = !eligible;
+    input.disabled = busy || !verified || !eligible;
+    if (!eligible) input.checked = false;
   }
   function controls() {
     const locked = busy || !verified || !loaded || Boolean(loading);
@@ -34,6 +41,7 @@ export function createEmployeeTeam({ api, toast, esc, createWizard, createManual
     wizard.setBusy(busy || !verified); typeWizard.setBusy(busy || !verified);
     userTypeControls();
     if (editingPerson) personForm.tipoFuncionarioId.disabled = busy || !verified || editingPerson.role !== 'camareira';
+    adminField(personForm, editingPerson?.ativo === true && editingPerson.role === 'camareira' && personForm.tipoFuncionarioId.value === 'camareira');
     if (editingType?.sistema) { typeForm.nome.disabled = true; typeForm.ativo.disabled = true; }
   }
   function renderPeople() {
@@ -70,7 +78,7 @@ export function createEmployeeTeam({ api, toast, esc, createWizard, createManual
   }
   const wizard = createWizard(form, { dialog, errorElement:error, validateStep(index) { if (index === 1 && form.role.value === 'camareira' && !types.some(item => item.ativo && item.id === form.tipoFuncionarioId.value)) return 'Escolha um tipo de funcionário ativo.'; return true; }, onReview() {
     for (const name of ['nome','email','telefone','role','tipoFuncionarioId']) {
-      const value = name === 'role' ? form.role.value === 'gestor' ? 'Gestor' : 'Funcionário' : name === 'tipoFuncionarioId' ? types.find(item => item.id === form.tipoFuncionarioId.value)?.nome : form.elements.namedItem(name).value.trim();
+      const value = name === 'role' ? form.role.value === 'gestor' ? 'Gestor' : form.camareiraAdmin.checked ? 'Camareira Adm' : 'Funcionário' : name === 'tipoFuncionarioId' ? types.find(item => item.id === form.tipoFuncionarioId.value)?.nome : form.elements.namedItem(name).value.trim();
       form.querySelector(`[data-user-review="${name}"]`).textContent = value || (name === 'telefone' ? 'Não informado' : '-');
     }
   }});
@@ -99,6 +107,8 @@ export function createEmployeeTeam({ api, toast, esc, createWizard, createManual
     button.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const target=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;selectTab(tabs[target].dataset.teamTab);tabs[target].focus();});
   });
   $('team-search').addEventListener('input',renderPeople); $('team-type-filter').addEventListener('change',renderPeople); form.role.addEventListener('change',userTypeControls);
+  form.tipoFuncionarioId.addEventListener('change', userTypeControls);
+  personForm.tipoFuncionarioId.addEventListener('change', () => adminField(personForm, editingPerson?.ativo === true && editingPerson.role === 'camareira' && personForm.tipoFuncionarioId.value === 'camareira'));
   $('abrir-cadastro-camareira').addEventListener('click',event=>{if(busy||!verified||!loaded)return;returnFocus=event.currentTarget;form.reset();typeOptions(form.tipoFuncionarioId);showError(error.id,'');wizard.reset();userTypeControls();dialog.showModal();form.nome.focus();});
   function openType(item,trigger) { if(busy||!verified||!loaded||item?.sistema)return;editingType=item;returnFocus=trigger;typeForm.reset();typeForm.nome.value=item?.nome||'';typeForm.ativo.checked=item?.ativo!==false;$('team-type-title').textContent=item?'Editar tipo de funcionário':'Cadastrar tipo de funcionário';showError('team-type-error','');typeWizard.reset();typeDialog.showModal();typeForm.nome.focus(); }
   $('team-new-type').addEventListener('click',event=>openType(null,event.currentTarget));
@@ -106,11 +116,11 @@ export function createEmployeeTeam({ api, toast, esc, createWizard, createManual
   $('fechar-cadastro-camareira').addEventListener('click',()=>close(dialog.id));$('cancelar-cadastro-camareira').addEventListener('click',()=>close(dialog.id));
   document.querySelectorAll('[data-team-close]').forEach(button=>button.addEventListener('click',()=>close(button.dataset.teamClose)));
   for(const modal of [dialog,personDialog,typeDialog,confirmDialog]) {modal.addEventListener('cancel',event=>{if(busy)event.preventDefault();});modal.addEventListener('close',()=>{if(returnFocus?.isConnected&&!busy&&verified)returnFocus.focus({preventScroll:true});});}
-  form.addEventListener('submit',event=>{event.preventDefault();if(!wizard.isLast()||!form.checkValidity())return;const body=Object.fromEntries(new FormData(form));if(body.role!=='camareira')delete body.tipoFuncionarioId;void save(()=>api.post('/usuarios',body),{modal:dialog,errorId:error.id,message:body.role==='gestor'?'Gestor cadastrado':'Funcionário cadastrado',reset:()=>form.reset()});});
-  personForm.addEventListener('submit',event=>{event.preventDefault();if(!editingPerson||!personForm.checkValidity())return;const body={telefone:personForm.telefone.value.trim()};if(editingPerson.role==='camareira'&&personForm.tipoFuncionarioId.value!==typeId(editingPerson))body.tipoFuncionarioId=personForm.tipoFuncionarioId.value;void save(()=>api.patch(`/usuarios/${encodeURIComponent(editingPerson.uid)}`,body),{modal:personDialog,errorId:'team-person-error',message:'Dados atualizados'});});
+  form.addEventListener('submit',event=>{event.preventDefault();if(!wizard.isLast()||!form.checkValidity())return;const body=Object.fromEntries(new FormData(form));body.camareiraAdmin=!form.camareiraAdmin.disabled&&form.camareiraAdmin.checked;if(body.role!=='camareira')delete body.tipoFuncionarioId;void save(()=>api.post('/usuarios',body),{modal:dialog,errorId:error.id,message:body.role==='gestor'?'Gestor cadastrado':'Funcionário cadastrado',reset:()=>form.reset()});});
+  personForm.addEventListener('submit',event=>{event.preventDefault();if(!editingPerson||!personForm.checkValidity())return;const body={telefone:personForm.telefone.value.trim(),camareiraAdmin:!personForm.camareiraAdmin.disabled&&personForm.camareiraAdmin.checked};if(editingPerson.role==='camareira'&&personForm.tipoFuncionarioId.value!==typeId(editingPerson))body.tipoFuncionarioId=personForm.tipoFuncionarioId.value;void save(()=>api.patch(`/usuarios/${encodeURIComponent(editingPerson.uid)}`,body),{modal:personDialog,errorId:'team-person-error',message:'Dados atualizados'});});
   typeForm.addEventListener('submit',event=>{event.preventDefault();if(!typeWizard.isLast()||!typeForm.checkValidity())return;const body={nome:typeForm.nome.value.trim(),ativo:typeForm.ativo.checked};void save(()=>editingType?api.patch(`/tipos-funcionario/${encodeURIComponent(editingType.id)}`,body):api.post('/tipos-funcionario',body),{modal:typeDialog,errorId:'team-type-error',message:'Tipo de funcionário salvo'});});
   root.addEventListener('click',event=>{
-    const edit=event.target.closest('[data-team-edit-person]');if(edit&&!busy&&verified){editingPerson=people.find(item=>item.uid===edit.dataset.teamEditPerson);if(!editingPerson)return;returnFocus=edit;$('team-person-name').textContent=editingPerson.nome;personForm.telefone.value=editingPerson.telefone||'';typeOptions(personForm.tipoFuncionarioId,typeId(editingPerson));personForm.querySelector('[data-team-person-type]').hidden=editingPerson.role!=='camareira';personForm.tipoFuncionarioId.required=editingPerson.role==='camareira';showError('team-person-error','');controls();personDialog.showModal();return;}
+    const edit=event.target.closest('[data-team-edit-person]');if(edit&&!busy&&verified){editingPerson=people.find(item=>item.uid===edit.dataset.teamEditPerson);if(!editingPerson)return;returnFocus=edit;$('team-person-name').textContent=editingPerson.nome;personForm.telefone.value=editingPerson.telefone||'';typeOptions(personForm.tipoFuncionarioId,typeId(editingPerson));personForm.camareiraAdmin.checked=editingPerson.camareiraAdmin===true;personForm.querySelector('[data-team-person-type]').hidden=editingPerson.role!=='camareira';personForm.tipoFuncionarioId.required=editingPerson.role==='camareira';showError('team-person-error','');controls();personDialog.showModal();return;}
     const typeEdit=event.target.closest('[data-team-edit-type]');if(typeEdit){openType(types.find(item=>item.id===typeEdit.dataset.teamEditType),typeEdit);return;}
     const toggle=event.target.closest('[data-team-toggle-person],[data-team-toggle-type]');if(!toggle||busy||!verified)return;
     const isPerson=Boolean(toggle.dataset.teamTogglePerson),item=isPerson?people.find(item=>item.uid===toggle.dataset.teamTogglePerson):types.find(item=>item.id===toggle.dataset.teamToggleType);if(!item||item.sistema)return;

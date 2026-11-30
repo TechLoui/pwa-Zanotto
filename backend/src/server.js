@@ -3,12 +3,14 @@ import { env } from './config/env.js';
 import { iniciarJobs } from './jobs/artaxSync.job.js';
 import { iniciarLembretesServicoQuarto, pararLembretesServicoQuarto } from './jobs/servicoQuarto.job.js';
 import { restaurarSessoes, shutdownSessoes } from './services/whatsapp.service.js';
+import { iniciarRecorrencias,pararRecorrencias } from './jobs/recorrencias.job.js';
 
 const app = createApp();
 const server = app.listen(env.port, '0.0.0.0', () => {
   console.log(`API rodando na porta ${env.port} (${env.nodeEnv})`);
   iniciarJobs();
   iniciarLembretesServicoQuarto();
+  iniciarRecorrencias();
   if (!process.env.FIRESTORE_EMULATOR_HOST && process.env.WHATSAPP_AUTO_RESTORE !== 'false') {
     restaurarSessoes().catch(() => console.warn('Não foi possível restaurar as conexões WhatsApp. Reconecte pelo painel.'));
   }
@@ -19,6 +21,7 @@ async function encerrar() {
   if (encerrando) return;
   encerrando = true;
   pararLembretesServicoQuarto();
+  pararRecorrencias();
   const deadline = setTimeout(() => process.exit(1), 15_000);
   deadline.unref();
   server.close();

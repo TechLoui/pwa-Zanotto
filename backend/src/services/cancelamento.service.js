@@ -14,6 +14,25 @@ export function encerrarPedidoCancelamento(servico, user, status) {
   return { pedidoCancelamento: { ...servico.pedidoCancelamento, status,
     resolvidoEm: FieldValue.serverTimestamp(), resolvidoPor: user.uid } };
 }
+
+/** Validate the actual owner and profile before releasing any execution guard. */
+export async function prepararCancelamentoDireto(tx, empresaId, colecao, id, user, atual, motivo) {
+  refServico(empresaId, colecao, id);
+  if (![ROLES.CAMAREIRA, ROLES.GESTOR, ROLES.SUPER_ADMIN].includes(user?.role)) throw forbidden();
+  let justificativa = null;
+  if (user.role === ROLES.CAMAREIRA) {
+    if (atual.camareiraId !== user.uid) throw forbidden('Este serviço não está atribuído a você');
+    if (typeof motivo !== 'string' || !motivo.trim() || motivo.trim().length > 1000) throw badRequest('Informe a justificativa do cancelamento com até 1000 caracteres');
+    justificativa = motivo.trim();
+    const profile = await tx.get(db.collection('usuarios').doc(user.uid)), pessoa = profile.data();
+    if (!profile.exists || pessoa.empresaId !== empresaId || pessoa.role !== ROLES.CAMAREIRA || pessoa.ativo !== true) throw forbidden('Funcionário indisponível nesta propriedade');
+  }
+  return {
+    canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid,
+    ...(justificativa ? { motivoCancelamento: justificativa, cancelamentoDireto: true,
+      ...encerrarPedidoCancelamento(atual, user, 'cancelado_pela_responsavel') } : {}),
+  };
+}
 export async function solicitarCancelamento(empresaId, colecao, id, user, motivo) {
   if (user?.role !== ROLES.CAMAREIRA) throw forbidden('Somente a camareira responsável pode solicitar cancelamento');
   if (typeof motivo !== 'string' || !motivo.trim() || motivo.trim().length > 1000) throw badRequest('Informe o motivo do cancelamento com até 1000 caracteres');

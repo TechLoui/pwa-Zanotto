@@ -41,13 +41,18 @@ export function validarDemanda(input) {
   if (!['area', 'avulsa'].includes(tipo)) throw badRequest('Tipo de demanda inválido');
   if (tipo === 'area') valorZerado(input);
   if (tipo === 'avulsa' && input.areaId != null && input.areaId !== '') throw badRequest('Tarefa avulsa não depende de uma área cadastrada');
+  const destino = input.destino ?? 'direcionada';
+  if (!['direcionada','equipe'].includes(destino)) throw badRequest('Destino da demanda inválido');
+  if (destino === 'equipe' && input.camareiraId) throw badRequest('Escolha uma pessoa ou a fila da equipe');
   return {
     tipo,
     areaId: tipo === 'area' ? validarId(input.areaId, 'Área') : null,
     local: tipo === 'avulsa' ? texto(input.local, 'Local', 200, { optional: true }) : null,
     titulo: texto(input.titulo, 'Título da demanda', 120),
     descricao: texto(input.descricao, 'Descrição da demanda', 2000),
-    camareiraId: validarId(input.camareiraId, 'Funcionário responsável'),
+    destino,
+    camareiraId: destino === 'direcionada' ? validarId(input.camareiraId, 'Funcionário responsável') : null,
+    tipoFuncionarioId: destino === 'equipe' ? validarId(input.tipoFuncionarioId, 'Tipo de funcionário') : null,
     valorAplicado: tipo === 'avulsa' ? validarValor(input.valor ?? 0) : 0,
     tempoMinimoMin: tipo === 'avulsa' ? validarTempoMinimo(input.tempoMinimoMin ?? 5) : null,
     chaveUnica: input.chaveUnica == null ? null : validarId(input.chaveUnica, 'Chave da solicitação'),
@@ -55,6 +60,7 @@ export function validarDemanda(input) {
 }
 export function validarFiltros(input = {}) {
   const out = {};
+  if(input.abertas!==undefined){if(input.abertas!=='1')throw badRequest('Filtro de demandas abertas inválido');out.abertas=true;}
   if (input.status) {
     if (!STATUS_DEMANDA.includes(input.status)) throw badRequest('Situação da demanda inválida');
     out.status = input.status;

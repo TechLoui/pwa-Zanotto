@@ -3,15 +3,18 @@ import { ROLES, ROLE_LIST } from '../config/roles.js';
 import { badRequest, notFound } from '../utils/httpError.js';
 import * as tipos from './tiposFuncionario.service.js';
 import { isOperational, tipoIdDoUsuario } from './tiposFuncionario.validation.js';
-import { validarContatoPessoa } from './usuarios.validation.js';
+import { validarContatoPessoa, validarCamareiraAdmin } from './usuarios.validation.js';
 
 const usuarios = () => db.collection('usuarios');
+const comAdministracao = usuario => ({ ...usuario, camareiraAdmin: usuario.camareiraAdmin === true
+  && usuario.ativo === true && usuario.role === ROLES.CAMAREIRA
+  && usuario.tipoFuncionarioId === 'camareira' && usuario.permissoesOperacionais?.quartos === true });
 
 /**
  * Cria o usuário no Firebase Auth, grava as custom claims (role/empresaId)
  * e o perfil em usuarios/{uid}.
  */
-export async function criarUsuario({ nome, email, senha, role, empresaId, telefone, tipoFuncionarioId }) {
+export async function criarUsuario({ nome, email, senha, role, empresaId, telefone, tipoFuncionarioId, camareiraAdmin }) {
   const contato = validarContatoPessoa({ nome, telefone }); nome = contato.nome; telefone = contato.telefone;
   if (!nome || !email || !senha) throw badRequest('nome, email e senha são obrigatórios');
   if (!ROLE_LIST.includes(role)) throw badRequest(`role inválida. Use: ${ROLE_LIST.join(', ')}`);
@@ -21,6 +24,7 @@ export async function criarUsuario({ nome, email, senha, role, empresaId, telefo
   const claims = { role, empresaId: role === ROLES.SUPER_ADMIN ? null : empresaId };
   const perfil = { nome, email, telefone: telefone || null, ...claims, ativo: true,
     ...(isOperational({ role }) ? { tipoFuncionarioId: tipoFuncionarioId ?? 'camareira' } : {}) };
+  perfil.camareiraAdmin = validarCamareiraAdmin(camareiraAdmin, perfil);
   // Validate the tenant/type before creating an Auth account. Recheck in the commit.
   if (isOperational(perfil)) await tipos.obter(empresaId, tipoIdDoUsuario(perfil), { exigirAtivo: true });
   const userRecord = await auth.createUser({ email, password: senha, displayName: nome });
@@ -37,16 +41,16 @@ export async function criarUsuario({ nome, email, senha, role, empresaId, telefo
 
 export async function listarUsuariosDaEmpresa(empresaId) {
   const snap = await usuarios().where('empresaId', '==', empresaId).get();
-  return tipos.anexarTipos(empresaId, snap.docs.map((d) => ({ uid: d.id, ...d.data() })));
+  return (await tipos.anexarTipos(empresaId, snap.docs.map((d) => ({ uid: d.id, ...d.data() })))).map(comAdministracao);
 }
 
 export async function buscarUsuario(uid) {
   const doc = await usuarios().doc(uid).get();
   if (!doc.exists) throw notFound('Usuário não encontrado');
-  return tipos.anexarTipo({ uid: doc.id, ...doc.data() });
+  return comAdministracao(await tipos.anexarTipo({ uid: doc.id, ...doc.data() }));
 }
 
-export async function atualizarUsuario(uid, { nome, ativo, role, telefone, tipoFuncionarioId }) {
+export async function atualizarUsuario(uid, { nome, ativo, role, telefone, tipoFuncionarioId, camareiraAdmin }) {
   const contato = validarContatoPessoa({ nome,telefone }, { parcial: true });
   const atual = await buscarUsuario(uid);
   const patch = {};
@@ -59,6 +63,8 @@ export async function atualizarUsuario(uid, { nome, ativo, role, telefone, tipoF
   }
   if (tipoFuncionarioId !== undefined) patch.tipoFuncionarioId = tipoFuncionarioId;
   const proximo = { ...atual, ...patch };
+  if (camareiraAdmin !== undefined) patch.camareiraAdmin = validarCamareiraAdmin(camareiraAdmin, proximo);
+  if (proximo.role !== ROLES.CAMAREIRA || proximo.ativo !== true || (proximo.tipoFuncionarioId ?? 'camareira') !== 'camareira') patch.camareiraAdmin = false;
   if (!isOperational(proximo) && tipoFuncionarioId != null) throw badRequest('Somente funcionários operacionais recebem um tipo de funcionário');
   if (isOperational(proximo)) await tipos.obter(atual.empresaId, tipoIdDoUsuario(proximo), { exigirAtivo: proximo.ativo === true });
 
@@ -69,8 +75,11 @@ export async function atualizarUsuario(uid, { nome, ativo, role, telefone, tipoF
     const ref = usuarios().doc(uid), doc = await tx.get(ref);
     if (!doc.exists) throw notFound('Usuário não encontrado');
     const next = { ...doc.data(), ...patch };
+    if (patch.camareiraAdmin === true) validarCamareiraAdmin(true, next);
+    const acessoAdministrativo = next.camareiraAdmin === true && next.ativo === true
+      && next.role === ROLES.CAMAREIRA && (next.tipoFuncionarioId ?? 'camareira') === 'camareira';
     const vinculo = await tipos.prepararVinculo(tx, next.empresaId, next);
-    tx.update(ref, { ...patch, ...vinculo.campos, atualizadoEm: FieldValue.serverTimestamp() });
+    tx.update(ref, { ...patch, camareiraAdmin: acessoAdministrativo, ...vinculo.campos, atualizadoEm: FieldValue.serverTimestamp() });
     vinculo.gravar();
   });
   // An invalid or concurrently disabled type must never enable an Auth account.

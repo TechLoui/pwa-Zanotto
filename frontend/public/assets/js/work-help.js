@@ -3,24 +3,24 @@ const openStatuses = ['pendente', 'em_andamento'];
 export const hasPendingCancellation = record => record?.pedidoCancelamento?.status === 'pendente';
 
 export function workHelpMarkup(record, esc, kind) {
-  return `<div class="work-help"><button type="button" class="work-help-button" data-work-help data-work-kind="${esc(kind)}" data-work-id="${esc(record.id)}" aria-haspopup="dialog"><span class="work-help-icon" aria-hidden="true">!</span><span>Ajuda</span></button>${hasPendingCancellation(record) ? '<p class="work-help-pending" role="status">Cancelamento solicitado. Aguarde a análise da gestão.</p>' : ''}</div>`;
+  return `<div class="work-help"><button type="button" class="work-help-button" data-work-help data-work-kind="${esc(kind)}" data-work-id="${esc(record.id)}" aria-haspopup="dialog"><span class="work-help-icon" aria-hidden="true">!</span><span>Ajuda</span></button></div>`;
 }
 
 export function cancellationRequestMarkup(record, esc, { kind, review = false, formatTime = null } = {}) {
+  if (record?.status === 'cancelada' && record.motivoCancelamento) return `<aside class="work-cancellation-request" aria-label="Justificativa do cancelamento"><strong>Justificativa do cancelamento</strong><p>${esc(record.motivoCancelamento)}</p></aside>`;
   if (!hasPendingCancellation(record)) return '';
   const request = record.pedidoCancelamento;
   const time = formatTime && request.solicitadoEm ? formatTime(request.solicitadoEm) : '';
   return `<aside class="work-cancellation-request" aria-label="Pedido de cancelamento"><strong>Cancelamento solicitado</strong><p>${esc(request.motivo || '')}</p>${time ? `<small>Solicitado em ${esc(time)}</small>` : ''}${review && openStatuses.includes(record.status) ? `<div class="work-review-actions"><button type="button" class="btn btn-secundario" data-work-review="aprovar" data-work-kind="${esc(kind)}" data-work-id="${esc(record.id)}">Aprovar cancelamento</button><button type="button" class="btn btn-link" data-work-review="recusar" data-work-kind="${esc(kind)}" data-work-id="${esc(record.id)}">Recusar pedido</button></div>` : ''}</aside>`;
 }
 
-// This dialog only sends a request. The active service is kept until the
-// manager approves cancellation or its owner completes it normally.
+// Only the owner can confirm cancellation, with a required reason.
 export function createWorkHelpController({ root = document, api, toast, getRecord, isAvailable = () => true, onBusy = () => {}, onRequested = () => {}, onReviewed = () => {} }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'dialog work-help-dialog';
   dialog.dataset.workHelpDialog = '';
   dialog.setAttribute('aria-labelledby', 'work-help-title');
-  dialog.innerHTML = `<form novalidate><h2 id="work-help-title">Ajuda com o serviço</h2><p class="work-help-context"></p><section data-work-help-intro><p>Se precisar interromper este cuidado, você pode pedir o cancelamento à gestão.</p><p class="work-help-guidance">O serviço continua sob sua responsabilidade até a gestão aprovar o pedido. Você também pode continuar e finalizar normalmente.</p><div class="form-actions"><button type="button" class="btn btn-secundario" data-work-help-next>Solicitar cancelamento</button><button type="button" class="btn btn-link" data-work-help-close>Voltar ao serviço</button></div></section><section data-work-help-request hidden><label for="work-help-reason">Por que precisa cancelar?</label><textarea id="work-help-reason" name="motivo" rows="4" maxlength="1000" required placeholder="Explique o que aconteceu para a gestão analisar."></textarea><p class="work-help-guidance">Enviar o pedido não cancela o serviço.</p><p class="erro" role="alert" data-work-help-error hidden></p><div class="form-actions"><button type="submit" class="btn btn-primary">Enviar pedido</button><button type="button" class="btn btn-secundario" data-work-help-close>Voltar ao serviço</button></div></section><section data-work-help-pending hidden><p class="work-help-pending" role="status">Seu pedido já foi enviado. Aguarde a análise da gestão.</p><blockquote data-work-help-pending-reason></blockquote><button type="button" class="btn btn-secundario" disabled>Pedido enviado</button><button type="button" class="btn btn-link" data-work-help-close>Voltar ao serviço</button></section></form>`;
+  dialog.innerHTML = `<form novalidate><h2 id="work-help-title">Cancelar atendimento</h2><p class="work-help-context"></p><section data-work-help-intro><p>O atendimento será encerrado e a justificativa ficará no histórico.</p><p class="work-help-guidance" data-work-cancel-guidance></p><div class="form-actions"><button type="button" class="btn btn-secundario" data-work-help-next>Informar justificativa</button><button type="button" class="btn btn-link" data-work-help-close>Continuar atendimento</button></div></section><section data-work-help-request hidden><label for="work-help-reason">Justificativa do cancelamento</label><textarea id="work-help-reason" name="motivo" rows="4" maxlength="1000" required placeholder="Descreva por que não pode concluir o atendimento."></textarea><p class="erro" role="alert" data-work-help-error hidden></p><div class="form-actions"><button type="submit" class="btn work-cancel-confirm">Confirmar cancelamento</button><button type="button" class="btn btn-secundario" data-work-help-close>Continuar atendimento</button></div></section></form>`;
   document.body.append(dialog);
   dialog.querySelector('h2').tabIndex = -1;
   const form = dialog.querySelector('form');
@@ -34,24 +34,22 @@ export function createWorkHelpController({ root = document, api, toast, getRecor
   function syncControls() {
     const blocked = busy || !sessionVerified;
     dialog.setAttribute('aria-busy', String(blocked));
-    dialog.querySelectorAll('button,textarea').forEach(control => { control.disabled = blocked || (control.textContent === 'Pedido enviado'); });
+    dialog.querySelectorAll('button,textarea').forEach(control => { control.disabled = blocked; });
     onBusy(blocked);
   }
   function setBusy(next) { busy = next; syncControls(); }
   function showStep(step) {
-    for (const name of ['intro', 'request', 'pending']) dialog.querySelector(`[data-work-help-${name}]`).hidden = step !== name;
+    for (const name of ['intro', 'request']) dialog.querySelector(`[data-work-help-${name}]`).hidden = step !== name;
   }
   function open(kind, id, button) {
     const record = getRecord(kind, id);
     if (busy || !sessionVerified || !record || !openStatuses.includes(record.status) || !isAvailable(record)) return;
     current = { kind, id }; trigger = button;
     dialog.querySelector('.work-help-context').textContent = kind === 'demanda' ? `${record.titulo || 'Demanda'} · ${record.areaNome || 'Área da casa'}` : `${record.servicoNome || 'Serviço'} · Quarto ${record.quartoNumero || ''}`;
-    reason.value = drafts.get(keyOf(kind, id)) || '';
+    reason.value = drafts.get(keyOf(kind, id)) || record.pedidoCancelamento?.motivo || '';
     reason.setCustomValidity(''); error.hidden = true;
-    if (hasPendingCancellation(record)) {
-      dialog.querySelector('[data-work-help-pending-reason]').textContent = record.pedidoCancelamento.motivo || '';
-      showStep('pending');
-    } else showStep('intro');
+    dialog.querySelector('[data-work-cancel-guidance]').textContent = kind === 'limpeza' && record.status === 'em_andamento' ? 'A limpeza interrompida continuará pendente para a equipe.' : 'Você poderá escolher o próximo atendimento após confirmar.';
+    showStep('intro');
     dialog.showModal();
     dialog.scrollTop = 0;
     dialog.querySelector('h2').focus({ preventScroll: true });
@@ -93,15 +91,14 @@ export function createWorkHelpController({ root = document, api, toast, getRecor
     if (busy || !sessionVerified || !current) return;
     const { kind, id } = current, record = getRecord(kind, id);
     if (!record || !openStatuses.includes(record.status) || !isAvailable(record)) return;
-    if (hasPendingCancellation(record)) { showStep('pending'); return; }
     const motivo = reason.value.trim();
     reason.setCustomValidity(motivo ? '' : 'Explique por que precisa cancelar.');
     if (!form.reportValidity()) return;
     drafts.set(keyOf(kind, id), reason.value); error.hidden = true; setBusy(true);
     try {
-      const updated = await api.post(`/${endpoint(kind)}/${encodeURIComponent(id)}/solicitar-cancelamento`, { motivo });
+      const updated = await api.post(`/${endpoint(kind)}/${encodeURIComponent(id)}/cancelar`, { motivo });
       drafts.delete(keyOf(kind, id)); reason.value = '';
-      if (sessionVerified) { await onRequested(updated, kind); toast('Pedido enviado à gestão. O serviço continua sob sua responsabilidade.'); }
+      if (sessionVerified) { await onRequested(updated, kind); toast('Atendimento cancelado. Justificativa registrada no histórico.'); }
       else deferredUpdates.push(() => onRequested(updated, kind));
       dialog.close();
     } catch (failure) { error.textContent = failure.message || 'Não foi possível enviar o pedido. Tente novamente.'; error.hidden = false; }

@@ -1,4 +1,30 @@
 const validEpoch = value => typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value) && Number.isFinite(Date.parse(value)) ? Date.parse(value) : null;
+const checkinDayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+const checkinDay = value => checkinDayFormatter.format(new Date(value));
+export function compareRoomNumbers(a, b) {
+  const label = room => String(room?.numero || room?.nome || '').trim();
+  const number = value => value.match(/^(\d+)[A-Za-z]?$/)?.[1] || value.match(/\(\s*(\d+)\s*\)\s*$/)?.[1] || null;
+  const left = label(a), right = label(b), nLeft = number(left), nRight = number(right);
+  if (Boolean(nLeft) !== Boolean(nRight)) return nLeft ? -1 : 1;
+  return (nLeft && nRight ? nLeft.localeCompare(nRight, 'pt-BR', { numeric: true }) : 0)
+    || left.localeCompare(right, 'pt-BR', { numeric: true }) || String(a?.id || '').localeCompare(String(b?.id || ''));
+}
+export const sortRoomsNumerically = rooms => [...rooms].sort(compareRoomNumbers);
+export function roomCheckinInfo(room, now = NaN) {
+  const record = room?.proximoCheckin, time = Number.isFinite(now) ? now : Date.parse(room?.servidorAgora || '');
+  if (!Number.isFinite(time) || record?.precisao !== 'dia' || record.origem !== 'artax'
+    || typeof record.data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(record.data)) return null;
+  const dayEpoch = Date.parse(record.data + 'T12:00:00Z'), updated = Date.parse(record.atualizadoEm || '');
+  if (!Number.isFinite(dayEpoch) || new Date(dayEpoch).toISOString().slice(0, 10) !== record.data
+    || !Number.isFinite(updated) || updated > time + 60000 || time - updated > 86400000) return null;
+  const offset = Math.round((dayEpoch - Date.parse(checkinDay(time) + 'T12:00:00Z')) / 86400000);
+  if (offset < 0 || offset > 6) return null;
+  return { data: record.data, offset, label: offset === 0 ? 'Check-in hoje' : offset === 1 ? 'Check-in amanhã' : `Check-in ${record.data.slice(8,10)}/${record.data.slice(5,7)}` };
+}
+export function roomCheckinMarkup(room, esc, now = NaN) {
+  const info = roomCheckinInfo(room, now); if (!info) return '';
+  return `<span class="room-checkin" title="${esc('Entrada prevista em ' + info.data.split('-').reverse().join('/') + '. Artax informa a data, sem horário.')}" data-room-checkin="${esc(info.data)}"><img src="/assets/img/icons-modern/schedule.webp" width="21" height="21" alt="" aria-hidden="true"><span>${esc(info.label)}</span></span>`;
+}
 export const roomWaitServerNow = anchor => anchor && Number.isFinite(anchor.serverEpochMs) && Number.isFinite(anchor.performanceMs) ? anchor.serverEpochMs + Math.max(0, performance.now() - anchor.performanceMs) : NaN;
 export function roomWaitInfo(room, now = NaN) {
   const task = room?.limpezaAtiva, metadata = room?.esperaLimpeza;
@@ -18,8 +44,12 @@ export function sortRoomsByWaiting(rooms, now = NaN) {
   const rank = room => roomWaitInfo(room, now).waiting ? 0 : room?.limpezaAtiva?.status === 'pendente' ? 1 : room?.statusLimpeza === 'em_limpeza' || room?.limpezaAtiva?.status === 'em_andamento' ? 2 : 3;
   return [...rooms].sort((a, b) => {
     const group = rank(a) - rank(b); if (group) return group;
-    if (rank(a) === 0) { const left = roomWaitInfo(a, now).since ?? Infinity, right = roomWaitInfo(b, now).since ?? Infinity; if (left !== right) return left - right; }
-    return String(a.numero || a.nome || '').localeCompare(String(b.numero || b.nome || ''), 'pt-BR', { numeric: true }) || String(a.id || '').localeCompare(String(b.id || ''));
+    if (rank(a) === 0) {
+      const arrivalLeft = roomCheckinInfo(a, now)?.data || '9999-99-99', arrivalRight = roomCheckinInfo(b, now)?.data || '9999-99-99';
+      if (arrivalLeft !== arrivalRight) return arrivalLeft.localeCompare(arrivalRight);
+      const left = roomWaitInfo(a, now).since ?? Infinity, right = roomWaitInfo(b, now).since ?? Infinity; if (left !== right) return left - right;
+    }
+    return compareRoomNumbers(a, b);
   });
 }
 export function roomWaitMarkup(room, esc, now = NaN, { compact = false } = {}) {

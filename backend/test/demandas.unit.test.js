@@ -11,12 +11,12 @@ test('áreas recusam valores, nomes vazios e mínimos inválidos',()=>{
   assert.deepEqual(validarArea({tempoMinimoMin:0},{parcial:true}),{tempoMinimoMin:0});
 });
 test('demanda requer área, título, descrição e uma camareira responsável',()=>{
-  assert.deepEqual(validarDemanda({areaId:'deck',titulo:' Apoio ',descricao:'Organizar cadeiras',camareiraId:'ana'}),{tipo:'area',areaId:'deck',local:null,titulo:'Apoio',descricao:'Organizar cadeiras',camareiraId:'ana',valorAplicado:0,tempoMinimoMin:null,chaveUnica:null});
+  assert.deepEqual(validarDemanda({areaId:'deck',titulo:' Apoio ',descricao:'Organizar cadeiras',camareiraId:'ana'}),{tipo:'area',areaId:'deck',local:null,titulo:'Apoio',descricao:'Organizar cadeiras',destino:'direcionada',camareiraId:'ana',tipoFuncionarioId:null,valorAplicado:0,tempoMinimoMin:null,chaveUnica:null});
   for(const input of [{areaId:'../deck',titulo:'x',descricao:'x'},{areaId:'deck',titulo:'',descricao:'x'},{areaId:'deck',titulo:'x',descricao:''},{areaId:'deck',titulo:'x',descricao:'x',valor:99}]) assert.throws(()=>validarDemanda(input));
   for(const camareiraId of [undefined,null,'',{},[],'../ana']) assert.throws(()=>validarDemanda({areaId:'deck',titulo:'Apoio',descricao:'Organizar',camareiraId}));
 });
 test('tarefa avulsa não requer área ou catálogo e congela preço e mínimo próprios',()=>{
-  assert.deepEqual(validarDemanda({tipo:'avulsa',titulo:' Jardinar ',descricao:'Cuidar das plantas',camareiraId:'ana'}),{tipo:'avulsa',areaId:null,local:'',titulo:'Jardinar',descricao:'Cuidar das plantas',camareiraId:'ana',valorAplicado:0,tempoMinimoMin:5,chaveUnica:null});
+  assert.deepEqual(validarDemanda({tipo:'avulsa',titulo:' Jardinar ',descricao:'Cuidar das plantas',camareiraId:'ana'}),{tipo:'avulsa',areaId:null,local:'',titulo:'Jardinar',descricao:'Cuidar das plantas',destino:'direcionada',camareiraId:'ana',tipoFuncionarioId:null,valorAplicado:0,tempoMinimoMin:5,chaveUnica:null});
   const value=validarDemanda({tipo:'avulsa',titulo:'x',descricao:'y',camareiraId:'ana',local:' Jardim ',valor:12.50,tempoMinimoMin:8});
   assert.equal(value.local,'Jardim');assert.equal(value.valorAplicado,12.5);assert.equal(value.tempoMinimoMin,8);
   for(const input of [{valor:-1},{valor:true},{valor:'x'},{tempoMinimoMin:0.5},{local:{}},{areaId:'deck'}])assert.throws(()=>validarDemanda({tipo:'avulsa',titulo:'x',descricao:'y',camareiraId:'ana',...input}));

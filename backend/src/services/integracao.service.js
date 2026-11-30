@@ -160,3 +160,9 @@ export function artaxCriarOrdem(empresaId, quarto, { obs, startDate } = {}) {
 export function artaxConcluirLimpeza(empresaId, quarto, { startDate, obs } = {}) {
   return comArtax(empresaId, quarto, (client) => artax.fecharOrdem(client, quarto.artaxId, { startDate, obs }));
 }
+
+/** An interrupted cleaning remains dirty; cancellation never closes it as clean. */
+export function artaxMarcarSujo(empresaId, quarto) {
+  return comArtax(empresaId, quarto, client => artax.atualizarStatus(client,
+    [{ artaxId: quarto.artaxId, status: artax.STATUS_ARTAX.DIRTY }]));
+}

@@ -17,6 +17,7 @@ import areas from './areas.routes.js';
 import demandas from './demandas.routes.js';
 import relatorios from './relatorios.routes.js';
 import tiposFuncionario from './tiposFuncionario.routes.js';
+import recorrencias from './recorrencias.routes.js';
 
 const router = Router();
 
@@ -38,5 +39,6 @@ router.use('/areas', areas);
 router.use('/demandas', demandas);
 router.use('/relatorios', relatorios);
 router.use('/tipos-funcionario', tiposFuncionario);
+router.use('/recorrencias-demandas',recorrencias);
 
 export default router;

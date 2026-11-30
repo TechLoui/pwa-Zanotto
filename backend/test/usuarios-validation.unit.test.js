@@ -1,4 +1,12 @@
-import test from 'node:test';import assert from 'node:assert/strict';import{validarContatoPessoa}from'../src/services/usuarios.validation.js';
+import test from 'node:test';import assert from 'node:assert/strict';import{validarContatoPessoa,validarCamareiraAdmin}from'../src/services/usuarios.validation.js';
+
+test('Camareira Adm is an explicit boolean permission only for active Camareiras',()=>{
+ const profile={role:'camareira',ativo:true,tipoFuncionarioId:'camareira'};
+ assert.equal(validarCamareiraAdmin(true,profile),true);assert.equal(validarCamareiraAdmin(undefined,profile),false);
+ for(const value of ['true','on',1,null,{},[]])assert.throws(()=>validarCamareiraAdmin(value,profile),error=>error.status===400);
+ for(const patch of [{role:'gestor'},{ativo:false},{tipoFuncionarioId:'jardineiro'}])assert.throws(()=>validarCamareiraAdmin(true,{...profile,...patch}),error=>error.status===400);
+ assert.equal(validarCamareiraAdmin(false,{...profile,ativo:false}),false);
+});
 test('person names are real trimmed text before profile mutation',()=>{
  for(const nome of [{},[],true,1,null,'','  ','x'.repeat(161)])assert.throws(()=>validarContatoPessoa({nome}),e=>e.status===400);
  assert.deepEqual(validarContatoPessoa({nome:'  Dayane  '}),{nome:'Dayane'});assert.deepEqual(validarContatoPessoa({}, {parcial:true}),{});

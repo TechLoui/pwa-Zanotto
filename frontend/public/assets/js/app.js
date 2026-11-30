@@ -1,11 +1,11 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
-const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext }, { applyBrand }, { employeePermissions, employeeTypeName, canSeeEmployeeLink, employeeRouteTarget }] = await Promise.all([
+const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext }, { applyBrand }, { employeePermissions, employeeTypeName, employeeIsAdmin, canSeeEmployeeLink, employeeRouteTarget }] = await Promise.all([
   import(window.APP_CONFIG.authModuleUrl),
   import(window.APP_CONFIG.apiModuleUrl),
   import(window.APP_CONFIG.brandModuleUrl),
   import(window.APP_CONFIG.employeePolicyModuleUrl || new URL('./employee-policy.js', import.meta.url).href),
 ]);
-export { employeePermissions, employeeTypeName };
+export { employeePermissions, employeeTypeName, employeeIsAdmin };
 // Cosmetic assets must never delay authentication or prevent reading the data.
 export let animateNumber = (elementOrId, value, options = {}) => {
   const element = typeof elementOrId === 'string' ? document.getElementById(elementOrId) : elementOrId;
@@ -101,8 +101,14 @@ function applyEmployeeScope() {
   const policy = employeePermissions(state.usuario);
   document.body.dataset.employeeType = state.usuario.tipoFuncionarioId || 'camareira';
   document.body.dataset.employeeRooms = String(policy.quartos);
+  document.body.dataset.employeeAdmin = String(employeeIsAdmin(state.usuario));
   document.querySelectorAll('.desktop-nav a,.bottom-nav a,.more-links a').forEach(link => {
     link.hidden = !canSeeEmployeeLink(state.usuario, link.getAttribute('href'), link.dataset.roles || '');
+    if (link.getAttribute('href') === '/demandas' && link.dataset.roles === 'camareira') {
+      const label = employeeIsAdmin(state.usuario) ? 'Governança' : 'Demandas';
+      const text = link.querySelector('span'); if (text) text.textContent = label;
+      link.setAttribute('aria-label', label);
+    }
   });
   document.querySelectorAll('[data-requires-rooms]').forEach(element => element.hidden = !policy.quartos);
   document.querySelectorAll('[data-requires-room-service]').forEach(element => element.hidden = !policy.servicoQuarto);
@@ -247,7 +253,7 @@ async function boot(resuming = false) {
   let verifiedWork;
   try {
     const me = await api.get('/auth/me');
-    if (booted && (me.usuario.uid !== state.usuario.uid || me.usuario.role !== state.usuario.role || me.usuario.empresaId !== state.usuario.empresaId || me.usuario.tipoFuncionarioId !== state.usuario.tipoFuncionarioId || JSON.stringify(employeePermissions(me.usuario)) !== JSON.stringify(employeePermissions(state.usuario)))) {
+    if (booted && (me.usuario.uid !== state.usuario.uid || me.usuario.role !== state.usuario.role || me.usuario.empresaId !== state.usuario.empresaId || me.usuario.tipoFuncionarioId !== state.usuario.tipoFuncionarioId || me.usuario.camareiraAdmin !== state.usuario.camareiraAdmin || JSON.stringify(employeePermissions(me.usuario)) !== JSON.stringify(employeePermissions(state.usuario)))) {
       document.body.inert = true; location.reload(); return;
     }
     state.usuario = me.usuario;
@@ -283,7 +289,7 @@ async function boot(resuming = false) {
     el.hidden = !el.dataset.roles.split(',').includes(role);
   });
   if (role === 'camareira') {
-    const titles = { '/demandas': 'Demandas', '/historico': 'Histórico' };
+    const titles = { '/demandas': employeeIsAdmin(state.usuario) ? 'Governança' : 'Demandas', '/admin-operacional': 'Admin', '/historico': 'Histórico' };
     const title = titles[location.pathname.replace(/\/$/, '') || '/'];
     if (title) document.title = `${title} · ${state.empresa?.nome || 'Casa Zanotto'}`;
     if (document.querySelector('.bottom-nav a[aria-current="page"]:not([hidden])')) document.querySelector('.more-trigger')?.classList.remove('is-current');

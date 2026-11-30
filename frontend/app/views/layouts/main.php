@@ -36,6 +36,7 @@ $primary = [
     ['/quartos', 'Quartos', 'rooms', $management],
     ['/servicos', 'Serviços', 'services', $management],
     ['/demandas', 'Demandas', 'demands', 'camareira'],
+    ['/admin-operacional', 'Admin', 'settings', 'camareira'],
     ['/historico', 'Histórico', 'history', 'camareira'],
     ['/usuarios', 'Equipe', 'team', $management],
 ];
@@ -89,17 +90,18 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/login'): ?><link rel="stylesheet" href="<?= asset('css/login-session-choice.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/sidebar.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/property-switcher.css') ?>"><?php endif; ?>
-    <?php if (in_array($currentPath, ['/', '/servicos', '/relatorios', '/empresas', '/usuarios', '/configuracoes/servicos', '/demandas', '/servico-de-quarto', '/whatsapp'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/servicos', '/relatorios', '/empresas', '/usuarios', '/configuracoes/servicos', '/demandas', '/admin-operacional', '/servico-de-quarto', '/whatsapp'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/servicos', '/relatorios'], true)): ?><link rel="stylesheet" href="<?= asset('css/productivity-report.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/relatorios'): ?><link rel="stylesheet" href="<?= asset('css/reports-dashboard.css') ?>"><?php endif; ?>
-    <?php if ($currentPath === '/demandas'): ?><link rel="stylesheet" href="<?= asset('css/demandas.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/demandas', '/admin-operacional'], true)): ?><link rel="stylesheet" href="<?= asset('css/demandas.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/demandas', '/admin-operacional'], true)): ?><link rel="stylesheet" href="<?= asset('css/recurring-demands.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/whatsapp'): ?><link rel="stylesheet" href="<?= asset('css/whatsapp-modelos.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/quartos'): ?><link rel="stylesheet" href="<?= asset('css/room-filters.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/maid-rooms.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/servicos', '/configuracoes/servicos', '/demandas'], true)): ?><link rel="stylesheet" href="<?= asset('css/service-timer.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos', '/servico-de-quarto'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/room-service.css') ?>"><?php endif; ?>
-    <?php if (in_array($currentPath, ['/', '/quartos'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/service-picker.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/quartos', '/admin-operacional'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/service-picker.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-reports.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/financeiro'): ?><link rel="stylesheet" href="<?= asset('css/finance-overview.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/integracao'): ?><link rel="stylesheet" href="<?= asset('css/artax-monitor.css') ?>"><?php endif; ?>
@@ -122,7 +124,8 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <link rel="stylesheet" href="<?= asset('css/layout.css') ?>">
     <?php if ($currentPath === '/demandas'): ?><link rel="stylesheet" href="<?= asset('css/employee-tasks.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/historico'): ?><link rel="stylesheet" href="<?= asset('css/employee-history.css') ?>"><?php endif; ?>
-    <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/maid-assignee-picker.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/quartos', '/admin-operacional'], true)): ?><link rel="stylesheet" href="<?= asset('css/maid-assignee-picker.css') ?>"><?php endif; ?>
+    <?php if ($currentPath === '/admin-operacional'): ?><link rel="stylesheet" href="<?= asset('css/operational-admin.css') ?>"><?php endif; ?>
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
 <body class="<?= $public ? 'page-public' : 'page-private is-loading' ?> <?= $currentPath === '/login' ? 'page-login' : '' ?>">

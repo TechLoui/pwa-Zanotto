@@ -7,6 +7,7 @@ import * as fotos from '../services/fotos.service.js';
 import * as operacao from '../services/operacao.service.js';
 import * as servicoQuartoPadrao from '../services/servicoQuarto.service.js';
 import { badRequest } from '../utils/httpError.js';
+import { requireOperationalManager } from '../services/operationalManagement.service.js';
 
 export function createLimpezasRouter(servicoQuarto = servicoQuartoPadrao) {
 const router = Router();
@@ -41,7 +42,7 @@ router.delete('/:id/fotos/:fotoId', asyncHandler(async (req, res) => {
 }));
 
 // Abertas (pendente / em andamento)
-router.get('/responsaveis', gestao, asyncHandler(async (req, res) => {
+router.get('/responsaveis', requireOperationalManager, asyncHandler(async (req, res) => {
   res.json(await svc.listarResponsaveis(req.empresaId));
 }));
 
@@ -58,10 +59,10 @@ router.get('/', asyncHandler(async (req, res) => {
 }));
 
 // Gestor abre uma limpeza manualmente
-router.post('/', gestao, asyncHandler(async (req, res) => {
+router.post('/', requireOperationalManager, asyncHandler(async (req, res) => {
   const { quartoId, observacao, servicoId, camareiraId } = req.body || {};
   const r = await svc.solicitar(req.empresaId, {
-    quartoId, observacao, servicoId, camareiraId, origem: 'manual', solicitadoPor: req.user.uid,
+    quartoId, observacao, servicoId, camareiraId, origem: 'manual', solicitadoPor: req.user.uid, gestaoOperacionalPor: req.user,
   });
   res.status(r.criada ? 201 : 200).json(r);
 }));
@@ -80,8 +81,8 @@ router.post('/:id/concluir', asyncHandler(async (req, res) => {
   res.json(await svc.concluir(req.empresaId, req.params.id, req.user, req.body || {}));
 }));
 
-router.post('/:id/cancelar', gestao, asyncHandler(async (req, res) => {
-  res.json(await svc.cancelar(req.empresaId, req.params.id, req.user));
+router.post('/:id/cancelar', requireRole(ROLES.SUPER_ADMIN, ROLES.GESTOR, ROLES.CAMAREIRA), asyncHandler(async (req, res) => {
+  res.json(await svc.cancelar(req.empresaId, req.params.id, req.user, req.body || {}));
 }));
 
 router.post('/:id/solicitar-cancelamento', requireRole(ROLES.CAMAREIRA), asyncHandler(async (req, res) => {
@@ -92,8 +93,8 @@ router.post('/:id/recusar-cancelamento', gestao, asyncHandler(async (req, res) =
   res.json(await svc.recusarCancelamento(req.empresaId, req.params.id, req.user));
 }));
 
-router.post('/:id/atribuir', gestao, asyncHandler(async (req, res) => {
-  res.json(await svc.atribuir(req.empresaId, req.params.id, req.body?.camareiraId, { servicoId: req.body?.servicoId }));
+router.post('/:id/atribuir', requireOperationalManager, asyncHandler(async (req, res) => {
+  res.json(await svc.atribuir(req.empresaId, req.params.id, req.body?.camareiraId, { servicoId: req.body?.servicoId, gestaoOperacionalPor: req.user }));
 }));
 
 router.get('/:id/pagamentos', gestao, asyncHandler(async (req, res) => {

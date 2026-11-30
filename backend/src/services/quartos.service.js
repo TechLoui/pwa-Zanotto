@@ -4,18 +4,20 @@ import { docToJson } from '../utils/serialize.js';
 import { badRequest, notFound, forbidden } from '../utils/httpError.js';
 import { STATUS_APP } from './artax/adapter.js';
 import { esperaDoQuarto, abrirEspera } from './esperaLimpeza.js';
+import { checkinDoSnapshot, compararNumeroQuarto } from './proximosCheckins.js';
 
 const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
 // Índice global token -> quarto, usado pela página pública do QR Code
 const qrcodes = () => db.collection('qrcodes');
 
 export async function listar(empresaId, { camareira = false } = {}) {
-  const [snap, active] = await Promise.all([
+  const [snap, active, arrivals] = await Promise.all([
     quartos(empresaId).get(),
     tenantCollection(empresaId, 'limpezas').where('status', 'in', ['pendente', 'em_andamento'])
       .select('quartoId', 'status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'atribuidaEm', 'origem', 'solicitadoEm', 'esperaLimpeza').get(),
+    tenantCollection(empresaId, 'config').doc('proximos_checkins').get(),
   ]);
-  const now = Date.now(), servidorAgora = new Date(now).toISOString();
+  const now = Date.now(), servidorAgora = new Date(now).toISOString(), checkinSnapshot = arrivals.data();
   const byId = new Map(active.docs.map(doc => [doc.id, docToJson(doc)]));
   return snap.docs
     .map(docToJson)
@@ -27,12 +29,29 @@ export async function listar(empresaId, { camareira = false } = {}) {
         servicoNome: task.servicoNome || 'Limpeza', atribuidaEm: task.atribuidaEm || null,
       } : null;
       const esperaLimpeza = esperaDoQuarto(room, task?.quartoId === room.id ? task : null, now);
-      if (!camareira) return { ...room, limpezaAtiva, esperaLimpeza, servidorAgora };
+      const proximoCheckin = checkinDoSnapshot(checkinSnapshot, room.id, now);
+      if (!camareira) return { ...room, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin };
       return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null,
         ativo: room.ativo !== false, statusLimpeza: room.statusLimpeza,
-        limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva, esperaLimpeza, servidorAgora };
+        limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin };
     })
-    .sort((a, b) => String(a.numero).localeCompare(String(b.numero), 'pt-BR', { numeric: true }));
+    .sort(compararNumeroQuarto);
+}
+
+/** One atomic snapshot: a partial scan never clears or advertises old dates. */
+export async function salvarProximosCheckins(empresaId, snapshot, { observadoEm = Date.now() } = {}) {
+  const ref = tenantCollection(empresaId, 'config').doc('proximos_checkins');
+  await db.runTransaction(async tx => {
+    const current = await tx.get(ref);
+    if ((current.data()?.observadoEm?.toMillis?.() || 0) > observadoEm) return;
+    const base = { completa: snapshot?.completa === true, observadoEm: new Date(observadoEm), tentativaEm: FieldValue.serverTimestamp() };
+    if (snapshot?.completa === true) {
+      tx.set(ref, { ...base, quartos: snapshot.quartos || {}, inicio: snapshot.inicio, fim: snapshot.fim,
+        atualizadoEm: FieldValue.serverTimestamp(), motivo: null });
+    } else {
+      tx.set(ref, { ...base, motivo: 'Não foi possível confirmar todas as próximas entradas.' }, { merge: true });
+    }
+  });
 }
 
 /** A changed employee type may resume only its own already-running room work. */

@@ -1,9 +1,9 @@
 # Painel operacional: Demandas e Histórico
 
-A navegação dos funcionários tem duas páginas: **Demandas** (`/demandas`) e
-**Histórico** (`/historico`). A regra vale para o perfil técnico operacional;
-o tipo de funcionário continua definindo suas permissões. Não há atalhos de
-navegação duplicados no topo, menu Mais, página de Início ou aba de Valores.
+A navegação comum tem **Demandas** (`/demandas`) e **Histórico** (`/historico`).
+A Camareira Adm tem **Governança**, **Admin** (`/admin-operacional`) e **Histórico**.
+O tipo de funcionário e a permissão concedida pela gestão definem esses acessos.
+Não há atalhos duplicados no topo nem aba separada de Valores.
 
 ## Demandas
 
@@ -11,15 +11,17 @@ A lista reúne somente o trabalho em aberto, com filtros de tipo:
 
 - Quartos sujos, assumidos ou em limpeza, com a responsabilidade visível.
 - Pedidos de hóspedes liberados para aceite e os que a pessoa já assumiu.
-- Demandas de áreas e tarefas avulsas direcionadas ao próprio funcionário.
+- Demandas de áreas e tarefas avulsas direcionadas à pessoa ou disponíveis para
+  o primeiro aceite do seu tipo de funcionário.
 
 Quartos limpos sem serviço ativo e registros encerrados não entram nessa lista.
-Somente o tipo Camareira recebe quartos e pedidos dos hóspedes. As áreas e
-avulsas continuam sempre direcionadas; não viram uma fila pública.
+Somente o tipo Camareira recebe quartos e pedidos dos hóspedes. A gestão escolhe
+entre direcionar áreas/avulsas e disponibilizar para uma equipe elegível.
 
 O atendimento selecionado usa o fluxo existente de Detalhes, Execução e
 Conferência na própria rota de Demandas. Iniciar começa o contador, o mínimo é
-validado pelo servidor, a câmera faz a foto ao vivo e Ajuda solicita análise.
+validado pelo servidor e a câmera faz a foto ao vivo. Ajuda permite cancelar
+diretamente um atendimento próprio, com justificativa obrigatória no histórico.
 Cada pessoa executa somente um trabalho por vez. Ao voltar ao app, a validação
 retoma o atendimento salvo antes de liberar navegação ou novas ações.
 
@@ -51,9 +53,13 @@ os avisos existentes. Os filtros operam sobre os dados recebidos, sem novas
 consultas. A atualização manual mantém o intervalo de três minutos. Não há
 mudança nas chaves nem novas chamadas ao Artax por conta da navegação.
 
-A interface usa `zanotto-static-v36`. Os PDFs da coleção v29 registram a versão
+A interface usa `zanotto-static-v37`. Os PDFs da coleção v29 registram a versão
 anterior da navegação operacional; para a estrutura atual de duas abas, este
 documento é a referência de implementação.
+
+As [rotinas e regras atuais da governança](ROTINAS-E-GOVERNANCA.md) detalham a
+recorrência automática, a fila compartilhada, o perfil Camareira Adm e a ordem
+por próximo check-in confirmado. A aba Quartos da gestão mantém ordem numérica.
 
 ## Solicitação direta pela gestão
 
