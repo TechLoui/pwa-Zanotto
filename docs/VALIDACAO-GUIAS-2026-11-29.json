@@ -1,0 +1,66 @@
+{
+  "edition": "v29",
+  "date": "2026-11-29",
+  "passed": true,
+  "sourceBlocks": 32,
+  "figures": 92,
+  "verifiedTextItems": 853,
+  "internalLinks": 231,
+  "bookmarks": 53,
+  "renderedPages": 143,
+  "independentVisualInspection": "approved",
+  "guides": [
+    {
+      "file": "01-Guia-camareiras-Grupo-Zanotto.pdf",
+      "pages": 32,
+      "figures": 20,
+      "bytes": 13579464,
+      "sha256": "762df35cd18f51a7eaf0e79cbc95daebd8689437899386a475fe8822d3ad97ae"
+    },
+    {
+      "file": "02-Guia-equipe-Grupo-Zanotto.pdf",
+      "pages": 23,
+      "figures": 13,
+      "bytes": 12109660,
+      "sha256": "8fe5d6120865ba6d3b46516063dc4df936c9263cd1a3466961aad1f9265dce17"
+    },
+    {
+      "file": "03-Guia-hospede-Grupo-Zanotto.pdf",
+      "pages": 9,
+      "figures": 6,
+      "bytes": 4550735,
+      "sha256": "f729494db01663e6519a05b59e6c28cecb92c2aa4b5e87589c647e9c6b6fde83"
+    },
+    {
+      "file": "04-Guia-gestao-rotina-Grupo-Zanotto.pdf",
+      "pages": 24,
+      "figures": 16,
+      "bytes": 11245644,
+      "sha256": "ddb12d1edb52ae5933d52c15297299cde47ab3ba906a2edc7f881e8edc0b1b94"
+    },
+    {
+      "file": "05-Guia-gestao-configuracoes-Grupo-Zanotto.pdf",
+      "pages": 34,
+      "figures": 23,
+      "bytes": 6038430,
+      "sha256": "31fdff983c7e93240710d4fdec551ea54f477013bf429ed2bb1d95fb6256760e"
+    },
+    {
+      "file": "06-Guia-gestao-resultados-Grupo-Zanotto.pdf",
+      "pages": 21,
+      "figures": 14,
+      "bytes": 4715296,
+      "sha256": "63b29d141dbe68a0a36cba84b56724e7803d1d5213f212850f27758d97d6e541"
+    }
+  ],
+  "package": {
+    "file": "Guias-da-operacao-Grupo-Zanotto-v29.zip",
+    "bytes": 42215773,
+    "sha256": "96f2899ccc0ed6108e50cc887deaed487d5ee1ee2db6d4597060873d51789ff8",
+    "entries": 8
+  },
+  "productionMutations": 0,
+  "externalBusinessCalls": 0,
+  "sourceAppRevision": "098a6c991190bdcde15e200a0fe4c28a0111def4",
+  "scope": "Independent profile/topic guides replacing the single manual for training; source v28 retained, room request maps updated to v29 and separate non-maid employee examples."
+}
