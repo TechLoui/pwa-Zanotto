@@ -41,6 +41,10 @@ router.delete('/:id/fotos/:fotoId', asyncHandler(async (req, res) => {
 }));
 
 // Abertas (pendente / em andamento)
+router.get('/responsaveis', gestao, asyncHandler(async (req, res) => {
+  res.json(await svc.listarResponsaveis(req.empresaId));
+}));
+
 router.get('/ativas', asyncHandler(async (req, res) => {
   const camareiraId = ehCamareira(req) ? req.user.uid : req.query.camareiraId;
   res.json(await svc.listarAtivas(req.empresaId, { camareiraId }));
@@ -55,9 +59,9 @@ router.get('/', asyncHandler(async (req, res) => {
 
 // Gestor abre uma limpeza manualmente
 router.post('/', gestao, asyncHandler(async (req, res) => {
-  const { quartoId, observacao, servicoId } = req.body || {};
+  const { quartoId, observacao, servicoId, camareiraId } = req.body || {};
   const r = await svc.solicitar(req.empresaId, {
-    quartoId, observacao, servicoId, origem: 'manual', solicitadoPor: req.user.uid,
+    quartoId, observacao, servicoId, camareiraId, origem: 'manual', solicitadoPor: req.user.uid,
   });
   res.status(r.criada ? 201 : 200).json(r);
 }));

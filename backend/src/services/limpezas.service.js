@@ -7,7 +7,7 @@
  * Cada quarto tem no máximo uma limpeza ativa (quarto.limpezaAtivaId).
  *
  * Atribuição: a primeira camareira que assume a demanda fica responsável.
- * Não há turno nem rodízio. Demandas novas aguardam aceite, sem responsável.
+ * Não há turno nem rodízio. A gestão também pode direcionar a demanda a uma camareira.
  *
  * Artax: ao abrir → status dirty + ordem de serviço; ao concluir → fecha a ordem (unidade clean).
  */
@@ -29,7 +29,8 @@ import { camposInicioComTempo, comRelogioExecucao, exigirTempoParaConcluir } fro
 import { prepararInicioExecucao, prepararFimExecucao, prepararFocoTrabalho, prepararEntradaFila } from './execucaoAtiva.service.js';
 import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamento as registrarRecusaCancelamento, encerrarPedidoCancelamento } from './cancelamento.service.js';
 import { abrirEspera, preservarEspera, confirmarCheckoutEspera } from './esperaLimpeza.js';
-import { exigirPermissaoOperacional } from './tiposFuncionario.service.js';
+import { exigirPermissaoOperacional, obter as obterTipoFuncionario } from './tiposFuncionario.service.js';
+import { TIPO_CAMAREIRA } from './tiposFuncionario.validation.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -143,11 +144,15 @@ async function avisar(empresaId, limpezaId, camareira, limpeza) {
 
 /**
  * Abre uma solicitação de limpeza sem atribuição automática.
+ * Uma camareira indicada pela gestão recebe a demanda na fila, sem iniciar a execução.
  * chaveUnica evita duplicar (ex.: "checkout_<reservaId>_<quarto>").
  * Retorna { limpeza, criada: boolean }.
  */
-export async function solicitar(empresaId, { quartoId, origem, chaveUnica, observacao, solicitadoPor, revisaoObservada, servicoId }) {
+export async function solicitar(empresaId, { quartoId, origem, chaveUnica, observacao, solicitadoPor, revisaoObservada, servicoId, camareiraId }) {
   if (!ORIGENS.includes(origem)) throw badRequest('origem inválida');
+  if (typeof quartoId !== 'string' || !quartoId || quartoId.length > 128 || quartoId.includes('/') || ['.', '..'].includes(quartoId)) throw badRequest('Quarto inválido');
+  if (camareiraId != null && camareiraId !== '' && (typeof camareiraId !== 'string' || camareiraId.length > 128 || camareiraId.includes('/') || ['.', '..'].includes(camareiraId))) throw badRequest('Camareira inválida');
+  if (camareiraId && origem !== 'manual') throw badRequest('O direcionamento deve ser feito pela gestão');
   const quartoRef = quartos(empresaId).doc(quartoId);
   const novaRef = chaveUnica ? limpezas(empresaId).doc(chaveUnica) : limpezas(empresaId).doc();
 
@@ -176,17 +181,19 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       return { criada: false, ignorada: 'observação Artax anterior à última alteração local' };
     }
 
+    const camareira = camareiraId ? await exigirPermissaoOperacional(empresaId, camareiraId, 'quartos', { tx }) : null;
     const servico = await resolverSnapshot(empresaId, servicoId, quarto, tx, {
       // Uma alteração no catálogo não pode interromper check-outs automáticos.
       permitirInativo: !servicoId && ['checkout', 'artax'].includes(origem),
     });
+    const gravarFila = await prepararEntradaFila(tx, empresaId, camareira?.uid, { tipo: 'limpeza', id: novaRef.id });
     const esperaLimpeza = abrirEspera(quarto, origem);
     tx.set(novaRef, {
       quartoId,
       quartoNumero: quarto.numero,
       quartoTipo: quarto.tipo || null,
       ...servico,
-      ...camposAtribuicao(null),
+      ...camposAtribuicao(camareira, 'manual'),
       origem,
       esperaLimpeza,
       observacao: observacao || null,
@@ -208,14 +215,46 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       limpezaRevisao: FieldValue.increment(1),
       artaxPendenteLimpezaId: quarto.artaxId ? novaRef.id : null,
     });
-    return { id: novaRef.id, criada: true, quarto, servico };
+    gravarFila();
+    return { id: novaRef.id, criada: true, quarto, servico, camareira };
   });
 
   if (resultado.ignorada) return { limpeza: null, criada: false, ignorada: resultado.ignorada };
   if (resultado.criada) {
     await sincronizarLimpezaArtax(empresaId, resultado.id, quartoId);
+    if (resultado.camareira) await avisar(empresaId, resultado.id, resultado.camareira, {
+      quartoNumero: resultado.quarto.numero, ...resultado.servico, origem, observacao,
+    });
   }
   return { limpeza: await buscar(empresaId, resultado.id), criada: resultado.criada };
+}
+
+/** One scoped read per source; availability never queries the PMS or sends messages. */
+export async function listarResponsaveis(empresaId) {
+  const [profiles, tipo, cleanings, demands] = await Promise.all([
+    db.collection('usuarios').where('empresaId', '==', empresaId).get(),
+    obterTipoFuncionario(empresaId, TIPO_CAMAREIRA),
+    limpezas(empresaId).where('status', 'in', [STATUS.PENDENTE, STATUS.EM_ANDAMENTO]).get(),
+    tenantCollection(empresaId, 'demandas').where('status', 'in', [STATUS.PENDENTE, STATUS.EM_ANDAMENTO]).get(),
+  ]);
+  const work = [
+    ...cleanings.docs.map(doc => ({ ...doc.data(), tipo: 'limpeza', id: doc.id })),
+    ...demands.docs.map(doc => ({ ...doc.data(), tipo: 'demanda', id: doc.id })),
+  ];
+  const itens = tipo.ativo ? profiles.docs.filter(doc => {
+    const user = doc.data();
+    return user.role === ROLES.CAMAREIRA && user.ativo === true && (user.tipoFuncionarioId ?? TIPO_CAMAREIRA) === TIPO_CAMAREIRA;
+  }).map(doc => {
+    const user = doc.data(), owned = work.filter(item => item.camareiraId === doc.id);
+    const running = owned.filter(item => item.status === STATUS.EM_ANDAMENTO)
+      .sort((a, b) => (a.iniciadoEm?.toMillis?.() || 0) - (b.iniciadoEm?.toMillis?.() || 0) || a.id.localeCompare(b.id))[0];
+    return { uid: doc.id, nome: user.nome || 'Camareira', status: running ? 'em_atendimento' : 'livre',
+      pendentes: owned.filter(item => item.status === STATUS.PENDENTE).length,
+      emAtendimento: running ? { tipo: running.tipo, id: running.id,
+        servicoNome: running.servicoNome || running.titulo || 'Limpeza',
+        local: running.tipo === 'limpeza' ? running.quartoNumero || null : running.local || running.areaNome || null } : null };
+  }).sort((a, b) => Number(a.status !== 'livre') - Number(b.status !== 'livre') || a.nome.localeCompare(b.nome, 'pt-BR')) : [];
+  return { itens, atualizadoEm: new Date().toISOString() };
 }
 
 /** First claimant wins, in the same transaction as the room's active pointer. */
