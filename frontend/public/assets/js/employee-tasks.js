@@ -6,7 +6,6 @@ const [{ createManualRefresh }, { createServiceTimerController, timerMarkup, for
 ]);
 
 const OPEN = new Set(['pendente', 'em_andamento']);
-const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
 const activeRequest = item => ['aguardando_aceite', 'aceito', 'em_atendimento'].includes(item?.status);
 const guestJob = task => task?.origem === 'hospede' || task?.pedidoQuartoId || task?.solicitacaoHospedeId;
 const timestamp = value => Number.isFinite(Date.parse(value || '')) ? Date.parse(value) : Infinity;
@@ -37,7 +36,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   const root = document.getElementById('employee-tasks');
   if (!root || usuario.role !== 'camareira') return;
   const list = document.getElementById('employee-task-list'), sources = document.getElementById('employee-work-sources');
-  const feedback = document.getElementById('employee-task-feedback'), search = document.getElementById('employee-task-search');
+  const feedback = document.getElementById('employee-task-feedback');
   const photosDialog=document.getElementById('employee-task-photos');
   if (photosDialog) { document.body.appendChild(photosDialog);photosDialog.querySelector('[data-employee-photo-close]')?.addEventListener('click',()=>photosDialog.close()); }
   const policy = employeePermissions(usuario), uid = usuario.uid;
@@ -71,7 +70,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     const locked = !verified || !loaded || busy || Boolean(pending);
     root.setAttribute('aria-busy',String(busy || Boolean(pending)));
     refresh?.setBusy(!verified || busy || Boolean(pending));
-    root.querySelectorAll('[data-employee-kind],#employee-task-search,[data-employee-action],[data-work-select]').forEach(button => { button.disabled = locked || button.dataset.unavailable === 'true'; });
+    root.querySelectorAll('[data-employee-kind],[data-employee-action],[data-work-select]').forEach(button => { button.disabled = locked || button.dataset.unavailable === 'true'; });
     sources.querySelectorAll('button[data-work-source-kind]').forEach(button => {
       const record = find(button.dataset.workSourceKind,button.dataset.workSourceId);
       const action = button.dataset.acao || button.dataset.demandAction || (button.hasAttribute('data-foto') ? 'foto' : button.hasAttribute('data-remover') ? 'remover' : '');
@@ -103,9 +102,8 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   function render() {
     const entries = employeeTaskEntries({rooms,jobs,demands,requests,usuarioId:uid,policy,now:now()});
     root.querySelectorAll('[data-employee-count]').forEach(counter => { counter.textContent = entries.filter(entry => counter.dataset.employeeCount === 'todos' || entry.type === counter.dataset.employeeCount).length; });
-    const term = normalize(search.value);
-    const visible = entries.filter(entry => (filter === 'todos' || entry.type === filter) && (!term || normalize([entry.place,entry.title,entry.record?.descricao,entry.record?.observacao,entry.record?.camareiraNome].join(' ')).includes(term)));
-    list.innerHTML = visible.length ? visible.map(card).join('') : `<div class="employee-task-empty">${art('clean')}<h2>${term ? 'Nenhuma demanda encontrada' : 'Tudo em dia por aqui'}</h2><p>${term ? 'Tente outro quarto, local ou orientação.' : 'As demandas em aberto aparecem aqui.'}</p></div>`;
+    const visible = entries.filter(entry => filter === 'todos' || entry.type === filter);
+    list.innerHTML = visible.length ? visible.map(card).join('') : `<div class="employee-task-empty">${art('clean')}<h2>Tudo em dia por aqui</h2><p>As demandas em aberto aparecem aqui.</p></div>`;
     list.setAttribute('aria-busy',String(!loaded));
     document.getElementById('employee-tasks-count').textContent = loaded ? `${visible.length} demanda${visible.length === 1 ? '' : 's'} em aberto` : 'Carregando demandas…';
     updateControls();
@@ -169,7 +167,6 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
       finally { busy=false;await load().catch(error=>toast(error.message,true));updateControls(); }
     }
   });
-  search.addEventListener('input',render);
   window.addEventListener('zanotto:work-focus',async event => {
     const {kind,id}=event.detail||{},record=find(kind,id);
     if (!record?.fotos?.length || !verified || photoCache.has(`${kind}:${id}`)) return;

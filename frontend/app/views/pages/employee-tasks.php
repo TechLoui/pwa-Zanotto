@@ -2,7 +2,6 @@
     <h1 class="sr-only">Demandas em aberto</h1>
     <div class="employee-tasks-toolbar"><p class="employee-tasks-count" id="employee-tasks-count" role="status">Carregando demandas…</p><button type="button" class="btn btn-outline" id="employee-tasks-refresh" disabled>Atualizar</button></div>
     <div class="employee-task-filters" role="group" aria-label="Filtrar demandas em aberto" id="employee-task-filters"></div>
-    <label class="employee-task-search"><span class="sr-only">Buscar quarto, local ou demanda</span><input type="search" id="employee-task-search" placeholder="Buscar quarto ou demanda" autocomplete="off"></label>
     <p class="employee-task-feedback" id="employee-task-feedback" role="status" hidden></p>
     <div class="employee-task-grid" id="employee-task-list" aria-busy="true"></div>
     <section id="employee-work-sources" hidden aria-hidden="true"></section>

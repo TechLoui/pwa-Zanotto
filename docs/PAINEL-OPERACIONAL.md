@@ -7,7 +7,7 @@ navegação duplicados no topo, menu Mais, página de Início ou aba de Valores.
 
 ## Demandas
 
-A lista reúne somente o trabalho em aberto, com busca e filtros de tipo:
+A lista reúne somente o trabalho em aberto, com filtros de tipo:
 
 - Quartos sujos, assumidos ou em limpeza, com a responsabilidade visível.
 - Pedidos de hóspedes liberados para aceite e os que a pessoa já assumiu.
@@ -43,10 +43,10 @@ redirecionamentos ocorrem antes dos controladores antigos carregarem os dados.
 
 A lista usa os endpoints existentes de quartos, serviços abertos, demandas e
 regras, respeitando o tipo de funcionário. O feed de pedidos é compartilhado com
-os avisos existentes. Filtros e busca operam sobre os dados recebidos, sem novas
+os avisos existentes. Os filtros operam sobre os dados recebidos, sem novas
 consultas. A atualização manual mantém o intervalo de três minutos. Não há
 mudança nas chaves nem novas chamadas ao Artax por conta da navegação.
 
-A interface usa `zanotto-static-v31`. Os PDFs da coleção v29 registram a versão
+A interface usa `zanotto-static-v32`. Os PDFs da coleção v29 registram a versão
 anterior da navegação operacional; para a estrutura atual de duas abas, este
 documento é a referência de implementação.
