@@ -1,0 +1,39 @@
+{
+  "edition": "v29",
+  "date": "2026-11-29",
+  "passed": true,
+  "file": "07-Guia-administrador-Grupo-Zanotto.pdf",
+  "pages": 33,
+  "sha256": "46459911c40d32e84ded9787d3beb96cfd0b5a1b8a239a50a206296c0644a660",
+  "bytes": 7462053,
+  "chapters": 12,
+  "figures": 16,
+  "flows": 6,
+  "handoffStages": 26,
+  "internalLinks": 82,
+  "bookmarks": 13,
+  "renderedPages": 33,
+  "visualInspection": "approved",
+  "previousGuidesUnchanged": 6,
+  "criticalCoverage": {
+    "administrator and property scope": true,
+    "room work restricted to maids": true,
+    "directed area and one-off tasks": true,
+    "one execution at a time": true,
+    "minimum time and resume": true,
+    "live camera and help cancellation": true,
+    "guest validation and scheduled service": true,
+    "conditional messaging and integration": true,
+    "finance and zero value": true,
+    "report filters and comparisons": true
+  },
+  "productionMutations": 0,
+  "externalBusinessCalls": 0,
+  "package": {
+    "file": "Guias-da-operacao-Grupo-Zanotto-v29-com-administrador.zip",
+    "bytes": 48227069,
+    "sha256": "af6b55585d8aafa4edae9b7156557b0de32e2ab249648367643603d910e654bd",
+    "entries": 9,
+    "guides": 7
+  }
+}
