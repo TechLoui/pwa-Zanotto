@@ -143,7 +143,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
         <button type="button" class="account-logout" data-action="logout" aria-label="Sair"><?= icon('logout') ?><span>Sair</span></button>
     </div>
 </aside>
-<button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="true" aria-label="Recolher menu lateral"><span class="sidebar-toggle-chevron" aria-hidden="true"></span></button>
+<button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="app-sidebar" aria-expanded="true" aria-label="Recolher menu lateral"><span class="sidebar-toggle-panel" aria-hidden="true"></span></button>
 <div class="app-workspace">
     <header class="app-header brand-header">
         <button type="button" class="mobile-brand brand-lockup" data-brand-lockup data-property-trigger aria-label="Início" disabled><img src="/assets/img/logo-horizontal.webp" data-brand-logo alt="Casa Zanotto" width="148" height="49"></button>

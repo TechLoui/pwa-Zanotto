@@ -4,9 +4,11 @@
 .page-private [data-property-trigger]:focus-visible { outline: 2px solid var(--cor); outline-offset: 3px; }
 .page-private [data-property-trigger].property-switcher-trigger:is(:hover,[aria-expanded=true]) { background: var(--cor-suave); border-color: #e6d6c7; }
 .page-private .app-sidebar .app-brand { width: 100%; margin-inline: 0; }
+.page-private .app-sidebar .property-switcher-trigger { padding-inline-end: 18px; }
 .page-private .property-switcher-trigger::after { content: ''; position: absolute; right: 5px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid var(--cor-escura); border-bottom: 1.5px solid var(--cor-escura); transform: translateY(-4px) rotate(45deg); }
 .page-private .property-switcher-trigger[aria-expanded=true]::after { transform: translateY(-1px) rotate(225deg); }
 html[data-sidebar-collapsed=true] .page-private .app-sidebar .app-brand::after { content: none; }
+html[data-sidebar-collapsed=true] .page-private .app-sidebar .property-switcher-trigger { padding-inline-end: 0; }
 .page-private .app-header.brand-header { display: none; }
 .property-switcher-panel { position: fixed; z-index: 1400; box-sizing: border-box; overflow: hidden; border: 1px solid #e6dbcf; border-radius: 24px; background: #fffdf9; box-shadow: 0 6px 18px #34251912,0 22px 60px #34251924; color: var(--texto); font-family: var(--font-body); }
 .property-switcher-panel:not([hidden]) { display: flex; flex-direction: column; }

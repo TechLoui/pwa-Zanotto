@@ -51,7 +51,7 @@ os avisos existentes. Os filtros operam sobre os dados recebidos, sem novas
 consultas. A atualização manual mantém o intervalo de três minutos. Não há
 mudança nas chaves nem novas chamadas ao Artax por conta da navegação.
 
-A interface usa `zanotto-static-v35`. Os PDFs da coleção v29 registram a versão
+A interface usa `zanotto-static-v36`. Os PDFs da coleção v29 registram a versão
 anterior da navegação operacional; para a estrutura atual de duas abas, este
 documento é a referência de implementação.
 
