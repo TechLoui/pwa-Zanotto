@@ -364,3 +364,13 @@ body.is-loading .bottom-nav, body.is-loading .desktop-nav, body.is-loading .head
   .page-private .desktop-nav a { min-height: 32px; padding-block: 3px; }
   .page-private .sidebar-account { padding-block: 8px; }
 }
+
+/* Mobile login: a compact photo with one centered brand mark. */
+@media (max-width: 700px) {
+  .page-login .login-layout { padding: 10px; gap: 10px; grid-template-rows: clamp(128px,20svh,168px) auto; }
+  .page-login .login-story { min-height: 0; height: 100%; }
+  .page-login .login-story-content { min-height: 0; height: 100%; padding: 16px 24px; align-items: center; justify-content: center; }
+  .page-login .login-story-logo { display: block; width: clamp(182px,55vw,232px); height: auto; max-height: 78px; }
+  .page-login .login-story::after { background: linear-gradient(180deg,#1d1a1233,#1d1a1261); }
+  .page-login .login-message, .page-login .login-story-footer, .page-login .login-panel .login-logo { display: none; }
+}
