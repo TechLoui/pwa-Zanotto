@@ -87,6 +87,7 @@ export function tirarFoto({ legenda = '' } = {}) {
       parar();
       if (urlPreview) URL.revokeObjectURL(urlPreview);
       window.removeEventListener('pagehide', aoSair);
+      window.removeEventListener('zanotto:suspend', aoSair);
       tela.remove();
       resolve(resultado);
     };
@@ -164,6 +165,7 @@ export function tirarFoto({ legenda = '' } = {}) {
     });
 
     window.addEventListener('pagehide', aoSair, { once: true });
+    window.addEventListener('zanotto:suspend', aoSair, { once: true });
     ligar();
   });
 }

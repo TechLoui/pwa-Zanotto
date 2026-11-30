@@ -1,0 +1,84 @@
+{
+  "version": "v38",
+  "date": "2026-11-30",
+  "branch": "feat/casa-zanotto-php",
+  "passed": true,
+  "automatedTests": {
+    "backendUnit": { "passed": 225, "failed": 0 },
+    "backendEmulatorE2E": { "passed": 25, "failed": 0 },
+    "frontendUnit": { "passed": 97, "failed": 0 }
+  },
+  "employeeBrowser": {
+    "viewports": [320, 390, 1366],
+    "tabTransitions": 30,
+    "warmPaintMs": { "min": 55, "max": 233 },
+    "apiLatencySimulatedMs": 300,
+    "documentLoadsPerScenario": 1,
+    "firebaseSdkLoadsPerScenario": 1,
+    "initialAuthReadsPerScenario": 1,
+    "checks": [
+      "No white frame during tab transitions",
+      "Delayed response belongs to its original view",
+      "Session resume revokes cached administrator view",
+      "Quiet profile verification after 30 seconds coalesces concurrent clicks",
+      "Inactive page polling pauses; shared room-service feed stays single",
+      "Active execution blocks tab clicks and browser back",
+      "Modified clicks, downloads, forms and hash links stay native",
+      "Logout and property switch clear previous views",
+      "Other employee execution timer pauses on leaving Demandas"
+    ],
+    "javascriptErrors": 0
+  },
+  "managementBrowser": {
+    "roles": ["super_admin", "gestor"],
+    "viewports": [390, 1366],
+    "scenariosPassed": 4,
+    "tabTransitions": 168,
+    "apiLatencySimulatedMs": 100,
+    "warmMedianMsRange": [227, 239],
+    "qaWaitIncludedMs": 80,
+    "documentLoadsPerScenario": 1,
+    "firebaseSdkLoadsPerScenario": 1,
+    "authReadsPerScenario": 1,
+    "javascriptErrors": 0,
+    "failedModules": 0,
+    "duplicateIds": 0,
+    "unexpectedApiCalls": 0
+  },
+  "productionBackend": {
+    "commit": "75bd1fde3105fd58ddd81606796d310a2690966c",
+    "deploymentId": "b386fc21-b34e-4f85-8fdb-b328a02cdea6",
+    "status": "SUCCESS",
+    "readsPerSample": 8,
+    "allHttp200": true,
+    "samples": {
+      "employeeProfileMs": { "before": 1933, "after": 812 },
+      "employeeParallelResourcesMs": { "before": 1602, "after": 777 },
+      "employeeSequentialTotalMs": { "before": 3535, "after": 1589 },
+      "adminProfileMs": { "before": 521, "after": 848 }
+    },
+    "limitation": "Two point-in-time samples; network and Firebase latency vary. Browser timings above use local fixtures."
+  },
+  "hostingPackage": {
+    "path": "output/SUBIR-NA-PUBLIC_HTML.zip",
+    "origin": "https://app.grupozanottohotelaria.com.br",
+    "files": 160,
+    "manifestHashesVerified": 159,
+    "phpLint": 25,
+    "inlineModulesParsed": 87,
+    "assetsHttp200": 105,
+    "bytes": 2229353,
+    "sha256": "c60c7b52db16ad43889cef8b8aec70b2d1f6ca2e487a59f7ecdcc419ace3407d",
+    "serviceWorkerCache": "zanotto-static-v38",
+    "secretScanPassed": true,
+    "frontendUploaded": false,
+    "limitation": "Apache/LiteSpeed protections reviewed structurally; the local PHP development server does not enforce .htaccess."
+  },
+  "operationalChangesDuringTests": {
+    "businessWrites": 0,
+    "artaxCalls": 0,
+    "artaxRoomChanges": 0,
+    "whatsappMessages": 0,
+    "apiKeysRotated": 0
+  }
+}

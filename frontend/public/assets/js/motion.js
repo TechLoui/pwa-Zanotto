@@ -1,4 +1,4 @@
-// Progressive enhancement: navigation stays native; motion never requests data.
+// Progressive enhancement: motion never requests data or retains discarded pages.
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const counters = new Map();
 const entrances = new Set();
@@ -82,7 +82,7 @@ const blocks = [
 const items = '#grade-quartos > .quarto, .service-catalog > .service-card, .lista-tarefas > .tarefa, .active-cleanings-list > .active-cleaning, .table tbody > tr, .maid-history-list > .maid-history-record, .maid-room-grid > .maid-room-card, .staff-room-service-list > .room-service-request-card, .maid-money-day > div > .maid-payment-record';
 const selector = `${blocks}, ${items}`;
 const played = new WeakSet();
-const watched = new WeakSet(), enteredLists = new WeakSet();
+const watched = new WeakSet(), watchedElements = new Set(), enteredLists = new WeakSet();
 let main, intersection, mutationFrame = 0;
 const pendingRoots = new Set();
 
@@ -117,7 +117,7 @@ function scan(root) {
     if (reducedMotion.matches) { played.add(element); continue; }
     const rect = element.getBoundingClientRect();
     if (rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth) visible.push(element);
-    else if (intersection) { watched.add(element); intersection.observe(element); }
+    else if (intersection) { watched.add(element); watchedElements.add(element); intersection.observe(element); }
   }
   newLists.forEach(list => enteredLists.add(list));
   reveal(visible);
@@ -140,12 +140,20 @@ function settle() {
   counters.forEach(record => record.finish());
 }
 
+function releaseView(root = null) {
+  const released = element => element && (!element.isConnected || root && (element === root || root.contains(element)));
+  for (const [element, record] of counters) if (released(element)) { record.finish(); counters.delete(element); }
+  for (const animation of entrances) if (released(animation.effect?.target)) { animation.cancel(); entrances.delete(animation); }
+  for (const element of watchedElements) if (released(element)) { intersection?.unobserve(element); watchedElements.delete(element); watched.delete(element); }
+  for (const element of pendingRoots) if (released(element)) pendingRoots.delete(element);
+}
+
 function startMotion() {
   main = document.getElementById('conteudo');
   if (!main) return;
   if ('IntersectionObserver' in window) intersection = new IntersectionObserver(entries => {
     const visible = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
-    visible.forEach(element => intersection.unobserve(element)); reveal(visible);
+    visible.forEach(element => { intersection.unobserve(element); watchedElements.delete(element); watched.delete(element); }); reveal(visible);
   }, { threshold: .08 });
   new MutationObserver(records => {
     for (const record of records) {
@@ -164,6 +172,13 @@ function startMotion() {
 reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) settle(); });
 window.addEventListener('pagehide', settle);
 window.addEventListener('beforeprint', settle);
+window.addEventListener('zanotto:view-disposed', event => releaseView(event.detail?.root));
+window.addEventListener('zanotto:navigated', () => { releaseView(); schedule(main); });
+window.addEventListener('zanotto:suspend', () => {
+  settle(); counters.clear(); pendingRoots.clear();
+  if (mutationFrame) cancelAnimationFrame(mutationFrame); mutationFrame = 0;
+  intersection?.disconnect(); for (const element of watchedElements) watched.delete(element); watchedElements.clear();
+});
 document.addEventListener('visibilitychange', () => { if (document.hidden) settle(); });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startMotion, { once: true });
 else startMotion();

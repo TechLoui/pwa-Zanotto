@@ -17,5 +17,7 @@ export function createManualRefresh(button, onRefresh, { label = 'Atualizar pedi
   });
   document.addEventListener('visibilitychange', render); window.addEventListener('pageshow', render);
   window.addEventListener('pagehide', () => { clearInterval(timer); timer = 0; });
-  render(); return { setBusy(value) { externalBusy = Boolean(value); render(); }, remaining };
+  render();
+  const controller = { setBusy(value) { externalBusy = Boolean(value); render(); }, remaining };
+  return window.__zanottoOwnPageController?.(controller) ?? controller;
 }

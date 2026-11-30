@@ -28,6 +28,8 @@ export const state = { usuario: null, empresa: null, atendimentoAtual: null };
 let bootAttempt = null, booted = false, hadSession = false, needsResume = false, lastVerified = 0, tenantWatchAdded = false;
 let recovery = null, initializationFailed = false;
 let activeWork = null;
+let navigationStarted = false;
+let navigationVerification = null;
 let roomServiceFeed = null, roomServiceSound = null, roomServiceAlertsPromise = null, alertsVerified = false, soundButton = null;
 export async function getRoomServiceFeed() { await roomServiceAlertsPromise; return roomServiceFeed; }
 function showSoundActivation(blocked) {
@@ -96,6 +98,61 @@ let readyResolve;
 const ready = new Promise((r) => (readyResolve = r));
 /** Executa cb depois que o usuário e a empresa foram carregados. */
 export const onReady = (cb) => ready.then(() => cb(state));
+function profileChanged(user) {
+  return user.uid !== state.usuario.uid || user.role !== state.usuario.role || user.empresaId !== state.usuario.empresaId || user.tipoFuncionarioId !== state.usuario.tipoFuncionarioId || user.camareiraAdmin !== state.usuario.camareiraAdmin || JSON.stringify(employeePermissions(user)) !== JSON.stringify(employeePermissions(state.usuario));
+}
+async function verifyNavigationSession() {
+  if (performance.now() - lastVerified < 30000) return true;
+  if (navigationVerification) return navigationVerification;
+  navigationVerification = (async () => {
+    try {
+      const me = await api.get('/auth/me');
+      if (needsResume || document.hidden) return false;
+      if (profileChanged(me.usuario)) { suspendSession(); document.body.inert = true; location.reload(); return false; }
+      state.usuario = me.usuario; state.atendimentoAtual = me.atendimentoAtual;
+      if (state.usuario.role !== 'super_admin') state.empresa = me.empresa;
+      if (activeWork && !await activeWork.verify(me.atendimentoAtual)) return false;
+      lastVerified = performance.now(); return true;
+    } catch (error) {
+      suspendSession();
+      if ([401, 403, 404].includes(error.status)) { await logout(); return false; }
+      recoverSession(error); return false;
+    }
+  })().finally(() => { navigationVerification = null; });
+  return navigationVerification;
+}
+function initializePageNavigation() {
+  if (navigationStarted || page.public || !window.APP_CONFIG.pageRuntimeModuleUrl) return;
+  navigationStarted = true;
+  import(window.APP_CONFIG.pageRuntimeModuleUrl).then(({ startPageNavigation }) => startPageNavigation({
+    allowed(config, url) {
+      const roles = config.page?.roles || [];
+      return Boolean(state.usuario && !config.page?.public && (!roles.length || roles.includes(state.usuario.role)) && !employeeRouteTarget(state.usuario, url.pathname));
+    },
+    blocked() {
+      if (activeWork?.selected) { toast('Finalize ou cancele o atendimento atual para continuar.'); return true; }
+      return Boolean(document.querySelector('dialog[open],.camera') || needsResume || recovery && !recovery.hidden);
+    },
+    async before() {
+      if (needsResume || recovery && !recovery.hidden) { await startBoot(true); return false; }
+      return !document.hidden && Boolean(state.usuario) && await verifyNavigationSession();
+    },
+    apply(config, url) {
+      const role = state.usuario.role;
+      document.querySelectorAll('[data-roles]').forEach(el => { el.hidden = !el.dataset.roles.split(',').includes(role); });
+      bind('usuario', state.usuario.nome); bind('inicial', state.usuario.nome?.trim().slice(0, 1).toLocaleUpperCase('pt-BR') || 'C');
+      bind('empresa', state.empresa?.nome);
+      bind('perfil', { super_admin: 'Administrador do grupo', gestor: 'Gestor da propriedade', camareira: employeeTypeName(state.usuario) }[role] || '');
+      document.getElementById('conteudo')?.querySelectorAll('[data-action=logout]').forEach(button => button.addEventListener('click', logout));
+      applyBrand(state.empresa); applyEmployeeScope();
+      if (role === 'camareira') {
+        const label = { '/demandas': employeeIsAdmin(state.usuario) ? 'Governança' : 'Demandas', '/historico': 'Histórico', '/admin-operacional': 'Admin' }[url.pathname];
+        if (label) document.title = `${label} · ${state.empresa?.nome || 'Casa Zanotto'}`;
+      }
+    },
+    report(error) { toast(error?.message || 'Não foi possível abrir esta tela. Tente novamente.', true); },
+  })).catch(error => { navigationStarted = false; recoverSession(Object.assign(error, { authInitializationFailed: true })); });
+}
 function applyEmployeeScope() {
   if (state.usuario?.role !== 'camareira') return true;
   const policy = employeePermissions(state.usuario);
@@ -253,11 +310,11 @@ async function boot(resuming = false) {
   let verifiedWork;
   try {
     const me = await api.get('/auth/me');
-    if (booted && (me.usuario.uid !== state.usuario.uid || me.usuario.role !== state.usuario.role || me.usuario.empresaId !== state.usuario.empresaId || me.usuario.tipoFuncionarioId !== state.usuario.tipoFuncionarioId || me.usuario.camareiraAdmin !== state.usuario.camareiraAdmin || JSON.stringify(employeePermissions(me.usuario)) !== JSON.stringify(employeePermissions(state.usuario)))) {
+    if (booted && profileChanged(me.usuario)) {
       document.body.inert = true; location.reload(); return;
     }
     state.usuario = me.usuario;
-    state.empresa = me.empresa;
+    if (!booted || me.usuario.role !== 'super_admin') state.empresa = me.empresa;
     state.atendimentoAtual = me.atendimentoAtual;
     verifiedWork = me.atendimentoAtual;
   } catch (e) {
@@ -317,6 +374,7 @@ async function boot(resuming = false) {
   initializeRoomServiceAlerts();
   readyResolve();
   sessionVerified(true);
+  initializePageNavigation();
 }
 
 function startBoot(resuming = false) {

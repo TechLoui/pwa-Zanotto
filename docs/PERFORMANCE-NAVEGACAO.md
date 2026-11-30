@@ -1,5 +1,7 @@
 # Navegação e carregamento — 29/11/2026
 
+Registro histórico. A implementação atual está em [PERFORMANCE-NAVEGACAO-V38.md](PERFORMANCE-NAVEGACAO-V38.md).
+
 A área do painel ficava vazia enquanto Firebase e `/auth/me` validavam a sessão. As transições também apagavam a página inteira e combinavam animações de seções e linhas, prolongando a sensação de espera. Os 31 ícones usados na interface eram PNGs de até 1254×1254 px, embora fossem exibidos principalmente entre 28 e 62 px.
 
 ## Alterações

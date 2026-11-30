@@ -4,6 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { getEventListeners } from 'node:events';
 
 const source = await fs.readFile(new URL('../public/assets/js/camera.js', import.meta.url), 'utf8');
 const deferred = () => { let resolve; const promise = new Promise(next => { resolve = next; }); return { promise, resolve }; };
@@ -93,4 +94,23 @@ await test('sair da página cancela a captura e para as tracks sem acessar sess�
   const stream = makeStream(), h = await harness({ getUserMedia: async () => stream });
   const pending = h.tirarFoto(); await flush(); h.cameraWindow.dispatchEvent(new Event('pagehide'));
   assert.equal(await pending, null); assert.equal(stream.track.stopped, 1); assert.equal(h.screens.size, 0);
+});
+
+await test('suspender a sessão fecha a câmera, para tracks e remove os listeners da captura', async () => {
+  const stream = makeStream(), h = await harness({ getUserMedia: async () => stream });
+  const pending = h.tirarFoto(); await flush();
+  assert.equal(getEventListeners(h.cameraWindow, 'pagehide').length, 1); assert.equal(getEventListeners(h.cameraWindow, 'zanotto:suspend').length, 1);
+  h.cameraWindow.dispatchEvent(new Event('zanotto:suspend'));
+  assert.equal(await pending, null); assert.equal(stream.track.stopped, 1); assert.equal(h.screens.size, 0);
+  assert.equal(getEventListeners(h.cameraWindow, 'pagehide').length, 0); assert.equal(getEventListeners(h.cameraWindow, 'zanotto:suspend').length, 0);
+  h.cameraWindow.dispatchEvent(new Event('pagehide')); h.cameraWindow.dispatchEvent(new Event('zanotto:suspend'));
+  assert.equal(stream.track.stopped, 1);
+});
+
+await test('suspensão com getUserMedia pendente encerra a stream tardia sem reabrir a tela', async () => {
+  const permission = deferred(), stream = makeStream(), h = await harness({ getUserMedia: () => permission.promise });
+  const pending = h.tirarFoto(); const screen = h.screen(), video = screen.querySelector('video');
+  h.cameraWindow.dispatchEvent(new Event('zanotto:suspend')); assert.equal(await pending, null); assert.equal(h.screens.size, 0);
+  permission.resolve(stream); await flush();
+  assert.equal(stream.track.stopped, 1); assert.equal(video.srcObject, null); assert.equal(h.screens.size, 0);
 });

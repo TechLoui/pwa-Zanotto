@@ -71,8 +71,9 @@ export function createServiceTimerController({ root, getServerTimeAnchor = () =>
   const restored = event => { if (event.persisted) suspend(); };
   document.addEventListener('visibilitychange', hidden);
   window.addEventListener('offline', suspend); window.addEventListener('pagehide', suspend); window.addEventListener('pageshow', restored); window.addEventListener('zanotto:suspend', suspend);
-  return { sync, suspend, render, state, get synchronized() { return trusted && online() && visible(); }, destroy() {
+  const controller = { sync, suspend, render, state, get synchronized() { return trusted && online() && visible(); }, destroy() {
     if (interval !== null) clearInterval(interval);
     document.removeEventListener('visibilitychange', hidden); window.removeEventListener('offline', suspend); window.removeEventListener('pagehide', suspend); window.removeEventListener('pageshow', restored); window.removeEventListener('zanotto:suspend', suspend);
   } };
+  return window.__zanottoOwnPageController?.(controller) ?? controller;
 }

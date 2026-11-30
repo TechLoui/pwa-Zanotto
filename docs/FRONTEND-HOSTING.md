@@ -7,6 +7,8 @@ Backend: **https://pwa-zanotto-production.up.railway.app/api**.
 
 O pacote atual é ../output/SUBIR-NA-PUBLIC_HTML.zip. Ele contém os arquivos diretamente na raiz, sem uma pasta public/ intermediária. Use PHP 8.3 ou superior na Hostinger, com Apache/LiteSpeed e rewrite habilitado.
 
+A versão v38 mantém a sessão e a estrutura do painel entre abas. Substitua o conjunto completo de PHP e assets; os módulos `page-router.js` e `page-scope.js` fazem parte do pacote. Detalhes e validação em [PERFORMANCE-NAVEGACAO-V38.md](PERFORMANCE-NAVEGACAO-V38.md).
+
 1. Abra a pasta pública **desse subdomínio** no gerenciador de arquivos da Hostinger.
 2. Envie o ZIP e extraia **o conteúdo** diretamente nessa pasta, substituindo os arquivos anteriores do aplicativo. Não extraia dentro de outra pasta.
 3. Confira que index.php e .htaccess ficaram imediatamente dentro da public_html, ao lado de assets/ e app/. Preserve os arquivos ocultos.
@@ -51,7 +53,7 @@ O manifesto registra hashes, origem e raiz de publicação. O ZIP inclui .htacce
 
 ## PWA e versão atual
 
-A versão estática atual é zanotto-static-v37. O manifest tem escopo e início /, ícones 192×192, 512×512 e maskable, usando o brasão oficial. No Android, instale pelo Chrome/Edge; no iPhone, Safari → Adicionar à Tela de Início.
+A versão estática atual é zanotto-static-v38. O manifest tem escopo e início /, ícones 192×192, 512×512 e maskable, usando o brasão oficial. No Android, instale pelo Chrome/Edge; no iPhone, Safari → Adicionar à Tela de Início.
 
 Somente assets estáticos entram no cache. Páginas, fotos privadas e respostas API continuam na rede. A sessão persistente e a execução são revalidadas ao voltar da suspensão. Não há nova consulta Artax por trocar filtros locais.
 

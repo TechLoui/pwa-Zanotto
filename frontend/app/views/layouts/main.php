@@ -28,6 +28,8 @@ $clientConfig = [
     'reportsDashboardModuleUrl' => asset('js/reports-dashboard.js'),
     'pdfLibraryUrl' => asset('vendor/jspdf.umd.min.js'),
     'page' => ['public' => $public, 'roles' => $roles],
+    'pageRuntimeModuleUrl' => asset('js/page-router.js'),
+    'pageScopeModuleUrl' => asset('js/page-scope.js'),
 ];
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
 $management = 'super_admin,gestor';
@@ -67,6 +69,14 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#f3f0eb">
     <meta name="color-scheme" content="light">
+    <style data-app-critical>
+        html,body{margin:0;background:#f3f0eb;color:#2a211c}body{min-height:100svh;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}[hidden]{display:none!important}
+        .page-private.is-loading main,.page-private.is-loading .desktop-nav,.page-private.is-loading .bottom-nav{visibility:hidden}.sidebar-brand-emblem{display:none}.page-loading{display:none}
+        .page-private.is-loading .page-loading{display:grid;position:fixed;inset:96px 20px 104px;z-index:1;max-width:1100px;margin-inline:auto;align-content:start;gap:16px;overflow:hidden;pointer-events:none}
+        .page-loading>p{margin:0;color:#746b63;font-size:13px}.page-loading-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.page-loading-stats>span{display:block;height:112px;border:1px solid #e9e3dc;border-radius:22px;background:#fffdfa}
+        .page-loading-panel{display:grid;align-content:start;gap:15px;min-height:220px;padding:24px;border:1px solid #e9e3dc;border-radius:24px;background:#fffdfa}.page-loading-panel>span{display:block;height:20px;border-radius:6px;background:#f0ebe5}
+        @media(max-width:960px){.page-loading-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.page-loading-stats>span:last-child{display:none}}
+    </style>
     <title><?= e($title) ?> · Casa Zanotto</title>
     <?php if (!$public): ?><script>(() => { try { if (localStorage.getItem('zanotto:sidebar:collapsed') === 'true') document.documentElement.dataset.sidebarCollapsed = 'true'; } catch {} })();</script><?php endif; ?>
     <link rel="manifest" href="/manifest.webmanifest">

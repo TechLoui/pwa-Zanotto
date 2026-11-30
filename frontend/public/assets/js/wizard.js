@@ -11,9 +11,13 @@ function bindFlowViewport() {
   sync();
   if (viewportBound) return;
   viewportBound = true;
-  window.visualViewport?.addEventListener('resize', sync);
-  window.visualViewport?.addEventListener('scroll', sync);
-  window.addEventListener('resize', sync);
+  const bind = () => {
+    window.visualViewport?.addEventListener('resize', sync);
+    window.visualViewport?.addEventListener('scroll', sync);
+    window.addEventListener('resize', sync);
+  };
+  // The viewport belongs to the persistent shell, rather than one cached form.
+  if (window.__zanottoRunGlobal) window.__zanottoRunGlobal(bind); else bind();
 }
 
 // Guided forms validate one visible step at a time; only the review can submit.
