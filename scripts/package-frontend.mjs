@@ -68,7 +68,7 @@ async function collect(directory, extensions) {
 const sourceFiles = [
   'app/includes/helpers.php', ...await collect('app/views', new Set(['.php'])),
   'public/index.php', 'public/manifest.webmanifest', 'public/sw.js',
-  ...await collect('public/assets', new Set(['.css', '.js', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.woff', '.woff2', '.mp3'])),
+  ...await collect('public/assets', new Set(['.css', '.js', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.woff', '.woff2', '.mp3', '.mp4'])),
   ...await collect('public/assets/fonts', new Set(['.txt'])),
   ...await collect('public/assets/vendor', new Set(['.txt'])),
 ];
@@ -120,6 +120,7 @@ DirectoryIndex index.php
 <IfModule mod_mime.c>
     AddType application/manifest+json .webmanifest
     AddType audio/mpeg .mp3
+    AddType video/mp4 .mp4
 </IfModule>
 
 RewriteEngine On
@@ -133,7 +134,7 @@ RewriteRule ^ index.php [QSA,L]
 
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
-    <FilesMatch "\\.(png|webp|jpe?g|woff2?|css|js|mp3)$">
+    <FilesMatch "\\.(png|webp|jpe?g|woff2?|css|js|mp3|mp4)$">
         Header set Cache-Control "public, max-age=604800"
     </FilesMatch>
     <FilesMatch "\\.php$">

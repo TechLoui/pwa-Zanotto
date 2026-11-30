@@ -23,7 +23,7 @@ Quando a instalação nativa não está disponível naquele momento, o botão ab
 
 O bootstrap clássico `pwa-install.js` é global, carregado com `defer`, independente de Firebase, autenticação, API e módulos das abas. Ele registra `/sw.js` sem aguardar o login ou o evento `load`. A navegação entre abas mantém uma única instância do instalador e do diálogo.
 
-O service worker usa `zanotto-static-v47`. Apenas assets estáticos entram no cache; HTML, respostas da API e páginas privadas continuam pela rede. A alteração não cria consultas ao Artax, atualizadores periódicos ou alterações de credenciais. O controle de sessão e o contador dos serviços permanecem nos módulos existentes.
+O service worker usa `zanotto-static-v48`. Apenas assets estáticos entram no cache; HTML, respostas da API e páginas privadas continuam pela rede. O vídeo da intro usa cache HTTP do navegador, fora do precache e do cache do service worker, inclusive para respostas parciais Range. A alteração não cria consultas ao Artax, atualizadores periódicos ou alterações de credenciais. O controle de sessão e o contador dos serviços permanecem nos módulos existentes.
 
 O navegador controla a oferta de instalação. Não é possível garantir a posição do item no menu em cada aparelho ou exibir sua confirmação sem suporte e ação da pessoa. Não persistimos uma marca permanente de instalação no armazenamento local, pois ela ficaria incorreta depois de uma desinstalação.
 
@@ -36,6 +36,8 @@ Os testes locais usam instalação nativa simulada, incluindo aceite, recusa, er
 Para publicar, extraia o conteúdo do único `SUBIR-NA-PUBLIC_HTML.zip` diretamente na raiz `public_html` do subdomínio, incluindo `.htaccess`, substituindo os arquivos anteriores. Não crie uma pasta `public` dentro dessa raiz. Reabra o endereço e confira o botão no login. O backend Railway não recebe alterações nesta entrega.
 
 Quem já instalou pode receber uma opção de revisar/aceitar a atualização do nome e do ícone no Chrome. Foram usadas URLs novas para os ícones e mantidos manifesto, origem e `id`, permitindo atualizar o aplicativo existente. O consentimento e a aplicação da identidade no aparelho são controlados pelo navegador. Consulte [Identidade do Zanotto Hub](ZANOTTO-HUB-PWA.md).
+
+A intro silenciosa de abertura é exclusiva do PWA mobile. Os detalhes de reprodução, retomada de trabalho e mídia estão em [Intro do PWA](INTRO-PWA-MOBILE.md).
 
 ## Referências
 

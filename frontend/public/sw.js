@@ -1,6 +1,6 @@
 // Service worker básico: cache dos assets estáticos.
 // Chamadas à API e páginas sempre vão para a rede (dados mudam o tempo todo).
-const CACHE = 'zanotto-static-v47';
+const CACHE = 'zanotto-static-v48';
 const PRECACHE = ['/manifest.webmanifest', '/assets/img/logo.webp', '/assets/img/pwa/zanotto-hub-192.png', '/assets/img/pwa/zanotto-hub-512.png', '/assets/img/pwa/zanotto-hub-maskable-512.png', '/assets/img/pwa/zanotto-hub-apple-touch.png', '/assets/audio/room-service-bell.mp3'];
 
 self.addEventListener('install', (event) => {
@@ -19,13 +19,16 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin || request.headers.has('Authorization')) return;
+  // Let the browser stream/cache video and partial media responses over HTTP.
+  // Cache.put cannot store a 206 response as a complete asset.
+  if (request.headers.has('Range') || url.pathname.endsWith('.mp4')) return;
 
   // Assets: cache primeiro, atualiza em segundo plano
   if (url.pathname.startsWith('/assets/')) {
     const update = caches.open(CACHE).then(async (cache) => {
         const cached = await cache.match(request);
         const network = fetch(request).then((res) => {
-          if (res.ok && res.type === 'basic' && !res.headers.get('Cache-Control')?.includes('no-store')) cache.put(request, res.clone());
+          if (res.status === 200 && res.type === 'basic' && !res.headers.get('Cache-Control')?.includes('no-store')) cache.put(request, res.clone());
           return res;
         });
         // Always handle a failed background refresh, even if a cached asset exists.

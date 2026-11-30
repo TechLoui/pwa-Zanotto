@@ -2,6 +2,7 @@ RewriteEngine On
 
 <IfModule mod_mime.c>
     AddType application/manifest+json .webmanifest
+    AddType video/mp4 .mp4
 </IfModule>
 
 # Arquivos e pastas reais (assets, sw.js, manifest) são servidos direto
@@ -12,7 +13,7 @@ RewriteRule ^ - [L]
 RewriteRule ^ index.php [QSA,L]
 
 <IfModule mod_headers.c>
-    <FilesMatch "\.(css|js|png|webp|jpe?g|woff2?)$">
+    <FilesMatch "\.(css|js|png|webp|jpe?g|woff2?|mp4)$">
         Header set Cache-Control "public, max-age=604800"
     </FilesMatch>
 </IfModule>

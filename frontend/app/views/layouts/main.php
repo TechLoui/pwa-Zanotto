@@ -21,6 +21,7 @@ $clientConfig = [
     'roomServiceFeedModuleUrl' => asset('js/room-service-feed.js'),
     'roomServiceSoundModuleUrl' => asset('js/room-service-sound.js'),
     'roomServiceSoundUrl' => asset('audio/room-service-bell.mp3'),
+    'pwaIntroVideoUrl' => asset('video/zanotto-hub-intro-mobile.mp4'),
     'roomWaitModuleUrl' => asset('js/room-wait.js'),
     'roomServicePriorityModuleUrl' => asset('js/room-service-priority.js'),
     'wizardModuleUrl' => asset('js/wizard.js'),
@@ -142,7 +143,9 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($currentPath === '/admin-operacional'): ?><link rel="stylesheet" href="<?= asset('css/operational-admin.css') ?>"><?php endif; ?>
     <?php if ($installablePage): ?>
     <link rel="stylesheet" href="<?= asset('css/pwa-install.css') ?>">
+    <link rel="stylesheet" href="<?= asset('css/pwa-intro.css') ?>">
     <script defer src="<?= asset('js/pwa-install.js') ?>"></script>
+    <script defer src="<?= asset('js/pwa-intro.js') ?>"></script>
     <?php endif; ?>
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
