@@ -31,6 +31,7 @@ import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamen
 import { abrirEspera, preservarEspera, confirmarCheckoutEspera } from './esperaLimpeza.js';
 import { exigirPermissaoOperacional, anexarTipos } from './tiposFuncionario.service.js';
 import { exigirGestaoOperacional, exigirAbaGestao } from './operationalManagement.service.js';
+import { validarSolicitacaoDirecionada } from './solicitacoes.validation.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -158,7 +159,10 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
   const novaRef = chaveUnica ? limpezas(empresaId).doc(chaveUnica) : limpezas(empresaId).doc();
 
   const resultado = await db.runTransaction(async (tx) => {
-    if (gestaoOperacionalPor) await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx, aba: ['quartos', 'demandas'] });
+    if (gestaoOperacionalPor) {
+      const actor = await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx, aba: ['quartos', 'demandas', 'solicitacoes'] });
+      validarSolicitacaoDirecionada(actor, { origem, servicoId, camareiraId });
+    }
     const quartoDoc = await tx.get(quartoRef);
     if (!quartoDoc.exists) throw notFound('Quarto não encontrado');
     const quarto = { id: quartoDoc.id, ...quartoDoc.data() };

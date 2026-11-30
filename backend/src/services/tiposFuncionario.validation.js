@@ -2,7 +2,7 @@ import { badRequest } from '../utils/httpError.js';
 import { ROLES } from '../config/roles.js';
 
 export const TIPO_CAMAREIRA = 'camareira';
-export const ABAS_GESTAO = Object.freeze(['inicio', 'quartos', 'servicos', 'equipe', 'demandas', 'financeiro', 'relatorios', 'servico_quarto', 'configuracoes', 'whatsapp', 'integracao', 'propriedade']);
+export const ABAS_GESTAO = Object.freeze(['inicio', 'quartos', 'solicitacoes', 'servicos', 'equipe', 'demandas', 'financeiro', 'relatorios', 'servico_quarto', 'configuracoes', 'whatsapp', 'integracao', 'propriedade']);
 export const gestaoDesativada = () => ({ ativa: false, abas: [] });
 export const isOperational = usuario => usuario?.role === ROLES.CAMAREIRA;
 export const tipoLegado = () => ({ id: TIPO_CAMAREIRA, nome: 'Camareira', ativo: true, sistema: true,

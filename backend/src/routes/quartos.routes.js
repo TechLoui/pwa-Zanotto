@@ -7,19 +7,22 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import * as svc from '../services/quartos.service.js';
 import { exigirPermissaoOperacional } from '../services/tiposFuncionario.service.js';
 import { requireManagementTab } from '../services/operationalManagement.service.js';
+import { solicitanteLimitado } from '../services/solicitacoes.validation.js';
 
 // Everyone can inspect the shared operation map; only management changes rooms/QR.
 const router = Router();
 router.use(authenticate, resolveTenant);
 
+const abasLeituraQuartos = ['inicio', 'quartos', 'servicos', 'demandas', 'financeiro', 'relatorios', 'servico_quarto'];
 const contextoGestao = (req, res, next) => req.query.gestao === '1'
-  ? requireManagementTab('inicio', 'quartos', 'servicos', 'demandas', 'financeiro', 'relatorios', 'servico_quarto')(req, res, next) : next();
+  ? requireManagementTab(...abasLeituraQuartos, 'solicitacoes')(req, res, next) : next();
 router.get('/', contextoGestao, asyncHandler(async (req, res) => {
   if (req.user.role === ROLES.CAMAREIRA && req.query.gestao !== '1') {
     const user = await exigirPermissaoOperacional(req.empresaId, req.user.uid, null);
     if (!user.permissoesOperacionais.quartos) return res.json(await svc.listarDaExecucao(req.empresaId, req.user.uid));
   }
-  res.json(await svc.listar(req.empresaId, { camareira: req.user.role === ROLES.CAMAREIRA && req.query.gestao !== '1' }));
+  const apenasSolicitacoes = solicitanteLimitado(req.user) && !req.user.gestao.abas.some(aba => abasLeituraQuartos.includes(aba));
+  res.json(await svc.listar(req.empresaId, { camareira: req.user.role === ROLES.CAMAREIRA && (req.query.gestao !== '1' || apenasSolicitacoes) }));
 }));
 
 router.get('/:id', requireManagementTab('quartos', 'servico_quarto'), asyncHandler(async (req, res) => {

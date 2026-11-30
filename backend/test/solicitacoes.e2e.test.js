@@ -1,0 +1,121 @@
+/** Least-privilege direct room requests; demo emulator data and no external transports. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID, generateKeyPairSync } from 'node:crypto';
+
+for (const key of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) assert.match(process.env[key] || '', /^(?:127\.0\.0\.1|localhost):\d+$/);
+const project = process.env.GCLOUD_PROJECT || 'demo-camareira'; assert.ok(project.startsWith('demo-'));
+const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+Object.assign(process.env, {
+  FIREBASE_SERVICE_ACCOUNT: JSON.stringify({ type: 'service_account', project_id: project,
+    client_email: `requests@${project}.iam.gserviceaccount.com`, private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) }),
+  JOBS_ENABLED: 'false', SERVICO_QUARTO_JOBS_ENABLED: 'false', RECORRENCIAS_JOBS_ENABLED: 'false',
+  WHATSAPP_DRIVER: 'console', ARTAX_BASE_URL: 'http://127.0.0.1:1/pms-api/v1', ENCRYPTION_KEY: '22'.repeat(32),
+});
+const originalFetch = globalThis.fetch; let externalCalls = 0;
+globalThis.fetch = (input, ...args) => {
+  const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+  if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || url.port === '1') { externalCalls++; throw Error('Real transport forbidden'); }
+  return originalFetch(input, ...args);
+};
+const { auth, db } = await import('../src/config/firebase.js');
+const { createApp } = await import('../src/app.js');
+const cleanings = await import('../src/services/limpezas.service.js');
+
+test('Solicitar serviços isola o painel simples e exige outra camareira na transação', { timeout: 150000 }, async t => {
+  const tenant = db.collection('empresas').doc('requests-' + randomUUID()), other = db.collection('empresas').doc('requests-other-' + randomUUID());
+  const accounts = [], type = tenant.collection('tipos_funcionario').doc('requests-only'); let server;
+  t.after(async () => {
+    if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+    await Promise.all([db.recursiveDelete(tenant), db.recursiveDelete(other)]);
+    await Promise.all(accounts.map(async uid => { await auth.deleteUser(uid); await db.collection('usuarios').doc(uid).delete(); }));
+    globalThis.fetch = originalFetch; assert.equal(externalCalls, 0);
+  });
+  await Promise.all([
+    tenant.set({ nome: 'Request fixtures', ativo: true }), other.set({ nome: 'Other fixtures', ativo: true }),
+    type.set({ nome: 'Governanta', ativo: true, funcaoOperacional: 'camareira', gestao: { ativa: true, abas: ['solicitacoes'] } }),
+    tenant.collection('servicos').doc('limpeza').set({ nome: 'Limpeza', ativo: true, valorPadrao: 6, tempoMinimoMin: 5 }),
+    tenant.collection('servicos').doc('arrumacao').set({ nome: 'Arrumação', ativo: true, valorPadrao: 3, tempoMinimoMin: 5 }),
+    tenant.collection('servicos').doc('extra').set({ nome: 'Outro serviço', ativo: true, valorPadrao: 8, tempoMinimoMin: 5 }),
+  ]);
+  async function actor(nome, { role = 'camareira', empresaId = tenant.id, ativo = true, tipoFuncionarioId = 'camareira' } = {}) {
+    const email = randomUUID() + '@requests.test', password = 'request-fixture-only';
+    const user = await auth.createUser({ email, password }); accounts.push(user.uid);
+    await auth.setCustomUserClaims(user.uid, { role, empresaId });
+    await db.collection('usuarios').doc(user.uid).set({ nome, email, role, empresaId, ativo, tipoFuncionarioId });
+    const response = await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }),
+    });
+    assert.equal(response.status, 200); return { uid: user.uid, token: (await response.json()).idToken };
+  }
+  const requester = await actor('Governanta', { tipoFuncionarioId: type.id }), maid = await actor('Outra camareira'), ordinary = await actor('Comum');
+  const foreign = await actor('Outra casa', { empresaId: other.id }), inactive = await actor('Inativa', { ativo: false }), manager = await actor('Gestor', { role: 'gestor' });
+  const room = async id => tenant.collection('quartos').doc(id).set({ numero: id, tipo: 'Suíte Gold', ativo: true, statusLimpeza: 'sujo', limpezaAtivaId: null, artaxId: null, qrToken: 'private-room-token', artaxRaw: { guest: 'Private fixture' } });
+  await room('101');
+  server = createApp().listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  async function api(user, method, path, body) {
+    const response = await fetch(base + path, { method, headers: { Authorization: 'Bearer ' + user.token, 'Content-Type': 'application/json' },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    return { status: response.status, body: await response.json() };
+  }
+  const request = body => api(requester, 'POST', '/limpezas', { quartoId: '101', servicoId: 'limpeza', camareiraId: maid.uid, ...body });
+
+  await t.test('mapa, catálogo restrito e disponibilidade são acessíveis sem autorizar gestão ampla', async () => {
+    const map = await api(requester, 'GET', '/quartos?gestao=1'); assert.equal(map.status, 200);
+    assert.equal(map.body[0].id, '101'); assert.equal(map.body[0].qrToken, undefined); assert.equal(map.body[0].artaxRaw, undefined);
+    const catalog = await api(requester, 'GET', '/servicos'); assert.equal(catalog.status, 200);
+    assert.deepEqual(catalog.body.map(item => item.id).sort(), ['arrumacao', 'limpeza']);
+    catalog.body.forEach(item => { assert.equal(item.valorPadrao, undefined); assert.equal(item.valoresPorSuite, undefined); });
+    assert.equal((await api(requester, 'GET', '/usuarios/operacionais')).status, 200);
+    assert.equal((await api(requester, 'GET', '/limpezas/responsaveis')).status, 200);
+    assert.equal((await api(requester, 'GET', '/limpezas/ativas?gestao=1')).status, 200);
+    for (const path of ['/demandas?gestao=1', '/recorrencias-demandas', '/usuarios', '/limpezas?gestao=1', '/quartos/101', '/quartos/101/qr', '/financeiro/config', '/servico-quarto/config']) {
+      assert.equal((await api(requester, 'GET', path)).status, 403, path);
+    }
+    for (const [method, path, body] of [['POST', '/quartos', { numero: '102' }], ['PATCH', '/quartos/101', { nome: 'Changed' }],
+      ['POST', '/servicos', { nome: 'Extra' }], ['POST', '/demandas', { tipo: 'avulsa', titulo: 'Extra' }],
+      ['POST', '/recorrencias-demandas', {}], ['POST', '/areas', { nome: 'Deck' }]]) assert.equal((await api(requester, method, path, body)).status, 403, path);
+    assert.equal((await api(ordinary, 'GET', '/quartos?gestao=1')).status, 403);
+  });
+  await t.test('nenhuma mutação ao omitir destino, escolher a própria pessoa ou serviço fora do escopo', async () => {
+    assert.equal((await request({ camareiraId: null })).status, 400);
+    assert.equal((await request({ camareiraId: requester.uid })).status, 403);
+    assert.equal((await request({ servicoId: 'extra' })).status, 403);
+    for (const camareiraId of [foreign.uid, inactive.uid, manager.uid]) assert.equal((await request({ camareiraId })).status, 403);
+    assert.equal((await tenant.collection('limpezas').get()).size, 0);
+    assert.equal((await tenant.collection('quartos').doc('101').get()).data().limpezaAtivaId, null);
+  });
+  let active;
+  await t.test('solicita para outra camareira sem iniciar, e não assume nem muda a atribuição pela gestão', async () => {
+    active = await request({ observacao: 'Trocar toalhas' }); assert.equal(active.status, 201, JSON.stringify(active));
+    assert.equal(active.body.limpeza.status, 'pendente'); assert.equal(active.body.limpeza.iniciadoEm, null);
+    assert.equal(active.body.limpeza.camareiraId, maid.uid);
+    assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/atribuir`, { camareiraId: requester.uid })).status, 403);
+    for (const action of ['iniciar', 'concluir', 'cancelar']) assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/${action}`, { motivo: 'Não pode encerrar tarefa alheia' })).status, 403, action);
+    await room('102');
+    const tidy = await request({ quartoId: '102', servicoId: 'arrumacao' }); assert.equal(tidy.status, 201); assert.equal(tidy.body.limpeza.servicoId, 'arrumacao');
+    await room('103');
+    const own = await api(requester, 'POST', '/limpezas/assumir', { quartoId: '103' }); assert.equal(own.status, 201);
+    assert.equal(own.body.limpeza.camareiraId, requester.uid);
+    const map = await api(requester, 'GET', '/quartos?gestao=1'); assert.equal(map.body.find(item => item.id === '101').limpezaAtiva.camareiraNome, 'Outra camareira');
+  });
+  await t.test('tipo vivo e transação revalidam restrições mesmo com ator antigo de gestão ampla', async () => {
+    const stale = { ...(await api(requester, 'GET', '/auth/me')).body.usuario, uid: requester.uid, gestaoOperacional: true,
+      gestao: { ativa: true, abas: ['quartos', 'demandas'] } };
+    await room('104');
+    await assert.rejects(cleanings.solicitar(tenant.id, { quartoId: '104', origem: 'manual', servicoId: 'limpeza', camareiraId: requester.uid, gestaoOperacionalPor: stale }), { status: 403 });
+    await type.update({ gestao: { ativa: false, abas: [] } });
+    await assert.rejects(cleanings.solicitar(tenant.id, { quartoId: '104', origem: 'manual', servicoId: 'limpeza', camareiraId: maid.uid, gestaoOperacionalPor: stale }), { status: 403 });
+    assert.equal((await request({ quartoId: '104' })).status, 403);
+    assert.equal((await tenant.collection('quartos').doc('104').get()).data().limpezaAtivaId, null);
+  });
+  await t.test('gestor preserva fila pública, autoatribuição e catálogo completo', async () => {
+    await room('105'); const publicRequest = await api(manager, 'POST', '/limpezas', { quartoId: '105', servicoId: 'extra' });
+    assert.equal(publicRequest.status, 201); assert.equal(publicRequest.body.limpeza.camareiraId, null);
+    assert.ok((await api(manager, 'GET', '/servicos')).body.some(item => item.id === 'extra'));
+    await type.update({ gestao: { ativa: true, abas: ['solicitacoes', 'quartos'] } });
+    await room('106'); const broad = await request({ quartoId: '106', servicoId: 'extra', camareiraId: requester.uid });
+    assert.equal(broad.status, 201); assert.equal(broad.body.limpeza.camareiraId, requester.uid);
+  });
+});

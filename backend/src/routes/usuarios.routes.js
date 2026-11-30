@@ -11,9 +11,10 @@ import { requireManagementTab } from '../services/operationalManagement.service.
 const router = Router();
 router.use(authenticate, resolveTenant);
 const leituraEquipe = requireManagementTab('inicio', 'quartos', 'servicos', 'equipe', 'demandas', 'financeiro', 'relatorios', 'servico_quarto');
+const leituraOperacionais = requireManagementTab('inicio', 'quartos', 'solicitacoes', 'servicos', 'equipe', 'demandas', 'financeiro', 'relatorios', 'servico_quarto');
 const resumoPessoa = ({ uid, nome, role, tipoFuncionarioId, tipoFuncionarioNome, funcaoOperacional, permissoesOperacionais, ativo }) =>
   ({ uid, nome, role, tipoFuncionarioId, tipoFuncionarioNome, funcaoOperacional, permissoesOperacionais, ativo });
-router.get('/operacionais', leituraEquipe, asyncHandler(async (req, res) => {
+router.get('/operacionais', leituraOperacionais, asyncHandler(async (req, res) => {
   const pessoas = await svc.listarUsuariosDaEmpresa(req.empresaId);
   res.json(pessoas.filter(person => person.ativo === true && person.role === ROLES.CAMAREIRA
     && (req.user.role !== ROLES.CAMAREIRA || person.permissoesOperacionais?.quartos === true)).map(resumoPessoa));

@@ -18,7 +18,7 @@ test('gestão do tipo exige seleção explícita e rejeita abas fora da propried
   for (const gestao of [true, [], {}, { ativa: 'true', abas: ['demandas'] }, { ativa: true, abas: [] }, { ativa: true, abas: ['empresas'] }, { ativa: true, abas: ['__proto__'] }, { ativa: true, abas: ['demandas'], super_admin: true }]) {
     assert.throws(() => validarTipoFuncionario({ nome: 'Governanta', gestao }), e => e.status === 400);
   }
-  assert.equal(ABAS_GESTAO.length, 12);
+  assert.equal(ABAS_GESTAO.length, 13);
   const result = validarTipoFuncionario({ nome: 'Governanta', funcaoOperacional: 'camareira', gestao: { ativa: true, abas: ['relatorios', 'demandas', 'demandas'] } });
   assert.deepEqual(result.gestao, { ativa: true, abas: ['demandas', 'relatorios'] });
   assert.deepEqual(result.permissoes, { quartos: true, servicoQuarto: true });

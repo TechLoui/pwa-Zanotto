@@ -12,6 +12,7 @@ import { requireManagementTab } from '../services/operationalManagement.service.
 export function createLimpezasRouter(servicoQuarto = servicoQuartoPadrao) {
 const router = Router();
 const operacaoGerencial = requireManagementTab('quartos', 'demandas');
+const solicitacaoGerencial = requireManagementTab('quartos', 'demandas', 'solicitacoes');
 const leituraGerencial = requireManagementTab('inicio', 'quartos', 'servicos', 'demandas', 'financeiro', 'relatorios');
 const contextoGestao = (req, res, next) => req.query.gestao === '1' ? leituraGerencial(req, res, next) : next();
 router.use(authenticate, resolveTenant);
@@ -44,11 +45,12 @@ router.delete('/:id/fotos/:fotoId', asyncHandler(async (req, res) => {
 }));
 
 // Abertas (pendente / em andamento)
-router.get('/responsaveis', requireManagementTab('inicio', 'quartos', 'servicos', 'demandas', 'equipe'), asyncHandler(async (req, res) => {
+router.get('/responsaveis', requireManagementTab('inicio', 'quartos', 'solicitacoes', 'servicos', 'demandas', 'equipe'), asyncHandler(async (req, res) => {
   res.json(await svc.listarResponsaveis(req.empresaId));
 }));
 
-router.get('/ativas', contextoGestao, asyncHandler(async (req, res) => {
+router.get('/ativas', (req, res, next) => req.query.gestao === '1'
+  ? requireManagementTab('inicio', 'quartos', 'solicitacoes', 'servicos', 'demandas', 'financeiro', 'relatorios')(req, res, next) : next(), asyncHandler(async (req, res) => {
   const camareiraId = ehCamareira(req) ? req.user.uid : req.query.camareiraId;
   res.json(await svc.listarAtivas(req.empresaId, { camareiraId }));
 }));
@@ -61,7 +63,7 @@ router.get('/', contextoGestao, asyncHandler(async (req, res) => {
 }));
 
 // Gestor abre uma limpeza manualmente
-router.post('/', operacaoGerencial, asyncHandler(async (req, res) => {
+router.post('/', solicitacaoGerencial, asyncHandler(async (req, res) => {
   const { quartoId, observacao, servicoId, camareiraId } = req.body || {};
   const r = await svc.solicitar(req.empresaId, {
     quartoId, observacao, servicoId, camareiraId, origem: 'manual', solicitadoPor: req.user.uid, gestaoOperacionalPor: req.user,
