@@ -17,7 +17,7 @@ for (let index = 2; index < process.argv.length; index += 2) {
   }
   args.set(key, process.argv[index + 1]);
 }
-const destination = path.resolve(repo, args.get('--output') || '../output/pwa-frontend-hostinger');
+const destination = path.resolve(repo, args.get('--output') || '../output/SUBIR-NA-PUBLIC_HTML');
 const relativeDestination = path.relative(outputParent, destination);
 if (!relativeDestination || relativeDestination.startsWith('..') || path.isAbsolute(relativeDestination)) {
   throw new Error('O pacote precisa ficar em uma nova subpasta de ../output, fora do Git.');
@@ -26,7 +26,7 @@ const archive = `${destination}.zip`;
 for (const candidate of [destination, archive]) {
   if (await fs.stat(candidate).catch(() => null)) throw new Error('O destino já existe. Escolha outra subpasta de ../output com --output; nenhum arquivo foi substituído.');
 }
-const domain = args.get('--domain') || 'app.grupozanotto.com.br';
+const domain = args.get('--domain') || 'app.grupozanottohotelaria.com.br';
 if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/i.test(domain) || !domain.includes('.')) throw new Error('Informe somente o hostname público em --domain.');
 const origin = `https://${domain.toLowerCase()}`;
 let apiUrl = placeholder;
@@ -81,10 +81,19 @@ const files = sourceFiles.filter(file => {
 });
 await fs.mkdir(destination, { recursive: true });
 for (const file of files) {
-  const target = path.join(destination, file);
+  // The archive is extracted directly into public_html: no nested public/ folder.
+  const target = path.join(destination, file.replace(/^public\//, ''));
   await fs.mkdir(path.dirname(target), { recursive: true });
   await fs.copyFile(path.join(source, file), target);
 }
+const indexSource = await fs.readFile(path.join(source, 'public/index.php'), 'utf8');
+const rootIndex = indexSource.replaceAll("__DIR__ . '/../app/", "__DIR__ . '/app/");
+if (rootIndex === indexSource || rootIndex.includes("__DIR__ . '/../app/")) throw new Error('Revise os caminhos do index.php para a raiz public_html.');
+await fs.writeFile(path.join(destination, 'index.php'), rootIndex);
+const helpersSource = await fs.readFile(path.join(source, 'app/includes/helpers.php'), 'utf8');
+const rootHelpers = helpersSource.replace("__DIR__ . '/../../public/assets/'", "__DIR__ . '/../../assets/'");
+if (rootHelpers === helpersSource) throw new Error('Revise o caminho de assets do pacote public_html.');
+await fs.writeFile(path.join(destination, 'app/includes/helpers.php'), rootHelpers);
 
 // Production bundle has no localhost API fallback or Auth Emulator setting.
 const sourceConfig = await fs.readFile(path.join(source, 'app/config.php'), 'utf8');
@@ -105,7 +114,8 @@ const publicConfig = {
 await fs.writeFile(path.join(destination, 'app/config.local.php'), '<?php\n// Generated for PHP hosting. Public Firebase Web settings only.\nreturn [\n'
   + Object.entries(publicConfig).map(([key, value]) => `    ${phpString(key)} => ${phpString(value)},`).join('\n') + '\n];\n');
 await fs.writeFile(path.join(destination, 'app/.htaccess'), 'Require all denied\n');
-await fs.writeFile(path.join(destination, 'public/.htaccess'), `DirectoryIndex index.php
+await fs.writeFile(path.join(destination, '.htaccess'), `Options -Indexes
+DirectoryIndex index.php
 
 <IfModule mod_mime.c>
     AddType application/manifest+json .webmanifest
@@ -113,6 +123,9 @@ await fs.writeFile(path.join(destination, 'public/.htaccess'), `DirectoryIndex i
 </IfModule>
 
 RewriteEngine On
+# app/ stays private even though this one-folder bundle lives in public_html.
+RewriteRule ^app(?:/|$) - [F,L,NC]
+RewriteRule ^(?:MANIFEST[.]json|INSTALACAO[.]md)$ - [F,L,NC]
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
@@ -134,7 +147,7 @@ RewriteRule ^ index.php [QSA,L]
 `);
 const hostingGuide = await fs.readFile(path.join(repo, 'docs/FRONTEND-HOSTING.md'), 'utf8');
 await fs.writeFile(path.join(destination, 'INSTALACAO.md'), hostingGuide
-  .replaceAll('app.grupozanotto.com.br', domain.toLowerCase()));
+  .replaceAll('app.grupozanottohotelaria.com.br', domain.toLowerCase()));
 
 async function bundleFiles(directory = '') {
   const result = [];
@@ -160,7 +173,7 @@ for (const file of packagedFiles) {
 const manifest = {
   frontendOrigin: origin, firebaseProject: 'cutroom-9104a', apiUrlConfigured: apiUrl !== placeholder,
   backendReachabilityVerified: false,
-  apiUrl, generatedConfig: 'app/config.local.php', documentRoot: 'public/',
+  apiUrl, generatedConfig: 'app/config.local.php', documentRoot: '/', uploadTarget: 'public_html/',
   files: await Promise.all(packagedFiles.map(async file => {
     const bytes = await fs.readFile(path.join(destination, file));
     return { path: file, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };

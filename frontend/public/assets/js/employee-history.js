@@ -60,25 +60,28 @@ export function createEmployeeHistoryPage({ root, usuario, api, esc, moeda, room
   if (!root || usuario?.role !== 'camareira') return;
   const $ = id => document.getElementById(id), list = $('employee-history-list'), caption = $('employee-history-caption'), warning = $('employee-history-warning');
   const detail = $('employee-history-detail'), dateDialog = $('employee-history-dates'), dateForm = $('employee-history-dates-form');
+  const periodSelect = $('employee-history-period'), kindSelect = $('employee-history-kind'), statusSelect = $('employee-history-status'), editDates = $('employee-history-dates-edit');
   const photoBox = $('employee-history-photo-list'), summary = $('employee-history-detail-summary');
   let period = '7', dates = historyPeriod(period), kind = '', status = '', records = [], selected = null, trigger = null, busy = false, verified = !document.hidden, loaded = false, generation = 0, detailVersion = 0, pending = null;
   let coverageNotes = [], sourceErrors = [];
   const cache = new Map(), photos = new Map(), photoPending = new Map();
   const refreshButton = $('employee-history-refresh');
   const refresh = createManualRefresh(refreshButton, () => load({ force: true }), { label: 'Atualizar' });
-  root.querySelectorAll('[data-employee-room-kind]').forEach(button => { button.hidden = !roomsAllowed; });
+  root.querySelectorAll('[data-employee-room-kind]').forEach(option => { option.hidden = !roomsAllowed; option.disabled = !roomsAllowed; });
   root.hidden = false;
   function controls() {
-    root.querySelectorAll('[data-employee-period]').forEach(button => { button.disabled = !verified || busy; button.setAttribute('aria-pressed', String(button.dataset.employeePeriod === period)); });
-    root.querySelectorAll('[data-employee-kind]').forEach(button => { button.disabled = !verified || !loaded; button.setAttribute('aria-pressed', String(button.dataset.employeeKind === kind)); });
-    root.querySelectorAll('[data-employee-status]').forEach(button => { button.disabled = !verified || !loaded; button.setAttribute('aria-pressed', String(button.dataset.employeeStatus === status)); });
+    periodSelect.value = period; periodSelect.disabled = !verified || busy;
+    kindSelect.value = kind; kindSelect.disabled = !verified || !loaded || busy;
+    statusSelect.value = status; statusSelect.disabled = !verified || !loaded || busy;
+    editDates.hidden = period !== 'custom'; editDates.disabled = !verified || busy;
     root.querySelectorAll('[data-employee-history-detail]').forEach(button => { button.disabled = !verified || busy; });
     refresh.setBusy(!verified || busy);
     list.setAttribute('aria-busy', String(busy));
     $('employee-history-period-caption').textContent = dates.de ? `Solicitados de ${dates.de.split('-').reverse().join('/')} a ${dates.ate.split('-').reverse().join('/')}` : 'Todos os atendimentos disponíveis, por data de solicitação';
   }
   function render() {
-    root.querySelectorAll('[data-employee-room-kind]').forEach(button => { button.hidden = !roomsAllowed && !records.some(record => record.kind === button.dataset.employeeKind); });
+    root.querySelectorAll('[data-employee-room-kind]').forEach(option => { option.hidden = !roomsAllowed && !records.some(record => record.kind === option.value); option.disabled = option.hidden; });
+    if (kind && [...kindSelect.options].some(option => option.value === kind && option.hidden)) kind = '';
     const visible = filterEmployeeHistory(records, { ...dates, kind, status, search: $('employee-history-search').value });
     list.innerHTML = visible.length ? visible.map(record => {
       const [label, icon] = STYLES[record.kind], duration = historyDuration(record), ended = endedAt(record);
@@ -161,19 +164,28 @@ export function createEmployeeHistoryPage({ root, usuario, api, esc, moeda, room
     summary.hidden = tab !== 'summary'; $('employee-history-detail-photos').hidden = tab !== 'photos';
     if (tab === 'photos') void showPhotos();
   }
+  function chooseDates(button) {
+    if (!verified || busy) { controls(); return; }
+    trigger = button; dateForm.de.value = dates.de || historyPeriod('month').de; dateForm.ate.value = dates.ate || historyPeriod('month').ate;
+    $('employee-history-date-error').hidden = true;
+    // A pending date choice never replaces the committed period or requests data.
+    periodSelect.value = period; dateDialog.showModal();
+  }
+  periodSelect.addEventListener('change', () => {
+    if (!verified || busy) { controls(); return; }
+    const next = periodSelect.value;
+    if (next === 'custom') { chooseDates(periodSelect); return; }
+    if (['7', 'month', 'all'].includes(next) && next !== period) { period = next; dates = historyPeriod(period); void load(); }
+  });
+  kindSelect.addEventListener('change', () => { if (verified && loaded && !busy) { kind = kindSelect.value; render(); } else controls(); });
+  statusSelect.addEventListener('change', () => { if (verified && loaded && !busy) { status = statusSelect.value; render(); } else controls(); });
+  editDates.addEventListener('click', () => chooseDates(editDates));
   root.addEventListener('click', event => {
-    const periodButton = event.target.closest('[data-employee-period]');
-    if (periodButton && verified && !busy) {
-      if (periodButton.dataset.employeePeriod === 'custom') { trigger = periodButton; dateForm.de.value = dates.de || historyPeriod('month').de; dateForm.ate.value = dates.ate || historyPeriod('month').ate; $('employee-history-date-error').hidden = true; dateDialog.showModal(); return; }
-      period = periodButton.dataset.employeePeriod; dates = historyPeriod(period); void load(); return;
-    }
-    const kindButton = event.target.closest('[data-employee-kind]'); if (kindButton && verified && loaded) { kind = kindButton.dataset.employeeKind; render(); return; }
-    const statusButton = event.target.closest('[data-employee-status]'); if (statusButton && verified && loaded) { status = statusButton.dataset.employeeStatus; render(); return; }
     const button = event.target.closest('[data-employee-history-detail]'); if (button && verified && !busy) { const record = records.find(item => item.key === button.dataset.employeeHistoryDetail); if (record) showDetails(record, button); }
   });
   $('employee-history-search').addEventListener('input', render);
   dateForm.addEventListener('submit', event => { event.preventDefault(); if (!dateForm.reportValidity()) return; if (dateForm.de.value > dateForm.ate.value) { $('employee-history-date-error').textContent = 'A data inicial deve vir antes da final.'; $('employee-history-date-error').hidden = false; return; } period = 'custom'; dates = { de: dateForm.de.value, ate: dateForm.ate.value }; dateDialog.close(); void load(); });
-  for (const dialog of [detail, dateDialog]) { dialog.querySelectorAll('[data-employee-close]').forEach(button => button.addEventListener('click', () => dialog.close())); dialog.addEventListener('close', () => { if (dialog === detail) { detailVersion++; selected = null; photoBox.replaceChildren(); } trigger?.focus({ preventScroll: true }); }); }
+  for (const dialog of [detail, dateDialog]) { dialog.querySelectorAll('[data-employee-close]').forEach(button => button.addEventListener('click', () => dialog.close())); dialog.addEventListener('close', () => { if (dialog === detail) { detailVersion++; selected = null; photoBox.replaceChildren(); } else controls(); trigger?.focus({ preventScroll: true }); }); }
   detail.addEventListener('click', event => { const tab = event.target.closest('[data-employee-detail-tab]'); if (tab) selectDetailTab(tab.dataset.employeeDetailTab); if (event.target.closest('[data-employee-photos-retry]')) void showPhotos(); });
   detail.querySelector('.employee-history-detail-tabs').addEventListener('keydown', event => { if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return; event.preventDefault(); const tab = event.key === 'Home' || event.key === 'ArrowLeft' ? 'summary' : 'photos'; selectDetailTab(tab); detail.querySelector(`[data-employee-detail-tab="${tab}"]`).focus(); });
   window.addEventListener('zanotto:suspend', () => { verified = false; generation++; detailVersion++; pending = null; busy = false; cache.clear(); photos.clear(); photoPending.clear(); for (const dialog of [detail, dateDialog]) if (dialog.open) dialog.close(); records = []; loaded = false; list.replaceChildren(); caption.textContent = 'Aguarde a sincronização do seu histórico…'; warning.hidden = true; controls(); });

@@ -1,24 +1,20 @@
 .employee-history-page { min-width: 0; --muted: #65594f; }
 .employee-history-detail-dialog,.employee-history-date-dialog { --muted: #65594f; }
 body[data-role="camareira"] .employee-history-page .badge,body[data-role="camareira"] .employee-history-detail-dialog .badge { font-size: 13px; font-weight: 650; }
-.employee-history-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.employee-history-periods,.employee-history-kinds,.employee-history-statuses { display: flex; flex-wrap: wrap; gap: 7px; min-width: 0; }
-.employee-history-periods { padding: 4px; background: #fff; border: 1px solid var(--borda); border-radius: 17px; }
-.employee-history-periods button,.employee-history-kinds button,.employee-history-statuses button { min-height: 44px; min-width: 0; border: 0; border-radius: 12px; padding: 9px 13px; background: transparent; color: var(--muted); font: 600 13px/1.4 var(--font-body); cursor: pointer; }
-.employee-history-periods button[aria-pressed=true],.employee-history-kinds button[aria-pressed=true],.employee-history-statuses button[aria-pressed=true] { background: var(--cor-suave); color: var(--cor-escura); }
-.employee-history-page button:focus-visible,.employee-history-detail-dialog button:focus-visible { outline: 3px solid var(--cor); outline-offset: 3px; }
+.employee-history-toolbar { display: grid; grid-template-columns: minmax(165px,1fr) minmax(145px,1fr) minmax(150px,1fr) auto; align-items: end; gap: 12px; }
+.employee-history-filter { display: grid; gap: 7px; min-width: 0; margin: 0; }
+.employee-history-filter > span { color: var(--muted); font-size: 13px; font-weight: 650; line-height: 1.4; padding-left: 3px; }
+.employee-history-filter select { width: 100%; min-width: 0; min-height: 48px; margin: 0; padding: 11px 30px 11px 13px; border: 1px solid var(--borda); border-radius: 15px; background-color: #fff; color: var(--texto); font: 600 16px/1.4 var(--font-body); cursor: pointer; }
+.employee-history-page button:focus-visible,.employee-history-page select:focus-visible,.employee-history-detail-dialog button:focus-visible { outline: 3px solid var(--cor); outline-offset: 3px; }
 .employee-history-page button:disabled { opacity: .55; cursor: default; }
-.employee-history-toolbar > .btn { flex-shrink: 0; min-height: 44px; font-size: 13px; }
-.employee-history-period-caption { margin: 10px 0 18px; color: var(--muted); font-size: 13px; line-height: 1.6; }
-.employee-history-kinds { margin-bottom: 14px; gap: 7px; }
-.employee-history-kinds button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid var(--borda); background: #fff; border-radius: 15px; color: var(--texto); }
-.employee-history-kinds .ui-icon { width: 27px; height: 27px; }
-.employee-history-kinds button[aria-pressed=true] { border-color: var(--cor); }
+.employee-history-page select:disabled { opacity: .55; cursor: default; }
+.employee-history-toolbar > .btn { min-height: 48px; font-size: 13px; white-space: nowrap; }
+.employee-history-period-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; margin: 8px 0 15px; }
+.employee-history-period-caption { flex: 1; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.employee-history-period-summary > .btn { min-height: 44px; padding: 5px 0; font-size: 13px; }
 .employee-history-searchline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .employee-history-searchline > label { flex: 1; min-width: 0; margin: 0; }
 .employee-history-searchline input { min-height: 48px; margin: 0; border-radius: 15px; font-size: 16px; }
-.employee-history-statuses { flex-shrink: 0; padding: 3px; border-radius: 14px; border: 1px solid var(--borda); background: #fff; }
-.employee-history-statuses button { padding-inline: 12px; font-size: 13px; }
 .employee-history-caption { color: var(--muted); font-size: 13px; line-height: 1.7; margin: 18px 0 12px; }
 .employee-history-warning { color: #855724; background: #fff5df; padding: 12px 15px; border: 1px solid #ead9b5; border-radius: 15px; font-size: 13px; line-height: 1.65; margin: 14px 0 0; }
 .employee-history-list { display: grid; grid-template-columns: repeat(auto-fill,minmax(305px,1fr)); gap: 15px; }
@@ -80,18 +76,14 @@ body[data-role="camareira"] .employee-history-page .badge,body[data-role="camare
 .employee-history-date-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; margin: 20px 0; }
 .employee-history-date-fields input { font-size: 16px; min-width: 0; }
 @media (max-width:760px) {
-  .employee-history-toolbar { gap: 8px; flex-wrap: wrap; }
-  .employee-history-periods { flex: 1; gap: 2px; }
-  .employee-history-periods button { flex: 1; padding-inline: 8px; font-size: 13px; }
-  .employee-history-toolbar > .btn { font-size: 13px; padding-inline: 11px; }
-  .employee-history-period-caption { font-size: 13px; margin-bottom: 14px; }
-  .employee-history-kinds { flex-wrap: nowrap; width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; gap: 7px; padding-bottom: 3px; }
-  .employee-history-kinds::-webkit-scrollbar { display: none; height: 0; }
-  .employee-history-kinds button { flex: 0 0 auto; padding: 9px 12px; gap: 6px; font-size: 13px; justify-content: center; }
-  .employee-history-kinds .ui-icon { width: 25px; height: 25px; }
-  .employee-history-searchline { flex-direction: column; align-items: stretch; gap: 10px; }
-  .employee-history-statuses { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; }
-  .employee-history-statuses button { padding-inline: 7px; font-size: 13px; }
+  .employee-history-toolbar { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: "period refresh" "kind status"; gap: 12px 10px; }
+  .employee-history-filter-period { grid-area: period; }
+  .employee-history-filter-kind { grid-area: kind; }
+  .employee-history-filter-status { grid-area: status; }
+  .employee-history-toolbar > .btn { grid-area: refresh; width: 100%; font-size: 13px; padding-inline: 11px; }
+  .employee-history-period-summary { margin-block: 10px 13px; }
+  .employee-history-period-caption { font-size: 13px; }
+  .employee-history-searchline { align-items: stretch; }
   .employee-history-list { grid-template-columns: minmax(0,1fr); gap: 12px; }
   .employee-history-card { padding: 16px; border-radius: 21px; gap: 14px; }
   .employee-history-card h2 { font-size: 20px; }
@@ -107,8 +99,6 @@ body[data-role="camareira"] .employee-history-page .badge,body[data-role="camare
   .employee-history-photo-list a img { height: 145px; }
 }
 @media (max-width:360px) {
-  .employee-history-toolbar > .btn { width: 100%; }
-  .employee-history-kinds button { font-size: 13px; gap: 4px; }
   .employee-history-card-heading > div { flex-basis: calc(100% - 58px); }
   .employee-history-date-fields { grid-template-columns: minmax(0,1fr); }
 }

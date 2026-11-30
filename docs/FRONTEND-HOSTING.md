@@ -1,103 +1,58 @@
-# Frontend PHP em hospedagem separada
+# Publicar o aplicativo na Hostinger
 
-Domínio confirmado: **app.grupozanotto.com.br**, na Hostinger. O backend independente já está publicado em `https://pwa-zanotto-production.up.railway.app`. Health, login, consultas da Casa e CORS foram validados em 29/11/2026; as rotinas Artax seguem pausadas. Este pacote foi preparado localmente; nada foi enviado à Hostinger.
+Domínio: **https://app.grupozanottohotelaria.com.br/**.
+Backend: **https://pwa-zanotto-production.up.railway.app/api**.
 
-O frontend atual usa o fluxo confirmado da operação: camareira consulta os quartos,
-estados e responsáveis e assume a demanda disponível. Não há turno nem rodízio;
-o backend confirma a primeira responsável. Fotos e execução alheias continuam
-protegidas. Usar o pacote mais recente, com esse mapa e os ajustes de instalação PWA.
+## Enviar para a public_html
 
-## Estrutura de publicação
+O pacote atual é ../output/SUBIR-NA-PUBLIC_HTML.zip. Ele contém os arquivos diretamente na raiz, sem uma pasta public/ intermediária. Use PHP 8.3 ou superior na Hostinger, com Apache/LiteSpeed e rewrite habilitado.
 
-Use PHP 8.3 ou superior com Apache/LiteSpeed e rewrite habilitado. A raiz pública deve apontar para `public/`:
+1. Abra a pasta pública **desse subdomínio** no gerenciador de arquivos da Hostinger.
+2. Envie o ZIP e extraia **o conteúdo** diretamente nessa pasta, substituindo os arquivos anteriores do aplicativo. Não extraia dentro de outra pasta.
+3. Confira que index.php e .htaccess ficaram imediatamente dentro da public_html, ao lado de assets/ e app/. Preserve os arquivos ocultos.
+4. Abra o domínio e /login. Depois confira o login e a instalação no celular. Pastas devem ter permissão 755 e arquivos 644; não use 777.
 
-```text
-diretorio-da-aplicacao/
-├── app/                    privado, fora do document root
-│   ├── .htaccess
-│   ├── config.php
-│   ├── config.local.php    gerado: apenas configuração Web pública
-│   ├── includes/
-│   └── views/
-└── public/                 document root do domínio
-    ├── .htaccess
+Estrutura final:
+
+    public_html/                  raiz pública do subdomínio
+    ├── .htaccess                 entrada, rotas e proteção de app/
     ├── index.php
-    ├── assets/
     ├── manifest.webmanifest
-    └── sw.js
-```
+    ├── sw.js
+    ├── assets/
+    └── app/                      acesso HTTP bloqueado nos dois .htaccess
+        ├── .htaccess
+        ├── config.php
+        ├── config.local.php      apenas configuração Web pública
+        ├── includes/
+        └── views/
 
-Se a hospedagem usar o nome fixo `public_html`, coloque `app/` como **irmão** de `public_html` e envie somente o conteúdo de `public/` para dentro de `public_html`. O `index.php` continuará encontrando `../app/config.php` sem alteração:
+Não é necessário mudar o document root nem separar arquivos fora da public_html. Os caminhos PHP e de assets são ajustados automaticamente na cópia de publicação. INSTALACAO.md e MANIFEST.json são arquivos de conferência bloqueados por HTTP.
 
-```text
-diretorio-do-dominio/
-├── app/
-└── public_html/            conteúdo do public/ do pacote
-```
+O erro observado em 29/11/2026 era: raiz com HTTP 403, /index.php ausente (404) e frontend presente dentro de /public/. Este pacote resolve a estrutura de arquivos. Se a raiz continuar em 403 após extrair, confira se o gerenciador abriu a pasta pública correta do subdomínio e se index.php realmente está nela.
 
-Não coloque `app/` dentro de `public/` ou de `public_html`. `INSTALACAO.md` e `MANIFEST.json` servem para conferência local; envie somente as árvores `app/` e `public/` aos destinos acima. Preserve os arquivos `.htaccess`, inclusive ao extrair o ZIP.
+## Configuração e segurança
 
-## Configuração antes da publicação
+O pacote já contém o endereço HTTPS da API e a configuração Web do Firebase cutroom-9104a. Não contém senhas, service account, credenciais Artax, backend, node_modules, emulador de autenticação ou roteador de desenvolvimento.
 
-1. Confira no `app/config.local.php` **do pacote** o `API_URL` do novo backend Railway: `https://pwa-zanotto-production.up.railway.app/api`. O backend já está publicado. Em preparações sem `--api-url`, o marcador `__API_URL_BACKEND__/api` indica uma configuração pendente, e não um endereço de servidor.
-2. A configuração Web pública do Firebase já pertence a `cutroom-9104a`. A service account Firebase, credenciais Artax, senhas de usuários e qualquer arquivo do backend ficam fora deste pacote. Não altere o `config.local.php` usado pelo localhost para publicar.
-3. O backend já permite `https://app.grupozanotto.com.br` e as origens locais de teste no CORS; `PUBLIC_APP_URL` já usa o domínio final. `API_PUBLIC_URL` aponta para o serviço Railway, sem `/api`.
-4. `app.grupozanotto.com.br` já está nos domínios autorizados do Firebase Authentication. Concluir DNS e habilitar HTTPS na hospedagem. HTTPS é necessário para a câmera e instalação do PWA.
-5. Depois de definir o document root, confira `/login`, `/quartos`, `/propriedade`, `/servicos`, `/financeiro`, `/whatsapp`, um caminho `/q/...` existente, os assets e o login de um perfil autorizado. `/identidade` redireciona para o perfil da propriedade. As consultas do painel passam pela API Railway; o frontend não grava diretamente no Firestore. A conexão WhatsApp por QR roda no backend; a Hostinger atende a interface PHP.
+O backend deve permitir https://app.grupozanottohotelaria.com.br em CORS_ORIGINS, mantendo as origens existentes. PUBLIC_APP_URL deve usar esse domínio para os links de QR e WhatsApp. API_PUBLIC_URL continua no Railway. O mesmo hostname deve constar nos domínios autorizados do Firebase Authentication. Esses ajustes não alteram chaves nem os estados dos quartos.
 
-## Gerar um novo pacote
+HTTPS é necessário para câmera e PWA. Após publicar, confira /login, /demandas, /historico, /servicos, /relatorios, /financeiro, /whatsapp e um QR existente. A interface consulta o backend; o PHP da Hostinger não usa uma service account nem grava diretamente no Firestore.
 
-Na raiz do repositório, com o PHP local disponível:
+## Gerar o pacote
 
-```powershell
-node scripts/package-frontend.mjs
-```
+Na raiz do repositório:
 
-O resultado padrão fica em `../output/pwa-frontend-hostinger` e `../output/pwa-frontend-hostinger.zip`, fora do Git. O script não substitui um destino existente. Use `--output` com outra subpasta de `../output` para preparar uma nova revisão; `--api-url` aceita somente a URL HTTPS real do backend, terminada em `/api`; `--domain` permite incorporar o hostname confirmado; `--php` permite indicar outra instalação do PHP.
+    node scripts/package-frontend.mjs --api-url https://pwa-zanotto-production.up.railway.app/api --domain app.grupozanottohotelaria.com.br
 
-O empacotamento seleciona os arquivos do frontend por lista permitida. Ele gera uma configuração Web nova, desativa Auth Emulator na cópia de publicação, exclui o roteador de desenvolvimento e verifica que o ZIP contém exatamente o manifesto, inclusive os `.htaccess`. Nenhuma configuração ativa do localhost é alterada e o script não faz upload ou deploy.
+O resultado padrão é a pasta ../output/SUBIR-NA-PUBLIC_HTML e seu ZIP ao lado, fora do Git. O script recusa substituir um destino existente. --output aceita uma nova subpasta de ../output; --php permite outra instalação PHP.
 
-O pacote atual inclui o layout arredondado e a família de ícones transparentes
-gerados com ImageGen. Imagens e fontes recebem cache de sete dias; as páginas
-PHP continuam sem cache. Credenciais administrativas permanecem fora do pacote.
+O manifesto registra hashes, origem e raiz de publicação. O ZIP inclui .htaccess e é conferido contra a lista de arquivos gerada. O script não faz upload.
 
-O campo `backendReachabilityVerified: false` do manifesto descreve apenas o
-empacotador, que não faz chamadas de rede. A verificação separada do backend
-publicado está registrada em [VALIDACAO.md](VALIDACAO.md).
+## PWA e versão atual
 
-## Instalação do PWA
+A versão estática atual é zanotto-static-v34. O manifest tem escopo e início /, ícones 192×192, 512×512 e maskable, usando o brasão oficial. No Android, instale pelo Chrome/Edge; no iPhone, Safari → Adicionar à Tela de Início.
 
-O manifest usa início/escopo `/`, modo standalone, ícones PNG reais em 192×192 e
-512×512 e uma versão maskable. Os ícones de instalação usam o brasão oficial,
-com recorte e escala técnicos da imagem existente, sem redesenhar a marca. O
-apple-touch-icon tem 180×180. O service worker é registrado mesmo quando o
-carregamento dos módulos termina depois do evento load e usa `zanotto-static-v33`.
+Somente assets estáticos entram no cache. Páginas, fotos privadas e respostas API continuam na rede. A sessão persistente e a execução são revalidadas ao voltar da suspensão. Não há nova consulta Artax por trocar filtros locais.
 
-Os módulos de autenticação usam a mesma URL versionada no login, no bootstrap e
-na API. Isso evita carregar o código antigo da sessão a partir do cache depois
-de publicar uma revisão. Sessão persistente e relógio dos serviços são retomados
-pela validação com o backend ao voltar da suspensão ou reabrir o PWA.
-
-O Chrome local, com perfil persistente e autenticação simulada, aprovou o
-manifest, o controle pelo service worker e a elegibilidade de instalação sem
-erros. Isso ainda não comprova instalação no domínio público: publicar o PHP,
-concluir DNS/HTTPS e conferir no aparelho. O domínio confirmado continua sendo
-`app.grupozanotto.com.br`; na última consulta de DNS, ele ainda não resolvia.
-
-No Android/Chrome ou Edge, usar a opção de instalar do navegador quando
-disponível. No iPhone, abrir no Safari e adicionar à Tela de Início. Não há APK
-ou publicação em loja. As operações continuam dependendo de internet: somente
-assets estáticos entram no cache, sem fotos privadas, páginas ou respostas API.
-
-Guia atual: [Equipe, tipos e tarefas direcionadas, revisão v24](EQUIPE-E-TAREFAS.md).
-Relatórios: [PDF e produtividade](RELATORIOS-PRODUTIVIDADE.md).
-
-Evidência local atual: [relatórios e produtividade v23](VALIDACAO-RELATORIOS-2026-11-29.json);
-[fila por espera e PWA v20](VALIDACAO-ESPERA-LIMPEZA-2026-11-29.json);
-[avisos sonoros e PWA v19](VALIDACAO-AVISOS-SONOROS-2026-11-29.json);
-[atendimento guiado e PWA v18](VALIDACAO-ATENDIMENTO-GUIADO-2026-11-29.json);
-[produtividade por suíte e PWA v10](VALIDACAO-PRECOS-SUITE-2026-11-29.json);
-[painel da camareira e PWA v9](VALIDACAO-PAINEL-CAMAREIRA-2026-11-29.json);
-[instalação PWA anterior](VALIDACAO-PWA-2026-11-29.json). Referências:
-[critérios de instalação do Chrome](https://web.dev/articles/install-criteria) e
-[instalação pelo Safari](https://support.apple.com/en-az/guide/iphone/iphea86e5236/26/ios/26).
+O painel operacional tem Demandas e Histórico. No Histórico, período, atendimento e situação usam dropdowns; Datas abre o intervalo personalizado. O guia de implementação atual está em [Painel operacional](PAINEL-OPERACIONAL.md). Os PDFs v29 documentam a navegação anterior e não substituem esse guia.
