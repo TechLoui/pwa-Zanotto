@@ -77,7 +77,7 @@ test('normal restoration preserves SDK persistence and never starts the question
 test('explicit login validates once before the question; a choice never repeats credentials or API calls', async () => {
   const f = await fixture();
   const result = await f.module.login('fixture@example.test', 'fixture-password');
-  assert.equal(result.destination, '/');
+  assert.equal(result.destination, '/demandas');
   assert.equal(result.usuario.uid, 'fixture-user');
   assert.equal(f.module.getLoginPending(), true);
   assert.equal(f.session.getItem(choiceKey), 'fixture-user');

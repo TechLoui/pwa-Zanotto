@@ -122,6 +122,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <link rel="stylesheet" href="<?= asset('css/layout.css') ?>">
     <?php if ($currentPath === '/demandas'): ?><link rel="stylesheet" href="<?= asset('css/employee-tasks.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/historico'): ?><link rel="stylesheet" href="<?= asset('css/employee-history.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/maid-assignee-picker.css') ?>"><?php endif; ?>
     <script>window.APP_CONFIG = <?= json_encode($clientConfig, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;</script>
 </head>
 <body class="<?= $public ? 'page-public' : 'page-private is-loading' ?> <?= $currentPath === '/login' ? 'page-login' : '' ?>">

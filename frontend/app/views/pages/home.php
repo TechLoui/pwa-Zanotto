@@ -74,6 +74,7 @@
         <input type="hidden" name="quartoId">
         <fieldset class="service-picker" id="room-service-picker" disabled><legend>Serviço</legend><div data-service-options></div><p data-service-empty role="status">Carregando serviços…</p></fieldset>
         <p class="muted" id="room-service-description" role="status"></p>
+        <fieldset class="maid-assignee-picker" id="room-service-assignee"><legend>Camareira</legend><div data-assignee-control></div></fieldset>
         <label>Observação (opcional)<input name="observacao" maxlength="300" placeholder="Orientação para a equipe"></label>
         <p class="erro" id="room-service-error" role="alert" hidden></p>
         <div class="form-actions"><button class="btn btn-primary" type="submit" disabled>Solicitar serviço</button><button class="btn btn-secundario" type="button" data-close-room-dialog>Cancelar</button></div>
@@ -87,6 +88,7 @@
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
+    import { createMaidAssigneePicker } from '<?= asset('js/maid-assignee-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
     import { roomWaitServerNow, sortRoomsByWaiting } from '<?= asset('js/room-wait.js') ?>';
     import { createRoomServiceIndex, roomServiceRequest, prioritizeRoomServices, roomServiceMarkup } from '<?= asset('js/room-service-priority.js') ?>';
@@ -281,6 +283,7 @@
     let versaoDialogo = 0;
     const pedidoRapido = document.getElementById('form-room-service');
     const seletorRapido = createServicePicker(document.getElementById('room-service-picker'));
+    const responsavelRapido = createMaidAssigneePicker(document.getElementById('room-service-assignee'), { api, contextKey: () => state.usuario?.uid && (state.empresa?.id || state.usuario?.empresaId) ? `${state.usuario.uid}|${state.empresa?.id || state.usuario.empresaId}` : '' });
     const pedidoDialogo = document.getElementById('dlg-room-service');
     const ativoDialogo = document.getElementById('dlg-room-active');
     const ROOM_ART = <?= json_encode(['limpo' => asset('img/icons-modern/clean.webp'), 'em_limpeza' => asset('img/icons-modern/progress.webp'), 'sujo' => asset('img/icons-modern/pending.webp')], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
@@ -373,12 +376,12 @@
         document.getElementById('room-service-name').textContent = quarto.numero;
         pedidoDialogo.showModal();
         try {
-            const lista = await carregarServicosRapidos();
+            const [lista] = await Promise.all([carregarServicosRapidos(), responsavelRapido.load({ reset: true })]);
             if (ticket !== versaoDialogo || !pedidoDialogo.open) return;
             seletorRapido.setServices(lista, { selectedId: lista.some(s => s.id === 'limpeza') ? 'limpeza' : '' });
             seletorRapido.disabled = !lista.length;
             document.querySelector('#room-service-picker [data-service-empty]').textContent = 'Nenhum serviço disponível.';
-            pedidoRapido.querySelector('[type=submit]').disabled = !lista.length;
+            pedidoRapido.querySelector('[type=submit]').disabled = !lista.length || !responsavelRapido.ready;
             if (!lista.length) document.getElementById('room-service-description').innerHTML = 'Nenhum serviço disponível. <a href="/configuracoes/servicos">Gerenciar catálogo</a>.';
             else descricaoRapida();
         } catch (e) {
@@ -388,17 +391,22 @@
         }
     }
     document.getElementById('room-service-picker').addEventListener('change', descricaoRapida);
-    pedidoDialogo.addEventListener('close', () => { versaoDialogo++; });
+    document.getElementById('room-service-assignee').addEventListener('assigneestate', () => { pedidoRapido.querySelector('[type=submit]').disabled = enviandoServico || !servicosRapidos?.length || seletorRapido.disabled || !responsavelRapido.ready; });
+    pedidoDialogo.addEventListener('close', () => { versaoDialogo++; responsavelRapido.close(); });
+    window.addEventListener('zanotto:suspend', () => { if (!enviandoServico && pedidoDialogo.open) pedidoDialogo.close(); });
     pedidoDialogo.addEventListener('cancel', ev => { if (enviandoServico) ev.preventDefault(); });
     pedidoRapido.addEventListener('submit', async ev => {
-        ev.preventDefault(); if (enviandoServico || pedidoRapido.querySelector('[type=submit]').disabled || !pedidoRapido.reportValidity() || !seletorRapido.value) return;
+        ev.preventDefault(); if (enviandoServico || pedidoRapido.querySelector('[type=submit]').disabled || !responsavelRapido.ready || !pedidoRapido.reportValidity() || !seletorRapido.value) return;
         const body = { quartoId: pedidoRapido.quartoId.value, servicoId: seletorRapido.value, observacao: pedidoRapido.observacao.value.trim() };
+        if (responsavelRapido.value) body.camareiraId = responsavelRapido.value;
         enviandoServico = true; pedidoRapido.setAttribute('aria-busy', 'true');
         seletorRapido.disabled = true;
+        responsavelRapido.disabled = true;
         pedidoRapido.querySelectorAll('input,select,button').forEach(el => el.disabled = true);
         const erro = document.getElementById('room-service-error'); erro.hidden = true;
         try {
             const resposta = await api.post('/limpezas', body);
+            responsavelRapido.invalidate();
             pedidoDialogo.close();
             toast(resposta.criada === false ? 'Já existe um serviço solicitado para este quarto.' : 'Serviço solicitado');
             await carregarGestor().catch(() => toast('Serviço registrado. Atualize o painel para conferir.'));
@@ -407,6 +415,7 @@
             enviandoServico = false; pedidoRapido.removeAttribute('aria-busy');
             pedidoRapido.querySelectorAll('input,select,button').forEach(el => el.disabled = false);
             seletorRapido.disabled = false;
+            responsavelRapido.disabled = false;
         }
     });
     async function abrirServicoAtivo(quarto) {

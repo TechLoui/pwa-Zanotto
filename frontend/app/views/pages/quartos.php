@@ -32,6 +32,7 @@
     <form id="form-pedido-servico">
         <input type="hidden" name="quartoId">
         <fieldset class="service-picker" id="pedido-servico-picker"><legend>Serviço</legend><div data-service-options></div><p data-service-empty role="status" hidden></p></fieldset><p class="muted" id="pedido-servico-descricao"></p>
+        <fieldset class="maid-assignee-picker" id="pedido-servico-assignee"><legend>Camareira</legend><div data-assignee-control></div></fieldset>
         <label>Observação (opcional)<input name="observacao" maxlength="300" placeholder="Orientação para a equipe"></label>
         <div class="form-actions"><button class="btn btn-primary" type="submit">Solicitar serviço</button><button class="btn btn-secundario" type="button" id="cancelar-pedido-servico">Cancelar</button></div>
     </form>
@@ -42,8 +43,9 @@
     import { roomWaitServerNow, sortRoomsByWaiting } from '<?= asset('js/room-wait.js') ?>';
     import { createRoomServiceIndex, roomServiceRequest, prioritizeRoomServices, roomServiceMarkup } from '<?= asset('js/room-service-priority.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
+    import { createMaidAssigneePicker } from '<?= asset('js/maid-assignee-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
-    import { onReady, toast, esc, badge, STATUS_QUARTO, animateNumber, getRoomServiceFeed } from '<?= asset('js/app.js') ?>';
+    import { onReady, state, toast, esc, badge, STATUS_QUARTO, animateNumber, getRoomServiceFeed } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-quartos');
     let quartosAtuais = [];
@@ -52,6 +54,7 @@
     let servicos = [], catalogoCarregado = false, enviandoPedido = false;
     const pedido = document.getElementById('form-pedido-servico'), dlgServico = document.getElementById('dlg-servico');
     const seletorServico = createServicePicker(document.getElementById('pedido-servico-picker'));
+    const responsavelServico = createMaidAssigneePicker(document.getElementById('pedido-servico-assignee'), { api, contextKey: () => state.usuario?.uid && (state.empresa?.id || state.usuario?.empresaId) ? `${state.usuario.uid}|${state.empresa?.id || state.usuario.empresaId}` : '' });
     const busca = document.getElementById('quartos-busca');
     const categoriaCurta = value => String(value || '').replace(/\s*\|\s*Pousada Casa Zanotto\s*$/i, '').replace(/\s*\|\s*/g, ' · ');
     function identidadeQuarto(q) {
@@ -112,15 +115,20 @@
         renderQuartos();
     }
     document.getElementById('cancelar-pedido-servico').addEventListener('click', () => { if (!enviandoPedido) dlgServico.close(); });
+    document.getElementById('pedido-servico-assignee').addEventListener('assigneestate', () => { pedido.querySelector('[type=submit]').disabled = enviandoPedido || !servicos.length || !responsavelServico.ready; });
+    dlgServico.addEventListener('close', () => responsavelServico.close());
+    window.addEventListener('zanotto:suspend', () => { if (!enviandoPedido && dlgServico.open) dlgServico.close(); });
     dlgServico.addEventListener('cancel', ev => { if (enviandoPedido) ev.preventDefault(); });
     pedido.addEventListener('submit', async ev => {
-        ev.preventDefault(); if (enviandoPedido || !pedido.reportValidity() || !seletorServico.value) return;
+        ev.preventDefault(); if (enviandoPedido || !responsavelServico.ready || !pedido.reportValidity() || !seletorServico.value) return;
         const body = { quartoId: pedido.quartoId.value, servicoId: seletorServico.value, observacao: pedido.observacao.value.trim() };
+        if (responsavelServico.value) body.camareiraId = responsavelServico.value;
         seletorServico.disabled = true;
+        responsavelServico.disabled = true;
         enviandoPedido = true; pedido.querySelectorAll('input,select,button').forEach(el => el.disabled = true);
-        try { const r = await api.post('/limpezas', body); dlgServico.close(); toast(r.criada === false ? 'Já existe um serviço solicitado para este quarto.' : 'Serviço solicitado'); await carregar(); }
+        try { const r = await api.post('/limpezas', body); responsavelServico.invalidate(); dlgServico.close(); toast(r.criada === false ? 'Já existe um serviço solicitado para este quarto.' : 'Serviço solicitado'); await carregar(); }
         catch (e) { toast(e.message, true); }
-        finally { enviandoPedido = false; pedido.querySelectorAll('input,select,button').forEach(el => el.disabled = false); seletorServico.disabled = false; }
+        finally { enviandoPedido = false; pedido.querySelectorAll('input,select,button').forEach(el => el.disabled = false); seletorServico.disabled = false; responsavelServico.disabled = false; }
     });
 
     tbody.addEventListener('click', async (ev) => {
@@ -132,7 +140,9 @@
                 if (!quarto || !servicos.length) return;
                 pedido.reset(); pedido.quartoId.value = quarto.id; seletorServico.value = servicos.some(s => s.id === 'limpeza') ? 'limpeza' : ''; descreverServico();
                 document.getElementById('pedido-quarto-nome').textContent = quarto.numero;
+                pedido.querySelector('[type=submit]').disabled = true;
                 dlgServico.showModal();
+                await responsavelServico.load({ reset: true });
             }
         } catch (e) { toast(e.message, true); }
     });
