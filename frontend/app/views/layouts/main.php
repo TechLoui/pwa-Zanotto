@@ -210,6 +210,53 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 </dialog>
 <?php endif; ?>
 <?php if (!$public): ?><div class="navigation-progress" aria-hidden="true"><span></span></div><?php endif; ?>
+<?php if (!$public || $currentPath === '/login'): ?>
+<script data-startup-guard>
+// This classic script also runs when a module or Firebase restoration stalls.
+(() => {
+    const privatePage = document.body.classList.contains('page-private');
+    let timer = null, finished = false, surface = null;
+    const ready = () => privatePage ? !document.body.classList.contains('is-loading')
+        : document.querySelector('#form-login [type="submit"]')?.disabled === false;
+    function finish() {
+        if (finished) return;
+        finished = true; clearTimeout(timer); observer.disconnect(); surface?.remove();
+        window.removeEventListener('zanotto:resume', finish);
+        window.removeEventListener('zanotto:boot-recovery', finish);
+        document.removeEventListener('visibilitychange', schedule);
+        window.removeEventListener('pageshow', schedule);
+        window.removeEventListener('pagehide', pause);
+    }
+    function pause() { clearTimeout(timer); timer = null; }
+    function reveal() {
+        if (finished || document.hidden) return;
+        if (ready() || document.querySelector('#session-recovery:not([hidden])')) return finish();
+        if (surface) return;
+        surface = document.createElement('section');
+        surface.className = 'session-recovery'; surface.id = 'startup-recovery';
+        surface.setAttribute('role', 'alert'); surface.setAttribute('aria-label', 'Reabrir aplicativo');
+        surface.innerHTML = '<div class="session-recovery-card"><h2>Vamos reabrir o aplicativo</h2><p>A conexão ou a recuperação do acesso demorou mais que o esperado. Seu acesso salvo será preservado.</p><div class="form-actions"><button type="button" class="btn btn-primary" data-startup-retry>Reabrir aplicativo</button></div></div>';
+        surface.querySelector('[data-startup-retry]').addEventListener('click', () => location.reload());
+        document.body.appendChild(surface);
+        surface.querySelector('button').focus();
+    }
+    function schedule() {
+        pause();
+        if (finished) return;
+        if (ready()) return finish();
+        if (!document.hidden && !surface) timer = setTimeout(reveal, 18000);
+    }
+    const observer = new MutationObserver(() => { if (ready()) finish(); });
+    observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class', 'disabled'] });
+    window.addEventListener('zanotto:resume', finish);
+    window.addEventListener('zanotto:boot-recovery', finish);
+    document.addEventListener('visibilitychange', schedule);
+    window.addEventListener('pageshow', schedule);
+    window.addEventListener('pagehide', pause);
+    schedule();
+})();
+</script>
+<?php endif; ?>
 <script type="module" src="<?= asset('js/navigation.js') ?>"></script>
 <?php if (!$public): ?><script type="module" src="<?= asset('js/sidebar.js') ?>"></script><?php endif; ?>
 <script type="module" src="<?= asset('js/motion.js') ?>"></script>

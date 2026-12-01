@@ -87,3 +87,22 @@ test('shared continuous ticks and manual views obey one per-property interval an
  await refresh('tenant');await factory()('tenant');assert.equal(reads,2,'restart cannot bypass persisted cooldown');
  now+=180001;fail=false;await refresh('tenant');assert.equal(reads,3);
 });
+
+test('web requests keep a bounded wait while the daemon awaits the same complete scan before its next interval',async()=>{
+ let now=time,reads=0,claims=0,release,hold=true,backgroundSettled=false;
+ const client={budget:{}};
+ const refresh=createSharedStatusMirror({now:()=>now,maxAwaitMs:0,integration:async()=>({client}),
+  claim:async()=>{claims++;return{claimed:true};},capture:async()=>[],
+  read:async()=>{reads++;if(hold)await new Promise(resolve=>release=resolve);return{complete:true};},
+  apply:async()=>({success:true,complete:true,changed:1}),failed:async()=>({success:false,complete:false,changed:0})});
+ assert.equal((await refresh('tenant')).pending,true);
+ const background=refresh('tenant',{awaitCompletion:true}).then(value=>{backgroundSettled=true;return value;});
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(reads,1);assert.equal(claims,1);assert.equal(backgroundSettled,false);
+ now+=7300;hold=false;release();
+ assert.equal((await background).success,true);assert.equal(backgroundSettled,true);
+ now+=30000;
+ assert.equal((await refresh('tenant',{awaitCompletion:true})).success,true);
+ assert.equal(reads,2,'the next daemon interval starts a scan instead of wasting a tick on the prior scan cooldown');
+ assert.equal(claims,2);
+});

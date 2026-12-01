@@ -82,6 +82,9 @@ export function createStatusMirrorService({now=Date.now,integration=obterArtax}=
 // `force` is deliberately unable to bypass the shared property cooldown.
 const sharedMirror=createStatusMirrorService();
 export const refreshSharedArtaxStatus=(empresaId,_options={})=>sharedMirror(empresaId);
+// The daemon schedules its next tick after the entire shared scan completes.
+// HTTP callers keep the bounded five-second wait above, without creating a second scan.
+export const refreshSharedArtaxStatusInBackground=empresaId=>sharedMirror(empresaId,{awaitCompletion:true});
 
 export async function readSharedArtaxStatus(empresaId) {
   return publicResult((await mirrorRef(empresaId).get()).data());

@@ -1,7 +1,7 @@
 /** Only status/arrival reads from Artax. Runs even when every panel is closed. */
 import {db,tenantCollection} from '../config/firebase.js';
 import {createOperationSync} from '../services/operationSync.js';
-import {refreshSharedArtaxStatus} from '../services/espelhoStatusArtax.service.js';
+import {refreshSharedArtaxStatusInBackground} from '../services/espelhoStatusArtax.service.js';
 import {atualizarProximosCheckins} from '../services/atualizacaoCheckins.service.js';
 import {precisaAtualizarCheckins} from '../services/proximosCheckins.js';
 
@@ -12,7 +12,7 @@ async function refreshArrivals(empresaId){
   await atualizarProximosCheckins(empresaId,rooms.docs.map(doc=>({id:doc.id,...doc.data()})),snapshot);
 }
 
-const worker=createOperationSync({refreshStatus:refreshSharedArtaxStatus,refreshArrivals,
+const worker=createOperationSync({refreshStatus:refreshSharedArtaxStatusInBackground,refreshArrivals,
   onError:()=>console.warn('[operation-sync] A atualização será tentada novamente no próximo intervalo.')});
 const integrations=new Map();
 let companies=null;

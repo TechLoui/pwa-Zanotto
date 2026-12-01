@@ -3,7 +3,17 @@ const { firebase: fbConfig, sdkVersion, authEmulatorUrl } = window.APP_CONFIG;
 const base = `https://www.gstatic.com/firebasejs/${sdkVersion}`;
 
 let sdk, initializationError;
-let refreshPending = null;
+let refreshPending = null, restorationPending = null;
+const schedule = globalThis.setTimeout.bind(globalThis), cancelScheduled = globalThis.clearTimeout.bind(globalThis);
+function authDeadline(operation, milliseconds, message, initialization = false) {
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = schedule(() => {
+    const error = new Error(message); error.code = 'auth/network-request-failed';
+    if (initialization) error.authInitializationFailed = true;
+    reject(error);
+  }, milliseconds); });
+  return Promise.race([Promise.resolve(operation), timeout]).finally(() => cancelScheduled(timer));
+}
 const pendingChoiceKey = 'zanotto:pending-login-choice';
 let pendingChoiceUid;
 try { pendingChoiceUid = sessionStorage.getItem(pendingChoiceKey); } catch { pendingChoiceUid = null; }
@@ -13,10 +23,10 @@ const rejectedCodes = new Set(['auth/user-disabled', 'auth/user-token-expired', 
 export let auth = null;
 try {
   if (!fbConfig.apiKey || !fbConfig.projectId) throw new Error('O acesso ainda não foi configurado. Fale com o administrador.');
-  const [{ initializeApp }, authSdk] = await Promise.all([
+  const [{ initializeApp }, authSdk] = await authDeadline(Promise.all([
     import(`${base}/firebase-app.js`),
     import(`${base}/firebase-auth.js`),
-  ]);
+  ]), 18000, 'O acesso demorou para carregar. Confira sua conexão e tente novamente.', true);
   sdk = authSdk;
   auth = sdk.getAuth(initializeApp(fbConfig));
   if (authEmulatorUrl) sdk.connectAuthEmulator(auth, authEmulatorUrl, { disableWarnings: true });
@@ -43,6 +53,8 @@ export async function login(email, senha) {
   try {
     await currentUser();
     // An explicit login stays in this session until its owner chooses otherwise.
+    // SDK mutations are deliberately not raced against a timer: the SDK cannot
+    // cancel them, and a late sign-in must never bypass the persistence question.
     await sdk.setPersistence(auth, sdk.browserSessionPersistence);
     const cred = await sdk.signInWithEmailAndPassword(auth, email, senha);
     loginUser = cred.user;
@@ -69,7 +81,7 @@ export async function login(email, senha) {
 }
 
 async function validateLoginUser(user) {
-  const token = await user.getIdToken(true);
+  const token = await tokenForUser(user, true);
   let response;
   try {
     response = await fetch(window.APP_CONFIG.apiUrl + '/auth/me', {
@@ -127,7 +139,18 @@ export async function confirmStayConnected(keep) {
     throw new Error('Entre novamente para confirmar seu acesso.');
   }
   if (persistencePending) throw new Error('Aguarde a confirmação da sua escolha.');
-  const pending = Promise.resolve().then(() => sdk.setPersistence(auth, keep ? sdk.browserLocalPersistence : sdk.browserSessionPersistence));
+  const pending = Promise.resolve().then(async () => {
+    try {
+      await sdk.setPersistence(auth, keep ? sdk.browserLocalPersistence : sdk.browserSessionPersistence);
+    } catch (error) {
+      // A rejected localStorage implementation may use Firebase's other LOCAL
+      // implementation. Never race a migration or silently use SESSION.
+      const unsupported = ['auth/web-storage-unsupported', 'auth/unsupported-persistence-type'].includes(error.code)
+        || ['SecurityError', 'QuotaExceededError'].includes(error.name);
+      if (!keep || !unsupported || !sdk.indexedDBLocalPersistence) throw error;
+      await sdk.setPersistence(auth, sdk.indexedDBLocalPersistence);
+    }
+  });
   persistencePending = pending;
   try {
     await pending;
@@ -144,7 +167,7 @@ export async function confirmStayConnected(keep) {
 }
 
 export async function logout() {
-  localStorage.removeItem('empresaAtiva');
+  try { localStorage.removeItem('empresaAtiva'); } catch { /* An unavailable UI preference must not prevent explicit sign-out. */ }
   if (auth) await sdk.signOut(auth);
   clearPendingChoice();
   loginValidated = false;
@@ -158,20 +181,30 @@ export async function logout() {
 export function currentUser() {
   if (initializationError) return Promise.reject(initializationError);
   if (!auth) return Promise.resolve(null);
-  if (typeof auth.authStateReady === 'function') return auth.authStateReady().then(() => auth.currentUser);
-  return new Promise((resolve) => {
-    const unsub = sdk.onAuthStateChanged(auth, (u) => { unsub(); resolve(u); });
-  });
+  if (auth.currentUser) return Promise.resolve(auth.currentUser);
+  if (restorationPending) return restorationPending;
+  let unsubscribe;
+  const restoration = typeof auth.authStateReady === 'function' ? auth.authStateReady().then(() => auth.currentUser)
+    : new Promise(resolve => { unsubscribe = sdk.onAuthStateChanged(auth, user => { unsubscribe?.(); resolve(user); }); });
+  const pending = authDeadline(restoration, 12000, 'Não foi possível retomar seu acesso. Atualize o aplicativo e tente novamente.', true)
+    .finally(() => { unsubscribe?.(); if (restorationPending === pending) restorationPending = null; });
+  restorationPending = pending;
+  return pending;
 }
 
 export async function getToken(forceRefresh = false) {
   const u = auth?.currentUser || (await currentUser());
   if (!u) return null;
+  return tokenForUser(u, forceRefresh);
+}
+
+async function tokenForUser(u, forceRefresh = false) {
   try {
-    if (!forceRefresh) return await u.getIdToken();
+    if (!forceRefresh) return await authDeadline(u.getIdToken(), 20000, 'Não foi possível renovar seu acesso. Confira sua conexão e tente novamente.');
     if (!refreshPending || refreshPending.uid !== u.uid) {
       const pending = { uid: u.uid };
-      pending.promise = u.getIdToken(true).finally(() => { if (refreshPending === pending) refreshPending = null; });
+      pending.promise = authDeadline(u.getIdToken(true), 20000, 'Não foi possível renovar seu acesso. Confira sua conexão e tente novamente.')
+        .finally(() => { if (refreshPending === pending) refreshPending = null; });
       refreshPending = pending;
     }
     return await refreshPending.promise;

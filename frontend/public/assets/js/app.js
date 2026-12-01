@@ -100,6 +100,7 @@ function recoverSession(error = null) {
   recovery.querySelector('[data-session-message]').textContent = error ? (navigator.onLine === false ? 'Você está sem conexão. Sua conta continua salva neste aparelho.' : error.message || 'Não foi possível sincronizar agora. Sua conta continua conectada.') : 'Sincronizando sua sessão e seus serviços…';
   recovery.querySelector('[data-session-retry]').disabled = !error;
   recovery.hidden = false;
+  window.dispatchEvent(new Event('zanotto:boot-recovery'));
   document.querySelectorAll('.app-workspace,.app-sidebar,.bottom-nav,.sidebar-toggle,.more-panel,#form-login').forEach(el => {
     if (!blockedSurfaces.has(el)) blockedSurfaces.set(el, el.inert); el.inert = true;
   });

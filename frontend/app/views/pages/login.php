@@ -52,6 +52,7 @@
 </script>
 <script type="module">
     import { login, confirmStayConnected, resumePendingLogin } from '<?= asset('js/auth.js') ?>';
+    import { createLoginAutofill } from '<?= asset('js/login-autofill.js') ?>';
     const form = document.getElementById('form-login');
     const erro = form.querySelector('[data-bind=erro]');
     const submit = form.querySelector('[type=submit]');
@@ -59,6 +60,10 @@
     const sessionChoice = document.getElementById('login-session-choice');
     const choiceButtons = [...sessionChoice.querySelectorAll('[data-keep-connected]')];
     const choiceError = sessionChoice.querySelector('[data-session-error]');
+    let rememberedStorage;
+    try { rememberedStorage = localStorage; } catch { /* Native autocomplete still works without app storage. */ }
+    const autofill = createLoginAutofill({ form, storage: rememberedStorage, credentials: navigator.credentials, PasswordCredential: window.PasswordCredential, secure: window.isSecureContext, origin: location.origin });
+    void autofill.restore();
     let submitting = false, savingChoice = false, resolveChoice;
     sessionChoice.addEventListener('cancel', ev => ev.preventDefault());
     function askStayConnected() {
@@ -74,7 +79,9 @@
         choiceButtons.forEach(choice => { choice.disabled = true; });
         sessionChoice.setAttribute('aria-busy', 'true');
         try {
-            await confirmStayConnected(button.dataset.keepConnected === 'true');
+            const keep = button.dataset.keepConnected === 'true';
+            await confirmStayConnected(keep);
+            await autofill.confirm(keep);
             const resolve = resolveChoice;
             resolveChoice = null;
             sessionChoice.close();
@@ -107,10 +114,14 @@
         form.setAttribute('aria-busy', 'true');
         try {
             const { destination } = await login(form.email.value.trim(), form.senha.value);
-            form.senha.value = '';
+            autofill.capture(form.email.value.trim(), form.senha.value);
+            // Keep the successful values in this masked form until navigation so
+            // Safari's native password manager can recognize the completed login.
+            // No password is written to the application's storage.
             await askStayConnected();
             location.replace(destination);
         } catch (e) {
+            autofill.clearMemory();
             erro.textContent = e.message || 'Não foi possível entrar. Tente novamente.';
             erro.hidden = false;
         } finally {
@@ -123,6 +134,7 @@
     try {
         const restored = await resumePendingLogin();
         if (restored) {
+            autofill.capture(restored.user?.email || form.email.value, '');
             submitting = true;
             await askStayConnected();
             location.replace(restored.destination);

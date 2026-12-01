@@ -59,18 +59,19 @@ export function createSharedStatusMirror({ integration,claim,capture,read=readHo
   now=Date.now,intervalMs=STATUS_MIRROR_INTERVAL_MS,retryMs=STATUS_MIRROR_RETRY_MS,maxAwaitMs=5000,maxTenants=100 }={}) {
   const entries=new Map();
   const pendingResult=()=>({success:false,pending:true,changed:0,complete:false});
-  async function wait(entry) {
+  async function wait(entry,awaitCompletion) {
+    if(awaitCompletion)return entry.pending;
     const remaining=Math.max(0,maxAwaitMs-(now()-entry.started));if(!remaining)return pendingResult();
     let timer;
     try{return await Promise.race([entry.pending,new Promise(resolve=>{timer=setTimeout(()=>resolve(pendingResult()),remaining);})]);}
     finally{clearTimeout(timer);}
   }
-  return async function refresh(empresaId) {
+  return async function refresh(empresaId,{awaitCompletion=false}={}) {
     let configured;
     try{configured=await integration(empresaId);}catch{return{success:false,changed:0,complete:false,error:'Integração indisponível.'};}
     if(!configured?.client)return{success:false,inactive:true,changed:0,complete:false};
     const identity=configured.client.budget||configured.client,time=now();let entry=entries.get(empresaId);
-    if(entry?.identity===identity&&entry.pending)return wait(entry);
+    if(entry?.identity===identity&&entry.pending)return wait(entry,awaitCompletion);
     if(entry?.identity===identity&&entry.until>time)return{...entry.result,reused:true};
     if(entries.size>=maxTenants&&!entries.has(empresaId))entries.delete(entries.keys().next().value);
     entry={identity,started:time,until:0,result:null,pending:null};entries.set(empresaId,entry);
@@ -92,6 +93,6 @@ export function createSharedStatusMirror({ integration,claim,capture,read=readHo
         return entry.result;
       }
     })().finally(()=>{entry.pending=null;});
-    return wait(entry);
+    return wait(entry,awaitCompletion);
   };
 }
