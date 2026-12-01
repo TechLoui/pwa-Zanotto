@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-01",
+  "scope": "Bloqueio de Limpeza em suítes hospedadas; prioridade e identificação de Arrumação; QR e atendimentos existentes preservados.",
+  "tests": {
+    "backendUnits": { "passed": 302, "failed": 0 },
+    "frontendUnits": { "passed": 231, "failed": 0 },
+    "integrationRegression": { "passed": 68, "failed": 0, "skipped": 0, "files": 8 },
+    "occupancyAdapterEmulator": { "passed": 6, "failed": 0 },
+    "browser": {
+      "viewports": ["320x700", "390x844", "1366x900"],
+      "passed": 3,
+      "horizontalOverflow": false,
+      "externalRequests": 0,
+      "checks": [
+        "Suíte ocupada sem solicitação explícita não oferece Limpeza.",
+        "Arrumação da recepção precede Limpeza com check-in mais próximo.",
+        "Tipo, ícone, orientação e ação específica aparecem antes do aceite.",
+        "Arrumação pelo QR mantém janela de aceite e horário.",
+        "Aceite faz uma única gravação simulada e não inicia o atendimento."
+      ]
+    }
+  },
+  "productionSourceVerification": {
+    "readOnly": true,
+    "pmsGetRequests": 2,
+    "pmsWrites": 0,
+    "activeList": { "pages": 1, "records": 54, "currentStays": 2, "historicalStays": 52 },
+    "checkoutProof": { "pagesRead": 1, "recordsRead": 100, "historicalStaysPositivelySuperseded": 52 },
+    "offlineProjection": { "rooms": 26, "occupied": 2, "vacant": 24 },
+    "retainedData": "Somente estrutura, estados, unidades e datas sanitizados. Nenhuma identidade ou identificador de reserva salvo."
+  },
+  "safety": [
+    "Bloqueios transacionais em solicitação, atribuição, aceite e início.",
+    "Snapshot completo, fonte e vínculo da unidade conferidos; validade máxima de 90 segundos.",
+    "Dados indisponíveis ou vencidos impedem novos inícios de Limpeza.",
+    "Registros pendentes bloqueados permanecem registrados sem prender o foco da pessoa.",
+    "Execuções iniciadas, duração, fotos e responsáveis preservados.",
+    "Somente a conclusão de Limpeza marca o PMS como limpo.",
+    "Chaves existentes preservadas; sem mensagens reais de teste."
+  ]
+}

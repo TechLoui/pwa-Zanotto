@@ -21,6 +21,7 @@ test('outbox Artax recupera falhas sem duplicar limpezas', { skip: !emulatorRead
       return send(200, { total_pages: 1, data: { 1: { room_name: 'Suíte', units: remote.units } } });
     }
     if (req.method === 'GET' && path === '/bookings') {
+      if (url.searchParams.get('status') === '3') return send(200, { current_page: Number(url.searchParams.get('page') || 1), total_pages: 0, total_bookings: 0, bookings: [] });
       if (remote.bookingsBarrier) await remote.bookingsBarrier();
       return send(200, { total_pages: 1, bookings: remote.bookings.map(booking => ({ booking_id: booking.booking_id })) });
     }

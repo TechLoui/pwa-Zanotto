@@ -2,6 +2,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 
 export const OPERATION_COLLECTIONS = Object.freeze(['quartos', 'limpezas', 'demandas', 'pedidos_quarto', 'proximos_checkins']);
+// Internal config observation maps to the existing public quartos invalidation.
+export const OPERATION_WATCHES = Object.freeze([...OPERATION_COLLECTIONS, 'ocupacao_atual']);
 const sharedWork = ['status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'solicitadoEm', 'atribuidaEm', 'iniciadoEm',
   'conclusaoLiberadaEm', 'tempoMinimoMinAplicado', 'pedidoCancelamento'];
 const fields = Object.freeze({
@@ -12,6 +14,7 @@ const fields = Object.freeze({
   pedidos_quarto: [...sharedWork, 'quartoId', 'quartoNumero', 'agendadoPara', 'expiraEm', 'aceitoEm', 'limpezaId', 'observacao'],
   // atualizadoEm establishes the 24-hour validity of the arrival map; attempt/read timestamps do not.
   proximos_checkins: ['completa', 'inicio', 'fim', 'quartos', 'atualizadoEm'],
+  ocupacao_atual: ['completa', 'dia', 'quartos', 'unidades'],
 });
 const validTenant = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 function canonical(value) {
@@ -31,7 +34,7 @@ function meaningfulDocument(collection, doc) {
   return result;
 }
 export function operationSnapshotFingerprint(collection, snapshot) {
-  if (!OPERATION_COLLECTIONS.includes(collection)) throw new TypeError('Coleção de operação inválida');
+  if (!OPERATION_WATCHES.includes(collection)) throw new TypeError('Coleção de operação inválida');
   const documents = Array.isArray(snapshot?.docs) ? snapshot.docs : snapshot?.exists ? [snapshot] : [];
   const picked = documents.map(doc => meaningfulDocument(collection, doc)).sort((left, right) => left.id.localeCompare(right.id));
   return createHash('sha256').update(JSON.stringify(picked)).digest('hex');
@@ -105,18 +108,18 @@ export function createOperationEventHub({ watch, now = Date.now, setTimer = setT
     entry.fingerprints.set(collection, fingerprint);
     if (prior !== undefined && prior !== fingerprint) {
       entry.revision = revision();
-      entry.changed.add(collection);
+      entry.changed.add(collection === 'ocupacao_atual' ? 'quartos' : collection);
       if (collection === 'proximos_checkins') entry.changed.add('quartos');
       if (entry.ready && entry.subscribers.size && entry.debounceTimer === null) entry.debounceTimer = later(() => flush(entry), debounceMs);
     }
-    if (!entry.ready && entry.fingerprints.size === OPERATION_COLLECTIONS.length) {
+    if (!entry.ready && entry.fingerprints.size === OPERATION_WATCHES.length) {
       entry.ready = true;
       entry.changed.clear(); // The ready barrier causes the initial authoritative reload.
       for (const subscriber of [...entry.subscribers]) readySubscriber(entry, subscriber);
     }
   }
   function startWatchers(entry) {
-    for (const collection of OPERATION_COLLECTIONS) {
+    for (const collection of OPERATION_WATCHES) {
       if (entry.closed) break;
       try {
         const stop = watch(entry.tenant, collection, { onSnapshot: value => snapshot(entry, collection, value), onError: () => fail(entry) });
@@ -175,7 +178,7 @@ function watchFirestore(tenant, collection, { onSnapshot, onError }) {
   import('../config/firebase.js').then(({ tenantCollection }) => {
     if (!active) return;
     let query;
-    if (collection === 'proximos_checkins') query = tenantCollection(tenant, 'config').doc('proximos_checkins');
+    if (collection === 'proximos_checkins' || collection === 'ocupacao_atual') query = tenantCollection(tenant, 'config').doc(collection);
     else {
       query = tenantCollection(tenant, collection);
       if (collection === 'limpezas' || collection === 'demandas') query = query.where('status', 'in', ['pendente', 'em_andamento']);

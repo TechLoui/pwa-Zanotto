@@ -27,3 +27,9 @@ test('stop and resume during one pending scan share the same in-flight work',asy
   f.controller.start('house');await flush();f.controller.stop('house');f.controller.start('house');await flush();assert.equal(calls,1);
   release();await flush();assert.equal(f.state.timers.size,1);f.controller.close();
 });
+
+test('shared occupancy refresh runs without panels and one failure cannot stop other readers',async()=>{
+  const calls=[],f=fixture({refreshOccupancy:async id=>{calls.push(id);throw Error('fixture only');}});
+  f.controller.start('house');await flush();assert.deepEqual(calls,['house']);assert.deepEqual(f.state.status,['house']);assert.equal(f.state.errors,1);
+  await f.tick();assert.deepEqual(calls,['house','house']);assert.equal(f.state.errors,2);f.controller.close();
+});

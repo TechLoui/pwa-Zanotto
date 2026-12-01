@@ -36,7 +36,11 @@ test('dirty waiting metadata persists through the room lifecycle', { timeout: 90
     assert.equal((await empresa.collection('quartos').doc('checkout').get()).data().esperaLimpeza, null);
     assert.equal((await map('checkout')).esperaLimpeza.aguardando, false);
     const next = await jobs.solicitar(empresaId, { quartoId: 'checkout', origem: 'manual' }); assert.notEqual(next.limpeza.id, cleaning.id); assert.ok(Date.parse((await map('checkout')).esperaLimpeza.desde) > Date.parse(since));
-    await jobs.cancelar(empresaId, next.limpeza.id, manager); assert.equal((await empresa.collection('quartos').doc('checkout').get()).data().esperaLimpeza, null); assert.ok(old.has('checkout'));
+    const beforeCancel = (await empresa.collection('quartos').doc('checkout').get()).data().esperaLimpeza;
+    await jobs.cancelar(empresaId, next.limpeza.id, manager);
+    const cancelledRoom = (await empresa.collection('quartos').doc('checkout').get()).data();
+    assert.equal(cancelledRoom.statusLimpeza, 'sujo'); assert.equal(cancelledRoom.limpezaAtivaId, null);
+    assert.deepEqual(cancelledRoom.esperaLimpeza, beforeCancel, 'cancellation preserves this dirty waiting cycle without restarting it'); assert.ok(old.has('checkout'));
   });
   await t.test('legacy unknown stays unknown after claiming; a fresh observation is labeled detection', async () => {
     await room('legacy', { criadoEm: new Date(since), sincronizadoEm: new Date() }); assert.equal((await map('legacy')).esperaLimpeza.desde, null);

@@ -31,6 +31,7 @@ const { prepararPedidoQuarto, iniciarPedidoQuarto, liberarPendentesDaCamareira }
 const { iniciar: iniciarDemanda } = await import('../src/services/demandas.service.js');
 const { prepararFimExecucao } = await import('../src/services/execucaoAtiva.service.js');
 const { sincronizarDoArtax } = await import('../src/services/quartos.service.js');
+const { marcarQuartoLivreFixture } = await import('./helpers/ocupacaoFixture.js');
 
 test('trabalho selecionado persiste e uma camareira executa somente um serviço por vez', { timeout: 120_000 }, async t => {
   const tenants = [], users = [];
@@ -63,11 +64,13 @@ test('trabalho selecionado persiste e uma camareira executa somente um serviço 
     await empresa.set({ nome: 'Execution fixture', ativo: true });
     await empresa.collection('areas').doc('deck').set({ nome: 'Deck', ativo: true, tempoMinimoMin: 5 });
     await empresa.collection('servicos').doc('limpeza').set({ nome: 'Limpeza', ativo: true, valorPadrao: 10, tempoMinimoMin: 5 });
+    await empresa.collection('servicos').doc('arrumacao').set({ nome: 'Arrumação', ativo: true, valorPadrao: 10, tempoMinimoMin: 5 });
     await empresa.collection('config').doc('operacao').set({ minFotosConclusao: 1 });
     const [maid, other, manager] = await Promise.all([actor(empresa.id, 'Ana'), actor(empresa.id, 'Bia'), actor(empresa.id, 'Gestor', 'gestor')]);
-    const room = async (id, fields = {}) => empresa.collection('quartos').doc(id).set({
-      numero: id, tipo: 'Suite', ativo: true, statusLimpeza: 'sujo', limpezaAtivaId: null, artaxId: null, ...fields,
-    });
+    const room = async (id, fields = {}) => {
+      await empresa.collection('quartos').doc(id).set({ numero: id, tipo: 'Suite', ativo: true, statusLimpeza: 'sujo', limpezaAtivaId: null, artaxId: null, ...fields });
+      if (fields.artaxId != null) await marcarQuartoLivreFixture(empresa, id, fields.artaxId);
+    };
     const demand = async (id, uid = maid.uid, fields = {}) => {
       const ref = empresa.collection('demandas').doc(id);
       await ref.set({ areaId: 'deck', areaNome: 'Deck', titulo: id, descricao: 'Organizar', camareiraId: uid,
@@ -201,7 +204,7 @@ test('trabalho selecionado persiste e uma camareira executa somente um serviço 
     const f = await fixture();
     await f.room('guest-room', { statusLimpeza: 'limpo', artaxId: '501' });
     const pedido = f.empresa.collection('pedidos_quarto').doc('prepared');
-    await pedido.set({ quartoId: 'guest-room', status: 'aceito', camareiraId: f.maid.uid, servicoId: 'limpeza', servicoNome: 'Limpeza',
+    await pedido.set({ quartoId: 'guest-room', status: 'aceito', camareiraId: f.maid.uid, servicoId: 'arrumacao', servicoNome: 'Arrumação',
       valorAplicado: 10, solicitadoEm: new Date(), agendadoPara: new Date(Date.now() + 60_000), expiraEm: new Date(Date.now() + 3600_000) });
     await assert.rejects(prepararPedidoQuarto(f.empresa.id, pedido.id, f.maid), error => error.status === 400);
     assert.equal((await f.guard.get()).exists, false, 'upcoming scheduled work does not select focus');

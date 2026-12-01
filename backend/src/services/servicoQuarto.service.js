@@ -9,6 +9,8 @@ import { prepararPedidoQuarto, iniciarPedidoQuarto, buscar as buscarLimpeza, can
 import { configAtual, validarConfig, validarId, validarAgendamento, normalizarIdentificador, PEDIDO_STATUS as S, ATIVOS, FUSO } from './servicoQuarto.validation.js';
 import { exigirPermissaoOperacional } from './tiposFuncionario.service.js';
 import { exigirAbaGestao } from './operationalManagement.service.js';
+import { servicoAlteraGovernanca } from './artax/reconciliation.js';
+import { exigirServicoDuranteHospedagem } from './limpezaOcupacao.js';
 
 const hash = value => createHash('sha256').update(String(value)).digest('hex');
 const toMillis = value => value?.toMillis?.() ?? (value ? new Date(value).getTime() : NaN);
@@ -99,7 +101,9 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
     await sessions(info.empresaId).doc(hash(sessao)).create({ quartoId: info.quarto.id, qrHash: hash(token), hospedagemId: hospedagem.hospedagemId,
       ocupacaoVersao: hospedagem.ocupacaoVersao, checkoutEm: new Date(toMillis(hospedagem.checkoutEm)), modo: info.config.identificacaoModo,
       expiraEm, criadoEm: FieldValue.serverTimestamp() });
-    return { sessao, expiraEm: expiraEm.toISOString(), limiteAgendamentoEm: new Date(toMillis(hospedagem.checkoutEm)).toISOString(), servicos: await listarServicos(info.empresaId, { publico: true }), agenda: info.config.agenda,
+    const servicos = (await listarServicos(info.empresaId, { publico: true }))
+      .filter(servico => info.quarto.artaxId == null || !servicoAlteraGovernanca({ servicoId: servico.id }));
+    return { sessao, expiraEm: expiraEm.toISOString(), limiteAgendamentoEm: new Date(toMillis(hospedagem.checkoutEm)).toISOString(), servicos, agenda: info.config.agenda,
       fuso: FUSO, pedidos: await listarPublico(token, `Bearer ${sessao}`) };
   }
   async function solicitarPublico(token, bearer, body) {
@@ -132,6 +136,7 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
       if (active.length >= 3) throw conflict('Já existem solicitações em aberto para este quarto. Aguarde o atendimento.');
       if (active.some(doc => toMillis(doc.data().agendadoPara) === agendadoPara.getTime())) throw conflict('Já existe um serviço agendado para este horário');
       const servico = await resolverSnapshot(info.empresaId, body.servicoId, room.data(), tx, { exigirLiberadoHospede: true });
+      exigirServicoDuranteHospedagem(room.data(), servico);
       for (const old of previousStay) tx.update(old.ref, { status: S.EXPIRADO, expiradoEm: FieldValue.serverTimestamp(),
         proximoLembreteEm: null, proximaExpiracaoEm: null, filaAgendadoPara: null, filaCamareiraId: null, lembreteStatus: old.data().lembreteStatus === 'enviado' ? 'enviado' : 'cancelado' });
       tx.create(pedidoRef, { quartoId: info.quarto.id, quartoNumero: room.data().numero, ...servico,
@@ -177,8 +182,14 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
     ]);
     const docs = [...new Map([...pending.docs, ...assigned.docs].map(doc => [doc.id, doc])).values()];
     const parcial = pending.size > 200 || assigned.size > 200 || docs.length > 200;
-    return { itens: docs.filter(doc => toMillis(doc.data().expiraEm) > now()
-      && ((doc.data().status === S.AGUARDANDO && toMillis(doc.data().agendadoPara) - config.aceiteAntecedenciaMin * 60_000 <= now()) || (doc.data().status === S.ACEITO && doc.data().camareiraId === user.uid)))
+    const candidates = docs.filter(doc => toMillis(doc.data().expiraEm) > now()
+      && ((doc.data().status === S.AGUARDANDO && toMillis(doc.data().agendadoPara) - config.aceiteAntecedenciaMin * 60_000 <= now()) || (doc.data().status === S.ACEITO && doc.data().camareiraId === user.uid)));
+    const cleaningRooms = [...new Set(candidates.filter(doc => servicoAlteraGovernanca(doc.data())).map(doc => doc.data().quartoId))];
+    const rooms = cleaningRooms.length ? await db.getAll(...cleaningRooms.map(id => tenantCollection(empresaId, 'quartos').doc(id))) : [];
+    const localCleaningRooms = new Set(rooms.filter(doc => doc.exists && doc.data().artaxId == null).map(doc => doc.id));
+    // Legacy guest Limpeza requests remain in management/history, but must not
+    // offer a room-entry action during a validated stay. Arrumação stays scheduled.
+    return { itens: candidates.filter(doc => !servicoAlteraGovernanca(doc.data()) || localCleaningRooms.has(doc.data().quartoId))
       .sort((a, b) => toMillis(a.data().agendadoPara) - toMillis(b.data().agendadoPara)).slice(0, 200).map(doc => decorate(doc, user, disponivel, config)), parcial, limite: 200 };
   }
   async function aceitar(empresaId, id, user) {
@@ -196,6 +207,7 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
       const room = await tenantCollection(empresaId, 'quartos').doc(candidate.quartoId).get();
       if (!room.exists || room.data().ativo === false) throw notFound('Quarto indisponível');
       await vinculo({ empresaId, quarto: { id: room.id, ...room.data() } }, candidate);
+      exigirServicoDuranteHospedagem(room.data(), candidate);
     }
     await db.runTransaction(async tx => {
       const [doc, disponivel, config] = await Promise.all([tx.get(ref), disponibilidade(empresaId, user, tx), tx.get(configRef(empresaId))]);
@@ -206,6 +218,9 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
       if (p.hospedagemId !== candidate.hospedagemId || p.ocupacaoVersao !== candidate.ocupacaoVersao) throw conflict('A hospedagem deste pedido foi alterada');
       if (!Number.isFinite(toMillis(p.agendadoPara)) || toMillis(p.agendadoPara) - configAtual(config.data()).aceiteAntecedenciaMin * 60_000 > now()) throw badRequest('Este pedido ainda não foi liberado para aceite');
       if (!disponivel) throw forbidden('Camareira indisponível');
+      const room = await tx.get(tenantCollection(empresaId, 'quartos').doc(p.quartoId));
+      if (!room.exists || room.data().ativo === false) throw notFound('Quarto indisponível');
+      exigirServicoDuranteHospedagem(room.data(), p);
       const profile = await tx.get(db.collection('usuarios').doc(user.uid));
       const lead = configAtual(config.data()).lembreteAntecedenciaMin;
       tx.update(ref, { status: S.ACEITO, camareiraId: user.uid, camareiraNome: profile.data().nome,
@@ -228,6 +243,7 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
     const quarto = await tenantCollection(empresaId, 'quartos').doc(p.quartoId).get();
     if (!quarto.exists) throw notFound('Quarto indisponível');
     await vinculo({ empresaId, quarto: { id: quarto.id, ...quarto.data() } }, p);
+    exigirServicoDuranteHospedagem(quarto.data(), p);
     return doc;
   }
   async function preparar(empresaId, id, user) {

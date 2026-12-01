@@ -12,6 +12,7 @@ test('only completed canonical Limpeza changes the PMS room to clean', { skip: !
     const chunks = []; for await (const chunk of req) chunks.push(chunk);
     const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null;
     const path = new URL(req.url, 'http://fixture').pathname.replace('/pms-api/v1', ''); remote.calls.push({ method: req.method, path });
+    if (req.method === 'GET' && path === '/bookings') { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ current_page: 1, total_pages: 0, total_bookings: 0, bookings: [] })); return; }
     if (req.method === 'PATCH' && path === '/housekeeping/units/status') for (const unit of body.units) remote.units.set(String(unit.unit_id), unit.status);
     else if (req.method === 'PUT' && /^\/housekeeping\/\d+$/.test(path)) remote.units.set(path.split('/').at(-1), 'clean');
     else if (!(req.method === 'POST' && path === '/housekeeping')) { res.writeHead(404, { 'Content-Type': 'application/json' }); res.end('{"error":"Unexpected fake PMS request"}'); return; }
@@ -27,6 +28,7 @@ test('only completed canonical Limpeza changes the PMS room to clean', { skip: !
   globalThis.fetch = (url, ...args) => { const value = new URL(typeof url === 'string' || url instanceof URL ? url : url.url); assert(['localhost', '127.0.0.1', '[::1]'].includes(value.hostname), 'Real transports forbidden'); return originalFetch(url, ...args); };
   const { db, FieldValue } = await import('../src/config/firebase.js'), service = await import('../src/services/limpezas.service.js');
   const integration = await import('../src/services/integracao.service.js');
+  const { marcarQuartoLivreFixture } = await import('./helpers/ocupacaoFixture.js');
   const company = db.collection('empresas').doc('service-policy-' + randomUUID()), collection = name => company.collection(name);
   const maid = { uid: 'policy-maid-' + randomUUID(), role: 'camareira', empresaId: company.id }, manager = { uid: 'policy-manager', role: 'gestor', empresaId: company.id };
   t.after(async () => { globalThis.fetch = originalFetch; server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); await db.recursiveDelete(company); await db.collection('usuarios').doc(maid.uid).delete(); });
@@ -35,7 +37,7 @@ test('only completed canonical Limpeza changes the PMS room to clean', { skip: !
   await collection('config').doc('operacao').set({ minFotosConclusao: 1 });
   for (const [id, amount] of [['limpeza', 6], ['arrumacao', 3], ['custom', 9]]) await collection('servicos').doc(id).set({ nome: id === 'custom' ? 'Limpeza' : id, ativo: true, valorPadrao: amount, tempoMinimoMin: 5 });
   let number = 501;
-  async function room(status = 'clean') { const id = String(number++), ref = collection('quartos').doc(id); remote.units.set(id, status); await ref.set({ numero: id, tipo: 'Suite', ativo: true, artaxId: id, statusArtax: status, statusLimpeza: status === 'clean' ? 'limpo' : 'sujo', limpezaAtivaId: null, limpezaRevisao: 0 }); return ref; }
+  async function room(status = 'clean') { const id = String(number++), ref = collection('quartos').doc(id); remote.units.set(id, status); await ref.set({ numero: id, tipo: 'Suite', ativo: true, artaxId: id, statusArtax: status, statusLimpeza: status === 'clean' ? 'limpo' : 'sujo', limpezaAtivaId: null, limpezaRevisao: 0 }); await marcarQuartoLivreFixture(company, id, id); return ref; }
   async function readyToFinish(job) { const start = Date.now() - 6 * 60000; await collection('limpezas').doc(job.id).update({ iniciadoEm: new Date(start), conclusaoLiberadaEm: new Date(start + 5 * 60000), fotos: [{ id: 'fixture-photo' }] }); }
   async function manual(ref, servicoId) { return (await service.solicitar(company.id, { quartoId: ref.id, origem: 'manual', servicoId, camareiraId: maid.uid, solicitadoPor: manager.uid, gestaoOperacionalPor: manager })).limpeza; }
   await t.test('Arrumação preserves remote state on request/start/finish and retains price, minimum and photo rules', async () => {

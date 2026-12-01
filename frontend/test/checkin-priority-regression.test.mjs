@@ -11,7 +11,7 @@ const { employeeTaskEntries } = await import('data:text/javascript;base64,' + Bu
 const now = Date.parse('2026-12-01T12:00:00Z');
 const usuarioId = 'maid-review', policy = { quartos: true, servicoQuarto: true };
 const arrival = data => ({ data, precisao: 'dia', origem: 'artax', atualizadoEm: new Date(now).toISOString() });
-const room = (id, numero, day, extra = {}) => ({ id, numero, statusLimpeza: 'sujo', ...(day ? { proximoCheckin: arrival(day) } : {}), ...extra });
+const room = (id, numero, day, extra = {}) => ({ id, numero, statusLimpeza: 'sujo', ocupacao: { aplicavel: false, estado: 'indisponivel' }, ...(day ? { proximoCheckin: arrival(day) } : {}), ...extra });
 const permutations = records => records.length < 2 ? [records] : records.flatMap((record, index) => permutations(records.filter((_, i) => i !== index)).map(rest => [record, ...rest]));
 
 test('room check-in priority remains a total stable order across input permutations and personal tasks', () => {
@@ -23,7 +23,7 @@ test('room check-in priority remains a total stable order across input permutati
   ];
   const before = structuredClone(rooms);
   const demands = [{ id: 'area', status: 'pendente', camareiraId: usuarioId, tipo: 'area', areaNome: 'Recepção' }];
-  const requests = [{ id: 'guest', status: 'aguardando_aceite', podeAceitar: true }];
+  const requests = [{ id: 'guest', servicoId: 'arrumacao', status: 'aguardando_aceite', podeAceitar: true }];
   for (const records of permutations(rooms)) {
     const entries = employeeTaskEntries({ rooms: records, demands, requests, usuarioId, policy, now });
     assert.deepEqual(entries.map(entry => entry.id), ['guest', 'today-shared', 'tomorrow-owned', 'unknown-owned', 'area', 'unknown-shared']);
@@ -31,8 +31,8 @@ test('room check-in priority remains a total stable order across input permutati
   assert.deepEqual(rooms, before);
 });
 
-test('a pending tidy request without a dirty/waiting flag still has its confirmed arrival priority', () => {
-  const pending = room('tidy', '25', '2026-12-01', { statusLimpeza: 'limpo', esperaLimpeza: { aguardando: false }, limpezaAtiva: { id: 'tidy-job', status: 'pendente', camareiraId: usuarioId, servicoNome: 'Arrumação' } });
+test('a pending tidy request without a dirty/waiting flag precedes cleaning independently of arrival', () => {
+  const pending = room('tidy', '25', null, { statusLimpeza: 'limpo', esperaLimpeza: { aguardando: false }, limpezaAtiva: { id: 'tidy-job', status: 'pendente', camareiraId: usuarioId, servicoId: 'arrumacao', servicoNome: 'Arrumação' } });
   const tomorrow = room('checkout', '02', '2026-12-02', { esperaLimpeza: { aguardando: true, desde: '2026-11-30T03:00:00Z' } });
   const entries = employeeTaskEntries({ rooms: [tomorrow, pending], usuarioId, policy, now });
   assert.deepEqual(entries.map(entry => entry.id), ['tidy', 'checkout']);
@@ -58,7 +58,7 @@ test('expired arrival metadata supplies no false priority and administrative roo
 
 test('own running service and guest records remain present and deduplicated after priority sorting', () => {
   const own = { id: 'running', quartoId: 'own-room', camareiraId: usuarioId, status: 'em_andamento', servicoNome: 'Limpeza' };
-  const entries = employeeTaskEntries({ usuarioId, policy, now, jobs: [own], rooms: [room('own-room', '08', '2026-12-01', { statusLimpeza: 'em_limpeza', limpezaAtiva: own }), room('available', '23', '2026-12-01'), room('guest-room', '25', '2026-12-01')], requests: [{ id: 'guest', quartoId: 'guest-room', status: 'aceito', camareiraId: usuarioId }] });
+  const entries = employeeTaskEntries({ usuarioId, policy, now, jobs: [own], rooms: [room('own-room', '08', '2026-12-01', { statusLimpeza: 'em_limpeza', limpezaAtiva: own }), room('available', '23', '2026-12-01'), room('guest-room', '25', '2026-12-01')], requests: [{ id: 'guest', quartoId: 'guest-room', servicoId: 'arrumacao', status: 'aceito', camareiraId: usuarioId }] });
   assert.equal(entries[0].id, 'guest');
   assert.equal(entries.filter(entry => entry.record?.id === own.id).length, 1);
   assert.equal(entries.find(entry => entry.record?.id === own.id).record.status, 'em_andamento');

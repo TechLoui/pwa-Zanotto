@@ -1,10 +1,10 @@
 /** A shared poller is active for a configured property, independently of devices. */
-export function createOperationSync({refreshStatus,refreshArrivals,intervalMs=30000,
+export function createOperationSync({refreshStatus,refreshArrivals,refreshOccupancy=async()=>{},intervalMs=30000,
   setTimer=setTimeout,clearTimer=clearTimeout,onError=()=>{}}) {
   const entries=new Map();
   async function tick(empresaId,entry){
     if(!entry.active||entry.pending)return;
-    entry.pending=Promise.allSettled([Promise.resolve().then(()=>refreshStatus(empresaId)),Promise.resolve().then(()=>refreshArrivals(empresaId))]);
+    entry.pending=Promise.allSettled([Promise.resolve().then(()=>refreshStatus(empresaId)),Promise.resolve().then(()=>refreshArrivals(empresaId)),Promise.resolve().then(()=>refreshOccupancy(empresaId))]);
     try{const results=await entry.pending;for(const result of results)if(result.status==='rejected')onError();}
     finally{
       entry.pending=null;

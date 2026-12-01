@@ -1,6 +1,9 @@
 /** One execution per maid, shared by room cleanings and additional-area work. */
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { HttpError } from '../utils/httpError.js';
+import { servicoAlteraGovernanca } from './artax/reconciliation.js';
+import { avaliarLimpezaOcupacao } from './limpezaOcupacao.js';
+import { ocupacaoFonteValida } from './ocupacaoArtax.service.js';
 
 const colecoes = { limpeza: 'limpezas', demanda: 'demandas' };
 const guardaRef = (empresaId, uid) => tenantCollection(empresaId, 'execucoes_camareiras').doc(uid);
@@ -11,7 +14,21 @@ async function lerTrabalhos(tx, empresaId, uid, status = ['em_andamento']) {
     tipo, snapshot: await tx.get(tenantCollection(empresaId, colecao)
       .where('camareiraId', '==', uid).where('status', 'in', status)),
   })));
-  return snapshots.flatMap(({ tipo, snapshot }) => snapshot.docs.map(doc => ({ tipo, id: doc.id, dados: doc.data() })))
+  let trabalhos = snapshots.flatMap(({ tipo, snapshot }) => snapshot.docs.map(doc => ({ tipo, id: doc.id, dados: doc.data() })));
+  const pendentes = trabalhos.filter(item => item.tipo === 'limpeza' && item.dados.status === 'pendente' && servicoAlteraGovernanca(item.dados));
+  if (pendentes.length) {
+    const ids = [...new Set(pendentes.map(item => item.dados.quartoId).filter(Boolean))];
+    const [occupancy, company, source, ...rooms] = await tx.getAll(tenantCollection(empresaId, 'config').doc('ocupacao_atual'),
+      db.collection('empresas').doc(empresaId), tenantCollection(empresaId, 'integracoes').doc('artax'),
+      ...ids.map(id => tenantCollection(empresaId, 'quartos').doc(id)));
+    const proof = ocupacaoFonteValida(occupancy.data(), company.data(), source.data()) ? occupancy.data() : null;
+    const byId = new Map(rooms.map(doc => [doc.id, doc.exists ? { id: doc.id, ...doc.data() } : null]));
+    // Keep the persisted assignment and focus untouched. A blocked pending
+    // cleaning must not trap the worker on a screen she cannot start.
+    trabalhos = trabalhos.filter(item => !pendentes.includes(item)
+      || Boolean(byId.get(item.dados.quartoId) && avaliarLimpezaOcupacao(byId.get(item.dados.quartoId), item.dados, proof).permitida));
+  }
+  return trabalhos
     .sort((a, b) => (a.dados.iniciadoEm?.toMillis?.() || a.dados.solicitadoEm?.toMillis?.() || 0) - (b.dados.iniciadoEm?.toMillis?.() || b.dados.solicitadoEm?.toMillis?.() || 0)
       || a.tipo.localeCompare(b.tipo) || a.id.localeCompare(b.id));
 }

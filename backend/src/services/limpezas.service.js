@@ -33,6 +33,8 @@ import { abrirEspera, preservarEspera, confirmarCheckoutEspera } from './esperaL
 import { exigirPermissaoOperacional, anexarTipos } from './tiposFuncionario.service.js';
 import { exigirGestaoOperacional, exigirAbaGestao } from './operationalManagement.service.js';
 import { validarSolicitacaoDirecionada } from './solicitacoes.validation.js';
+import { refreshSharedOccupancy, ocupacaoFonteValida } from './ocupacaoArtax.service.js';
+import { limpezaExigeQuartoLivre, exigirLimpezaLivre } from './limpezaOcupacao.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -46,6 +48,20 @@ const OBS_ORIGEM = { checkout: 'Check-out', hospede: 'Solicitado pelo hóspede (
 const limpezas = (empresaId) => tenantCollection(empresaId, 'limpezas');
 const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
 const queueArtaxRoom = createRoomQueue();
+
+async function atualizarOcupacaoDaLimpeza(empresaId, quartoId, servico, quartoObservado) {
+  if (!servicoAlteraGovernanca(servico)) return;
+  const quarto = quartoObservado || (await quartos(empresaId).doc(quartoId).get()).data();
+  if (limpezaExigeQuartoLivre(quarto, servico)) await refreshSharedOccupancy(empresaId);
+}
+
+async function exigirOcupacaoLivre(tx, empresaId, quarto, servico) {
+  if (!limpezaExigeQuartoLivre(quarto, servico)) return;
+  const [snapshot, empresa, source] = await tx.getAll(tenantCollection(empresaId, 'config').doc('ocupacao_atual'),
+    db.collection('empresas').doc(empresaId), tenantCollection(empresaId, 'integracoes').doc('artax'));
+  const proof = ocupacaoFonteValida(snapshot.data(), empresa.data(), source.data()) ? snapshot.data() : null;
+  exigirLimpezaLivre(quarto, servico, proof);
+}
 
 /** Preview the current rule for pending work; only iniciar() freezes its duration. */
 async function comTempoPrevisto(empresaId, itens) {
@@ -164,6 +180,14 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
   if (camareiraId && origem !== 'manual') throw badRequest('O direcionamento deve ser feito pela gestão');
   const quartoRef = quartos(empresaId).doc(quartoId);
   const novaRef = chaveUnica ? limpezas(empresaId).doc(chaveUnica) : limpezas(empresaId).doc();
+  const observedRoom = await quartoRef.get(), observed = observedRoom.data();
+  // Discarded remote revisions and automatic duplicate work need no new PMS
+  // read. Every creation is still checked against current proof in the tx.
+  const staleRemote = origem === 'artax' && (revisaoObservada === undefined
+    || (observed?.limpezaRevisao || 0) !== revisaoObservada || observed?.artaxPendenteLimpezaId);
+  if (observedRoom.exists && !staleRemote && (origem === 'manual' || !observed.limpezaAtivaId)) {
+    await atualizarOcupacaoDaLimpeza(empresaId, quartoId, { servicoId }, observed);
+  }
 
   const resultado = await db.runTransaction(async (tx) => {
     if (gestaoOperacionalPor) {
@@ -177,6 +201,14 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
 
     if (existente?.exists) return { id: existente.id, criada: false, quarto };
     if (quarto.limpezaAtivaId) {
+      if (origem === 'manual') {
+        const activeDoc = await tx.get(limpezas(empresaId).doc(quarto.limpezaAtivaId));
+        const active = activeDoc.data();
+        if (activeDoc.exists && servicoId && (active.servicoId || 'limpeza') !== servicoId) throw new HttpError(409,
+          `Este quarto já tem uma solicitação de ${active.servicoNome || ((active.servicoId || 'limpeza') === 'limpeza' ? 'Limpeza' : 'outro serviço')}. A gestão precisa revisar o serviço existente antes de abrir outro.`,
+          { codigo: 'SERVICO_QUARTO_JA_SOLICITADO', limpezaId: activeDoc.id, servicoId: active.servicoId || 'limpeza' });
+        if (activeDoc.exists && active.status === STATUS.PENDENTE) await exigirOcupacaoLivre(tx, empresaId, quarto, active);
+      }
       if (origem === 'checkout' && quarto.statusLimpeza === STATUS_APP.SUJO) {
         const activeRef = limpezas(empresaId).doc(quarto.limpezaAtivaId), activeDoc = await tx.get(activeRef), active = activeDoc.data();
         if (activeDoc.exists && active.quartoId === quartoId && active.status === STATUS.PENDENTE
@@ -199,6 +231,7 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       // Uma alteração no catálogo não pode interromper check-outs automáticos.
       permitirInativo: !servicoId && ['checkout', 'artax'].includes(origem),
     });
+    await exigirOcupacaoLivre(tx, empresaId, quarto, servico);
     const gravarFila = await prepararEntradaFila(tx, empresaId, camareira?.uid, { tipo: 'limpeza', id: novaRef.id });
     const governanca = servicoAlteraGovernanca(servico), anterior = capturarEstadoAnteriorServico(quarto);
     const statusPreservado = estadoQuartoPreservado(quarto, anterior);
@@ -275,15 +308,24 @@ export async function assumir(empresaId, quartoId, user) {
   if (user.role !== ROLES.CAMAREIRA) throw forbidden('Somente camareiras podem assumir demandas');
   if (typeof quartoId !== 'string' || !quartoId || quartoId.length > 128 || quartoId.includes('/') || ['.', '..'].includes(quartoId)) throw badRequest('Quarto inválido');
   const quartoRef = quartos(empresaId).doc(quartoId), novaRef = limpezas(empresaId).doc();
+  // The shared source is refreshed outside the transaction; the proof is read
+  // again inside it so no stale client can claim an occupied suite.
+  const before = await quartoRef.get();
+  const active = before.data()?.limpezaAtivaId
+    ? await limpezas(empresaId).doc(before.data().limpezaAtivaId).get() : null;
+  if (active?.data()?.status !== STATUS.EM_ANDAMENTO) {
+    await atualizarOcupacaoDaLimpeza(empresaId, quartoId, active?.data(), before.data());
+  }
   const result = await db.runTransaction(async tx => {
     const [quartoDoc, profile] = await Promise.all([tx.get(quartoRef), tx.get(db.collection('usuarios').doc(user.uid))]);
     const camareira = profile.data();
     if (!profile.exists || camareira.empresaId !== empresaId || camareira.role !== ROLES.CAMAREIRA || camareira.ativo === false) throw forbidden('Camareira indisponível');
     if (!quartoDoc.exists || quartoDoc.data().ativo === false) throw notFound('Quarto indisponível');
-    const quarto = quartoDoc.data();
+    const quarto = { id: quartoDoc.id, ...quartoDoc.data() };
     if (quarto.limpezaAtivaId) {
       const ref = limpezas(empresaId).doc(quarto.limpezaAtivaId), doc = await tx.get(ref), atual = doc.data();
       if (!doc.exists || atual.quartoId !== quartoId || ![STATUS.PENDENTE, STATUS.EM_ANDAMENTO].includes(atual.status)) throw new HttpError(409, 'A demanda deste quarto foi alterada. Atualize o mapa.');
+      if (atual.status === STATUS.PENDENTE) await exigirOcupacaoLivre(tx, empresaId, quarto, atual);
       if (atual.camareiraId === user.uid) {
         const gravarFoco = await prepararFocoTrabalho(tx, empresaId, user.uid, { tipo: 'limpeza', id: ref.id, status: atual.status });
         gravarFoco();
@@ -299,6 +341,7 @@ export async function assumir(empresaId, quartoId, user) {
     await exigirPermissaoOperacional(empresaId, user.uid, 'quartos', { tx });
     if (quarto.statusLimpeza !== STATUS_APP.SUJO) throw badRequest('Este quarto não tem demanda de limpeza disponível');
     const servico = await resolverSnapshot(empresaId, 'limpeza', quarto, tx, { permitirInativo: true });
+    await exigirOcupacaoLivre(tx, empresaId, quarto, servico);
     const gravarFoco = await prepararFocoTrabalho(tx, empresaId, user.uid, { tipo: 'limpeza', id: novaRef.id, status: STATUS.PENDENTE });
     const esperaLimpeza = preservarEspera(quarto);
     tx.create(novaRef, {
@@ -372,6 +415,10 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
     const quartoRef = quartos(empresaId).doc(l.quartoId);
     const quartoDoc = await tx.get(quartoRef);
     const quarto = quartoDoc.exists ? { id: quartoDoc.id, ...quartoDoc.data() } : null;
+    if (para === STATUS.EM_ANDAMENTO) {
+      if (!quarto || quarto.ativo === false) throw notFound('Quarto indisponível');
+      await exigirOcupacaoLivre(tx, empresaId, quarto, l);
+    }
     const pedidoRef = l.pedidoQuartoId ? tenantCollection(empresaId, 'pedidos_quarto').doc(l.pedidoQuartoId) : null;
     const pedidoDoc = pedidoRef ? await tx.get(pedidoRef) : null;
     if (para === STATUS.EM_ANDAMENTO && pedidoRef) {
@@ -439,6 +486,8 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
 export async function prepararPedidoQuarto(empresaId, pedidoId, user) {
   if (user.role !== ROLES.CAMAREIRA) throw forbidden('Somente a camareira responsável pode preparar este pedido');
   const pedidoRef = tenantCollection(empresaId, 'pedidos_quarto').doc(pedidoId), limpezaRef = limpezas(empresaId).doc(`pedido_${pedidoId}`);
+  const before = await pedidoRef.get();
+  if (before.exists && before.data().status !== 'em_atendimento') await atualizarOcupacaoDaLimpeza(empresaId, before.data().quartoId, before.data());
   await db.runTransaction(async tx => {
     const [pedidoDoc, existente] = await Promise.all([tx.get(pedidoRef), tx.get(limpezaRef)]);
     if (!pedidoDoc.exists) throw notFound('Pedido não encontrado');
@@ -449,9 +498,10 @@ export async function prepararPedidoQuarto(empresaId, pedidoId, user) {
     validarAgendaPedido(pedido, user);
     const quartoRef = quartos(empresaId).doc(pedido.quartoId);
     const [quartoDoc, profile] = await Promise.all([tx.get(quartoRef), tx.get(db.collection('usuarios').doc(user.uid))]);
-    const quarto = quartoDoc.data(), camareira = profile.data();
+    const quarto = { id: quartoDoc.id, ...quartoDoc.data() }, camareira = profile.data();
     if (!quartoDoc.exists || quarto.ativo === false) throw notFound('Quarto indisponível');
     if (!profile.exists || camareira.empresaId !== empresaId || camareira.role !== ROLES.CAMAREIRA || camareira.ativo === false) throw forbidden('Camareira indisponível');
+    await exigirOcupacaoLivre(tx, empresaId, quarto, pedido);
     if (existente.exists && (pedido.limpezaId !== limpezaRef.id || existente.data().status !== STATUS.PENDENTE
       || existente.data().camareiraId !== user.uid || existente.data().quartoId !== pedido.quartoId)) throw badRequest('Este pedido já possui uma execução registrada');
     if (quarto.limpezaAtivaId && quarto.limpezaAtivaId !== limpezaRef.id) throw badRequest('O quarto já tem outro serviço em execução');
@@ -481,6 +531,8 @@ export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
   if (user.role !== ROLES.CAMAREIRA) throw forbidden('Somente a camareira responsável pode iniciar este pedido');
   const pedidoRef = tenantCollection(empresaId, 'pedidos_quarto').doc(pedidoId);
   const limpezaRef = limpezas(empresaId).doc(`pedido_${pedidoId}`);
+  const before = await pedidoRef.get();
+  if (before.exists && before.data().status !== 'em_atendimento') await atualizarOcupacaoDaLimpeza(empresaId, before.data().quartoId, before.data());
   const result = await db.runTransaction(async tx => {
     const pedidoDoc = await tx.get(pedidoRef);
     if (!pedidoDoc.exists) throw notFound('Pedido não encontrado');
@@ -494,9 +546,10 @@ export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
     const [quartoDoc, usuarioDoc] = await Promise.all([
       tx.get(quartoRef), tx.get(db.collection('usuarios').doc(user.uid)),
     ]);
-    const q = quartoDoc.data(), u = usuarioDoc.data();
+    const q = { id: quartoDoc.id, ...quartoDoc.data() }, u = usuarioDoc.data();
     if (!quartoDoc.exists || q.ativo === false) throw notFound('Quarto indisponível');
     if (!usuarioDoc.exists || u.empresaId !== empresaId || u.role !== ROLES.CAMAREIRA || u.ativo === false) throw forbidden('Camareira indisponível');
+    await exigirOcupacaoLivre(tx, empresaId, q, pedido);
     const preparada = existente.exists && pedido.limpezaId === limpezaRef.id && existente.data().status === STATUS.PENDENTE
       && existente.data().camareiraId === user.uid && existente.data().quartoId === pedido.quartoId;
     if (q.limpezaAtivaId && (!preparada || q.limpezaAtivaId !== limpezaRef.id)) throw badRequest('O quarto já tem outro serviço em execução');
@@ -532,7 +585,9 @@ export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
 }
 
 export async function iniciar(empresaId, id, user) {
-  garantirAcesso(user, await buscar(empresaId, id)); // 403 antes de qualquer outra regra
+  const before = await buscar(empresaId, id);
+  garantirAcesso(user, before); // 403 antes de qualquer outra regra
+  await atualizarOcupacaoDaLimpeza(empresaId, before.quartoId, before);
   const { limpeza, quarto } = await transicionar(empresaId, id, user, {
     de: [STATUS.PENDENTE],
     para: STATUS.EM_ANDAMENTO,
@@ -653,6 +708,9 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId, gestaoOp
     camareira = { uid: u.id, ...u.data() };
   }
   const ref = limpezas(empresaId).doc(id);
+  const before = await ref.get();
+  if (before.exists) await atualizarOcupacaoDaLimpeza(empresaId, before.data().quartoId,
+    { ...before.data(), ...(servicoId !== undefined ? { servicoId } : {}) });
   const l = await db.runTransaction(async (tx) => {
     if (gestaoOperacionalPor) await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx, aba: ['quartos', 'demandas'] });
     const doc = await tx.get(ref);
@@ -664,6 +722,11 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId, gestaoOp
       || (servicoId !== undefined && servicoId !== atual.servicoId))) throw badRequest('Pedidos de hóspede preservam a camareira e o serviço do aceite original');
     const servico = servicoId !== undefined && servicoId !== (atual.servicoId || 'limpeza')
       ? await resolverSnapshot(empresaId, servicoId, { tipo: atual.quartoTipo, numero: atual.quartoNumero }, tx) : {};
+    if (Object.keys(servico).length || camareiraId && camareiraId !== atual.camareiraId) {
+      const room = await tx.get(quartos(empresaId).doc(atual.quartoId));
+      if (!room.exists || room.data().ativo === false) throw notFound('Quarto indisponível');
+      await exigirOcupacaoLivre(tx, empresaId, { id: room.id, ...room.data() }, { ...atual, ...servico });
+    }
     const atribuicao = {};
     if (camareiraId !== undefined && camareiraId !== (atual.camareiraId || null)) {
       Object.assign(atribuicao, camposAtribuicao(camareira, 'manual'));

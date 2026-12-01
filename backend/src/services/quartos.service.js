@@ -8,20 +8,22 @@ import { checkinDoSnapshot, compararNumeroQuarto } from './proximosCheckins.js';
 import { exigirAbaGestao } from './operationalManagement.service.js';
 import { atualizarProximosCheckins } from './atualizacaoCheckins.service.js';
 import { refreshSharedArtaxStatus } from './espelhoStatusArtax.service.js';
+import { refreshSharedOccupancy } from './ocupacaoArtax.service.js';
+import { ocupacaoParaQuarto } from './ocupacaoQuartos.js';
 
 const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
 // Índice global token -> quarto, usado pela página pública do QR Code
 const qrcodes = () => db.collection('qrcodes');
-
 export async function listar(empresaId, { camareira = false } = {}) {
   // The daemon keeps this shared mirror warm even with no connected panels.
   // A cold direct read joins the same bounded scan rather than one per user.
-  await refreshSharedArtaxStatus(empresaId);
-  const [snap, active, arrivals] = await Promise.all([
+  await Promise.all([refreshSharedArtaxStatus(empresaId), refreshSharedOccupancy(empresaId)]);
+  const [snap, active, arrivals, occupancy] = await Promise.all([
     quartos(empresaId).get(),
     tenantCollection(empresaId, 'limpezas').where('status', 'in', ['pendente', 'em_andamento'])
-      .select('quartoId', 'status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'atribuidaEm', 'origem', 'solicitadoEm', 'esperaLimpeza').get(),
+      .select('quartoId', 'status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'atribuidaEm', 'origem', 'solicitadoEm', 'esperaLimpeza', 'observacao').get(),
     tenantCollection(empresaId, 'config').doc('proximos_checkins').get(),
+    tenantCollection(empresaId, 'config').doc('ocupacao_atual').get(),
   ]);
   const records = snap.docs.map(docToJson);
   const checkinSnapshot = await atualizarProximosCheckins(empresaId, records, arrivals.data());
@@ -34,13 +36,15 @@ export async function listar(empresaId, { camareira = false } = {}) {
         id: task.id, status: task.status, camareiraId: task.camareiraId || null,
         camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza',
         servicoNome: task.servicoNome || 'Limpeza', atribuidaEm: task.atribuidaEm || null,
+        origem: task.origem || null, observacao: task.observacao || null, solicitadoEm: task.solicitadoEm || null,
       } : null;
       const esperaLimpeza = esperaDoQuarto(room, task?.quartoId === room.id ? task : null, now);
       const proximoCheckin = checkinDoSnapshot(checkinSnapshot, room.id, now);
-      if (!camareira) return { ...room, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin };
+      const ocupacao = ocupacaoParaQuarto(occupancy.data(), room, now);
+      if (!camareira) return { ...room, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin, ocupacao };
       return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null,
         ativo: room.ativo !== false, statusLimpeza: room.statusLimpeza,
-        limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin,
+        limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin, ocupacao,
         statusArtaxDuranteServico: room.statusArtaxDuranteServico?.limpezaId === room.limpezaAtivaId && ['clean','dirty'].includes(room.statusArtaxDuranteServico?.status)
           ? { limpezaId: room.statusArtaxDuranteServico.limpezaId, status: room.statusArtaxDuranteServico.status, observadoEm: room.statusArtaxDuranteServico.observadoEm || null } : null };
     })
@@ -69,12 +73,14 @@ export async function listarDaExecucao(empresaId, uid) {
   if (snapshot.empty) throw forbidden('Quartos são exclusivos do tipo Camareira');
   const own = snapshot.docs.map(docToJson), ids = [...new Set(own.map(item => item.quartoId).filter(Boolean))];
   if (!ids.length) return [];
-  const docs = await db.getAll(...ids.map(id => quartos(empresaId).doc(id)));
+  const [docs, occupancy] = await Promise.all([db.getAll(...ids.map(id => quartos(empresaId).doc(id))), tenantCollection(empresaId, 'config').doc('ocupacao_atual').get()]);
+  const now = Date.now();
   return docs.filter(doc => doc.exists).map(doc => {
     const room = docToJson(doc), task = own.find(item => item.quartoId === room.id && item.id === room.limpezaAtivaId);
     return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null, ativo: room.ativo !== false,
       statusLimpeza: task ? 'em_limpeza' : room.statusLimpeza, limpezaAtivaId: task?.id || null,
-      limpezaAtiva: task ? { id: task.id, status: task.status, camareiraId: uid, camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza', servicoNome: task.servicoNome || 'Limpeza' } : null,
+      limpezaAtiva: task ? { id: task.id, status: task.status, camareiraId: uid, camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza', servicoNome: task.servicoNome || 'Limpeza', origem: task.origem || null, observacao: task.observacao || null, solicitadoEm: task.solicitadoEm || null } : null,
+      ocupacao: ocupacaoParaQuarto(occupancy.data(), room, now),
       servidorAgora: new Date().toISOString() };
   });
 }

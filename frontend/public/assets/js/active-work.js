@@ -125,9 +125,22 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     }
     records[kind] = next;
     if (selected?.kind === kind) {
-      if (next.has(selected.id) && open(next.get(selected.id).record)) { focusEvent(); queueRender(); }
+      if (next.has(selected.id) && open(next.get(selected.id).record)) {
+        const record = next.get(selected.id).record;
+        // A newly occupied suite can pause a queued cleaning without cancelling it.
+        // Recheck the server focus so the worker can continue with other demands.
+        if (verified && record.status === 'pendente' && sourceFor()?.dataset.workRestriction) refreshAfterMutation();
+        focusEvent(); queueRender();
+      }
       else if (verified) refreshAfterMutation();
     }
+  });
+  window.addEventListener('zanotto:operation-change', event => {
+    // The dashboard holds list refreshes during an open workflow. A queued room
+    // still needs a lightweight focus check when its occupancy changes.
+    if (!verified || selected?.kind !== 'limpeza' || records.limpeza.get(selected.id)?.record.status !== 'pendente'
+      || !event.detail?.collections?.includes('quartos')) return;
+    refreshAfterMutation();
   });
   window.addEventListener('zanotto:work-mutation', refreshAfterMutation);
   window.addEventListener('zanotto:work-conflict', refreshAfterMutation);

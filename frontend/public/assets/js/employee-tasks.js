@@ -10,32 +10,57 @@ const OPEN = new Set(['pendente', 'em_andamento']);
 const activeRequest = item => ['aguardando_aceite', 'aceito', 'em_atendimento'].includes(item?.status);
 const guestJob = task => task?.origem === 'hospede' || task?.pedidoQuartoId || task?.solicitacaoHospedeId;
 const timestamp = value => Number.isFinite(Date.parse(value || '')) ? Date.parse(value) : Infinity;
+const fullCleaning = record => !record?.servicoId || record.servicoId === 'limpeza';
+const tidyService = record => record?.servicoId === 'arrumacao';
+const executing = record => ['em_andamento', 'em_atendimento'].includes(record?.status);
+const occupancyDay = new Intl.DateTimeFormat('en-CA', { timeZone:'America/Sao_Paulo', year:'numeric', month:'2-digit', day:'2-digit' });
+
+/** Housekeeping flags and future arrivals never prove that a suite is vacant. */
+export function roomCleaningAvailability(room, now = NaN) {
+  if (room?.ocupacao?.aplicavel === false) return { allowed: true, unknown: false, reason: '' };
+  const time = Number.isFinite(now) ? now : Date.parse(room?.servidorAgora || ''), updated = Date.parse(room?.ocupacao?.atualizadoEm || '');
+  const expires = Date.parse(room?.ocupacao?.validaAte || '');
+  const fresh = Number.isFinite(time) && (room?.ocupacao?.validaAte !== undefined ? Number.isFinite(expires) && expires >= time
+    : Number.isFinite(updated) && updated <= time + 60000 && time - updated <= 90000
+      && occupancyDay.format(new Date(time)) === occupancyDay.format(new Date(updated)));
+  if (fresh && room?.ocupacao?.estado === 'livre') return { allowed: true, unknown: false, reason: '' };
+  return { allowed: false, unknown: !fresh || room?.ocupacao?.estado !== 'ocupado', reason: fresh && room?.ocupacao?.estado === 'ocupado'
+    ? 'Quarto ocupado. A limpeza será liberada após o checkout.'
+    : 'Aguardando a confirmação da ocupação para liberar a limpeza.' };
+}
+const cleaningRestriction = (record, room, now = NaN) => fullCleaning(record) && !executing(record) ? roomCleaningAvailability(room, now).reason : '';
 
 /** The work list contains only open records; the API still enforces ownership. */
 export function employeeTaskEntries({ rooms = [], jobs = [], demands = [], requests = [], usuarioId, policy, now = NaN }) {
   const ownJobs = jobs.filter(job => job?.camareiraId === usuarioId && OPEN.has(job.status));
-  const guestRequests = policy.servicoQuarto ? requests.filter(item => activeRequest(item) && (item.status === 'aguardando_aceite' && item.podeAceitar === true || item.camareiraId === usuarioId && ['aceito', 'em_atendimento'].includes(item.status))) : [];
+  const byRoom = new Map(rooms.map(room => [room.id, room]));
+  const guestRequests = policy.servicoQuarto ? requests.filter(item => activeRequest(item) && (item.status === 'aguardando_aceite' && item.podeAceitar === true && !cleaningRestriction(item, byRoom.get(item.quartoId), now) || item.camareiraId === usuarioId && ['aceito', 'em_atendimento'].includes(item.status))) : [];
   const guestRooms = new Set(guestRequests.map(item => item.quartoId));
-  const result = guestRequests.map(record => ({ type: 'pedido', id: record.id, record, job: ownJobs.find(job => job.pedidoQuartoId === record.id || job.solicitacaoHospedeId === record.id), place: record.quartoNumero || 'Quarto', title: record.servicoNome || 'Serviço de quarto' }));
+  const result = guestRequests.map(record => ({ type: 'pedido', id: record.id, record, blocked: cleaningRestriction(record, byRoom.get(record.quartoId), now), job: ownJobs.find(job => job.pedidoQuartoId === record.id || job.solicitacaoHospedeId === record.id), place: record.quartoNumero || 'Quarto', title: record.servicoNome || 'Serviço de quarto' }));
   if (policy.quartos) {
     const roomEntries = sortRoomsByWaiting(rooms.filter(room => room?.ativo !== false), now).filter(room => {
       const task = room.limpezaAtiva;
-      return !guestRooms.has(room.id) && (room.statusLimpeza === 'sujo' || room.statusLimpeza === 'em_limpeza' || OPEN.has(task?.status));
-    }).map(room => { const record=ownJobs.find(job => job.quartoId === room.id) || room.limpezaAtiva || null; return { type: guestJob(record) && policy.servicoQuarto ? 'pedido' : 'quarto', id: room.id, room, record, prepared: Boolean(guestJob(record) && record.camareiraId === usuarioId), place: String(room.numero || room.nome || 'Quarto'), title: record?.servicoNome || 'Limpeza' }; });
+      const record = ownJobs.find(job => job.quartoId === room.id) || task;
+      const open = room.statusLimpeza === 'sujo' || room.statusLimpeza === 'em_limpeza' || OPEN.has(record?.status);
+      const blocked = cleaningRestriction(record, room, now);
+      return !guestRooms.has(room.id) && open && (!blocked || executing(record) || record?.camareiraId === usuarioId || room.statusLimpeza === 'em_limpeza');
+    }).map(room => { const record=ownJobs.find(job => job.quartoId === room.id) || room.limpezaAtiva || null; return { type: guestJob(record) && policy.servicoQuarto ? 'pedido' : 'quarto', id: room.id, room, record, blocked: cleaningRestriction(record, room, now), prepared: Boolean(guestJob(record) && record.camareiraId === usuarioId), place: String(room.numero || room.nome || 'Quarto'), title: record?.servicoNome || 'Limpeza' }; });
     result.push(...roomEntries);
     for (const job of ownJobs) {
       if (result.some(entry => entry.record?.id === job.id || entry.job?.id === job.id || entry.room?.id === job.quartoId)) continue;
-      result.push({ type: guestJob(job) ? 'pedido' : 'quarto', id: job.id, record: job, job, place: job.quartoNumero || 'Quarto', title: job.servicoNome || 'Limpeza', prepared: true });
+      result.push({ type: guestJob(job) ? 'pedido' : 'quarto', id: job.id, record: job, job, blocked: cleaningRestriction(job, byRoom.get(job.quartoId), now), place: job.quartoNumero || 'Quarto', title: job.servicoNome || 'Limpeza', prepared: true });
     }
   }
   result.push(...demands.filter(record => (record?.camareiraId === usuarioId || record?.destino === 'equipe' && !record.camareiraId && record.status === 'pendente') && OPEN.has(record.status)).sort((a,b) => timestamp(a.solicitadoEm || a.criadoEm) - timestamp(b.solicitadoEm || b.criadoEm)).map(record => ({ type: record.tipo === 'avulsa' ? 'avulsa' : 'area', id: record.id, record, place: record.tipo === 'avulsa' ? record.local || 'Tarefa avulsa' : record.areaNome || 'Área adicional', title: record.titulo || 'Demanda' })));
-  // Ownership must not lift tomorrow's room above a confirmed check-in today.
-  // Missing/stale arrival data retains the existing personal queue order.
+  // Explicit tidy requests lead the cleaning queue, independently of future check-ins.
+  // Eligible cleaning rooms retain check-in/waiting priority and stable personal order.
   const arrival = entry => entry.type === 'quarto' && entry.room && entry.room.statusLimpeza !== 'em_limpeza'
     && entry.record?.status !== 'em_andamento' ? roomCheckinInfo(entry.room, now) : null;
-  const rank = entry => entry.type === 'pedido' ? 0 : arrival(entry) ? 1
-    : entry.record?.camareiraId === usuarioId || entry.job?.camareiraId === usuarioId ? 2 : 3;
-  return result.map((entry,position)=>({entry,position})).sort((a,b)=>rank(a.entry)-rank(b.entry)||a.position-b.position).map(item=>item.entry);
+  const rank = entry => entry.blocked ? 5 : entry.type === 'pedido' ? 0 : entry.type === 'quarto' && tidyService(entry.record) && !executing(entry.record) ? 1 : arrival(entry) ? 2
+    : entry.record?.camareiraId === usuarioId || entry.job?.camareiraId === usuarioId ? 3 : 4;
+  return result.map((entry,position)=>({entry,position})).sort((a,b)=>rank(a.entry)-rank(b.entry)
+    || (rank(a.entry) === 1 ? timestamp(a.entry.record?.solicitadoEm) - timestamp(b.entry.record?.solicitadoEm) || String(a.entry.id).localeCompare(String(b.entry.id),'pt-BR',{numeric:true}) : 0)
+    || a.position-b.position).map(item=>item.entry);
 }
 
 export function createEmployeeTasks({ usuario, empresa, state, api, getServerTimeAnchor, toast, esc, dataHora, getRoomServiceFeed, employeePermissions, tirarFoto }) {
@@ -50,6 +75,8 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   const photoCache = new Map();
   const own = record => record?.camareiraId === uid;
   const restricted = record => !policy.quartos || Boolean(guestJob(record) && !policy.servicoQuarto);
+  const restrictionFor = record => restricted(record) ? 'Seu tipo de acesso mudou. Use Ajuda para revisar este atendimento antes de iniciar.'
+    : cleaningRestriction(record, rooms.find(room => room.id === record.quartoId));
   const find = (kind,id) => (kind === 'limpeza' ? jobs : demands).find(record => record.id === id && own(record));
   const endpoint = kind => kind === 'limpeza' ? 'limpezas' : 'demandas';
   const art = name => `<img src="/assets/img/icons-modern/${name}.webp" width="42" height="42" alt="" aria-hidden="true">`;
@@ -67,7 +94,10 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     return `<div class="fotos"><div class="maid-photo-heading"><strong>Fotos do serviço</strong><span>${count}${minPhotos ? ` / ${minPhotos} obrigatória${minPhotos === 1 ? '' : 's'}` : ` enviada${count === 1 ? '' : 's'} · opcional`}</span></div><div class="fotos-thumbs">${items.map((photo,index) => `<div class="thumb"><img src="${esc(photo.url)}" alt="Foto ${index+1} do serviço"><button type="button" data-remover="${esc(photo.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" aria-label="Remover foto ${index+1}">Remover</button></div>`).join('')}</div><button type="button" ${kind === 'limpeza' ? `data-foto="${esc(record.id)}"` : `data-demand-action="foto" data-id="${esc(record.id)}"`} data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">Tirar foto do serviço</button></div>`;
   }
   function renderSources() {
-    sources.innerHTML = [...jobs.filter(record => own(record) && OPEN.has(record.status)).map(record => ['limpeza',record]), ...demands.filter(record => own(record) && OPEN.has(record.status)).map(record => ['demanda',record])].map(([kind,record]) => `<article ${kind === 'limpeza' ? 'data-my-cleaning-id' : 'data-demand-id'}="${esc(record.id)}" ${kind === 'limpeza' && restricted(record) && record.status === 'pendente' ? 'data-work-restriction="Seu tipo de acesso mudou. Use Ajuda para revisar este atendimento antes de iniciar."' : ''}>${timerMarkup(record,esc)}${photoMarkup(kind,record)}<button type="button" ${kind === 'limpeza' ? 'data-acao="iniciar"' : 'data-demand-action="iniciar"'} data-id="${esc(record.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">Iniciar</button><button type="button" ${kind === 'limpeza' ? 'data-acao="concluir"' : 'data-demand-action="concluir"'} data-id="${esc(record.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" disabled>Finalizar</button>${workHelpMarkup(record,esc,kind)}</article>`).join('');
+    sources.innerHTML = [...jobs.filter(record => own(record) && OPEN.has(record.status)).map(record => ['limpeza',record]), ...demands.filter(record => own(record) && OPEN.has(record.status)).map(record => ['demanda',record])].map(([kind,record]) => {
+      const restriction = kind === 'limpeza' && record.status === 'pendente' ? restrictionFor(record) : '';
+      return `<article ${kind === 'limpeza' ? 'data-my-cleaning-id' : 'data-demand-id'}="${esc(record.id)}" ${restriction ? `data-work-restriction="${esc(restriction)}"` : ''}>${timerMarkup(record,esc)}${photoMarkup(kind,record)}<button type="button" ${kind === 'limpeza' ? 'data-acao="iniciar"' : 'data-demand-action="iniciar"'} data-id="${esc(record.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">Iniciar</button><button type="button" ${kind === 'limpeza' ? 'data-acao="concluir"' : 'data-demand-action="concluir"'} data-id="${esc(record.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" disabled>Finalizar</button>${workHelpMarkup(record,esc,kind)}</article>`;
+    }).join('');
     timers.sync([...jobs,...demands]);
     window.dispatchEvent(new CustomEvent('zanotto:work-updated',{detail:{kind:'limpeza',records:jobs}}));
     window.dispatchEvent(new CustomEvent('zanotto:work-updated',{detail:{kind:'demanda',records:demands.filter(own)}}));
@@ -81,7 +111,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
       const record = find(button.dataset.workSourceKind,button.dataset.workSourceId);
       const action = button.dataset.acao || button.dataset.demandAction || (button.hasAttribute('data-foto') ? 'foto' : button.hasAttribute('data-remover') ? 'remover' : '');
       const clock = timers?.state(record);
-      button.disabled = locked || !record || (action === 'iniciar' ? record.status !== 'pendente' || (button.dataset.workSourceKind === 'limpeza' && restricted(record)) : record.status !== 'em_andamento');
+      button.disabled = locked || !record || (action === 'iniciar' ? record.status !== 'pendente' || (button.dataset.workSourceKind === 'limpeza' && Boolean(restrictionFor(record))) : record.status !== 'em_andamento');
       if (action === 'concluir') {
         button.disabled ||= !clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < minPhotos;
         button.textContent = !clock.synchronized ? 'Sincronizando tempo…' : clock.remainingMs > 0 ? `Aguarde ${formatDuration(clock.remainingMs)}` : 'Finalizar serviço';
@@ -92,11 +122,14 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   function card(entry) {
     const record = entry.record, mine = own(record), running = record?.status === 'em_andamento' || record?.status === 'em_atendimento';
     const guest = entry.type === 'pedido', directed = ['area','avulsa'].includes(entry.type), other = !mine && record?.camareiraId;
-    const stateLabel = running ? 'Em execução' : other ? 'Já assumido' : mine ? 'Na sua fila' : guest ? 'Para aceitar' : directed ? 'Disponível' : 'Sujo';
+    const tidy = tidyService(record), cleaning = !directed && fullCleaning(record);
+    const stateLabel = running ? 'Em execução' : entry.blocked ? 'Aguardando liberação' : other ? 'Já assumido' : mine ? 'Na sua fila' : guest ? 'Para aceitar' : directed ? 'Disponível' : record?.status === 'pendente' ? 'Solicitada' : 'Sujo';
     const icon = guest ? 'room-service' : entry.type === 'quarto' ? running ? 'progress' : 'pending' : entry.type === 'area' ? 'areas' : 'demands';
     const note = record?.descricao || record?.observacao || '';
     let action = '';
-    if (directed && !mine && record.destino === 'equipe' && !record.camareiraId && record.status === 'pendente') {
+    if (entry.blocked) {
+      action = '';
+    } else if (directed && !mine && record.destino === 'equipe' && !record.camareiraId && record.status === 'pendente') {
       action = `<button type="button" class="btn btn-primary" data-employee-action="claim-demand" data-id="${esc(record.id)}">Assumir demanda</button>`;
     } else if (directed || entry.prepared || entry.type === 'quarto' && mine) {
       const kind = directed ? 'demanda' : 'limpeza';
@@ -104,14 +137,16 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     } else if (guest && !other) {
       const owned = entry.record.camareiraId === uid;
       action = owned ? `<button type="button" class="btn btn-primary" data-employee-action="${running ? 'continue' : 'prepare'}" data-kind="limpeza" data-id="${esc(entry.id)}" ${!running && record.podeIniciar !== true ? 'disabled data-unavailable="true"' : ''}>${running ? 'Continuar' : 'Ver detalhes'}</button>` : `<button type="button" class="btn btn-primary" data-employee-action="accept" data-id="${esc(entry.id)}">Aceitar pedido</button>`;
-    } else if (!other && (record?.status === 'pendente' || !entry.room?.limpezaAtivaId && entry.room?.statusLimpeza === 'sujo')) action = `<button type="button" class="btn btn-primary" data-employee-action="claim" data-id="${esc(entry.room.id)}">Assumir serviço</button>`;
-    return `<article class="employee-task-card ${guest ? 'is-guest' : ''} ${running ? 'is-running' : ''}"><div class="employee-task-heading">${art(icon)}<div><span>${guest ? 'Pedido do hóspede' : entry.type === 'quarto' ? 'Quarto' : entry.type === 'avulsa' ? 'Tarefa avulsa' : 'Área adicional'}</span><h2>${esc(entry.place)}</h2></div><span class="employee-task-state ${running ? 'is-running' : mine ? 'is-own' : ''}">${esc(stateLabel)}</span></div><strong class="employee-task-title">${esc(entry.title)}</strong>${running && entry.room ? roomObservedMarkup(entry.room) : ''}${guest && record.agendadoParaISO ? `<time class="employee-task-schedule" datetime="${esc(record.agendadoParaISO)}">${art('schedule')}<span>${esc(dataHora(record.agendadoParaISO))}</span></time>` : ''}${entry.room ? roomCheckinMarkup(entry.room,esc,now()) : ""}${note ? `<p class="employee-task-note">${esc(note)}</p>` : ''}${other ? `<div class="employee-task-owner">${art('team')}<span>${esc(record.camareiraNome || 'Outra camareira')}<small>${running ? 'Em atendimento' : 'Aguardando início'}</small></span></div>` : mine ? '<p class="employee-task-owned">Sob sua responsabilidade</p>' : ''}${action ? `<div class="employee-task-action">${action}</div>` : ''}${guest && mine && !running && record.podeIniciar !== true ? '<small class="employee-task-wait">Os detalhes abrem no horário agendado.</small>' : ''}</article>`;
+    } else if (!other && (record?.status === 'pendente' || !entry.room?.limpezaAtivaId && entry.room?.statusLimpeza === 'sujo')) action = `<button type="button" class="btn btn-primary" data-employee-action="claim" data-id="${esc(entry.room.id)}">Assumir ${tidy ? 'arrumação' : cleaning ? 'limpeza' : 'serviço'}</button>`;
+    const service = `<div class="employee-task-service ${tidy ? 'is-tidy' : cleaning ? 'is-cleaning' : ''}">${art(tidy ? 'arrumacao' : cleaning ? 'housekeeping' : guest ? 'room-service' : directed ? entry.type === 'area' ? 'areas' : 'demands' : 'housekeeping')}<strong class="employee-task-title">${esc(entry.title)}</strong></div>`;
+    return `<article class="employee-task-card ${guest ? 'is-guest' : ''} ${tidy ? 'is-tidy' : ''} ${running ? 'is-running' : ''} ${entry.blocked ? 'is-blocked' : ''}"><div class="employee-task-heading">${art(icon)}<div><span>${guest ? 'Pedido do hóspede' : entry.type === 'quarto' ? 'Quarto' : entry.type === 'avulsa' ? 'Tarefa avulsa' : 'Área adicional'}</span><h2>${esc(entry.place)}</h2></div><span class="employee-task-state ${running ? 'is-running' : mine ? 'is-own' : ''}">${esc(stateLabel)}</span></div>${service}${running && entry.room ? roomObservedMarkup(entry.room) : ''}${guest && record.agendadoParaISO ? `<time class="employee-task-schedule" datetime="${esc(record.agendadoParaISO)}">${art('schedule')}<span>${esc(dataHora(record.agendadoParaISO))}</span></time>` : ''}${entry.room && cleaning && !entry.blocked ? roomCheckinMarkup(entry.room,esc,now()) : ""}${note ? `<p class="employee-task-note">${esc(note)}</p>` : ''}${entry.blocked ? `<p class="employee-task-blocked" role="status">${esc(entry.blocked)}</p>` : ''}${other ? `<div class="employee-task-owner">${art('team')}<span>${esc(record.camareiraNome || 'Outra camareira')}<small>${running ? 'Em atendimento' : 'Aguardando início'}</small></span></div>` : mine ? '<p class="employee-task-owned">Sob sua responsabilidade</p>' : ''}${action ? `<div class="employee-task-action">${action}</div>` : ''}${guest && mine && !running && !entry.blocked && record.podeIniciar !== true ? '<small class="employee-task-wait">Os detalhes abrem no horário agendado.</small>' : ''}</article>`;
   }
   function render() {
     const entries = employeeTaskEntries({rooms,jobs,demands,requests,usuarioId:uid,policy,now:now()});
     root.querySelectorAll('[data-employee-count]').forEach(counter => { counter.textContent = entries.filter(entry => counter.dataset.employeeCount === 'todos' || entry.type === counter.dataset.employeeCount).length; });
     const visible = entries.filter(entry => filter === 'todos' || entry.type === filter);
-    list.innerHTML = visible.length ? visible.map(card).join('') : `<div class="employee-task-empty">${art('clean')}<h2>Tudo em dia por aqui</h2><p>As demandas em aberto aparecem aqui.</p></div>`;
+    const unknownOccupancy = policy.quartos && ['todos','quarto'].includes(filter) && rooms.some(room => room.ativo !== false && room.statusLimpeza === 'sujo' && roomCleaningAvailability(room,now()).unknown);
+    list.innerHTML = visible.length ? visible.map(card).join('') : `<div class="employee-task-empty">${art(unknownOccupancy ? 'rooms' : 'clean')}<h2>${unknownOccupancy ? 'Confirmando os quartos' : 'Nenhuma demanda disponível'}</h2><p>${unknownOccupancy ? 'Aguarde a atualização da ocupação para liberar as limpezas.' : 'Os novos serviços aparecerão aqui.'}</p></div>`;
     list.setAttribute('aria-busy',String(!loaded));
     document.getElementById('employee-tasks-count').textContent = loaded ? `${visible.length} demanda${visible.length === 1 ? '' : 's'} em aberto` : 'Carregando demandas…';
     updateControls();
@@ -153,7 +188,15 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     if (!button || button.disabled || busy || pending || !verified || !loaded) return;
     const {employeeAction:action,id,kind}=button.dataset;
     if (action==='continue') { await load();window.dispatchEvent(new CustomEvent('zanotto:work-mutation'));return; }
-    if (action==='claim') { const room=rooms.find(r=>r.id===id);if (!room || room.limpezaAtiva?.camareiraId) return;await mutate(()=>api.post('/limpezas/assumir',{quartoId:id}),'Serviço assumido. Confira os detalhes.');return; }
+    if (action==='claim') {
+      let room=rooms.find(r=>r.id===id);
+      if (!room || room.limpezaAtiva?.camareiraId) return;
+      if (cleaningRestriction(room.limpezaAtiva,room,now())) {
+        await load().catch(()=>{});room=rooms.find(r=>r.id===id);
+        if (!room || room.limpezaAtiva?.camareiraId || cleaningRestriction(room.limpezaAtiva,room,now())) { if (room) message(cleaningRestriction(room.limpezaAtiva,room,now()),true);return; }
+      }
+      await mutate(()=>api.post('/limpezas/assumir',{quartoId:id}),'Serviço assumido. Confira os detalhes.');return;
+    }
     if (action==='claim-demand') { const record=demands.find(r=>r.id===id);if(!record||record.camareiraId||record.destino!=='equipe'||record.status!=='pendente')return;await mutate(()=>api.post(`/demandas/${encodeURIComponent(id)}/assumir`,{}),'Demanda assumida. Confira os detalhes.');return; }
     const request=requests.find(item=>item.id===id);
     if (!request || (action==='accept' ? request.podeAceitar!==true || request.status!=='aguardando_aceite' : request.camareiraId!==uid || request.podeIniciar!==true || request.status!=='aceito')) return;
@@ -166,7 +209,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     if (!record || !OPEN.has(record.status)) return;
     const action=button.dataset.acao || button.dataset.demandAction || (button.hasAttribute('data-foto')?'foto':button.hasAttribute('data-remover')?'remover':'');
     const path=`/${endpoint(kind)}/${encodeURIComponent(id)}`;
-    if (action==='iniciar' && record.status==='pendente') { await mutate(()=>api.post(path+'/iniciar',{}),'Serviço iniciado');return; }
+    if (action==='iniciar' && record.status==='pendente') { if (kind==='limpeza' && restrictionFor(record)) return;await mutate(()=>api.post(path+'/iniciar',{}),'Serviço iniciado');return; }
     if (action==='concluir' && record.status==='em_andamento') { const clock=timers.state(record);if (!clock.synchronized || !clock.canConclude || (record.fotos?.length||0)<minPhotos) return;await mutate(()=>api.post(path+'/concluir',{}),'Serviço concluído',{guest:Boolean(guestJob(record))});return; }
     if (action==='remover' && record.status==='em_andamento') { photoCache.delete(`${kind}:${id}`);await mutate(()=>api.del(path+`/fotos/${encodeURIComponent(button.dataset.remover)}`),'Foto removida');return; }
     if (action==='foto' && record.status==='em_andamento') {
