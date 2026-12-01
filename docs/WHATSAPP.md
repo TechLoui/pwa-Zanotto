@@ -56,6 +56,19 @@ simplesmente abrir uma seção. A pausa/suspensão não remove o pareamento.
 
 ## Persistência e execução
 
+O conector consulta a versão de protocolo do WhatsApp Web antes de abrir o socket.
+A consulta é compartilhada entre propriedades e reutilizada por seis horas. Se a
+fonte falhar, uma versão confirmada há no máximo sete dias pode ser usada, com
+nova tentativa limitada a cinco minutos. O conector não volta silenciosamente à
+versão embutida que foi recusada com código 405 no diagnóstico de 01/12/2026.
+
+A preparação tem prazo de 20 segundos; após criar o socket, o primeiro QR ou a
+abertura da sessão deve chegar em até 30 segundos. Falhas temporárias mostram um
+erro recuperável e preservam credenciais já pareadas e a preferência de avisos.
+O estado inclui diagnóstico restrito a etapa, código numérico e data, sem QR,
+telefone ou conteúdo de mensagens nos logs. O pareamento pelo telefone continua
+sendo necessário para conectar uma conta pela primeira vez.
+
 - Credenciais e chaves de sessão ficam criptografadas no Firestore, separadas
   por propriedade, usando a `ENCRYPTION_KEY` existente. Não trocar essa chave ao
   publicar. Nenhuma credencial WhatsApp fica em arquivos de sessão no Git.

@@ -258,3 +258,99 @@ test('restore ocupado retenta uma vez após TTL; shutdown preserva conta e cance
   assert.equal(f.calls.clear, 0); assert.equal(f.calls.logout, 0); assert.equal(f.holds.size, 0);
   assert.equal(f.configs.get('a').sessionEnabled, true); assert.equal(f.scheduled.size, 0);
 });
+
+test('nenhum evento inicial termina a espera com erro limitado sem apagar conta ou preferência', async () => {
+  for (const registered of [false, true]) {
+    const f = fixture({ registered }); f.configs.set('a', { ativo: true });
+    await f.manager.conectar('a');
+    await f.advance(30_001);
+    const result = await f.manager.obter('a');
+    assert.equal(result.status, 'erro'); assert.equal(result.diagnostico.etapa, 'tempo_esgotado');
+    assert.equal(result.ativo, true); assert.equal(result.sessionEnabled, true);
+    assert.equal(f.calls.clear, 0); assert.equal(f.calls.logout, 0); assert.equal(f.calls.end, 1);
+    assert.equal(f.holds.size, 0); assert.equal(f.scheduled.size, 0);
+    await f.manager.shutdown();
+  }
+});
+
+test('QR ou conexão inicial confirmados cancelam o watchdog sem alterar o pareamento existente', async () => {
+  const qr = fixture(); await qr.manager.conectar('a'); await qr.emit(qr.sockets[0], { qr: 'fixture-qr' });
+  await qr.advance(30_001); assert.equal((await qr.manager.obter('a')).status, 'aguardando_qr'); await qr.manager.shutdown();
+  const connected = fixture({ registered: true }); await connected.manager.conectar('a'); await connected.open();
+  await connected.advance(90_000); assert.equal((await connected.manager.obter('a')).status, 'conectado'); await connected.manager.shutdown();
+});
+
+test('auth store atrasado expira a preparação e é fechado ao chegar sem tocar a tentativa nova', async () => {
+  let releaseStore, creates = 0, lateClosed = 0;
+  const lateStore = { state: { creds: { registered: true }, keys: {} }, close: async () => { lateClosed++; } };
+  const f = fixture({ overrides: { createAuthStore: async () => ++creates === 1 ? new Promise(resolve => { releaseStore = resolve; })
+    : { state: { creds: { registered: false }, keys: {} }, close: async () => {} } } });
+  f.configs.set('a', { ativo: true });
+  const initial = f.manager.conectar('a'); await flush();
+  assert.equal((await f.manager.obter('a')).diagnostico.etapa, 'preparando_acesso');
+  await f.advance(20_001); assert.equal((await initial).status, 'erro');
+  assert.equal(f.holds.size, 0); assert.equal(f.calls.clear, 0);
+  await f.manager.conectar('a'); assert.equal(f.sockets.length, 1);
+  releaseStore(lateStore); await flush();
+  assert.equal(lateClosed, 1); assert.equal(f.sockets.length, 1); assert.equal(f.holds.size, 1);
+  assert.equal((await f.manager.obter('a')).status, 'conectando'); assert.equal((await f.manager.obter('a')).ativo, true);
+  await f.manager.shutdown();
+});
+
+test('socket factory atrasada recebe aborto e o socket tardio é encerrado sem afetar a reconexão', async () => {
+  let releaseSocket, attempts = 0, firstSignal, lateEnds = 0, currentEnds = 0;
+  const late = { ev: new EventEmitter(), end() { lateEnds++; } };
+  const current = { ev: new EventEmitter(), end() { currentEnds++; } };
+  const f = fixture({ registered: true, overrides: { createSocket: async options => {
+    if (++attempts === 1) { firstSignal = options.signal; return new Promise(resolve => { releaseSocket = resolve; }); }
+    return current;
+  } } });
+  f.configs.set('a', { ativo: true });
+  const initial = f.manager.conectar('a'); await flush(); await f.advance(20_001);
+  assert.equal((await initial).status, 'erro'); assert.equal(firstSignal.aborted, true); assert.equal(f.calls.clear, 0);
+  await f.manager.conectar('a'); releaseSocket(late); await flush();
+  assert.equal(lateEnds, 1); assert.equal(currentEnds, 0); assert.equal(f.calls.acquire, 2); assert.equal(f.holds.size, 1);
+  assert.equal((await f.manager.obter('a')).status, 'conectando');
+  await f.manager.shutdown(); assert.equal(currentEnds, 1);
+});
+
+test('tentativa que expirou aguarda a fila do auth store fechar antes de iniciar outro socket', async () => {
+  let releaseClose, creates = 0, sockets = 0;
+  const closing = new Promise(resolve => { releaseClose = resolve; });
+  const f = fixture({ overrides: {
+    createAuthStore: async () => {
+      const first = ++creates === 1;
+      return { state: { creds: { registered: true }, keys: {} }, close: () => first ? closing : Promise.resolve() };
+    },
+    createSocket: async () => { sockets++; return sockets === 1 ? new Promise(() => {}) : { ev: new EventEmitter(), end() {} }; },
+  } });
+  const initial = f.manager.conectar('a'); await flush(); await f.advance(20_001);
+  assert.equal((await f.manager.obter('a')).status, 'erro');
+  const retry = f.manager.conectar('a'); await flush(); assert.equal(creates, 1); assert.equal(sockets, 1);
+  releaseClose(); await initial; await retry;
+  assert.equal(creates, 2); assert.equal(sockets, 2); assert.equal(f.calls.clear, 0);
+  await f.manager.shutdown();
+});
+
+test('lease que chega após expiração é liberado com a identidade antiga e não cria socket', async () => {
+  let releaseAcquire, acquired = 0, released = 0;
+  const f = fixture({ overrides: { lease: {
+    acquire: async () => ++acquired === 1 ? new Promise(resolve => { releaseAcquire = resolve; }) : false,
+    renew: async () => true, release: async () => { released++; },
+  } } });
+  const initial = f.manager.conectar('a'); await flush(); await f.advance(20_001);
+  assert.equal((await initial).status, 'erro');
+  assert.equal((await f.manager.conectar('a')).status, 'ocupado');
+  releaseAcquire(true); await flush(); assert.equal(released, 1); assert.equal(f.sockets.length, 0);
+  assert.equal((await f.manager.obter('a')).status, 'ocupado'); await f.manager.shutdown();
+});
+
+test('diagnóstico expõe somente etapa e código numérico, sem payload ou texto privado do SDK', async () => {
+  const f = fixture(); await f.manager.conectar('a');
+  await f.emit(f.sockets[0], { connection: 'close', lastDisconnect: { error: { output: { statusCode: 405 }, message: 'PRIVATE_SDK_PAYLOAD' } } });
+  const { diagnostico } = await f.manager.obter('a');
+  assert.deepEqual(Object.keys(diagnostico).sort(), ['atualizadoEm', 'codigoDesconexao', 'etapa']);
+  assert.equal(diagnostico.etapa, 'reconectando'); assert.equal(diagnostico.codigoDesconexao, 405);
+  assert.equal(Number.isFinite(Date.parse(diagnostico.atualizadoEm)), true); assert(!JSON.stringify(diagnostico).includes('PRIVATE'));
+  await f.manager.shutdown();
+});

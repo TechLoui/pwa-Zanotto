@@ -6,10 +6,12 @@ import { createFirestoreAuthStore } from './whatsapp/auth-store.js';
 import { createFirestoreLease } from './whatsapp/lease.js';
 import { createWebSessionManager, normalizarTelefone } from './whatsapp/web-session.js';
 import { renderizarModelo } from './whatsapp/modelos.service.js';
+import { createWhatsappVersionResolver } from './whatsapp/web-version.js';
 
 const ref = empresaId => tenantCollection(empresaId, 'config').doc('whatsapp');
 let sdkPromise;
 const sdk = () => sdkPromise ||= Promise.all([import('@whiskeysockets/baileys'), import('pino')]);
+const resolveWebVersion = createWhatsappVersionResolver();
 
 /** Injectable socket factory supports emulator tests without opening WhatsApp. */
 export function createWhatsappService(overrides = {}) {
@@ -25,8 +27,12 @@ export function createWhatsappService(overrides = {}) {
     qrToDataURL: overrides.qrToDataURL || (qr => QRCode.toDataURL(qr, { type: 'image/png', width: 320, margin: 2, errorCorrectionLevel: 'M' })),
     createSocket: overrides.createSocket || (async options => {
       const [baileys, pino] = await sdk();
+      const { signal, ...socketOptions } = options;
+      signal?.throwIfAborted();
+      const version = await resolveWebVersion(baileys.fetchLatestWaWebVersion, { signal });
+      signal?.throwIfAborted();
       const logger = pino.default({ level: 'silent' });
-      return baileys.default({ ...options, logger, browser: baileys.Browsers.ubuntu('Chrome'),
+      return baileys.default({ ...socketOptions, version, logger, browser: baileys.Browsers.ubuntu('Chrome'),
         auth: { creds: options.auth.creds, keys: baileys.makeCacheableSignalKeyStore(options.auth.keys, logger) } });
     }),
     ...overrides,

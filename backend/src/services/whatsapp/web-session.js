@@ -16,6 +16,7 @@ const timestamp = value => value?.toDate ? value.toDate().toISOString() : value 
 /** No SDK/Firebase/network at import; all sockets, clocks and storage are injected. */
 export function createWebSessionManager({ createSocket, createAuthStore, lease, qrToDataURL, readConfig, writeConfig,
   now = Date.now, timers = globalThis, ownerId = randomUUID(), heartbeatMs = 40_000, occupiedRetryMs = 125_000,
+  setupTimeoutMs = 20_000, firstResponseTimeoutMs = 30_000,
   sendTimeoutMs = 15_000, messageIntervalMs = 2_000, maxQueue = 30,
   testMessage = async () => 'Casa Zanotto · Teste de conexão da plataforma de gestão.' } = {}) {
   const entries = new Map();
@@ -29,6 +30,7 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
   const identity = (e, generation) => ({ ownerId, generation });
   const valid = (e, generation) => !shuttingDown && e.generation === generation;
   const live = (e, generation, socket) => valid(e, generation) && e.socket === socket;
+  function stage(e, etapa) { e.stage = etapa; e.stageUpdatedAt = new Date(now()).toISOString(); }
   const schedule = (fn, ms) => { const handle = timers.setTimeout(fn, ms); handle?.unref?.(); return handle; };
   const persist = (e, generation, patch) => {
     const work = e.persistTail.then(() => e.generation === generation ? writeConfig(e.id, patch) : undefined);
@@ -41,7 +43,7 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
     return result;
   };
   function clearTimers(e) {
-    for (const name of ['retryTimer', 'pairingTimer', 'heartbeatTimer', 'occupiedTimer']) {
+    for (const name of ['retryTimer', 'pairingTimer', 'heartbeatTimer', 'occupiedTimer', 'firstResponseTimer']) {
       if (e[name]) timers.clearTimeout(e[name]);
       e[name] = null;
     }
@@ -55,19 +57,27 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
     e.socket = null; e.handlers = null;
     return socket;
   }
-  async function deadline(work, ms) {
-    let handle;
-    try { return await Promise.race([Promise.resolve().then(work), new Promise((_, reject) => { handle = schedule(() => reject(new Error('timeout')), ms); })]); }
-    finally { if (handle) timers.clearTimeout(handle); }
+  async function deadline(work, ms, signal) {
+    let handle, onAbort;
+    try { return await Promise.race([Promise.resolve().then(work), new Promise((_, reject) => {
+      handle = schedule(() => reject(Object.assign(new Error('timeout'), { code: 'WHATSAPP_SETUP_TIMEOUT' })), ms);
+      if (signal) {
+        onAbort = () => reject(Object.assign(new Error('cancelled'), { code: 'WHATSAPP_SETUP_ABORTED' }));
+        if (signal.aborted) onAbort(); else signal.addEventListener('abort', onAbort, { once: true });
+      }
+    })]); }
+    finally { if (handle) timers.clearTimeout(handle); if (onAbort) signal.removeEventListener('abort', onAbort); }
   }
-  async function finish(e, generation, { clearAuth = false, logout = false, disable = false, status = 'desconectado', error = null, release = true } = {}) {
+  async function finish(e, generation, { clearAuth = false, logout = false, disable = false, status = 'desconectado', error = null, release = true, etapa = status } = {}) {
     if (e.generation !== generation) return;
     e.generation++;
+    e.setupController?.abort(); e.setupController = null;
     const nextGeneration = e.generation;
     clearTimers(e);
     const socket = detach(e), store = e.store; e.store = null;
     const owned = e.leaseOwned; e.leaseOwned = false;
     e.status = status; e.error = error; e.qr = null; e.qrExpiry = null;
+    stage(e, etapa);
     const wasOnline = e.online; e.online = false;
     const work = (async () => {
       // Fence local callbacks immediately; drain accepted auth writes before deleting.
@@ -75,7 +85,7 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
       let authorized = owned;
       if (clearAuth || logout || disable) {
         try { authorized = owned && await lease.renew(e.id, identity(e, generation)); } catch { authorized = false; }
-        if (!authorized) { e.status = 'ocupado'; e.error = 'A sessão está em uso em outra instância.'; }
+        if (!authorized) { e.status = 'ocupado'; e.error = 'A sessão está em uso em outra instância.'; stage(e, 'ocupado'); }
       }
       if (authorized && logout && wasOnline && socket) await deadline(() => socket.logout(), 5_000).catch(() => {});
       try { socket?.end?.(new Error('Sessão encerrada')); } catch {}
@@ -102,15 +112,20 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
   }
   async function connection(e, generation, socket, update) {
     if (!live(e, generation, socket)) return;
-    if (update.qr) {
+    if (update.qr && !e.online) {
+      stage(e, 'gerando_qr');
       const sequence = e.qrSequence = (e.qrSequence || 0) + 1;
       const png = await qrToDataURL(update.qr);
       if (!live(e, generation, socket) || e.online || now() >= e.pairingDeadline || e.qrSequence !== sequence) return;
       e.qrVisibleUntil = Math.min(e.pairingDeadline, now() + 60_000);
       e.qr = png; e.qrExpiry = new Date(e.qrVisibleUntil).toISOString(); e.status = 'aguardando_qr'; e.error = null;
+      if (e.firstResponseTimer) timers.clearTimeout(e.firstResponseTimer); e.firstResponseTimer = null;
+      stage(e, 'aguardando_qr');
     }
     if (update.connection === 'open') {
       e.online = true; e.status = 'conectado'; e.qr = null; e.qrExpiry = null; e.error = null;
+      if (e.firstResponseTimer) timers.clearTimeout(e.firstResponseTimer); e.firstResponseTimer = null;
+      stage(e, 'conectado');
       if (e.pairingTimer) timers.clearTimeout(e.pairingTimer); e.pairingTimer = null;
       // Reset only after a stable connection; rapid open/close cannot loop forever.
       e.openedAt = now();
@@ -121,6 +136,8 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
     }
     if (update.connection !== 'close' || !live(e, generation, socket)) return;
     const code = Number(update.lastDisconnect?.error?.output?.statusCode || update.lastDisconnect?.error?.statusCode || 0);
+    e.disconnectCode = Number.isInteger(code) && code > 0 && code <= 9999 ? code : null;
+    if (e.firstResponseTimer) timers.clearTimeout(e.firstResponseTimer); e.firstResponseTimer = null;
     if ([401, 500, 411, 403].includes(code)) {
       return finish(e, generation, { clearAuth: true, disable: true, status: 'desconectado', error: 'Sessão encerrada. Conecte novamente pelo QR Code.' });
     }
@@ -139,23 +156,27 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
     e.openedAt = null;
     if (e.retries >= RETRIES.length) return finish(e, generation, { status: 'erro', error: 'Não foi possível reconectar. Tente conectar novamente.' });
     e.status = 'reconectando';
+    stage(e, 'reconectando');
     const delay = RETRIES[e.retries++];
     e.retryTimer = schedule(() => {
       e.retryTimer = null;
-      if (valid(e, generation)) void launch(e, generation).catch(() => finish(e, generation, { status: 'erro', error: 'Não foi possível conectar ao WhatsApp.' }));
+      if (valid(e, generation)) void prepare(e, generation, () => launch(e, generation));
     }, delay);
   }
   async function launch(e, generation) {
     if (!valid(e, generation)) return;
     if (!await lease.renew(e.id, identity(e, generation))) return finish(e, generation, { status: 'ocupado', error: 'A sessão está em uso em outra instância.', release: false });
     if (!valid(e, generation)) return;
+    stage(e, 'preparando_acesso');
     const store = await createAuthStore(e.id);
     if (!valid(e, generation)) { await store.close(); return; }
     e.store = store;
+    stage(e, 'iniciando_conexao');
     const socket = await createSocket({ auth: store.state, syncFullHistory: false, shouldSyncHistoryMessage: () => false,
       markOnlineOnConnect: false, emitOwnEvents: false, shouldIgnoreJid: () => true, getMessage: async () => undefined,
       enableAutoSessionRecreation: false, enableRecentMessageCache: false, maxMsgRetryCount: 0,
-      connectTimeoutMs: 20_000, defaultQueryTimeoutMs: sendTimeoutMs, qrTimeout: 60_000, generateHighQualityLinkPreview: false });
+      connectTimeoutMs: 20_000, defaultQueryTimeoutMs: sendTimeoutMs, qrTimeout: 60_000, generateHighQualityLinkPreview: false,
+      signal: e.setupController?.signal });
     if (!valid(e, generation)) { try { socket.end?.(new Error('Sessão encerrada')); } catch {} await store.close(); return; }
     e.socket = socket;
     const handlers = {
@@ -170,17 +191,33 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
         if (valid(e, generation) && !e.online) void finish(e, generation, { clearAuth: true, disable: true, error: 'O QR Code expirou. Clique em conectar para gerar outro.' });
       }, PAIRING_MS);
     }
+    stage(e, store.state.creds.registered ? 'aguardando_conexao' : 'aguardando_qr');
+    e.firstResponseTimer = schedule(() => {
+      if (live(e, generation, socket) && !e.online && !e.qr) void finish(e, generation, {
+        status: 'erro', etapa: 'tempo_esgotado',
+        error: 'O WhatsApp não respondeu a tempo. Tente conectar novamente.',
+      });
+    }, firstResponseTimeoutMs);
+  }
+  async function prepare(e, generation, work) {
+    try { await deadline(work, setupTimeoutMs, e.setupController?.signal); }
+    catch (error) {
+      if (valid(e, generation)) await finish(e, generation, { status: 'erro',
+        etapa: error?.code === 'WHATSAPP_SETUP_TIMEOUT' ? 'tempo_esgotado' : 'erro',
+        error: error?.code === 'WHATSAPP_SETUP_TIMEOUT' ? 'A preparação da conexão demorou mais que o esperado. Tente novamente.'
+          : 'Não foi possível conectar ao WhatsApp. Tente novamente.' });
+    }
   }
   async function start(e, generation, restoring, retryOccupied = true) {
     const acquired = await lease.acquire(e.id, identity(e, generation));
     if (!valid(e, generation)) { if (acquired) await lease.release(e.id, identity(e, generation)); return; }
     if (!acquired) {
-      e.status = 'ocupado'; e.error = 'A sessão está em uso em outra instância.';
+      e.status = 'ocupado'; e.error = 'A sessão está em uso em outra instância.'; stage(e, 'ocupado');
       if (restoring && retryOccupied) e.occupiedTimer = schedule(async () => {
         e.occupiedTimer = null;
         const config = await readConfig(e.id).catch(() => ({}));
         if (valid(e, generation) && config.driver === 'web' && config.sessionEnabled === true) {
-          e.connectPromise = start(e, generation, true, false).catch(() => finish(e, generation, { status: 'erro', error: 'Não foi possível restaurar a sessão.' }));
+          e.connectPromise = prepare(e, generation, () => start(e, generation, true, false));
           await e.connectPromise; e.connectPromise = null;
         }
       }, occupiedRetryMs);
@@ -201,6 +238,7 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
       nomePerfil: e.status === 'conectado' ? config.nomePerfil || null : null,
       qrDataUrl: e.status === 'aguardando_qr' && now() < e.qrVisibleUntil ? e.qr : null,
       qrExpiraEm: e.status === 'aguardando_qr' ? e.qrExpiry : null,
+      diagnostico: { etapa: e.stage || 'desconectado', codigoDesconexao: e.disconnectCode || null, atualizadoEm: e.stageUpdatedAt || null },
       ultimoErro: e.error || null, ultimoEnvioEm: timestamp(config.ultimoEnvioEm), ultimoResultado: config.ultimoResultado || null,
     };
   }
@@ -218,7 +256,8 @@ export function createWebSessionManager({ createSocket, createAuthStore, lease, 
       if (e.socket || e.retryTimer || e.occupiedTimer) return obter(empresaId);
       const generation = ++e.generation;
       e.status = 'conectando'; e.error = null; e.retries = 0; e.openedAt = null;
-      e.connectPromise = start(e, generation, restoring).catch(() => finish(e, generation, { status: 'erro', error: 'Não foi possível conectar ao WhatsApp. Tente novamente.' }));
+      e.disconnectCode = null; stage(e, 'adquirindo_sessao'); e.setupController = new AbortController();
+      e.connectPromise = prepare(e, generation, () => start(e, generation, restoring));
       try { await e.connectPromise; } finally { e.connectPromise = null; }
       return obter(empresaId);
     });
