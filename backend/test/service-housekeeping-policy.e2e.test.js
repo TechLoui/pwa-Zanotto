@@ -52,9 +52,16 @@ test('only completed canonical Limpeza changes the PMS room to clean', { skip: !
     assert.equal((await collection('execucoes_camareiras').doc(maid.uid).get()).data().id, null);
   });
   await t.test('Limpeza still opens governance, closes only on conclusion, and acknowledges its own remote baseline', async () => {
-    const ref = await room('clean'), job = await manual(ref, 'limpeza'); assert.equal((await ref.get()).data().statusArtax, 'dirty'); assert.equal(remote.units.get(ref.id), 'dirty');
+    const ref = await room('clean'), priorObservation = Date.now() - 60000;
+    await ref.update({ statusArtaxObservadoEm: new Date(priorObservation) });
+    const job = await manual(ref, 'limpeza'), opened = (await ref.get()).data();
+    assert.equal(opened.statusArtax, 'dirty'); assert.equal(remote.units.get(ref.id), 'dirty');
+    assert.equal(typeof opened.statusArtaxObservadoEm.toMillis, 'function'); assert(opened.statusArtaxObservadoEm.toMillis() > priorObservation);
+    assert.equal(opened.limpezaRevisao, 2, 'request and its acknowledged PMS effect each advance the room revision');
     await service.iniciar(company.id, job.id, maid); await readyToFinish(job); const before = remote.calls.length;
     await service.concluir(company.id, job.id, maid); const after = (await ref.get()).data(); assert.equal(after.statusLimpeza, 'limpo'); assert.equal(after.statusArtax, 'clean'); assert.equal(remote.units.get(ref.id), 'clean');
+    assert(after.statusArtaxObservadoEm.toMillis() >= opened.statusArtaxObservadoEm.toMillis());
+    assert.equal(after.limpezaRevisao, 5, 'start, conclusion and its acknowledged PMS effect advance the same versioned room');
     assert.equal(remote.calls.slice(before).filter(call => call.method === 'PUT').length, 1);
   });
   await t.test('both gestor and camareira cancellation of Limpeza stay dirty and never close the PMS order', async () => {

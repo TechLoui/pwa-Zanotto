@@ -21,6 +21,16 @@ test('old observations, pending intents and unchanged active states preserve loc
  assert.equal(patchObservedRoomStatus({...room,statusArtaxObservadoEm:new Date(time+1)},{status:'dirty',revision:5,observedAt:time}).patch,null);
 });
 
+test('a GET started before an outbound ACK cannot overwrite its newer remote baseline or create a false active-service transition',()=>{
+ const acknowledged={...room,statusArtax:'dirty',statusLimpeza:'em_limpeza',limpezaAtivaId:'running',limpezaRevisao:6,
+  statusArtaxObservadoEm:{toMillis:()=>time+2000}};
+ const stale=patchObservedRoomStatus(acknowledged,{status:'clean',revision:5,observedAt:time+1000});
+ assert.deepEqual(stale,{patch:null,reason:'older'});
+ const fresh=patchObservedRoomStatus(acknowledged,{status:'clean',revision:6,observedAt:time+3000});
+ assert.equal(fresh.reason,'changed');assert.equal(fresh.patch.statusArtax,'clean');
+ assert.equal(fresh.patch.statusArtaxDuranteServico.limpezaId,'running');
+});
+
 test('unchanged remote dirty preserves Limpando, while a new external transition updates the room without editing its task',()=>{
  const running={...room,statusArtax:'dirty',statusLimpeza:'em_limpeza',limpezaAtivaId:'running'};
  const same=patchObservedRoomStatus(running,{status:'dirty',revision:5,observedAt:time});

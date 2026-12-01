@@ -109,6 +109,8 @@ export function sincronizarLimpezaArtax(empresaId, limpezaId, quartoId) {
         if (!result.suplantada) {
           patch.limpezaRevisao = FieldValue.increment(1);
           patch.statusArtax = action === 'close' ? 'clean' : 'dirty';
+          // A response from an older in-flight GET must not replace this acknowledged baseline.
+          patch.statusArtaxObservadoEm = FieldValue.serverTimestamp();
           if (quartoAtual.data().statusArtaxDuranteServico?.limpezaId === limpezaId) patch.statusArtaxDuranteServico = null;
         }
         if (quartoAtual.data().artaxPendenteLimpezaId === limpezaId) patch.artaxPendenteLimpezaId = null;
