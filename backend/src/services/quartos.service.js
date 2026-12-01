@@ -6,27 +6,28 @@ import { STATUS_APP } from './artax/adapter.js';
 import { esperaDoQuarto, abrirEspera } from './esperaLimpeza.js';
 import { checkinDoSnapshot, compararNumeroQuarto } from './proximosCheckins.js';
 import { exigirAbaGestao } from './operationalManagement.service.js';
-import { atualizarProximosCheckins } from './atualizacaoCheckins.service.js';
-import { refreshSharedArtaxStatus } from './espelhoStatusArtax.service.js';
-import { refreshSharedOccupancy } from './ocupacaoArtax.service.js';
+import { ocupacaoFonteValida } from './ocupacaoArtax.service.js';
 import { ocupacaoParaQuarto } from './ocupacaoQuartos.js';
 
 const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
 // Índice global token -> quarto, usado pela página pública do QR Code
 const qrcodes = () => db.collection('qrcodes');
 export async function listar(empresaId, { camareira = false } = {}) {
-  // The daemon keeps this shared mirror warm even with no connected panels.
-  // A cold direct read joins the same bounded scan rather than one per user.
-  await Promise.all([refreshSharedArtaxStatus(empresaId), refreshSharedOccupancy(empresaId)]);
-  const [snap, active, arrivals, occupancy] = await Promise.all([
+  // GET reads the shared state immediately, even while an upstream scan is slow.
+  // The independent daemon refreshes it and SSE invalidates changed views.
+  // Occupancy expiry/source/unit fences still apply before offering any cleaning.
+  const [snap, active, arrivals, occupancy, company, source] = await Promise.all([
     quartos(empresaId).get(),
     tenantCollection(empresaId, 'limpezas').where('status', 'in', ['pendente', 'em_andamento'])
       .select('quartoId', 'status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'atribuidaEm', 'origem', 'solicitadoEm', 'esperaLimpeza', 'observacao').get(),
     tenantCollection(empresaId, 'config').doc('proximos_checkins').get(),
     tenantCollection(empresaId, 'config').doc('ocupacao_atual').get(),
+    db.collection('empresas').doc(empresaId).get(),
+    tenantCollection(empresaId, 'integracoes').doc('artax').get(),
   ]);
   const records = snap.docs.map(docToJson);
-  const checkinSnapshot = await atualizarProximosCheckins(empresaId, records, arrivals.data());
+  const checkinSnapshot = arrivals.data();
+  const occupancySnapshot = ocupacaoFonteValida(occupancy.data(), company.data(), source.data()) ? occupancy.data() : null;
   const now = Date.now(), servidorAgora = new Date(now).toISOString();
   const byId = new Map(active.docs.map(doc => [doc.id, docToJson(doc)]));
   return records
@@ -40,7 +41,7 @@ export async function listar(empresaId, { camareira = false } = {}) {
       } : null;
       const esperaLimpeza = esperaDoQuarto(room, task?.quartoId === room.id ? task : null, now);
       const proximoCheckin = checkinDoSnapshot(checkinSnapshot, room.id, now);
-      const ocupacao = ocupacaoParaQuarto(occupancy.data(), room, now);
+      const ocupacao = ocupacaoParaQuarto(occupancySnapshot, room, now);
       if (!camareira) return { ...room, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin, ocupacao };
       return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null,
         ativo: room.ativo !== false, statusLimpeza: room.statusLimpeza,
@@ -73,14 +74,20 @@ export async function listarDaExecucao(empresaId, uid) {
   if (snapshot.empty) throw forbidden('Quartos são exclusivos do tipo Camareira');
   const own = snapshot.docs.map(docToJson), ids = [...new Set(own.map(item => item.quartoId).filter(Boolean))];
   if (!ids.length) return [];
-  const [docs, occupancy] = await Promise.all([db.getAll(...ids.map(id => quartos(empresaId).doc(id))), tenantCollection(empresaId, 'config').doc('ocupacao_atual').get()]);
+  const [docs, occupancy, company, source] = await Promise.all([
+    db.getAll(...ids.map(id => quartos(empresaId).doc(id))),
+    tenantCollection(empresaId, 'config').doc('ocupacao_atual').get(),
+    db.collection('empresas').doc(empresaId).get(),
+    tenantCollection(empresaId, 'integracoes').doc('artax').get(),
+  ]);
+  const occupancySnapshot = ocupacaoFonteValida(occupancy.data(), company.data(), source.data()) ? occupancy.data() : null;
   const now = Date.now();
   return docs.filter(doc => doc.exists).map(doc => {
     const room = docToJson(doc), task = own.find(item => item.quartoId === room.id && item.id === room.limpezaAtivaId);
     return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null, ativo: room.ativo !== false,
       statusLimpeza: task ? 'em_limpeza' : room.statusLimpeza, limpezaAtivaId: task?.id || null,
       limpezaAtiva: task ? { id: task.id, status: task.status, camareiraId: uid, camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza', servicoNome: task.servicoNome || 'Limpeza', origem: task.origem || null, observacao: task.observacao || null, solicitadoEm: task.solicitadoEm || null } : null,
-      ocupacao: ocupacaoParaQuarto(occupancy.data(), room, now),
+      ocupacao: ocupacaoParaQuarto(occupancySnapshot, room, now),
       servidorAgora: new Date().toISOString() };
   });
 }

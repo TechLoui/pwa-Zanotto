@@ -20,6 +20,8 @@ O backend observa alterações de quartos, serviços abertos, demandas, pedidos 
 
 Admin e equipe atualizam as telas abertas sem clicar em Atualizar. Eventos próximos são combinados para evitar consultas repetidas. Trocar de aba mantém uma única conexão global do aplicativo. Suspensão, perda de rede ou fechamento interrompem a conexão do dispositivo; a sincronização do backend continua. Na retomada, a sessão é validada e o estado atual é consultado.
 
+A leitura da lista de quartos usa os espelhos persistidos, sem aguardar consultas Artax. Na volta de outro aplicativo, leituras interrompidas são descartadas e a tela anterior fica visível, com ações bloqueadas durante a conferência. Detalhes em [Retomada do PWA](RETOMADA-DO-PWA.md).
+
 Formulários, câmera e atendimento em execução não são substituídos por um evento. A atualização da lista fica pendente até ser seguro aplicá-la. O botão de atualização manual mantém seu intervalo de três minutos; a entrega ao vivo não reinicia esse contador.
 
 ## Limites e publicação

@@ -37,8 +37,11 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
   function timing() {
     const anchor = current?.anchor;
     const synchronized = trusted && usableAnchor(anchor) && navigator.onLine !== false && !document.hidden;
-    const now = synchronized ? anchor.serverEpochMs + Math.max(0, performance.now() - anchor.performanceMs) : NaN;
-    return { ...executionTiming(current?.record, now), synchronized };
+    // The last server anchor can keep the elapsed display readable during a
+    // reconnect. It cannot authorize review/finalization until verified again.
+    const now = usableAnchor(anchor) ? anchor.serverEpochMs + Math.max(0, performance.now() - anchor.performanceMs) : NaN;
+    const clock = executionTiming(current?.record, now);
+    return { ...clock, synchronized, canConclude: synchronized && clock.canConclude };
   }
   function minimumLabel() {
     const record = current.record;

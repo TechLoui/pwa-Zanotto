@@ -28,6 +28,7 @@ export const state = { usuario: null, empresa: null, atendimentoAtual: null };
 let bootAttempt = null, booted = false, hadSession = false, needsResume = document.hidden, lastVerified = 0, tenantWatchAdded = false;
 let foregroundResumeRequested = false;
 let recovery = null, initializationFailed = false;
+let sessionGeneration = 0, resumeStatus = null, resumeStatusTimer = null;
 let activeWork = null;
 let navigationStarted = false;
 let navigationVerification = null;
@@ -84,11 +85,38 @@ window.addEventListener('zanotto:resume', () => {
   roomServiceSound?.resume(); if (roomServiceFeed) void roomServiceFeed.resume().catch(() => {});
 });
 const blockedSurfaces = new Map();
+function blockSessionSurfaces() {
+  document.querySelectorAll('.app-workspace,.app-sidebar,.bottom-nav,.sidebar-toggle,.more-panel,#form-login').forEach(el => {
+    if (!blockedSurfaces.has(el)) blockedSurfaces.set(el, el.inert); el.inert = true;
+  });
+}
+function clearResumeStatus() {
+  if (resumeStatusTimer !== null) clearTimeout(resumeStatusTimer); resumeStatusTimer = null;
+  if (resumeStatus) resumeStatus.hidden = true;
+}
+function showResumeStatus({ offline = false } = {}) {
+  clearResumeStatus();
+  if (recovery && booted) recovery.hidden = true;
+  const ticket = sessionGeneration;
+  const show = () => {
+    resumeStatusTimer = null;
+    if (ticket !== sessionGeneration || !needsResume || document.hidden) return;
+    if (!resumeStatus) {
+      resumeStatus = document.createElement('p'); resumeStatus.id = 'session-sync-status'; resumeStatus.className = 'session-sync-status';
+      resumeStatus.setAttribute('role', 'status'); resumeStatus.setAttribute('aria-live', 'polite'); document.body.appendChild(resumeStatus);
+    }
+    resumeStatus.textContent = offline ? 'Sem conexão. Seu atendimento está salvo.' : 'Atualizando conexão…'; resumeStatus.hidden = false;
+  };
+  if (offline) show(); else resumeStatusTimer = setTimeout(show, 650);
+}
 function suspendSession() {
-  needsResume = true;
+  needsResume = true; sessionGeneration++;
+  if (booted) blockSessionSurfaces();
+  if (document.hidden) clearResumeStatus();
   window.dispatchEvent(new Event('zanotto:suspend'));
 }
 function recoverSession(error = null) {
+  clearResumeStatus();
   if (!recovery) {
     recovery = document.createElement('section'); recovery.id = 'session-recovery'; recovery.className = 'session-recovery';
     recovery.setAttribute('aria-label', 'Reconectar acesso'); recovery.setAttribute('role', 'alert');
@@ -102,11 +130,10 @@ function recoverSession(error = null) {
   recovery.querySelector('[data-session-retry]').disabled = !error;
   recovery.hidden = false;
   window.dispatchEvent(new Event('zanotto:boot-recovery'));
-  document.querySelectorAll('.app-workspace,.app-sidebar,.bottom-nav,.sidebar-toggle,.more-panel,#form-login').forEach(el => {
-    if (!blockedSurfaces.has(el)) blockedSurfaces.set(el, el.inert); el.inert = true;
-  });
+  blockSessionSurfaces();
 }
 function sessionVerified(initial = false) {
+  clearResumeStatus();
   if (recovery) recovery.hidden = true;
   blockedSurfaces.forEach((inert, element) => { if (element.isConnected) element.inert = inert; }); blockedSurfaces.clear();
   needsResume = document.hidden; lastVerified = performance.now();
@@ -141,6 +168,7 @@ async function verifyNavigationSession() {
       if (activeWork && !await activeWork.verify(me.atendimentoAtual)) return false;
       lastVerified = performance.now(); return true;
     } catch (error) {
+      if (error.code === 'SESSION_READ_ABORTED') return false;
       suspendSession();
       if ([401, 403, 404].includes(error.status)) { await logout(); return false; }
       recoverSession(error); return false;
@@ -327,15 +355,19 @@ async function boot(resuming = false) {
   // Installed windows can begin life hidden behind their native launch screen.
   // Wait for foreground rather than leaving work verification unresumed.
   if (document.hidden) { needsResume = true; return; }
+  const ticket = sessionGeneration, current = () => ticket === sessionGeneration && !document.hidden;
   const user = await currentUser();
+  if (!current()) return;
   hadSession = Boolean(user);
   if (resuming && user) await getToken(); // Firebase renews an expired token; no forced refresh per focus.
+  if (!current()) return;
 
   if (page.public) {
     if (getLoginPending?.()) return readyResolve();
     if (user && location.pathname === '/login') {
       try {
         const me = await api.get('/auth/me');
+        if (!current()) return;
         if (getLoginPending?.()) return readyResolve();
         location.replace(me.usuario.role === 'super_admin' ? '/empresas' : me.usuario.role === 'camareira' ? '/demandas' : '/');
       } catch (error) { if (error.sessionCleared) return; if ([401, 403, 404].includes(error.status)) return logout(); throw error; }
@@ -348,6 +380,7 @@ async function boot(resuming = false) {
   let verifiedWork;
   try {
     const me = await api.get('/auth/me');
+    if (!current()) return;
     if (booted && profileChanged(me.usuario)) {
       document.body.inert = true; location.reload(); return;
     }
@@ -368,14 +401,17 @@ async function boot(resuming = false) {
   if (employeeTarget) { location.replace(employeeTarget); return; }
 
   async function verifyCurrentWork() {
+    if (!current()) return false;
     if (state.usuario.role !== 'camareira') return true;
     if (!activeWork) {
       const module = await import(window.APP_CONFIG.activeWorkModuleUrl);
+      if (!current()) return false;
       activeWork = module.createActiveWorkCoordinator({ api, usuarioId: state.usuario.uid, empresaId: state.usuario.empresaId, getServerTimeAnchor: (await import(window.APP_CONFIG.apiModuleUrl)).getServerTimeAnchor, toast });
     }
+    if (!current()) return false;
     return activeWork.verify(verifiedWork);
   }
-  if (booted) { if (!await verifyCurrentWork() || !applyEmployeeScope()) return; initializeRoomServiceAlerts(); initializeOperationLive(); sessionVerified(false); return; }
+  if (booted) { if (!await verifyCurrentWork() || !current() || !applyEmployeeScope()) return; initializeRoomServiceAlerts(); initializeOperationLive(); sessionVerified(false); return; }
 
   const role = state.usuario.role;
   if (page.roles.length && !page.roles.includes(role) && !employeeIsManagementView(state.usuario)) return (location.href = '/');
@@ -402,7 +438,7 @@ async function boot(resuming = false) {
     applyBrand(state.empresa);
   }
 
-  if (!await verifyCurrentWork() || !applyEmployeeScope()) return;
+  if (!await verifyCurrentWork() || !current() || !applyEmployeeScope()) return;
 
   document.getElementById('conteudo')?.removeAttribute('inert');
   document.getElementById('conteudo')?.setAttribute('aria-busy', 'false');
@@ -422,8 +458,13 @@ function startBoot(resuming = false) {
     if (resuming) foregroundResumeRequested = true;
     return bootAttempt;
   }
-  if (resuming) { suspendSession(); if (hadSession || !page.public) recoverSession(); }
+  if (resuming) {
+    suspendSession();
+    if (booted) showResumeStatus();
+    else if (hadSession || !page.public) recoverSession();
+  }
   bootAttempt = boot(resuming).catch(error => {
+    if (error.code === 'SESSION_READ_ABORTED') return;
     suspendSession();
     if (error.status !== 401) recoverSession(error);
   }).finally(() => {
@@ -455,7 +496,9 @@ window.addEventListener('pageshow', event => {
 });
 window.addEventListener('online', () => { if (needsResume || recovery && !recovery.hidden) void startBoot(true); });
 window.addEventListener('offline', () => {
-  suspendSession(); if (hadSession || !page.public) recoverSession(new Error('Você está sem conexão. Sua conta continua salva neste aparelho.'));
+  suspendSession();
+  if (booted) showResumeStatus({ offline: true });
+  else if (hadSession || !page.public) recoverSession(new Error('Você está sem conexão. Sua conta continua salva neste aparelho.'));
 });
 window.addEventListener('focus', () => { if (needsResume && !document.hidden && performance.now() - lastVerified > 1000) void startBoot(true); });
 

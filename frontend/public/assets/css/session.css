@@ -23,6 +23,9 @@
   .page-loading-panel { padding: 20px; border-radius: 22px; }
 }
 .session-recovery[hidden] { display: none; }
+.session-sync-status { box-sizing:border-box; position:fixed; top:calc(8px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:2150; display:flex; align-items:center; gap:9px; max-width:calc(100vw - 28px); margin:0; padding:9px 15px; border:1px solid var(--borda); border-radius:999px; background:#fffdf8f2; color:var(--cor-escura); box-shadow:0 4px 18px #3824110d; font-size:13px; font-weight:600; line-height:1.4; text-align:center; pointer-events:none; }
+.session-sync-status::before { content:''; flex:0 0 7px; width:7px; height:7px; border-radius:50%; background:currentColor; }
+.session-sync-status[hidden] { display:none; }
 .session-recovery-card { width: min(100%, 420px); padding: 30px; border: 1px solid var(--borda); border-radius: 26px; background: #fffdfa; box-shadow: 0 14px 50px #38241115; }
 .session-recovery-card h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.25; letter-spacing: -.04em; }
 .session-recovery-card p { color: var(--muted); font-size: 13px; line-height: 1.7; }

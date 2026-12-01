@@ -55,7 +55,15 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     return screenPromise;
   }
   function waiting(message = 'Retomando seu atendimento…', retry = false) {
+    // A resumed pointer can arrive before the hidden source controller reloads.
+    // Keep its last painted workflow readable, with every action suspended.
+    if (screen && selected && renderedSnapshot?.record?.id === selected.id && surface.querySelector('.work-screen')) {
+      screen.suspend(); return;
+    }
     if (surface.querySelector('[data-work-waiting]')) return;
+    // If the placeholder replaces a workflow, discard that screen's render
+    // signature too; an identical record must still paint after it returns.
+    screen?.hide(); renderedSnapshot = renderedSource = null; renderedFresh = false; surface.hidden = false;
     surface.replaceChildren();
     const block = document.createElement('div'); block.className = 'active-work-waiting'; block.dataset.workWaiting = '';
     const text = document.createElement('p'); text.textContent = message; text.setAttribute('role', 'status'); block.appendChild(text);
@@ -108,8 +116,10 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
   }
   function refreshAfterMutation() {
     if (refreshing || document.hidden) return;
+    const ticket = generation;
     refreshing = true;
     verify().catch(error => {
+      if (ticket !== generation || document.hidden || error.code === 'SESSION_READ_ABORTED') return;
       verified = false; screen?.suspend();
       window.dispatchEvent(new CustomEvent('zanotto:work-verification-failed', { detail: { message: error.message } }));
     }).finally(() => { refreshing = false; });

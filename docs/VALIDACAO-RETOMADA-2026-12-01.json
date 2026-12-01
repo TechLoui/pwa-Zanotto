@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-01",
+  "scope": "Retorno do WhatsApp/PWA, perda e retorno da internet e carregamento da lista de quartos.",
+  "tests": {
+    "backendUnits": { "passed": 302, "failed": 0 },
+    "frontendUnits": { "passed": 248, "failed": 0 },
+    "backendIntegration": { "passed": 29, "failed": 0, "skipped": 0, "files": 4 },
+    "integratedBrowser": {
+      "passed": 7,
+      "failed": 0,
+      "viewports": ["320x844", "390x844", "1366x844"],
+      "realApiMutations": 0,
+      "externalRequests": 0,
+      "checks": [
+        "Consulta de perfil antiga presa não bloqueia uma leitura nova após reconectar.",
+        "Tela do atendimento continua visível e ações permanecem bloqueadas até validar.",
+        "Consulta antiga de serviços é substituída sem perder etapa ou fotos.",
+        "Primeira abertura interrompida recupera a sessão sem esperar a consulta antiga.",
+        "Eventos repetidos de BFcache e foco não deixam a tela presa no placeholder.",
+        "Erro temporário do perfil mantém o login salvo e bloqueia ações até a nova tentativa."
+      ],
+      "timingNote": "As respostas de navegador foram simuladas localmente. Não são garantia de tempo na rede do celular."
+    },
+    "blockedPmsIntegration": {
+      "transport": "PMS local deliberadamente sem resposta",
+      "roomGetMs": { "min": 69, "max": 282 },
+      "pmsRequestsFromRoomGet": 0,
+      "documentWritesFromRoomGet": 0,
+      "safety": "Fonte, credencial, vínculo, validade de ocupação e atendimentos anteriores conferidos."
+    }
+  },
+  "preserved": ["Login salvo", "Responsável", "Início e tempo mínimo", "Etapa do atendimento", "Fotos enviadas", "Regras de ocupação", "Agendamento QR", "Mutações sem cancelamento ou repetição", "Chaves existentes"],
+  "productionPrecheck": {
+    "readOnly": true,
+    "camilaRoom22": "Limpeza concluída, duas fotos",
+    "camilaRoom17": "Arrumação concluída, duas fotos",
+    "pmsWrites": 0
+  }
+}

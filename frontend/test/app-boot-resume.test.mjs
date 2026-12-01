@@ -9,17 +9,18 @@ const schedulerSource=source.slice(source.indexOf('function shouldResumeBoot('),
 const flush=async()=>{for(let i=0;i<5;i++)await new Promise(resolve=>setImmediate(resolve));};
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return{promise,resolve,reject};};
 function harness({hidden=false,publicPage=false,loginPending=false,run=async()=>{}}={}){
- const calls=[],recoveries=[],doc={hidden},page={public:publicPage};let context;
+ const calls=[],recoveries=[],statuses=[],doc={hidden},page={public:publicPage};let context;
  context=vm.createContext({document:doc,page,queueMicrotask,Promise,getLoginPending:()=>loginPending,
   runBoot:async resuming=>{calls.push(resuming);return run(resuming,context);},
   suspendSession:()=>vm.runInContext('needsResume=true',context),recoverSession:error=>recoveries.push(error),
+  showResumeStatus:()=>statuses.push('sync'),
  });
  vm.runInContext(`let bootAttempt=null,booted=false,hadSession=true,needsResume=document.hidden,foregroundResumeRequested=false;
  async function boot(resuming){return runBoot(resuming);}
  ${schedulerSource}
  this.startBoot=startBoot;this.shouldResumeBoot=shouldResumeBoot;
  this.snapshot=()=>({booted,needsResume,foregroundResumeRequested,pending:Boolean(bootAttempt)});`,context);
- return{context,document:doc,page,calls,recoveries,start:context.startBoot,snapshot:context.snapshot,
+ return{context,document:doc,page,calls,recoveries,statuses,start:context.startBoot,snapshot:context.snapshot,
   verified(){vm.runInContext('booted=true;needsResume=false',context);},
  };
 }
@@ -60,4 +61,34 @@ test('queued foreground work stays paused if the device hides again before the a
 
 test('an unfinished explicit login still owns its persistence question',async()=>{
  const h=harness({publicPage:true,loginPending:true});await h.start(true);assert.equal(h.calls.length,0);assert.equal(h.snapshot().pending,false);
+});
+
+test('a verified page resumes behind a subtle status without the opaque recovery overlay',async()=>{
+ const gate=deferred(),h=harness({run:()=>gate.promise});h.verified();
+ const pending=h.start(true);assert.equal(h.recoveries.length,0);assert.deepEqual(h.statuses,['sync']);
+ assert.equal(h.snapshot().needsResume,true);gate.resolve();await pending;
+});
+
+test('an interrupted safe read is discarded without opening a new error recovery or retry loop',async()=>{
+ const h=harness({run:async()=>{throw Object.assign(new Error('Read suspended'),{code:'SESSION_READ_ABORTED'});}});h.verified();
+ await h.start(true);await flush();assert.equal(h.recoveries.length,0);assert.equal(h.calls.length,1);assert.equal(h.snapshot().pending,false);
+});
+
+test('a session suspended while Firebase restores cannot apply a stale boot result',async()=>{
+ const gate=deferred();let profileReads=0;
+ const context=vm.createContext({document:{hidden:false},page:{public:false},getLoginPending:()=>false,currentUser:()=>gate.promise,
+  sessionGeneration:0,hadSession:false,api:{get:async()=>{profileReads++;}}});
+ vm.runInContext(bootSource+'\nthis.boot=boot;',context);
+ const pending=context.boot();vm.runInContext('sessionGeneration++',context);gate.resolve({uid:'maid'});await pending;
+ assert.equal(profileReads,0);assert.equal(context.hadSession,false);
+});
+
+test('a profile response started before a new suspension cannot replace the verified account or work pointer',async()=>{
+ const gate=deferred(),original={uid:'maid',nome:'Nome anterior'},state={usuario:original,atendimentoAtual:{execucao:{tipo:'limpeza',id:'old-work'}}};
+ const context=vm.createContext({document:{hidden:false},page:{public:false},getLoginPending:()=>false,currentUser:async()=>({uid:'maid'}),getToken:async()=>null,
+  sessionGeneration:0,hadSession:true,state,api:{get:()=>gate.promise}});
+ vm.runInContext(bootSource+'\nthis.boot=boot;',context);
+ const pending=context.boot(true);await flush();vm.runInContext('sessionGeneration++',context);
+ gate.resolve({usuario:{uid:'maid',nome:'Resposta atrasada'},atendimentoAtual:{execucao:null,trabalho:null}});await pending;
+ assert.equal(state.usuario,original);assert.equal(state.atendimentoAtual.execucao.id,'old-work');
 });

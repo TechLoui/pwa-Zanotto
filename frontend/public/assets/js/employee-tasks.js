@@ -72,7 +72,8 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   if (photosDialog) { document.body.appendChild(photosDialog);photosDialog.querySelector('[data-employee-photo-close]')?.addEventListener('click',()=>photosDialog.close()); }
   const policy = employeePermissions(usuario), uid = usuario.uid;
   let rooms = [], jobs = [], demands = [], requests = [], minPhotos = 0, filter = 'todos', busy = false, loaded = false, verified = true, generation = 0, pending = null, needsRefresh = false, feed = null;
-  const photoCache = new Map();
+  const photoCache = new Map(), photoRefreshNeeded = new Set(), photoRefreshes = new Map();
+  const invalidatePhotos = key => { photoCache.delete(key); photoRefreshNeeded.add(key); photoRefreshes.delete(key); };
   const own = record => record?.camareiraId === uid;
   const restricted = record => !policy.quartos || Boolean(guestJob(record) && !policy.servicoQuarto);
   const restrictionFor = record => restricted(record) ? 'Seu tipo de acesso mudou. Use Ajuda para revisar este atendimento antes de iniciar.'
@@ -152,7 +153,13 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     updateControls();
   }
   async function load({ withFeed = false } = {}) {
-    if (pending) return pending.then(() => needsRefresh && verified && !document.hidden ? load({withFeed}) : undefined);
+    if (pending) {
+      const replay = () => needsRefresh && verified && !document.hidden ? load({withFeed}) : undefined;
+      return pending.then(replay, error => {
+        if (needsRefresh && verified && !document.hidden) return load({withFeed});
+        if (error.code !== 'SESSION_READ_ABORTED') throw error;
+      });
+    }
     if (!verified || document.hidden || busy) return;
     const ticket = generation;
     pending = (async () => {
@@ -164,8 +171,8 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
       demands = Array.isArray(result[2]) ? result[2].filter(record=>own(record)||record.destino==='equipe'&&!record.camareiraId&&record.status==='pendente') : [];
       minPhotos = Number.isInteger(result[3]?.minFotosConclusao) ? result[3].minFotosConclusao : 0;
       loaded = true; needsRefresh = false; message(''); renderSources(); render();
-      if (withFeed && feed) await feed.refresh().catch(error => message(error.message,true));
-    })().catch(error => { if (ticket === generation) { loaded = false; timers.suspend(); message('Não foi possível atualizar suas demandas. Confira a conexão e tente novamente.',true); } throw error; }).finally(() => { pending = null; updateControls(); });
+      if (withFeed && feed) await feed.refresh().catch(error => { if (ticket === generation && verified && !document.hidden && error.code !== 'SESSION_READ_ABORTED') message(error.message,true); });
+    })().catch(error => { if (ticket === generation && verified && !document.hidden && error.code !== 'SESSION_READ_ABORTED') { loaded = false; timers.suspend(); message('Não foi possível atualizar suas demandas. Confira a conexão e tente novamente.',true); } throw error; }).finally(() => { pending = null; updateControls(); });
     updateControls();
     return pending;
   }
@@ -178,7 +185,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     busy = true; updateControls();
     try { await action(); if (success) toast(success); }
     catch (error) { toast(error.message,true); message(error.message,true); }
-    finally { busy = false; await syncMutation({guest}).catch(error => toast(error.message,true)); updateControls(); }
+    finally { busy = false; await syncMutation({guest}).catch(error => { if (error.code !== 'SESSION_READ_ABORTED') toast(error.message,true); }); updateControls(); }
   }
   createWorkHelpController({ api,toast,getRecord:find,isAvailable:record => verified && loaded && !busy && !pending && own(record),onBusy:value => { busy=value;updateControls(); },onRequested:(updated,kind) => { if (kind === 'limpeza') jobs=jobs.map(r=>r.id===updated.id?updated:r); else demands=demands.map(r=>r.id===updated.id?updated:r);renderSources();render(); } });
   root.addEventListener('click',async event => {
@@ -211,23 +218,27 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     const path=`/${endpoint(kind)}/${encodeURIComponent(id)}`;
     if (action==='iniciar' && record.status==='pendente') { if (kind==='limpeza' && restrictionFor(record)) return;await mutate(()=>api.post(path+'/iniciar',{}),'Serviço iniciado');return; }
     if (action==='concluir' && record.status==='em_andamento') { const clock=timers.state(record);if (!clock.synchronized || !clock.canConclude || (record.fotos?.length||0)<minPhotos) return;await mutate(()=>api.post(path+'/concluir',{}),'Serviço concluído',{guest:Boolean(guestJob(record))});return; }
-    if (action==='remover' && record.status==='em_andamento') { photoCache.delete(`${kind}:${id}`);await mutate(()=>api.del(path+`/fotos/${encodeURIComponent(button.dataset.remover)}`),'Foto removida');return; }
+    if (action==='remover' && record.status==='em_andamento') { invalidatePhotos(`${kind}:${id}`);await mutate(()=>api.del(path+`/fotos/${encodeURIComponent(button.dataset.remover)}`),'Foto removida');return; }
     if (action==='foto' && record.status==='em_andamento') {
       busy=true;updateControls();
-      try { const blob=await tirarFoto({legenda:`${empresa?.nome||'Casa Zanotto'} · ${kind==='limpeza'?'Quarto '+record.quartoNumero:record.areaNome||record.titulo}`});if (blob && verified) { await api.post(path+'/fotos',blob);photoCache.delete(`${kind}:${id}`);toast('Foto enviada'); } }
+      try { const blob=await tirarFoto({legenda:`${empresa?.nome||'Casa Zanotto'} · ${kind==='limpeza'?'Quarto '+record.quartoNumero:record.areaNome||record.titulo}`});if (blob && verified) { await api.post(path+'/fotos',blob);invalidatePhotos(`${kind}:${id}`);toast('Foto enviada'); } }
       catch(error) { toast(error.message,true); }
       finally { busy=false;await load().catch(error=>toast(error.message,true));updateControls(); }
     }
   });
   window.addEventListener('zanotto:work-focus',async event => {
     const {kind,id}=event.detail||{},record=find(kind,id);
-    if (!record?.fotos?.length || !verified || photoCache.has(`${kind}:${id}`)) return;
-    photoCache.set(`${kind}:${id}`,record.fotos);
-    const ticket=generation;
-    try { const photos=await api.get(`/${endpoint(kind)}/${encodeURIComponent(id)}/fotos`);if (ticket===generation && verified) { photoCache.set(`${kind}:${id}`,photos);renderSources(); } }
-    catch { photoCache.delete(`${kind}:${id}`); }
+    const key=`${kind}:${id}`;
+    if (!record?.fotos?.length || !verified || photoCache.has(key) && !photoRefreshNeeded.has(key) || photoRefreshes.get(key)?.ticket === generation) return;
+    const cached = photoCache.has(key); if (!cached) photoCache.set(key,record.fotos);
+    const ticket=generation, request={ticket}; photoRefreshes.set(key,request);
+    try { const photos=await api.get(`/${endpoint(kind)}/${encodeURIComponent(id)}/fotos`);if (ticket===generation && verified && photoRefreshes.get(key) === request) { photoCache.set(key,photos);photoRefreshNeeded.delete(key);renderSources(); } }
+    catch(error) { if (ticket===generation && photoRefreshes.get(key) === request && error.code !== 'SESSION_READ_ABORTED' && !cached) photoCache.delete(key); }
+    finally { if (photoRefreshes.get(key) === request) photoRefreshes.delete(key); }
   });
-  const suspend=()=>{verified=false;generation++;loaded=false;needsRefresh=true;requests=[];photoCache.clear();timers.suspend();render();};
+  // Keep the last verified cards, photo previews and workflow sources readable.
+  // Their controls stay locked until the foreground session and data are checked.
+  const suspend=()=>{verified=false;generation++;needsRefresh=true;for(const key of photoCache.keys())photoRefreshNeeded.add(key);timers.suspend();updateControls();};
   window.addEventListener('zanotto:suspend',suspend);
   window.addEventListener('zanotto:resume',event=>{verified=true;if (!event.detail?.initial) void load({withFeed:true}).catch(()=>{});});
   window.addEventListener('pagehide',suspend);
