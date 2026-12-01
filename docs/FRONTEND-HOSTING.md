@@ -27,6 +27,7 @@ Estrutura final:
     ├── index.php
     ├── manifest.webmanifest
     ├── sw.js
+    ├── app-version.json         descritor público da atualização automática
     ├── assets/
     └── app/                      acesso HTTP bloqueado nos dois .htaccess
         ├── .htaccess
@@ -59,7 +60,9 @@ O manifesto registra hashes, origem e raiz de publicação. O ZIP inclui .htacce
 
 ## PWA e versão atual
 
-O aplicativo se chama Zanotto Hub e usa o monograma oficial do Grupo Zanotto Hotelaria. A versão estática atual é zanotto-static-v50. O manifest mantém id, escopo e início /, com novos ícones 192×192, 512×512 e maskable. No Android, instale pelo Chrome/Edge; no iPhone, Safari → Adicionar à Tela de Início. Para quem já instalou, o Chrome pode solicitar a revisão/aceite da atualização do nome e do ícone.
+O aplicativo se chama Zanotto Hub e usa o monograma oficial do Grupo Zanotto Hotelaria. A versão estática atual é zanotto-static-v51, com versões de conteúdo identificadas automaticamente. O manifest mantém id, escopo e início /, com novos ícones 192×192, 512×512 e maskable. No Android, instale pelo Chrome/Edge; no iPhone, Safari → Adicionar à Tela de Início. Para quem já instalou, o Chrome pode solicitar a revisão/aceite da atualização do nome e do ícone.
+
+O pacote anuncia uma nova versão em `app-version.json`, enviado por último no ZIP. O PWA baixa os arquivos e aplica a versão quando não houver atendimento, câmera ou formulário em uso. Não é necessário reinstalar. A primeira publicação desse mecanismo exige uma nova abertura/navegação para carregar o atualizador nos aplicativos antigos. Depois disso, a verificação acontece ao abrir/retomar e periodicamente enquanto visível. Não substitua apenas `sw.js` ou o descritor: publique o pacote completo. Veja [Atualização automática do PWA](PWA-ATUALIZACAO.md).
 
 O pacote inclui `assets/video/zanotto-hub-intro-mobile.mp4`, com tipo `video/mp4` e cache HTTP. A intro só é solicitada pelo PWA mobile na entrada inicial elegível. O MP4 e requisições Range passam direto para a rede/cache HTTP; não entram no precache obrigatório do service worker.
 

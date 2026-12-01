@@ -152,7 +152,7 @@
       registration = await navigator.serviceWorker?.getRegistration?.('/');
     } catch { /* A local registration lookup may be unavailable in a restricted browser. */ }
     const report = {
-      app: 'Zanotto Hub', build: 'pwa47',
+      app: 'Zanotto Hub', build: window.APP_CONFIG?.frontendVersion || 'pwa51',
       page: location.origin + (location.pathname === '/login' ? '/login' : '/painel'),
       browser: navigator.userAgent,
       secure: window.isSecureContext,
@@ -184,7 +184,9 @@
 
   // Register without awaiting Firebase, login, API calls, or the window load event.
   if (window.isSecureContext && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(error => {
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(registration => {
+      window.dispatchEvent(new CustomEvent('zanotto:pwa-registration', { detail: registration }));
+    }).catch(error => {
       workerError = error?.name || 'Error';
       console.warn('Não foi possível iniciar o aplicativo.', error);
     });

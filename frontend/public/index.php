@@ -1,11 +1,20 @@
 <?php
 declare(strict_types=1);
 
-$config = require __DIR__ . '/../app/config.php';
+define('ZANOTTO_PUBLIC_ROOT', __DIR__);
 require __DIR__ . '/../app/includes/helpers.php';
 
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = '/' . trim($path, '/');
+if ($path === '/app-version.json') {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, max-age=0');
+    header('X-Content-Type-Options: nosniff');
+    try { echo json_encode(frontendRelease(), JSON_UNESCAPED_SLASHES); }
+    catch (Throwable $error) { http_response_code(503); echo '{"error":"Release temporariamente indisponível."}'; }
+    exit;
+}
+$config = require __DIR__ . '/../app/config.php';
 if ($path === '/identidade') {
     header('Location: /propriedade', true, 302);
     exit;

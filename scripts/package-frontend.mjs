@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
+import { createFrontendRelease, releaseToken } from './lib/frontend-release.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = path.join(repo, 'frontend');
@@ -144,6 +145,12 @@ RewriteRule ^ index.php [QSA,L]
         Header set Service-Worker-Allowed "/"
         Header set Cache-Control "no-cache"
     </Files>
+    <Files "app-version.json">
+        Header always set Cache-Control "no-store, max-age=0"
+    </Files>
+    <Files "manifest.webmanifest">
+        Header always set Cache-Control "no-cache"
+    </Files>
 </IfModule>
 `);
 const hostingGuide = await fs.readFile(path.join(repo, 'docs/FRONTEND-HOSTING.md'), 'utf8');
@@ -159,6 +166,16 @@ async function bundleFiles(directory = '') {
   }
   return result.sort();
 }
+// Publish this descriptor last during upload: only a complete version should be
+// advertised to already installed applications. The ID is independent of mtimes.
+const releaseFiles = await bundleFiles();
+const release = createFrontendRelease(await Promise.all(releaseFiles.map(async name => ({
+  path: name, bytes: await fs.readFile(path.join(destination, name)),
+}))));
+const workerSource = await fs.readFile(path.join(destination, 'sw.js'), 'utf8');
+if (!workerSource.includes(releaseToken)) throw new Error('O service worker precisa do identificador de release para atualização automática.');
+await fs.writeFile(path.join(destination, 'sw.js'), workerSource.replaceAll(releaseToken, release.version));
+await fs.writeFile(path.join(destination, 'app-version.json'), JSON.stringify(release) + '\n');
 const packagedFiles = await bundleFiles();
 for (const file of packagedFiles) {
   if (/(^|\/)(backend|node_modules|\.git)(\/|$)|(^|\/)\.env|service.?account|adminsdk|ACESSOS-|router\.php/i.test(file)) {
@@ -174,7 +191,7 @@ for (const file of packagedFiles) {
 const manifest = {
   frontendOrigin: origin, firebaseProject: 'cutroom-9104a', apiUrlConfigured: apiUrl !== placeholder,
   backendReachabilityVerified: false,
-  apiUrl, generatedConfig: 'app/config.local.php', documentRoot: '/', uploadTarget: 'public_html/',
+  apiUrl, generatedConfig: 'app/config.local.php', documentRoot: '/', uploadTarget: 'public_html/', frontendVersion: release.version,
   files: await Promise.all(packagedFiles.map(async file => {
     const bytes = await fs.readFile(path.join(destination, file));
     return { path: file, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') };
@@ -185,7 +202,23 @@ await fs.writeFile(path.join(destination, 'MANIFEST.json'), JSON.stringify(manif
 // .NET includes dotfiles such as .htaccess. Refuse to overwrite an existing ZIP.
 if (process.platform !== 'win32') throw new Error('Pacote auditado preparado. A etapa ZIP deste script usa PowerShell/.NET no Windows.');
 const ps = value => "'" + value.replace(/'/g, "''") + "'";
-const zipScript = `Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::CreateFromDirectory(${ps(destination)}, ${ps(archive)}, [System.IO.Compression.CompressionLevel]::Optimal, $false); $archiveCheck=[System.IO.Compression.ZipFile]::OpenRead(${ps(archive)}); try { ConvertTo-Json -InputObject @($archiveCheck.Entries | ForEach-Object { $_.FullName.Replace('\\','/') }) -Compress } finally { $archiveCheck.Dispose() }`;
+// The public descriptor is the last archive entry, after every advertised file.
+const zipScript = `Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$bundleRoot=${ps(destination)}
+$archiveWriter=[System.IO.Compression.ZipFile]::Open(${ps(archive)}, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+  $zipItems=Get-ChildItem -LiteralPath $bundleRoot -Recurse -File -Force | Sort-Object @{Expression={if($_.FullName -eq (Join-Path $bundleRoot 'app-version.json')){1}else{0}}},FullName
+  foreach($zipItem in $zipItems){
+    $entryName=$zipItem.FullName.Substring($bundleRoot.Length+1).Replace('\\','/')
+    [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archiveWriter,$zipItem.FullName,$entryName,[System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+  }
+} finally { $archiveWriter.Dispose() }
+$archiveCheck=[System.IO.Compression.ZipFile]::OpenRead(${ps(archive)})
+try {
+  if($archiveCheck.Entries[-1].FullName -ne 'app-version.json'){throw 'O descritor de versão precisa ser o último arquivo do ZIP.'}
+  ConvertTo-Json -InputObject @($archiveCheck.Entries | ForEach-Object { $_.FullName.Replace('\\','/') }) -Compress
+} finally { $archiveCheck.Dispose() }`;
 const zipped = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', zipScript], { encoding: 'utf8', windowsHide: true });
 if (zipped.status !== 0) throw new Error('O pacote foi preparado, mas a criação/verificação do ZIP falhou.');
 const archiveFiles = JSON.parse(zipped.stdout).sort();

@@ -1,6 +1,7 @@
 <?php
 /** @var array $config @var string $title @var string $content @var bool $public @var array $roles */
 $clientConfig = [
+    'frontendVersion' => frontendRelease()['version'],
     'apiUrl' => $config['api_url'], 'firebase' => $config['firebase'],
     'sdkVersion' => $config['firebase_sdk_version'],
     'authEmulatorUrl' => $config['auth_emulator_url'] ?: null,
@@ -146,6 +147,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if ($installablePage): ?>
     <link rel="stylesheet" href="<?= asset('css/pwa-install.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/pwa-intro.css') ?>">
+    <script defer src="<?= asset('js/pwa-update.js') ?>"></script>
     <script defer src="<?= asset('js/pwa-install.js') ?>"></script>
     <script defer src="<?= asset('js/pwa-intro.js') ?>"></script>
     <?php endif; ?>

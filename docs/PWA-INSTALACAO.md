@@ -21,9 +21,11 @@ Quando a instalação nativa não está disponível naquele momento, o botão ab
 
 ## Funcionamento técnico
 
-O bootstrap clássico `pwa-install.js` é global, carregado com `defer`, independente de Firebase, autenticação, API e módulos das abas. Ele registra `/sw.js` sem aguardar o login ou o evento `load`. A navegação entre abas mantém uma única instância do instalador e do diálogo.
+O bootstrap clássico `pwa-install.js` é global, carregado com `defer`, independente de Firebase, autenticação, API e módulos das abas. Ele registra `/sw.js` com revalidação sem cache de HTTP, sem aguardar o login ou o evento `load`. A navegação entre abas mantém uma única instância do instalador e do diálogo.
 
-O service worker usa `zanotto-static-v50`. Apenas assets estáticos entram no cache; HTML, respostas da API e páginas privadas continuam pela rede. O vídeo da intro usa cache HTTP do navegador, fora do precache e do cache do service worker, inclusive para respostas parciais Range. A alteração não cria consultas ao Artax, atualizadores periódicos ou alterações de credenciais. O controle de sessão e o contador dos serviços permanecem nos módulos existentes.
+O service worker usa `zanotto-static-v51` e caches por versão do conteúdo. Apenas assets estáticos entram no cache; HTML, respostas da API e páginas privadas continuam pela rede. O vídeo da intro usa cache HTTP do navegador, fora do download antecipado e do cache do service worker, inclusive para respostas parciais Range. O controle de sessão e o contador dos serviços permanecem nos módulos existentes.
+
+O bootstrap `pwa-update.js` confere a versão ao abrir, retomar e voltar à rede, respeitando um intervalo mínimo de um minuto. Com o aplicativo visível, uma verificação periódica ocorre a cada cinco minutos. Ele baixa e verifica os arquivos novos em segundo plano; a troca espera uma janela segura, sem atendimento, câmera, envio de fotos ou formulário em uso. Não consulta Firebase, backend ou Artax para verificar versões. Veja [Atualização automática do PWA](PWA-ATUALIZACAO.md).
 
 O navegador controla a oferta de instalação. Não é possível garantir a posição do item no menu em cada aparelho ou exibir sua confirmação sem suporte e ação da pessoa. Não persistimos uma marca permanente de instalação no armazenamento local, pois ela ficaria incorreta depois de uma desinstalação.
 

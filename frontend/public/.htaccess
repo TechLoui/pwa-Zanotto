@@ -22,3 +22,10 @@ RewriteRule ^ index.php [QSA,L]
     Header set Service-Worker-Allowed "/"
     Header set Cache-Control "no-cache"
 </Files>
+
+<Files "app-version.json">
+    Header always set Cache-Control "no-store, max-age=0"
+</Files>
+<Files "manifest.webmanifest">
+    Header always set Cache-Control "no-cache"
+</Files>
