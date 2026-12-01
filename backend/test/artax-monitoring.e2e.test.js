@@ -80,6 +80,8 @@ test('GET monitoramento é isolado, sanitizado e não consulta Artax nem modific
     const body = result.body;
     assert.equal(body.configurado, true); assert.equal(body.ativo, true); assert.equal(body.jobsEnabled, false); assert.equal(body.sincronizacaoAutomatica, false);
     assert.equal(body.intervaloSyncMin, 5); assert.equal(body.limiteReqMin, 30); assert.equal(body.ultimoSyncEm, attemptedAt);
+    assert.deepEqual(body.operacaoCompartilhada, { habilitada: true, intervaloSegundos: 30, independeDosPaineis: true,
+      atualizadoEm: null, sucesso: false, completa: false, paginas: 0, quartosAlterados: 0, erro: null });
     assert.match(body.ultimoErro, /última tentativa/);
     assert.equal(body.telemetria.totais.requisicoes, 1); assert.equal(body.telemetria.totais.cacheHits, 1); assert.equal(body.telemetria.serie.length, 24);
     assert.equal(body.telemetria.escopo, 'processo_pwa'); assert.equal(body.telemetria.armazenamento, 'memoria'); assert.equal(body.telemetria.reiniciaAoReiniciar, true);

@@ -7,6 +7,7 @@
     import { onReady, esc, toast, employeeIsAdmin, employeeManagementTabs, EMPLOYEE_MANAGEMENT_TABS } from '<?= asset('js/app.js') ?>';
     import { api } from '<?= asset('js/api.js') ?>';
     import { createManualRefresh } from '<?= asset('js/refresh-cooldown.js') ?>';
+    import { createOperationRefresh } from '<?= asset('js/operation-live.js') ?>';
     onReady(async ({ usuario }) => {
         if (!employeeIsAdmin(usuario)) return;
         const allowed = new Set(employeeManagementTabs(usuario));
@@ -19,6 +20,7 @@
             try {
                 const { createOperationalRoomAdmin } = await import('<?= asset('js/operational-room-admin.js') ?>');
                 const panel = createOperationalRoomAdmin({ root, usuario, api, toast, esc, createManualRefresh });
+                createOperationRefresh({ reload: () => panel.refresh(), blocked: () => panel.busy, collections: ['quartos', 'limpezas', 'proximos_checkins'] });
                 return panel.refresh();
             } catch (error) {
                 root.textContent = 'Não foi possível abrir os quartos. Atualize a página para tentar novamente.';

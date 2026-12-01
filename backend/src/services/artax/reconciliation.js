@@ -10,14 +10,34 @@ export function createRoomQueue() {
   };
 }
 
+/** Only the canonical cleaning service owns PMS housekeeping state. */
+export const servicoAlteraGovernanca = registro => (registro?.servicoId ?? 'limpeza') === 'limpeza';
+const estadoApp = status => status === 'clean' ? 'limpo' : status === 'dirty' ? 'sujo' : null;
+const estadoConhecido = status => ['limpo', 'sujo'].includes(status) ? status : null;
+export function capturarEstadoAnteriorServico(quarto, registro = {}) {
+  return {
+    statusArtaxAntesServico: ['clean', 'dirty'].includes(registro.statusArtaxAntesServico) ? registro.statusArtaxAntesServico
+      : ['clean', 'dirty'].includes(quarto?.statusArtax) ? quarto.statusArtax : null,
+    statusQuartoAntesServico: estadoConhecido(registro.statusQuartoAntesServico) || estadoConhecido(quarto?.statusLimpeza),
+  };
+}
+/** A non-cleaning completion must preserve the newest observed remote state. */
+export function estadoQuartoPreservado(quarto, registro = {}) {
+  const marker = quarto?.statusArtaxDuranteServico;
+  return (registro.id && marker?.limpezaId === registro.id ? estadoApp(marker.status) : null)
+    || estadoApp(quarto?.statusArtax) || estadoApp(registro.statusArtaxAntesServico)
+    || estadoConhecido(registro.statusQuartoAntesServico) || 'sujo';
+}
+
 /** Decide usando o estado ATUAL, e não o estado que existia ao enfileirar. */
 export function reconciliationAction(limpeza, quarto) {
   if (!limpeza.artaxPendente) return 'none';
+  if (!servicoAlteraGovernanca(limpeza)) return 'skip';
   if (!quarto?.artaxId) return 'skip';
   const active = ['pendente', 'em_andamento'].includes(limpeza.status);
   if (active && quarto.limpezaAtivaId !== limpeza.id) return 'skip';
   if (!active && quarto.limpezaAtivaId) return 'skip';
-  if (!active && limpeza.status === 'cancelada' && limpeza.cancelamentoDireto === true) return quarto.statusLimpeza === 'sujo' ? 'dirty' : 'skip';
+  if (!active && limpeza.status === 'cancelada') return quarto.statusLimpeza === 'sujo' ? 'dirty' : 'skip';
   if (!active) return 'close';
   // No primeiro envio de check-out, a unidade já veio suja do Artax.
   if (['checkout', 'artax'].includes(limpeza.origem)

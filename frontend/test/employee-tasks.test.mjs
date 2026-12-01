@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 const source=await fs.readFile(new URL('../public/assets/js/employee-tasks.js',import.meta.url),'utf8');
 const waiting=await fs.readFile(new URL('../public/assets/js/room-wait.js',import.meta.url),'utf8');
 const encoded=Buffer.from(waiting).toString('base64');
-const {employeeTaskEntries}=await import('data:text/javascript;base64,'+Buffer.from(`const { sortRoomsByWaiting } = await import('data:text/javascript;base64,${encoded}');\n`+source.slice(source.indexOf('const OPEN ='))).toString('base64'));
+const {employeeTaskEntries}=await import('data:text/javascript;base64,'+Buffer.from(`const { sortRoomsByWaiting, roomCheckinInfo } = await import('data:text/javascript;base64,${encoded}');\n`+source.slice(source.indexOf('const OPEN ='))).toString('base64'));
 const policy={quartos:true,servicoQuarto:true},usuarioId='mine';
 const room=(id,status='sujo',extra={})=>({id,numero:id,statusLimpeza:status,...extra});
 const job=(id,extra={})=>({id,quartoId:'r',camareiraId:usuarioId,status:'pendente',...extra});
@@ -45,4 +45,26 @@ test('guest requests lead, followed by personal work and then the stable room wa
  const entries=employeeTaskEntries({usuarioId,policy,rooms,demands,requests,now:Date.parse('2026-11-29T12:00:00Z')});
  assert.deepEqual(entries.map(e=>e.id),['guest','assigned','my-area','my-task','oldest','next']);
  assert.deepEqual(rooms.map(r=>r.id),['oldest','assigned','next']);
+});
+
+test('nearest confirmed room check-in wins over ownership while guest requests remain first',()=>{
+ const now=Date.parse('2026-12-01T12:00:00Z');
+ const arrival=data=>({data,precisao:'dia',origem:'artax',atualizadoEm:new Date(now).toISOString()});
+ const entries=employeeTaskEntries({usuarioId,policy,now,rooms:[
+  room('tomorrow','sujo',{numero:'02',proximoCheckin:arrival('2026-12-02'),limpezaAtiva:job('owned',{quartoId:'tomorrow'})}),
+  room('unknown','sujo',{numero:'01',limpezaAtiva:job('own-unknown',{quartoId:'unknown'})}),
+  room('today','sujo',{numero:'23',proximoCheckin:arrival('2026-12-01')}),
+  room('running','em_limpeza',{numero:'03',proximoCheckin:arrival('2026-12-01'),limpezaAtiva:job('other-running',{camareiraId:'other',status:'em_andamento'})}),
+ ],requests:[{id:'guest',status:'aguardando_aceite',podeAceitar:true}],demands:[job('own-area',{tipo:'area'})]});
+ assert.deepEqual(entries.map(entry=>entry.id),['guest','today','tomorrow','unknown','own-area','running']);
+});
+
+test('same-day check-in room ties keep waiting age then room number and do not use the device clock',()=>{
+ const now=Date.parse('2026-12-01T12:00:00Z'),checkin={data:'2026-12-01',precisao:'dia',origem:'artax',atualizadoEm:new Date(now).toISOString()};
+ const entries=employeeTaskEntries({usuarioId,policy,now,rooms:[
+  room('10','sujo',{proximoCheckin:checkin,esperaLimpeza:{aguardando:true,desde:'2026-12-01T09:00:00Z'}}),
+  room('02','sujo',{proximoCheckin:checkin,esperaLimpeza:{aguardando:true,desde:'2026-12-01T09:00:00Z'}}),
+  room('23','sujo',{proximoCheckin:checkin,esperaLimpeza:{aguardando:true,desde:'2026-12-01T08:00:00Z'}}),
+ ]});
+ assert.deepEqual(entries.map(entry=>entry.id),['23','02','10']);
 });

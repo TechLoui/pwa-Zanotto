@@ -18,10 +18,12 @@ import demandas from './demandas.routes.js';
 import relatorios from './relatorios.routes.js';
 import tiposFuncionario from './tiposFuncionario.routes.js';
 import recorrencias from './recorrencias.routes.js';
+import operation from './operation.routes.js';
 
 const router = Router();
 
 router.use('/health', health);
+router.use('/operacao', operation);
 router.use('/auth', authRoutes);
 router.use('/empresas', empresas);
 router.use('/usuarios', usuarios);

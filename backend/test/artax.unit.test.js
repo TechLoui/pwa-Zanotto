@@ -48,6 +48,26 @@ test('cache curto expira e não mistura empresas', async () => {
   assert.equal(f.calls.length, 3);
 });
 
+test('shared mirror fresh GET bypasses prior cache and still deduplicates concurrent fresh consumers',async()=>{
+ const f=fixture({policy:{cacheTtlMs:30000}});
+ assert.equal((await f.client().get('/housekeeping',{page:1})).count,1);
+ const [a,b]=await Promise.all([f.client().getFresh('/housekeeping',{page:1}),f.client().getFresh('/housekeeping',{page:1})]);
+ assert.deepEqual([a.count,b.count],[2,2]);assert.equal(f.calls.length,2);
+ assert.equal((await f.client().get('/housekeeping',{page:1})).count,2);
+ assert.equal(f.client().budget.pending,0);
+});
+
+test('fresh mirror GET does not join an ordinary older in-flight scan and stays behind a shared-budget mutation',async()=>{
+ let finish;
+ const f=fixture({handler:(_call,index)=>index===1?new Promise(resolve=>finish=resolve):Response.json({count:index})});
+ const older=f.client().get('/housekeeping');await Promise.resolve();
+ const mutation=f.client().patch('/housekeeping/units/status',{units:[]});
+ const newer=f.client().getFresh('/housekeeping');
+ finish(Response.json({count:1}));await Promise.all([older,mutation]);
+ assert.equal((await newer).count,3);assert.deepEqual(f.calls.map(call=>call.method),['GET','PATCH','GET']);
+ assert.equal((await f.client().get('/housekeeping')).count,3);
+});
+
 test('mesma API key compartilha orçamento entre empresas e espaça chamadas', async () => {
   const f = fixture();
   const a = f.client('hotel-a');

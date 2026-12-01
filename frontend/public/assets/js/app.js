@@ -31,6 +31,23 @@ let activeWork = null;
 let navigationStarted = false;
 let navigationVerification = null;
 let roomServiceFeed = null, roomServiceSound = null, roomServiceAlertsPromise = null, alertsVerified = false, soundButton = null;
+let operationLive = null, operationLivePromise = null, operationVerified = false;
+function initializeOperationLive() {
+  const usuarioId = state.usuario?.uid, empresaId = state.empresa?.id || state.usuario?.empresaId;
+  if (page.public || !usuarioId || !empresaId || operationLivePromise || !window.APP_CONFIG.operationLiveModuleUrl) return;
+  operationLivePromise = import(window.APP_CONFIG.operationLiveModuleUrl).then(({ createOperationLive }) => {
+    operationLive = createOperationLive({ apiUrl: window.APP_CONFIG.apiUrl, usuarioId, empresaId,
+      async getToken(force) { return (await currentUser())?.uid === usuarioId ? getToken(force) : null; },
+      onChange(change) {
+        window.dispatchEvent(new CustomEvent('zanotto:operation-change', { detail: change }));
+        if (change.collections.includes('pedidos_quarto') && alertsVerified && roomServiceFeed) void roomServiceFeed.refresh({ force: true }).catch(() => {});
+      },
+    });
+    if (operationVerified) operationLive.resume();
+  }).catch(() => { operationLive = null; operationLivePromise = null; });
+}
+window.addEventListener('zanotto:suspend', () => { operationVerified = false; operationLive?.suspend(); });
+window.addEventListener('zanotto:resume', () => { operationVerified = true; operationLive?.resume(); });
 export async function getRoomServiceFeed() { await roomServiceAlertsPromise; return roomServiceFeed; }
 function showSoundActivation(blocked) {
   if (!blocked || !alertsVerified) { if (soundButton) soundButton.hidden = true; return; }
@@ -353,7 +370,7 @@ async function boot(resuming = false) {
     }
     return activeWork.verify(verifiedWork);
   }
-  if (booted) { if (!await verifyCurrentWork() || !applyEmployeeScope()) return; initializeRoomServiceAlerts(); sessionVerified(false); return; }
+  if (booted) { if (!await verifyCurrentWork() || !applyEmployeeScope()) return; initializeRoomServiceAlerts(); initializeOperationLive(); sessionVerified(false); return; }
 
   const role = state.usuario.role;
   if (page.roles.length && !page.roles.includes(role) && !employeeIsManagementView(state.usuario)) return (location.href = '/');
@@ -387,6 +404,7 @@ async function boot(resuming = false) {
   document.body.classList.remove('is-loading');
   booted = true;
   initializeRoomServiceAlerts();
+  initializeOperationLive();
   readyResolve();
   sessionVerified(true);
   initializePageNavigation();

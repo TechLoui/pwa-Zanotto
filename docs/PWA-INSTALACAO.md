@@ -23,7 +23,7 @@ Quando a instalação nativa não está disponível naquele momento, o botão ab
 
 O bootstrap clássico `pwa-install.js` é global, carregado com `defer`, independente de Firebase, autenticação, API e módulos das abas. Ele registra `/sw.js` sem aguardar o login ou o evento `load`. A navegação entre abas mantém uma única instância do instalador e do diálogo.
 
-O service worker usa `zanotto-static-v49`. Apenas assets estáticos entram no cache; HTML, respostas da API e páginas privadas continuam pela rede. O vídeo da intro usa cache HTTP do navegador, fora do precache e do cache do service worker, inclusive para respostas parciais Range. A alteração não cria consultas ao Artax, atualizadores periódicos ou alterações de credenciais. O controle de sessão e o contador dos serviços permanecem nos módulos existentes.
+O service worker usa `zanotto-static-v50`. Apenas assets estáticos entram no cache; HTML, respostas da API e páginas privadas continuam pela rede. O vídeo da intro usa cache HTTP do navegador, fora do precache e do cache do service worker, inclusive para respostas parciais Range. A alteração não cria consultas ao Artax, atualizadores periódicos ou alterações de credenciais. O controle de sessão e o contador dos serviços permanecem nos módulos existentes.
 
 O navegador controla a oferta de instalação. Não é possível garantir a posição do item no menu em cada aparelho ou exibir sua confirmação sem suporte e ação da pessoa. Não persistimos uma marca permanente de instalação no armazenamento local, pois ela ficaria incorreta depois de uma desinstalação.
 

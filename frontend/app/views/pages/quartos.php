@@ -45,6 +45,7 @@
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createMaidAssigneePicker } from '<?= asset('js/maid-assignee-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
+    import { createOperationRefresh } from '<?= asset('js/operation-live.js') ?>';
     import { onReady, state, toast, esc, badge, STATUS_QUARTO, animateNumber, getRoomServiceFeed, employeeIsManagementView, employeeCanManage } from '<?= asset('js/app.js') ?>';
 
     const tbody = document.getElementById('lista-quartos');
@@ -68,7 +69,13 @@
         return { completo, titulo, categoria, numerico };
     }
 
-    async function carregar() {
+    let carregandoQuartos = null;
+    function carregar() {
+        if (carregandoQuartos) return carregandoQuartos;
+        carregandoQuartos = carregarQuartos().finally(() => { carregandoQuartos = null; window.dispatchEvent(new Event('zanotto:operation-idle')); });
+        return carregandoQuartos;
+    }
+    async function carregarQuartos() {
         quartosAtuais = await api.get('/quartos');
         animateNumber('quartos-total', quartosAtuais.length, { format: 'integer' });
         animateNumber('quartos-status-total', quartosAtuais.length, { format: 'integer' });
@@ -155,10 +162,12 @@
                 onChanged: async ({ action }) => { await map.refresh({ forcar: true }); if (action === 'start') location.href = '/#meus-servicos'; },
                 onOpenOwn: () => { location.href = '/#meus-servicos'; },
             });
-            map.refresh(); setInterval(() => { if (!document.hidden && !map.busy) map.refresh(); }, 60_000);
+            map.refresh();
+            createOperationRefresh({ reload: () => map.refresh(), blocked: () => map.busy, collections: ['quartos', 'limpezas', 'pedidos_quarto', 'proximos_checkins'] });
             return;
         }
         document.getElementById('quartos-gestao').hidden = false;
+        createOperationRefresh({ reload: carregar, blocked: () => enviandoPedido || Boolean(carregandoQuartos), collections: ['quartos', 'limpezas', 'pedidos_quarto', 'proximos_checkins'] });
         getRoomServiceFeed().then(feed => feed?.subscribe(response => {
             if (document.hidden || document.getElementById('conteudo').inert) return;
             roomServiceIndex = createRoomServiceIndex(response.itens);

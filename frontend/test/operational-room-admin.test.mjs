@@ -37,6 +37,15 @@ test('a running cleaning remains visibly busy even if the last room snapshot sti
   for (const state of ['limpo', 'em_limpeza', 'sujo']) assert.equal(operationalRoomState({ statusLimpeza: state }), state);
 });
 
+test('an explicit Artax observation changes the room card without releasing the running service',()=>{
+ const base={id:'room',statusLimpeza:'em_limpeza',limpezaAtivaId:'active',limpezaAtiva:{id:'active',status:'em_andamento',camareiraId:'camila'}};
+ const marker=status=>({limpezaId:'active',status,observadoEm:'2026-12-01T12:00:00Z'});
+ assert.equal(operationalRoomState({...base,statusArtaxDuranteServico:marker('dirty')}),'sujo');
+ assert.equal(operationalRoomState({...base,statusArtaxDuranteServico:marker('clean')}),'limpo');
+ assert.equal(operationalRoomState({...base,statusArtaxDuranteServico:{...marker('clean'),limpezaId:'old-service'}}),'em_limpeza');
+ assert.equal(base.limpezaAtiva.status,'em_andamento');assert.equal(base.limpezaAtiva.camareiraId,'camila');
+});
+
 test('only active Limpeza and Arrumação can be requested, regardless of other catalog names or duplicates', () => {
   const input = [
     { id: 'jardim', nome: 'Limpeza', ativo: true },

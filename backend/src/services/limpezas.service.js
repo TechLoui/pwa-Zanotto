@@ -9,7 +9,8 @@
  * Atribuição: a primeira camareira que assume a demanda fica responsável.
  * Não há turno nem rodízio. A gestão também pode direcionar a demanda a uma camareira.
  *
- * Artax: ao abrir → status dirty + ordem de serviço; ao concluir → fecha a ordem (unidade clean).
+ * Artax: somente Limpeza abre governança dirty e conclui como clean.
+ * Arrumação/outros serviços preservam o estado remoto e registram apenas o atendimento local.
  */
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { ROLES } from '../config/roles.js';
@@ -22,7 +23,7 @@ import { contextoServicoAtribuido } from './whatsapp/contextos.js';
 import { env } from '../config/env.js';
 import { valorDaLimpeza } from './financeiro.service.js';
 import { obterConfig as obterConfigOperacao } from './operacao.service.js';
-import { createRoomQueue, reconciliationAction } from './artax/reconciliation.js';
+import { createRoomQueue, reconciliationAction, servicoAlteraGovernanca, capturarEstadoAnteriorServico, estadoQuartoPreservado } from './artax/reconciliation.js';
 import { resolverSnapshot, resolverTempoMinimo } from './servicos.service.js';
 import { normalizarServicoLimpeza } from './servicos.validation.js';
 import { camposInicioComTempo, comRelogioExecucao, exigirTempoParaConcluir } from './tempoExecucao.js';
@@ -105,7 +106,11 @@ export function sincronizarLimpezaArtax(empresaId, limpezaId, quartoId) {
       });
       if (result.enviado && quartoAtual.exists) {
         const patch = {};
-        if (!result.suplantada) patch.limpezaRevisao = FieldValue.increment(1);
+        if (!result.suplantada) {
+          patch.limpezaRevisao = FieldValue.increment(1);
+          patch.statusArtax = action === 'close' ? 'clean' : 'dirty';
+          if (quartoAtual.data().statusArtaxDuranteServico?.limpezaId === limpezaId) patch.statusArtaxDuranteServico = null;
+        }
         if (quartoAtual.data().artaxPendenteLimpezaId === limpezaId) patch.artaxPendenteLimpezaId = null;
         if (Object.keys(patch).length) tx.update(quartoRef, patch);
       }
@@ -193,12 +198,15 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       permitirInativo: !servicoId && ['checkout', 'artax'].includes(origem),
     });
     const gravarFila = await prepararEntradaFila(tx, empresaId, camareira?.uid, { tipo: 'limpeza', id: novaRef.id });
-    const esperaLimpeza = abrirEspera(quarto, origem);
+    const governanca = servicoAlteraGovernanca(servico), anterior = capturarEstadoAnteriorServico(quarto);
+    const statusPreservado = estadoQuartoPreservado(quarto, anterior);
+    const esperaLimpeza = governanca ? abrirEspera(quarto, origem) : statusPreservado === STATUS_APP.LIMPO ? null : preservarEspera(quarto);
     tx.set(novaRef, {
       quartoId,
       quartoNumero: quarto.numero,
       quartoTipo: quarto.tipo || null,
       ...servico,
+      ...anterior,
       ...camposAtribuicao(camareira, 'manual'),
       origem,
       esperaLimpeza,
@@ -211,15 +219,15 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       valor: null,
       pago: false,
       artaxOrdemData: null,
-      artaxPendente: Boolean(quarto.artaxId),
-      artaxVersao: 1,
+      artaxPendente: governanca && Boolean(quarto.artaxId),
+      artaxVersao: governanca ? 1 : 0,
       artaxTentativas: 0,
     });
     tx.update(quartoRef, {
-      statusLimpeza: STATUS_APP.SUJO, limpezaAtivaId: novaRef.id,
+      statusLimpeza: governanca ? STATUS_APP.SUJO : statusPreservado, limpezaAtivaId: novaRef.id,
       esperaLimpeza,
       limpezaRevisao: FieldValue.increment(1),
-      artaxPendenteLimpezaId: quarto.artaxId ? novaRef.id : null,
+      artaxPendenteLimpezaId: governanca ? quarto.artaxId ? novaRef.id : null : quarto.artaxPendenteLimpezaId || null,
     });
     gravarFila();
     return { id: novaRef.id, criada: true, quarto, servico, camareira };
@@ -227,7 +235,7 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
 
   if (resultado.ignorada) return { limpeza: null, criada: false, ignorada: resultado.ignorada };
   if (resultado.criada) {
-    await sincronizarLimpezaArtax(empresaId, resultado.id, quartoId);
+    if (servicoAlteraGovernanca(resultado.servico)) await sincronizarLimpezaArtax(empresaId, resultado.id, quartoId);
     if (resultado.camareira) await avisar(empresaId, resultado.id, resultado.camareira, {
       quartoNumero: resultado.quarto.numero, ...resultado.servico, origem, observacao,
     });
@@ -293,6 +301,7 @@ export async function assumir(empresaId, quartoId, user) {
     const esperaLimpeza = preservarEspera(quarto);
     tx.create(novaRef, {
       quartoId, quartoNumero: quarto.numero, quartoTipo: quarto.tipo || null, ...servico,
+      ...capturarEstadoAnteriorServico(quarto),
       ...camposAtribuicao({ uid: user.uid, nome: camareira.nome }, 'aceite'),
       origem: 'manual', observacao: null, status: STATUS.PENDENTE,
       esperaLimpeza,
@@ -373,6 +382,7 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
       if (!profile.exists || u.empresaId !== empresaId || u.role !== ROLES.CAMAREIRA || u.ativo === false) throw forbidden('Camareira indisponível');
     }
     const patch = { status: para, ...(await extra?.(l, quarto, tx)) };
+    if (para === STATUS.EM_ANDAMENTO) Object.assign(patch, capturarEstadoAnteriorServico(quarto, l));
     const inicio = para === STATUS.EM_ANDAMENTO
       ? await prepararInicioExecucao(tx, empresaId, l.camareiraId, { tipo: 'limpeza', id }) : null;
     const gravarFim = [STATUS.CONCLUIDA, STATUS.CANCELADA].includes(para)
@@ -402,17 +412,21 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
     aoGravar?.(tx, l);
     if (quarto) {
       const cancelarPreparacao = para === STATUS.CANCELADA && pedidoSomentePreparado(l);
+      const terminal = [STATUS.CONCLUIDA, STATUS.CANCELADA].includes(para), governanca = servicoAlteraGovernanca(l);
+      const preservado = cancelarPreparacao ? { ...l, ...capturarEstadoAnteriorServico(quarto, l) } : l;
+      const estadoFinal = cancelarPreparacao || terminal && !governanca ? estadoQuartoPreservado(quarto, preservado) : statusQuarto;
+      const liberarQuarto = terminal && quarto.limpezaAtivaId === l.id;
+      const pointerAnterior = quarto.artaxPendenteLimpezaId === l.id ? null : quarto.artaxPendenteLimpezaId || null;
       tx.update(quartoRef, {
-        statusLimpeza: cancelarPreparacao ? quarto.statusLimpeza : statusQuarto,
-        ...([STATUS.CONCLUIDA, STATUS.CANCELADA].includes(para) && quarto.limpezaAtivaId === l.id
-          && (!cancelarPreparacao || quarto.statusLimpeza === STATUS_APP.LIMPO) ? { esperaLimpeza: null } : {}),
+        statusLimpeza: estadoFinal,
+        ...(liberarQuarto ? { esperaLimpeza: estadoFinal === STATUS_APP.LIMPO ? null : preservarEspera(quarto, l) } : {}),
         limpezaRevisao: FieldValue.increment(1),
         ...(para === STATUS.EM_ANDAMENTO && patch.artaxPendente ? { artaxPendenteLimpezaId: l.id } : {}),
-        ...((para === STATUS.CONCLUIDA || para === STATUS.CANCELADA) && quarto.limpezaAtivaId === l.id ? { limpezaAtivaId: null } : {}),
-        ...(para === STATUS.CONCLUIDA || para === STATUS.CANCELADA
-          ? { artaxPendenteLimpezaId: cancelarPreparacao
-            ? (quarto.artaxPendenteLimpezaId === l.id ? null : quarto.artaxPendenteLimpezaId || null)
-            : quarto.artaxId ? l.id : null } : {}),
+        ...(para === STATUS.EM_ANDAMENTO && !governanca && quarto.artaxPendenteLimpezaId === l.id ? { artaxPendenteLimpezaId: null } : {}),
+        ...(liberarQuarto ? { limpezaAtivaId: null } : {}),
+        ...(terminal ? { artaxPendenteLimpezaId: governanca && patch.artaxPendente && !cancelarPreparacao
+          ? quarto.artaxId ? l.id : null : pointerAnterior } : {}),
+        ...(terminal && quarto.statusArtaxDuranteServico?.limpezaId === l.id ? { statusArtaxDuranteServico: null } : {}),
       });
     }
     return { limpeza: l, quarto };
@@ -445,6 +459,7 @@ export async function prepararPedidoQuarto(empresaId, pedidoId, user) {
       tx.create(limpezaRef, {
         quartoId: pedido.quartoId, quartoNumero: quarto.numero, quartoTipo: quarto.tipo || null,
         servicoId: pedido.servicoId, servicoNome: pedido.servicoNome, valorAplicado: pedido.valorAplicado,
+        ...capturarEstadoAnteriorServico(quarto),
         ...camposAtribuicao({ uid: user.uid, nome: camareira.nome }, 'aceite_hospede'),
         pedidoQuartoId: pedidoId, agendadoPara: pedido.agendadoPara, origem: 'hospede', observacao: pedido.observacao || null,
         status: STATUS.PENDENTE, solicitadoPor: 'hospede', solicitadoEm: pedido.solicitadoEm,
@@ -486,28 +501,31 @@ export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
     if (existente.exists && !preparada) throw badRequest('Este pedido já possui uma execução registrada');
     const timing = camposInicioComTempo(await resolverTempoMinimo(empresaId, pedido.servicoId || 'limpeza', tx));
     const execucao = await prepararInicioExecucao(tx, empresaId, user.uid, { tipo: 'limpeza', id: limpezaRef.id });
+    const governanca = servicoAlteraGovernanca(pedido), anterior = capturarEstadoAnteriorServico(q, preparada ? existente.data() : {});
     const registro = {
       quartoId: pedido.quartoId, quartoNumero: q.numero, quartoTipo: q.tipo || null,
       servicoId: pedido.servicoId, servicoNome: pedido.servicoNome, valorAplicado: pedido.valorAplicado,
+      ...anterior,
       ...camposAtribuicao({ uid: user.uid, nome: u.nome }, 'aceite_hospede'),
       pedidoQuartoId: pedidoId, agendadoPara: pedido.agendadoPara,
       origem: 'hospede', observacao: pedido.observacao || null, status: STATUS.EM_ANDAMENTO, execucaoRevisao: execucao.revisao,
       solicitadoPor: 'hospede', solicitadoEm: pedido.solicitadoEm, ...timing,
       concluidoEm: null, valor: null, pago: false, artaxOrdemData: null,
-      artaxPendente: Boolean(q.artaxId), artaxVersao: 1, artaxTentativas: 0,
+      artaxPendente: governanca && Boolean(q.artaxId), artaxVersao: 1, artaxTentativas: 0,
     };
     if (preparada) tx.update(limpezaRef, { status: STATUS.EM_ANDAMENTO, ...timing, execucaoRevisao: execucao.revisao,
-      artaxPendente: Boolean(q.artaxId), artaxVersao: 1 });
+      ...anterior, artaxPendente: governanca && Boolean(q.artaxId), artaxVersao: 1 });
     else tx.create(limpezaRef, registro);
     tx.update(quartoRef, { statusLimpeza: STATUS_APP.EM_LIMPEZA, limpezaAtivaId: limpezaRef.id,
-      limpezaRevisao: FieldValue.increment(1), artaxPendenteLimpezaId: q.artaxId ? limpezaRef.id : null });
+      limpezaRevisao: FieldValue.increment(1), artaxPendenteLimpezaId: governanca ? q.artaxId ? limpezaRef.id : null
+        : q.artaxPendenteLimpezaId === limpezaRef.id ? null : q.artaxPendenteLimpezaId || null });
     tx.update(pedidoRef, { status: 'em_atendimento', limpezaId: limpezaRef.id, iniciadoEm: timing.iniciadoEm,
       filaAgendadoPara: null, filaCamareiraId: null,
       proximoLembreteEm: null, proximaExpiracaoEm: null, lembreteStatus: pedido.lembreteStatus === 'enviado' ? 'enviado' : 'cancelado' });
     execucao.gravar();
-    return { criada: true, quartoId: pedido.quartoId };
+    return { criada: true, quartoId: pedido.quartoId, governanca };
   });
-  if (result.criada) await sincronizarLimpezaArtax(empresaId, limpezaRef.id, result.quartoId);
+  if (result.criada && result.governanca) await sincronizarLimpezaArtax(empresaId, limpezaRef.id, result.quartoId);
   return buscar(empresaId, limpezaRef.id);
 }
 
@@ -517,9 +535,10 @@ export async function iniciar(empresaId, id, user) {
     de: [STATUS.PENDENTE],
     para: STATUS.EM_ANDAMENTO,
     statusQuarto: STATUS_APP.EM_LIMPEZA,
-    extra: async (l, q, tx) => ({ ...camposInicioComTempo(await resolverTempoMinimo(empresaId, l.servicoId || 'limpeza', tx)), ...(l.artaxVersao === 0 ? { artaxPendente: Boolean(q?.artaxId), artaxVersao: 1 } : {}) }),
+    extra: async (l, q, tx) => ({ ...camposInicioComTempo(await resolverTempoMinimo(empresaId, l.servicoId || 'limpeza', tx)),
+      ...(!servicoAlteraGovernanca(l) ? { artaxPendente: false } : l.artaxVersao === 0 ? { artaxPendente: Boolean(q?.artaxId), artaxVersao: 1 } : {}) }),
   });
-  if (limpeza.artaxVersao === 0 && quarto?.artaxId) await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
+  if (servicoAlteraGovernanca(limpeza) && limpeza.artaxVersao === 0 && quarto?.artaxId) await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
   return buscar(empresaId, id);
 }
 
@@ -533,7 +552,7 @@ export async function concluir(empresaId, id, user, { observacao } = {}) {
       exigirTempoParaConcluir(l);
       const qtd = (l.fotos || []).length;
       if (exigirFotos && qtd < minFotosConclusao) {
-        throw badRequest(`Tire pelo menos ${minFotosConclusao} foto(s) do quarto limpo antes de finalizar (tiradas: ${qtd})`);
+        throw badRequest(`Tire pelo menos ${minFotosConclusao} foto(s) do serviço antes de finalizar (tiradas: ${qtd})`);
       }
     },
     de: [STATUS.EM_ANDAMENTO],
@@ -544,12 +563,12 @@ export async function concluir(empresaId, id, user, { observacao } = {}) {
       concluidoPor: user.uid,
       // Novas execuções preservam o preço da abertura. As antigas mantêm o cálculo legado.
       valor: l.valorAplicado ?? await valorDaLimpeza(empresaId, q),
-      artaxPendente: Boolean(q?.artaxId),
+      artaxPendente: servicoAlteraGovernanca(l) && Boolean(q?.artaxId),
       artaxVersao: FieldValue.increment(1),
       ...(observacao ? { observacaoConclusao: observacao } : {}),
     }),
   });
-  await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
+  if (servicoAlteraGovernanca(limpeza)) await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
   return buscar(empresaId, id);
 }
 
@@ -558,13 +577,13 @@ export async function cancelar(empresaId, id, user, { motivo } = {}) {
   const { limpeza } = await transicionar(empresaId, id, user, {
     de: [STATUS.PENDENTE, STATUS.EM_ANDAMENTO],
     para: STATUS.CANCELADA,
-    statusQuarto: STATUS_APP.LIMPO,
+    statusQuarto: STATUS_APP.SUJO,
     extra: (l, q) => ({
       canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid,
-      artaxPendente: !pedidoSomentePreparado(l) && Boolean(q?.artaxId), artaxVersao: pedidoSomentePreparado(l) ? 0 : FieldValue.increment(1),
+      artaxPendente: servicoAlteraGovernanca(l) && !pedidoSomentePreparado(l) && Boolean(q?.artaxId), artaxVersao: pedidoSomentePreparado(l) ? 0 : FieldValue.increment(1),
     }),
   });
-  await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
+  if (servicoAlteraGovernanca(limpeza)) await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
   return buscar(empresaId, id);
 }
 
@@ -585,13 +604,17 @@ async function cancelarPelaResponsavel(empresaId, id, user, motivo) {
     const gravarFim = await prepararFimExecucao(tx, empresaId, atual.camareiraId, { tipo: 'limpeza', id }, atual.execucaoRevisao);
     const pertenceAoQuarto = quarto?.limpezaAtivaId === id;
     const soPreparada = pedidoSomentePreparado(atual);
-    const precisaSincronizar = Boolean(pertenceAoQuarto && quarto.artaxId && !soPreparada);
+    const governanca = servicoAlteraGovernanca(atual);
+    const precisaSincronizar = Boolean(governanca && pertenceAoQuarto && quarto.artaxId && !soPreparada);
     tx.update(ref, { ...patch, status: STATUS.CANCELADA, atualizadoEm: FieldValue.serverTimestamp(),
       artaxPendente: precisaSincronizar, artaxVersao: FieldValue.increment(1) });
     if (pertenceAoQuarto) {
-      tx.update(quartoRef, { statusLimpeza: soPreparada ? quarto.statusLimpeza : STATUS_APP.SUJO,
+      const preservado = soPreparada ? { ...atual, ...capturarEstadoAnteriorServico(quarto, atual) } : atual;
+      const estadoFinal = !governanca || soPreparada ? estadoQuartoPreservado(quarto, preservado) : STATUS_APP.SUJO;
+      tx.update(quartoRef, { statusLimpeza: estadoFinal,
         limpezaAtivaId: null, limpezaRevisao: FieldValue.increment(1),
-        esperaLimpeza: soPreparada && quarto.statusLimpeza === STATUS_APP.LIMPO ? null : preservarEspera(quarto, atual),
+        esperaLimpeza: estadoFinal === STATUS_APP.LIMPO ? null : preservarEspera(quarto, atual),
+        ...(quarto.statusArtaxDuranteServico?.limpezaId === id ? { statusArtaxDuranteServico: null } : {}),
         artaxPendenteLimpezaId: precisaSincronizar ? id : quarto.artaxPendenteLimpezaId === id ? null : quarto.artaxPendenteLimpezaId || null });
     }
     if (pedidoDoc?.exists && pedidoDoc.data().limpezaId === id && pedidoDoc.data().camareiraId === atual.camareiraId) {

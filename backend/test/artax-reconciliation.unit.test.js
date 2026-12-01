@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoomQueue, reconciliationAction } from '../src/services/artax/reconciliation.js';
+import { createRoomQueue, reconciliationAction, servicoAlteraGovernanca, capturarEstadoAnteriorServico, estadoQuartoPreservado } from '../src/services/artax/reconciliation.js';
 import { criarOrdem, listarCheckouts } from '../src/services/artax/adapter.js';
 
 const room = { artaxId: '501', statusArtax: 'dirty', limpezaAtivaId: 'new' };
@@ -13,7 +13,29 @@ test('conclusão antiga não limpa um quarto com nova limpeza ativa', () => {
 
 test('retentativa de conclusão sem tarefa nova fecha a ordem remota', () => {
   assert.equal(reconciliationAction({ ...cleaning, status: 'concluida' }, { ...room, limpezaAtivaId: null }), 'close');
-  assert.equal(reconciliationAction({ ...cleaning, status: 'cancelada' }, { ...room, limpezaAtivaId: null }), 'close');
+  assert.equal(reconciliationAction({ ...cleaning, status: 'cancelada' }, { ...room, limpezaAtivaId: null, statusLimpeza: 'sujo' }), 'dirty');
+});
+
+test('only the canonical Limpeza service can write PMS housekeeping state', () => {
+  for (const servicoId of [undefined, null, 'limpeza']) assert.equal(servicoAlteraGovernanca({ servicoId }), true);
+  for (const servicoId of ['arrumacao', 'outro', 'Limpeza', '']) {
+    assert.equal(servicoAlteraGovernanca({ servicoId, servicoNome: 'Limpeza' }), false);
+    for (const status of ['pendente', 'em_andamento', 'concluida', 'cancelada']) {
+      assert.equal(reconciliationAction({ ...cleaning, servicoId, status }, { ...room, limpezaAtivaId: status === 'pendente' || status === 'em_andamento' ? 'new' : null }), 'skip');
+    }
+  }
+});
+
+test('non-cleaning terminal state preserves the newest matching remote observation, then its original snapshot', () => {
+  const task = { id: 'task', servicoId: 'arrumacao', statusArtaxAntesServico: 'clean', statusQuartoAntesServico: 'limpo' };
+  assert.equal(estadoQuartoPreservado({ statusArtax: 'dirty' }, task), 'sujo');
+  assert.equal(estadoQuartoPreservado({ statusArtax: 'clean', statusArtaxDuranteServico: { limpezaId: 'task', status: 'dirty' } }, task), 'sujo');
+  assert.equal(estadoQuartoPreservado({ statusArtax: 'clean', statusArtaxDuranteServico: { limpezaId: 'other', status: 'dirty' } }, task), 'limpo');
+  assert.equal(estadoQuartoPreservado({ statusLimpeza: 'em_limpeza' }, task), 'limpo');
+  assert.equal(estadoQuartoPreservado({ statusLimpeza: 'em_limpeza' }, { statusQuartoAntesServico: 'sujo' }), 'sujo');
+  assert.equal(estadoQuartoPreservado({ statusLimpeza: 'em_limpeza' }, { id: 'legacy' }), 'sujo');
+  assert.deepEqual(capturarEstadoAnteriorServico({ statusArtax: 'clean', statusLimpeza: 'limpo' }), { statusArtaxAntesServico: 'clean', statusQuartoAntesServico: 'limpo' });
+  assert.deepEqual(capturarEstadoAnteriorServico({ statusArtax: 'dirty', statusLimpeza: 'em_limpeza' }, task), { statusArtaxAntesServico: 'clean', statusQuartoAntesServico: 'limpo' });
 });
 
 test('cancelamento direto mantém dirty e nunca conclui uma limpeza interrompida', () => {

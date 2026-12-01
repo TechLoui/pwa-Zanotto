@@ -72,3 +72,10 @@ test('arrival reader stops at an excessive first-page total and refuses paginati
 test('room number comparator extracts the final number and leaves named accommodation after numeric rooms', () => {
   assert.deepEqual([{ numero: 'Bangalô Colonial' }, { numero: 'Suíte Master (23)' }, { numero: '10' }, { numero: '02' }].sort(compararNumeroQuarto).map(room => room.numero), ['02', '10', 'Suíte Master (23)', 'Bangalô Colonial']);
 });
+
+test('a failed confirmed-list request is shared and does not retry again before the three-minute cooldown',async()=>{
+ let time=now,calls=0;const client={async get(){calls++;throw Error('Simulated outage');}};
+ const read=createUpcomingCheckinReader({now:()=>time});
+ await assert.rejects(read('tenant',client,rooms));await assert.rejects(read('tenant',client,rooms));assert.equal(calls,1);
+ time+=180001;await assert.rejects(read('tenant',client,rooms));assert.equal(calls,2);
+});

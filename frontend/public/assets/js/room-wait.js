@@ -10,6 +10,23 @@ export function compareRoomNumbers(a, b) {
     || left.localeCompare(right, 'pt-BR', { numeric: true }) || String(a?.id || '').localeCompare(String(b?.id || ''));
 }
 export const sortRoomsNumerically = rooms => [...rooms].sort(compareRoomNumbers);
+/** An incoming Artax observation is separate from the employee's execution state. */
+export function roomObservedStatus(room) {
+  const marker = room?.statusArtaxDuranteServico;
+  if (!marker || typeof room.limpezaAtivaId !== 'string' || !room.limpezaAtivaId || marker.limpezaId !== room.limpezaAtivaId
+    || room.limpezaAtiva?.id && room.limpezaAtiva.id !== marker.limpezaId
+    || room.limpezaAtiva?.status && !['pendente', 'em_andamento'].includes(room.limpezaAtiva.status)
+    || validEpoch(marker.observadoEm) === null || !['dirty', 'clean'].includes(marker.status)) return null;
+  return marker.status === 'dirty' ? 'sujo' : 'limpo';
+}
+export function roomDisplayStatus(room) {
+  return roomObservedStatus(room) || (room?.limpezaAtiva?.status === 'em_andamento' || room?.statusLimpeza === 'em_limpeza' ? 'em_limpeza'
+    : ['limpo', 'sujo'].includes(room?.statusLimpeza) ? room.statusLimpeza : 'sujo');
+}
+export function roomObservedMarkup(room) {
+  const status = roomObservedStatus(room); if (!status) return '';
+  return `<span class="badge ${status === 'limpo' ? 'st-limpo' : 'st-sujo'} employee-room-observed" data-observed-room-status="${status}"><img src="/assets/img/icons-modern/${status === 'limpo' ? 'clean' : 'pending'}.webp" width="22" height="22" alt="" aria-hidden="true"><span>Quarto ${status === 'limpo' ? 'limpo' : 'sujo'}</span></span>`;
+}
 export function roomCheckinInfo(room, now = NaN) {
   const record = room?.proximoCheckin, time = Number.isFinite(now) ? now : Date.parse(room?.servidorAgora || '');
   if (!Number.isFinite(time) || record?.precisao !== 'dia' || record.origem !== 'artax'
@@ -28,7 +45,8 @@ export function roomCheckinMarkup(room, esc, now = NaN) {
 export const roomWaitServerNow = anchor => anchor && Number.isFinite(anchor.serverEpochMs) && Number.isFinite(anchor.performanceMs) ? anchor.serverEpochMs + Math.max(0, performance.now() - anchor.performanceMs) : NaN;
 export function roomWaitInfo(room, now = NaN) {
   const task = room?.limpezaAtiva, metadata = room?.esperaLimpeza;
-  const waiting = typeof metadata?.aguardando === 'boolean' ? metadata.aguardando : room?.statusLimpeza === 'sujo' && task?.status !== 'em_andamento';
+  const running = room?.statusLimpeza === 'em_limpeza' || task?.status === 'em_andamento';
+  const waiting = !running && (typeof metadata?.aguardando === 'boolean' ? metadata.aguardando : room?.statusLimpeza === 'sujo');
   if (!waiting) return { waiting: false, checkout: false, since: null, elapsed: null, reference: null };
   const parsed = validEpoch(metadata?.desde), since = parsed !== null && (!Number.isFinite(now) || parsed <= now) ? parsed : null;
   return { waiting: true, checkout: metadata?.origem === 'checkout', since, elapsed: since !== null && Number.isFinite(now) ? Math.max(0, now - since) : null, reference: metadata?.referencia || null };
@@ -41,7 +59,7 @@ export function formatRoomWait(milliseconds) {
   return [days ? `${days}d` : '', hours ? `${hours}h` : '', rest ? `${rest}min` : ''].filter(Boolean).join(' ');
 }
 export function sortRoomsByWaiting(rooms, now = NaN) {
-  const rank = room => roomWaitInfo(room, now).waiting ? 0 : room?.limpezaAtiva?.status === 'pendente' ? 1 : room?.statusLimpeza === 'em_limpeza' || room?.limpezaAtiva?.status === 'em_andamento' ? 2 : 3;
+  const rank = room => room?.statusLimpeza === 'em_limpeza' || room?.limpezaAtiva?.status === 'em_andamento' ? 1 : roomWaitInfo(room, now).waiting || room?.limpezaAtiva?.status === 'pendente' ? 0 : 2;
   return [...rooms].sort((a, b) => {
     const group = rank(a) - rank(b); if (group) return group;
     if (rank(a) === 0) {

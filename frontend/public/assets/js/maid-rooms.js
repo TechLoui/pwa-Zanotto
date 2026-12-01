@@ -1,5 +1,5 @@
 const { createManualRefresh } = await import(window.APP_CONFIG.refreshCooldownModuleUrl);
-const { roomWaitInfo, sortRoomsByWaiting } = await import(window.APP_CONFIG.roomWaitModuleUrl || new URL('./room-wait.js', import.meta.url).href);
+const { roomWaitInfo, sortRoomsByWaiting, roomDisplayStatus } = await import(window.APP_CONFIG.roomWaitModuleUrl || new URL('./room-wait.js', import.meta.url).href);
 const { createRoomServiceIndex, roomServiceRequest, prioritizeRoomServices, roomServiceMarkup } = await import(window.APP_CONFIG.roomServicePriorityModuleUrl || new URL('./room-service-priority.js', import.meta.url).href);
 
 /** Shared room board. Reads compact room ownership only; photos stay in My services. */
@@ -20,7 +20,7 @@ export function createMaidRoomMap({ root, api, usuarioId, esc, toast, animateNum
   const own = room => Boolean(active(room)?.camareiraId && active(room).camareiraId === usuarioId);
   const requestFor = room => verified ? roomServiceRequest(room, requests) : null;
   const available = room => room.ativo !== false && !requestFor(room) && ((active(room)?.status === 'pendente' && !active(room).camareiraId) || (!active(room) && !room.limpezaAtivaId && room.statusLimpeza === 'sujo'));
-  const matches = (room, kind) => !kind || kind === 'disponivel' && available(room) || kind === 'servico_quarto' && Boolean(requestFor(room)) || kind === 'checkout' && roomWaitInfo(room, serverNow()).waiting && roomWaitInfo(room, serverNow()).checkout || kind === 'sujo' && room.statusLimpeza === 'sujo' || kind === 'assumido' && active(room)?.status === 'pendente' && Boolean(active(room).camareiraId) || kind === 'em_limpeza' && (room.statusLimpeza === 'em_limpeza' || active(room)?.status === 'em_andamento') || kind === 'limpo' && room.statusLimpeza === 'limpo' || kind === 'minhas' && own(room);
+  const matches = (room, kind) => !kind || kind === 'disponivel' && available(room) || kind === 'servico_quarto' && Boolean(requestFor(room)) || kind === 'checkout' && roomWaitInfo(room, serverNow()).waiting && roomWaitInfo(room, serverNow()).checkout || kind === 'sujo' && roomDisplayStatus(room) === 'sujo' || kind === 'assumido' && active(room)?.status === 'pendente' && Boolean(active(room).camareiraId) || kind === 'em_limpeza' && roomDisplayStatus(room) === 'em_limpeza' || kind === 'limpo' && roomDisplayStatus(room) === 'limpo' || kind === 'minhas' && own(room);
   const identity = room => {
     const full = String(room.numero || room.nome || 'Quarto'), final = full.match(/\(\s*(\d+)\s*\)\s*$/);
     return { full, title: final ? final[1] : full, category: String(room.tipo || '').replace(/\s*\|\s*Pousada Casa Zanotto\s*$/i, '').replace(/\s*\|\s*/g, ' · ') };
@@ -38,7 +38,8 @@ export function createMaidRoomMap({ root, api, usuarioId, esc, toast, animateNum
     const shown = preview ? filtered.slice(0, 6) : filtered;
     grid.innerHTML = filtered.length ? shown.map(room => {
       const task = active(room), request = requestFor(room), name = identity(room), mine = own(room), assigned = task?.status === 'pendente' && task.camareiraId, running = task?.status === 'em_andamento';
-      const status = room.statusLimpeza === 'limpo' ? { label: 'Limpo', css: 'st-limpo', icon: 'clean' } : room.statusLimpeza === 'em_limpeza' || running ? { label: 'Limpando', css: 'st-andamento', icon: 'progress' } : { label: 'Sujo', css: 'st-sujo', icon: 'pending' };
+      const displayStatus = roomDisplayStatus(room);
+      const status = displayStatus === 'limpo' ? { label: 'Limpo', css: 'st-limpo', icon: 'clean' } : displayStatus === 'em_limpeza' ? { label: 'Limpando', css: 'st-andamento', icon: 'progress' } : { label: 'Sujo', css: 'st-sujo', icon: 'pending' };
       const owner = task?.camareiraId ? mine ? 'Você' : task.camareiraNome || 'Outra camareira' : '';
       const phase = running ? 'Serviço em andamento' : assigned ? 'Aguardando início' : request ? 'Solicitação do hóspede' : available(room) ? task?.servicoNome ? `${task.servicoNome} disponível` : 'Disponível para assumir' : room.statusLimpeza === 'limpo' ? 'Pronto para receber' : room.limpezaAtivaId ? 'Serviço em acompanhamento' : 'Aguardando atualização';
       const action = mine && task?.status === 'pendente' ? `<button class="btn btn-primary" type="button" data-maid-start="${esc(task.id)}">Ver detalhes</button>` : mine && running ? `<button class="btn btn-secundario" type="button" data-maid-open="${esc(task.id)}">Ver meu serviço</button>` : owner ? '<span class="maid-room-unavailable">Já assumido</span>' : request ? '<a class="btn btn-primary" href="/servico-de-quarto">Ver solicitação</a>' : available(room) ? `<button class="btn btn-primary" type="button" data-maid-claim="${esc(room.id)}">Assumir serviço</button>` : '';

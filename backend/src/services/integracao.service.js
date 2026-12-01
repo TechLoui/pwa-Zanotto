@@ -21,7 +21,8 @@ export const urlWebhook = (empresaId) => `${env.apiPublicUrl}/api/webhooks/artax
 
 /** Observation only: no decrypt, ArtaxClient, synchronization or configuration write. */
 export async function obterMonitoramento(empresaId) {
-  const c = await lerConfig(empresaId);
+  const [c, espelhoDoc] = await Promise.all([lerConfig(empresaId), db.collection('empresas').doc(empresaId).collection('config').doc('status_artax').get()]);
+  const espelho = espelhoDoc.data();
   const authMode = c?.authMode || (c?.apiKeyEnc ? 'api_key' : 'legacy');
   const configurado = authMode === 'legacy' ? Boolean(c?.clientIdEnc && c?.clientSecretEnc)
     : authMode === 'api_key' && Boolean(c?.apiKeyEnc);
@@ -39,6 +40,14 @@ export async function obterMonitoramento(empresaId) {
     // This timestamp records the last ATTEMPT, including failures, not a health probe.
     ultimoSyncEm,
     ultimoErro: c?.ultimoErro ? 'A última tentativa de sincronização registrou uma falha. Consulte os eventos observados pelo PWA.' : null,
+    operacaoCompartilhada: {
+      habilitada: configurado && ativo, intervaloSegundos: 30, independeDosPaineis: true,
+      atualizadoEm: espelho?.updatedAt?.toDate?.().toISOString() || null,
+      sucesso: espelho?.success === true, completa: espelho?.complete === true,
+      paginas: Number.isInteger(espelho?.pages) ? espelho.pages : 0,
+      quartosAlterados: Number.isInteger(espelho?.changed) ? espelho.changed : 0,
+      erro: espelho?.success === false ? 'A última consulta de status não foi concluída. O backend respeita o intervalo antes de tentar novamente.' : null,
+    },
     telemetria: artaxMonitoring.snapshot(empresaId),
   };
 }

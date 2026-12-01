@@ -1,8 +1,9 @@
-const [{ createManualRefresh }, { createServiceTimerController, timerMarkup, formatDuration }, { createWorkHelpController, workHelpMarkup }, { sortRoomsByWaiting, roomCheckinMarkup }] = await Promise.all([
+const [{ createManualRefresh }, { createServiceTimerController, timerMarkup, formatDuration }, { createWorkHelpController, workHelpMarkup }, { sortRoomsByWaiting, roomCheckinInfo, roomCheckinMarkup, roomObservedMarkup }, { createOperationRefresh }] = await Promise.all([
   import(window.APP_CONFIG.refreshCooldownModuleUrl),
   import(window.APP_CONFIG.serviceTimerModuleUrl),
   import(window.APP_CONFIG.workHelpModuleUrl),
   import(window.APP_CONFIG.roomWaitModuleUrl),
+  import(window.APP_CONFIG.operationLiveModuleUrl),
 ]);
 
 const OPEN = new Set(['pendente', 'em_andamento']);
@@ -28,7 +29,12 @@ export function employeeTaskEntries({ rooms = [], jobs = [], demands = [], reque
     }
   }
   result.push(...demands.filter(record => (record?.camareiraId === usuarioId || record?.destino === 'equipe' && !record.camareiraId && record.status === 'pendente') && OPEN.has(record.status)).sort((a,b) => timestamp(a.solicitadoEm || a.criadoEm) - timestamp(b.solicitadoEm || b.criadoEm)).map(record => ({ type: record.tipo === 'avulsa' ? 'avulsa' : 'area', id: record.id, record, place: record.tipo === 'avulsa' ? record.local || 'Tarefa avulsa' : record.areaNome || 'Área adicional', title: record.titulo || 'Demanda' })));
-  const rank = entry => entry.type === 'pedido' ? 0 : entry.record?.camareiraId === usuarioId || entry.job?.camareiraId === usuarioId ? 1 : 2;
+  // Ownership must not lift tomorrow's room above a confirmed check-in today.
+  // Missing/stale arrival data retains the existing personal queue order.
+  const arrival = entry => entry.type === 'quarto' && entry.room && entry.room.statusLimpeza !== 'em_limpeza'
+    && entry.record?.status !== 'em_andamento' ? roomCheckinInfo(entry.room, now) : null;
+  const rank = entry => entry.type === 'pedido' ? 0 : arrival(entry) ? 1
+    : entry.record?.camareiraId === usuarioId || entry.job?.camareiraId === usuarioId ? 2 : 3;
   return result.map((entry,position)=>({entry,position})).sort((a,b)=>rank(a.entry)-rank(b.entry)||a.position-b.position).map(item=>item.entry);
 }
 
@@ -99,7 +105,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
       const owned = entry.record.camareiraId === uid;
       action = owned ? `<button type="button" class="btn btn-primary" data-employee-action="${running ? 'continue' : 'prepare'}" data-kind="limpeza" data-id="${esc(entry.id)}" ${!running && record.podeIniciar !== true ? 'disabled data-unavailable="true"' : ''}>${running ? 'Continuar' : 'Ver detalhes'}</button>` : `<button type="button" class="btn btn-primary" data-employee-action="accept" data-id="${esc(entry.id)}">Aceitar pedido</button>`;
     } else if (!other && (record?.status === 'pendente' || !entry.room?.limpezaAtivaId && entry.room?.statusLimpeza === 'sujo')) action = `<button type="button" class="btn btn-primary" data-employee-action="claim" data-id="${esc(entry.room.id)}">Assumir serviço</button>`;
-    return `<article class="employee-task-card ${guest ? 'is-guest' : ''} ${running ? 'is-running' : ''}"><div class="employee-task-heading">${art(icon)}<div><span>${guest ? 'Pedido do hóspede' : entry.type === 'quarto' ? 'Quarto' : entry.type === 'avulsa' ? 'Tarefa avulsa' : 'Área adicional'}</span><h2>${esc(entry.place)}</h2></div><span class="employee-task-state ${running ? 'is-running' : mine ? 'is-own' : ''}">${esc(stateLabel)}</span></div><strong class="employee-task-title">${esc(entry.title)}</strong>${guest && record.agendadoParaISO ? `<time class="employee-task-schedule" datetime="${esc(record.agendadoParaISO)}">${art('schedule')}<span>${esc(dataHora(record.agendadoParaISO))}</span></time>` : ''}${entry.room ? roomCheckinMarkup(entry.room,esc,now()) : ""}${note ? `<p class="employee-task-note">${esc(note)}</p>` : ''}${other ? `<div class="employee-task-owner">${art('team')}<span>${esc(record.camareiraNome || 'Outra camareira')}<small>${running ? 'Em atendimento' : 'Aguardando início'}</small></span></div>` : mine ? '<p class="employee-task-owned">Sob sua responsabilidade</p>' : ''}${action ? `<div class="employee-task-action">${action}</div>` : ''}${guest && mine && !running && record.podeIniciar !== true ? '<small class="employee-task-wait">Os detalhes abrem no horário agendado.</small>' : ''}</article>`;
+    return `<article class="employee-task-card ${guest ? 'is-guest' : ''} ${running ? 'is-running' : ''}"><div class="employee-task-heading">${art(icon)}<div><span>${guest ? 'Pedido do hóspede' : entry.type === 'quarto' ? 'Quarto' : entry.type === 'avulsa' ? 'Tarefa avulsa' : 'Área adicional'}</span><h2>${esc(entry.place)}</h2></div><span class="employee-task-state ${running ? 'is-running' : mine ? 'is-own' : ''}">${esc(stateLabel)}</span></div><strong class="employee-task-title">${esc(entry.title)}</strong>${running && entry.room ? roomObservedMarkup(entry.room) : ''}${guest && record.agendadoParaISO ? `<time class="employee-task-schedule" datetime="${esc(record.agendadoParaISO)}">${art('schedule')}<span>${esc(dataHora(record.agendadoParaISO))}</span></time>` : ''}${entry.room ? roomCheckinMarkup(entry.room,esc,now()) : ""}${note ? `<p class="employee-task-note">${esc(note)}</p>` : ''}${other ? `<div class="employee-task-owner">${art('team')}<span>${esc(record.camareiraNome || 'Outra camareira')}<small>${running ? 'Em atendimento' : 'Aguardando início'}</small></span></div>` : mine ? '<p class="employee-task-owned">Sob sua responsabilidade</p>' : ''}${action ? `<div class="employee-task-action">${action}</div>` : ''}${guest && mine && !running && record.podeIniciar !== true ? '<small class="employee-task-wait">Os detalhes abrem no horário agendado.</small>' : ''}</article>`;
   }
   function render() {
     const entries = employeeTaskEntries({rooms,jobs,demands,requests,usuarioId:uid,policy,now:now()});
@@ -182,6 +188,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   window.addEventListener('zanotto:suspend',suspend);
   window.addEventListener('zanotto:resume',event=>{verified=true;if (!event.detail?.initial) void load({withFeed:true}).catch(()=>{});});
   window.addEventListener('pagehide',suspend);
+  createOperationRefresh({ reload: () => load({ withFeed: true }), blocked: () => !verified || busy || Boolean(pending) });
   root.hidden=false;
   if (policy.servicoQuarto) Promise.resolve(getRoomServiceFeed()).then(shared=>{feed=shared;shared?.subscribe(response=>{if (!verified||document.hidden)return;requests=Array.isArray(response?.itens)?response.itens:[];render();});}).catch(()=>message('Os pedidos de hóspedes não puderam ser atualizados.',true));
   void load().catch(()=>{});

@@ -87,6 +87,7 @@
 
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
+    import { createOperationRefresh } from '<?= asset('js/operation-live.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createMaidAssigneePicker } from '<?= asset('js/maid-assignee-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
@@ -450,7 +451,13 @@
         else void abrirPedidoRapido(quarto);
     });
 
-    async function carregarGestor() {
+    let leituraGestor = null;
+    function carregarGestor() {
+        if (leituraGestor) return leituraGestor;
+        leituraGestor = lerPainelGestor().finally(() => { leituraGestor = null; window.dispatchEvent(new Event('zanotto:operation-idle')); });
+        return leituraGestor;
+    }
+    async function lerPainelGestor() {
         const [quartos, ativas] = await Promise.all([
             api.get('/quartos'), api.get('/limpezas/ativas'),
         ]);
@@ -480,7 +487,7 @@
             : '<tr><td colspan="3">As demandas ficam disponíveis até uma camareira assumir.</td></tr>';
 
         renderQuartos();
-        document.getElementById('painel-atualizado').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · atualização automática a cada minuto`;
+        document.getElementById('painel-atualizado').textContent = `Atualizado às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
     }
 
     const atualizarButton = document.getElementById('btn-atualizar');
@@ -562,7 +569,7 @@
                 roomServiceStaff.refresh();
             }).catch(() => { document.getElementById('home-room-service-root').textContent = 'Não foi possível carregar os pedidos de quarto. Atualize a página para tentar novamente.'; });
             carregarCamareira().then(() => { if (location.hash === '#meus-servicos') document.getElementById('meus-servicos').scrollIntoView({ block: 'start', behavior: 'auto' }); }).catch(e => { toast(e.message, true); maidRoomMap?.refresh(); });
-            setInterval(() => { if (!document.hidden && !ocupada) carregarCamareira().catch(() => {}); }, 60_000);
+            createOperationRefresh({ reload: () => carregarCamareira(), blocked: () => ocupada });
         } else {
             for (const [href, tab] of [['/quartos', 'quartos'], ['/usuarios', 'equipe'], ['/servicos', 'servicos']]) document.querySelectorAll(`#view-gestor a[href="${href}"]`).forEach(link => link.hidden = !employeeCanManage(usuario, tab));
             getRoomServiceFeed().then(feed => feed?.subscribe(response => {
@@ -574,8 +581,8 @@
             if (usuario.uid && state.empresa?.id) manualRefreshKey = `zanotto:manual-refresh:${usuario.uid}:${state.empresa.id}`;
             renderManualRefresh();
             document.getElementById('view-gestor').hidden = false;
+            createOperationRefresh({ reload: carregarGestor, blocked: () => ocupada || enviandoServico || Boolean(leituraGestor), collections: ['quartos', 'limpezas', 'pedidos_quarto', 'proximos_checkins'] });
             carregarGestor().catch(e => toast(e.message, true));
-            setInterval(() => { if (!document.hidden) carregarGestor().catch(() => {}); }, 60_000);
         }
     });
 </script>

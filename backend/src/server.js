@@ -4,8 +4,11 @@ import { iniciarJobs } from './jobs/artaxSync.job.js';
 import { iniciarLembretesServicoQuarto, pararLembretesServicoQuarto } from './jobs/servicoQuarto.job.js';
 import { restaurarSessoes, shutdownSessoes } from './services/whatsapp.service.js';
 import { iniciarRecorrencias,pararRecorrencias } from './jobs/recorrencias.job.js';
+import {iniciarSincronizacaoOperacional,pararSincronizacaoOperacional} from './jobs/operationSync.job.js';
+import {shutdownOperationEvents} from './services/operationEvents.service.js';
 
 const app = createApp();
+iniciarSincronizacaoOperacional();
 const server = app.listen(env.port, '0.0.0.0', () => {
   console.log(`API rodando na porta ${env.port} (${env.nodeEnv})`);
   iniciarJobs();
@@ -22,6 +25,8 @@ async function encerrar() {
   encerrando = true;
   pararLembretesServicoQuarto();
   pararRecorrencias();
+  pararSincronizacaoOperacional();
+  shutdownOperationEvents();
   const deadline = setTimeout(() => process.exit(1), 15_000);
   deadline.unref();
   server.close();

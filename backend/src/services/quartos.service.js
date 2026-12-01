@@ -6,22 +6,28 @@ import { STATUS_APP } from './artax/adapter.js';
 import { esperaDoQuarto, abrirEspera } from './esperaLimpeza.js';
 import { checkinDoSnapshot, compararNumeroQuarto } from './proximosCheckins.js';
 import { exigirAbaGestao } from './operationalManagement.service.js';
+import { atualizarProximosCheckins } from './atualizacaoCheckins.service.js';
+import { refreshSharedArtaxStatus } from './espelhoStatusArtax.service.js';
 
 const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
 // Índice global token -> quarto, usado pela página pública do QR Code
 const qrcodes = () => db.collection('qrcodes');
 
 export async function listar(empresaId, { camareira = false } = {}) {
+  // The daemon keeps this shared mirror warm even with no connected panels.
+  // A cold direct read joins the same bounded scan rather than one per user.
+  await refreshSharedArtaxStatus(empresaId);
   const [snap, active, arrivals] = await Promise.all([
     quartos(empresaId).get(),
     tenantCollection(empresaId, 'limpezas').where('status', 'in', ['pendente', 'em_andamento'])
       .select('quartoId', 'status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'atribuidaEm', 'origem', 'solicitadoEm', 'esperaLimpeza').get(),
     tenantCollection(empresaId, 'config').doc('proximos_checkins').get(),
   ]);
-  const now = Date.now(), servidorAgora = new Date(now).toISOString(), checkinSnapshot = arrivals.data();
+  const records = snap.docs.map(docToJson);
+  const checkinSnapshot = await atualizarProximosCheckins(empresaId, records, arrivals.data());
+  const now = Date.now(), servidorAgora = new Date(now).toISOString();
   const byId = new Map(active.docs.map(doc => [doc.id, docToJson(doc)]));
-  return snap.docs
-    .map(docToJson)
+  return records
     .map(room => {
       const task = byId.get(room.limpezaAtivaId);
       const limpezaAtiva = task?.quartoId === room.id ? {
@@ -34,7 +40,9 @@ export async function listar(empresaId, { camareira = false } = {}) {
       if (!camareira) return { ...room, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin };
       return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null,
         ativo: room.ativo !== false, statusLimpeza: room.statusLimpeza,
-        limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin };
+        limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin,
+        statusArtaxDuranteServico: room.statusArtaxDuranteServico?.limpezaId === room.limpezaAtivaId && ['clean','dirty'].includes(room.statusArtaxDuranteServico?.status)
+          ? { limpezaId: room.statusArtaxDuranteServico.limpezaId, status: room.statusArtaxDuranteServico.status, observadoEm: room.statusArtaxDuranteServico.observadoEm || null } : null };
     })
     .sort(compararNumeroQuarto);
 }

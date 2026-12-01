@@ -21,6 +21,8 @@
 .employee-task-state.is-own { color:#256640; background:#e8f3ea; }
 .employee-task-state.is-running { color:#8b650b; background:#fff1bf; }
 .employee-task-title { font-size:18px; line-height:1.3; color:var(--texto); letter-spacing:-.02em; overflow-wrap:anywhere; }
+.employee-room-observed { align-self:flex-start; display:inline-flex; align-items:center; gap:7px; font-size:13px; padding:6px 10px; }
+.employee-room-observed img { object-fit:contain; }
 .employee-task-note { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; margin:0; color:var(--muted); font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
 .employee-task-schedule { display:flex; align-items:center; gap:9px; padding:11px 13px; background:var(--cor-suave); border-radius:13px; font-size:14px; font-weight:700; color:var(--cor-escura); }
 .employee-task-schedule img { width:27px; height:27px; object-fit:contain; }

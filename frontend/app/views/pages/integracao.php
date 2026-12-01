@@ -9,7 +9,7 @@
             <div class="section-heading"><h2 id="artax-status-title">Sincronização da propriedade</h2><span id="artax-estado-geral" class="badge st-neutro">—</span></div>
             <dl class="artax-state-grid"><div><dt>Configuração</dt><dd id="artax-configurado">—</dd></div><div><dt>Integração</dt><dd id="artax-ativo">—</dd></div><div><dt>Rotina automática</dt><dd id="artax-rotina">—</dd></div></dl>
             <p id="artax-rotina-note" class="muted"></p>
-            <div class="artax-last-run"><div><span>Última tentativa</span><strong id="artax-ultimo-sync">—</strong></div><div><span>Resultado observado</span><strong id="artax-ultimo-resultado">—</strong></div></div>
+            <div class="artax-last-run"><div><span id="artax-ultima-leitura-label">Última tentativa</span><strong id="artax-ultimo-sync">—</strong></div><div><span>Resultado observado</span><strong id="artax-ultimo-resultado">—</strong></div></div>
             <p id="artax-ultimo-erro" class="artax-inline-error" hidden></p>
         </section>
         <section class="artax-metrics" aria-labelledby="artax-metrics-title">
@@ -74,6 +74,7 @@
     }
     function render(data) {
         const telemetry = data.telemetria || {}, totals = telemetry.totais || {};
+        const operacao = data.operacaoCompartilhada;
         text('artax-configurado', data.configurado ? 'Pronta' : 'Incompleta');
         text('artax-ativo', data.ativo ? 'Habilitada' : 'Pausada');
         text('artax-rotina', data.sincronizacaoAutomatica ? 'Ativa' : 'Pausada');
@@ -84,6 +85,16 @@
         text('artax-ultimo-sync', date(data.ultimoSyncEm));
         text('artax-ultimo-resultado', !data.ultimoSyncEm ? 'Sem execução registrada' : data.ultimoErro ? 'Erro na última tentativa' : 'Sem erro registrado na última tentativa');
         const error = document.getElementById('artax-ultimo-erro'); error.textContent = data.ultimoErro || ''; error.hidden = !data.ultimoErro;
+        if (operacao) {
+            text('artax-rotina', operacao.habilitada ? 'A cada 30 segundos' : 'Pausada');
+            status.textContent = !data.configurado ? 'Configuração incompleta' : !operacao.habilitada ? 'Integração pausada' : operacao.erro ? 'Aguardando nova tentativa' : 'Atualização compartilhada';
+            status.className = `badge ${operacao.habilitada && !operacao.erro ? 'st-limpo' : 'st-neutro'}`;
+            text('artax-rotina-note', operacao.habilitada ? 'O backend acompanha os status mesmo com todos os painéis fechados. A consulta é compartilhada pela propriedade.' : 'A integração precisa estar habilitada para acompanhar os status.');
+            text('artax-ultima-leitura-label', 'Última consulta de status');
+            text('artax-ultimo-sync', date(operacao.atualizadoEm));
+            text('artax-ultimo-resultado', !operacao.atualizadoEm ? 'Aguardando a primeira consulta' : operacao.erro ? 'Consulta não concluída' : operacao.completa ? 'Todas as páginas consultadas' : 'Consulta parcial');
+            error.textContent = operacao.erro || ''; error.hidden = !operacao.erro;
+        }
         for (const [id, key] of [['artax-requisicoes','requisicoes'],['artax-sucessos','sucessos'],['artax-falhas','falhas'],['artax-economizadas','economizadas'],['artax-429','limite429'],['artax-retries','retries'],['artax-bloqueadas','bloqueadasLocalmente']]) animateNumber(id, count(totals[key]), { format: 'integer' });
         const latency = totals.latenciaMediaMs; text('artax-latencia', latency != null && Number.isFinite(Number(latency)) ? `${Math.round(Number(latency))} ms` : 'Sem medição');
         text('artax-economia-detalhe', `${count(totals.cacheHits)} em cache · ${count(totals.deduplicadas)} compartilhadas`);

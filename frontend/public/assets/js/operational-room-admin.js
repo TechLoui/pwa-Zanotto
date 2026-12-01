@@ -1,4 +1,4 @@
-import { sortRoomsNumerically } from './room-wait.js';
+const { sortRoomsNumerically, roomDisplayStatus } = await import(globalThis.window?.APP_CONFIG?.roomWaitModuleUrl || new URL('./room-wait.js', import.meta.url).href);
 
 const serviceIds = new Set(['limpeza', 'arrumacao']);
 const states = { limpo: { label: 'Limpo', icon: 'clean' }, em_limpeza: { label: 'Limpando', icon: 'progress' }, sujo: { label: 'Sujo', icon: 'pending' } };
@@ -15,7 +15,7 @@ export function operationalRoomIdentity(room) {
   return { full, title, category };
 }
 export function operationalRoomState(room) {
-  return room?.limpezaAtiva?.status === 'em_andamento' ? 'em_limpeza' : Object.hasOwn(states, room?.statusLimpeza) ? room.statusLimpeza : 'sujo';
+  return roomDisplayStatus(room);
 }
 export function operationalRequestRooms(rooms) {
   return sortRoomsNumerically((Array.isArray(rooms) ? rooms : []).filter(room => room && typeof room.id === 'string' && room.id && room.ativo !== false));
@@ -209,5 +209,5 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
   function dispose() { if (disposed) return; disposed = true; verified = false; epoch++; events.abort(); if (dialog.open) dialog.close(); dialog.remove(); }
   if (createManualRefresh) manualRefresh = createManualRefresh($('[data-ora-refresh]'), () => refresh({ forceServices: true }), { label: 'Atualizar' });
   controls();
-  return { refresh, dispose, destroy: dispose };
+  return { refresh, dispose, destroy: dispose, get busy() { return posting || Boolean(roomPending); } };
 }

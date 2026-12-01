@@ -74,7 +74,7 @@ export class ArtaxClient {
     try { this.monitoring?.[event]?.(this.empresaId, fields); } catch {}
   }
 
-  async request(method, path, { query, body } = {}) {
+  async request(method, path, { query, body, fresh = false } = {}) {
     const url = new URL(this.baseUrl + path);
     if (query) {
       for (const [key, value] of Object.entries(query)) {
@@ -87,16 +87,19 @@ export class ArtaxClient {
     const read = method === 'GET';
     const cacheKey = `${this.empresaId}\0${url.href}`;
     const state = this.budget;
+    // The shared mirror must observe a new remote state, rather than stamp a
+    // previously cached/default in-flight response as a fresh observation.
+    const flightKey = fresh ? `fresh\0${state.generation}\0${cacheKey}` : cacheKey;
     if (read) {
       const cached = state.cache.get(cacheKey);
-      if (cached?.expiresAt > this.now()) {
+      if (!fresh && cached?.expiresAt > this.now()) {
         this.observe('recordSaving', { method, path, tipo: 'cache' });
         return structuredClone(cached.data);
       }
       state.cache.delete(cacheKey);
-      if (state.inFlight.has(cacheKey)) {
+      if (state.inFlight.has(flightKey)) {
         this.observe('recordSaving', { method, path, tipo: 'deduplicacao' });
-        return structuredClone(await state.inFlight.get(cacheKey));
+        return structuredClone(await state.inFlight.get(flightKey));
       }
     } else {
       // Uma alteração pode tornar qualquer página da governança obsoleta.
@@ -107,7 +110,7 @@ export class ArtaxClient {
 
     let generation = state.generation;
     const operation = this.perform(method, path, url, body, () => { generation = state.generation; });
-    if (read) state.inFlight.set(cacheKey, operation);
+    if (read) state.inFlight.set(flightKey, operation);
     try {
       const data = await operation;
       // Detalhes de reserva precisam refletir o status atual do webhook.
@@ -118,7 +121,7 @@ export class ArtaxClient {
       }
       return structuredClone(data);
     } finally {
-      if (read && state.inFlight.get(cacheKey) === operation) state.inFlight.delete(cacheKey);
+      if (read && state.inFlight.get(flightKey) === operation) state.inFlight.delete(flightKey);
     }
   }
 
@@ -220,6 +223,7 @@ export class ArtaxClient {
   }
 
   get(path, query) { return this.request('GET', path, { query }); }
+  getFresh(path, query) { return this.request('GET', path, { query, fresh: true }); }
   post(path, body) { return this.request('POST', path, { body }); }
   put(path, body) { return this.request('PUT', path, { body }); }
   patch(path, body) { return this.request('PATCH', path, { body }); }

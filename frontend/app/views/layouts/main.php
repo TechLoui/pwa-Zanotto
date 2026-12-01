@@ -19,6 +19,7 @@ $clientConfig = [
     'serviceTimerModuleUrl' => asset('js/service-timer.js'),
     'workHelpModuleUrl' => asset('js/work-help.js'),
     'roomServiceFeedModuleUrl' => asset('js/room-service-feed.js'),
+    'operationLiveModuleUrl' => asset('js/operation-live.js'),
     'roomServiceSoundModuleUrl' => asset('js/room-service-sound.js'),
     'roomServiceSoundUrl' => asset('audio/room-service-bell.mp3'),
     'pwaIntroVideoUrl' => asset('video/zanotto-hub-intro-mobile.mp4'),

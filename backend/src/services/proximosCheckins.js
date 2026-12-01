@@ -1,5 +1,7 @@
 /** Minimal arrival metadata only. No guest identity or reservation ID is retained. */
 export const CHECKIN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export const CHECKIN_REFRESH_MS = 15 * 60 * 1000;
+export const CHECKIN_RETRY_MS = 3 * 60 * 1000;
 const dayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const diaBrasilia = value => dayFormatter.format(new Date(value));
 export function dataValida(value) {
@@ -75,6 +77,63 @@ export function checkinDoSnapshot(snapshot, roomId, now = Date.now()) {
   return { data: record.data, precisao: 'dia', origem: 'artax', atualizadoEm: new Date(updated).toISOString() };
 }
 
+export function precisaAtualizarCheckins(snapshot, now, intervaloMs = CHECKIN_REFRESH_MS) {
+  const updated = snapshot?.atualizadoEm?.toMillis?.() ?? Date.parse(snapshot?.atualizadoEm || '');
+  return snapshot?.completa !== true || !Number.isFinite(updated) || updated > now + 60000
+    || now - updated >= intervaloMs || snapshot.inicio !== diaBrasilia(now);
+}
+
+/** Refresh only arrival metadata, never room/cleaning status. State/transport are injected. */
+export function createUpcomingSnapshotRefresher({ integration, claim, save, failed, read,
+  now = Date.now, refreshMs = CHECKIN_REFRESH_MS, retryMs = CHECKIN_RETRY_MS, maxAwaitMs = 5000, maxTenants = 100 } = {}) {
+  const entries = new Map();
+  const observed = snapshot => {
+    const field = snapshot?.observadoEm || snapshot?.tentativaEm || snapshot?.atualizadoEm;
+    return field?.toMillis?.() ?? Date.parse(field || '');
+  };
+  const latest = (incoming, cached) => Number.isFinite(observed(cached)) && (!Number.isFinite(observed(incoming)) || observed(cached) > observed(incoming)) ? cached : incoming;
+  const wait = async (entry, fallback) => {
+    const remaining = Math.max(0, maxAwaitMs - (now() - entry.started));
+    if (!remaining) return fallback;
+    let timer;
+    try { return await Promise.race([entry.pending, new Promise(resolve => { timer = setTimeout(() => resolve(fallback), remaining); })]); }
+    finally { clearTimeout(timer); }
+  };
+  return async function refresh(empresaId, rooms, snapshot) {
+    const time = now();
+    if (!precisaAtualizarCheckins(snapshot, time, refreshMs)) return snapshot;
+    let configured;
+    try { configured = await integration(empresaId); }
+    catch { return snapshot; }
+    if (!configured?.client) return snapshot;
+    const identity = configured.client.budget || configured.client;
+    let entry = entries.get(empresaId);
+    if (entry?.identity === identity && entry.pending) return wait(entry, latest(snapshot, entry.snapshot));
+    if (entry?.identity === identity && entry.day === diaBrasilia(time) && entry.until > time) return latest(snapshot, entry.snapshot);
+    if (entries.size >= maxTenants && !entries.has(empresaId)) entries.delete(entries.keys().next().value);
+    entry = { identity, day: diaBrasilia(time), started: time, until: 0, pending: null, snapshot }; entries.set(empresaId, entry);
+    entry.pending = (async () => {
+      let lease;
+      try {
+        lease = await claim(empresaId, { now: time, refreshMs, retryMs });
+        if (!lease.claimed) { entry.until = lease.nextAt || time + retryMs; entry.snapshot = lease.snapshot || snapshot; return entry.snapshot; }
+        const result = await read(empresaId, configured.client, rooms);
+        if (entries.get(empresaId) !== entry) return snapshot;
+        const saved = await save(empresaId, result, lease, now());
+        entry.until = now() + (result?.completa === true ? refreshMs : retryMs);
+        entry.snapshot = saved || snapshot;
+        return entry.snapshot;
+      } catch {
+        entry.until = now() + retryMs;
+        if (!lease?.claimed || entries.get(empresaId) !== entry) return snapshot;
+        try { entry.snapshot = await failed(empresaId, lease, now(), retryMs) || snapshot; return entry.snapshot; }
+        catch { return snapshot; }
+      }
+    })().finally(() => { entry.pending = null; });
+    return wait(entry, snapshot);
+  };
+}
+
 /** Reuses a complete confirmed-list scan for three minutes, scoped by credential. */
 export function createUpcomingCheckinReader({ now = Date.now, ttlMs = 180000, maxPages = 3, maxTenants = 100 } = {}) {
   const cache = new Map();
@@ -82,7 +141,10 @@ export function createUpcomingCheckinReader({ now = Date.now, ttlMs = 180000, ma
     const identity = client.budget || client, time = now(), key = `${empresaId}|${diaBrasilia(time)}`;
     let entry = cache.get(key);
     if (entry?.identity === identity && entry.pending) return entry.pending;
-    if (entry?.identity === identity && entry.until > time) return structuredClone(entry.result);
+    if (entry?.identity === identity && entry.until > time) {
+      if (entry.error) throw entry.error;
+      return structuredClone(entry.result);
+    }
     if (cache.size >= maxTenants) cache.delete(cache.keys().next().value);
     entry = { identity, until: 0 }; cache.set(key, entry);
     entry.pending = (async () => {
@@ -104,6 +166,9 @@ export function createUpcomingCheckinReader({ now = Date.now, ttlMs = 180000, ma
       const result = await entry.pending;
       entry.result = structuredClone(result); entry.until = time + ttlMs;
       return result;
+    } catch (error) {
+      entry.error = error; entry.until = now() + ttlMs;
+      throw error;
     } finally { entry.pending = null; }
   };
 }
