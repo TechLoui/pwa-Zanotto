@@ -26,7 +26,8 @@ return [
         'appId'             => $env('FIREBASE_APP_ID'),
         'messagingSenderId' => $env('FIREBASE_MESSAGING_SENDER_ID'),
     ],
-    'firebase_sdk_version' => $env('FIREBASE_SDK_VERSION', '11.10.0'),
+    // Includes the suspended IndexedDB authentication startup fix (#10540).
+    'firebase_sdk_version' => $env('FIREBASE_SDK_VERSION', '13.3.0'),
     // Só em desenvolvimento: ex. http://127.0.0.1:9099 (emulador do Firebase Auth)
     'auth_emulator_url' => $env('FIREBASE_AUTH_EMULATOR_URL', ''),
 ];

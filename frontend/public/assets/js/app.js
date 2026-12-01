@@ -25,7 +25,8 @@ import(window.APP_CONFIG.motionModuleUrl).then(motion => { animateNumber = motio
 const page = window.APP_CONFIG.page;
 
 export const state = { usuario: null, empresa: null, atendimentoAtual: null };
-let bootAttempt = null, booted = false, hadSession = false, needsResume = false, lastVerified = 0, tenantWatchAdded = false;
+let bootAttempt = null, booted = false, hadSession = false, needsResume = document.hidden, lastVerified = 0, tenantWatchAdded = false;
+let foregroundResumeRequested = false;
 let recovery = null, initializationFailed = false;
 let activeWork = null;
 let navigationStarted = false;
@@ -323,6 +324,9 @@ async function boot(resuming = false) {
     if (!page.public) { location.replace('/login'); return; }
     return readyResolve();
   }
+  // Installed windows can begin life hidden behind their native launch screen.
+  // Wait for foreground rather than leaving work verification unresumed.
+  if (document.hidden) { needsResume = true; return; }
   const user = await currentUser();
   hadSession = Boolean(user);
   if (resuming && user) await getToken(); // Firebase renews an expired token; no forced refresh per focus.
@@ -411,14 +415,24 @@ async function boot(resuming = false) {
   initializePageNavigation();
 }
 
+function shouldResumeBoot() { return needsResume || !page.public && !booted; }
 function startBoot(resuming = false) {
   if (page.public && getLoginPending?.()) return Promise.resolve();
-  if (bootAttempt) return bootAttempt;
+  if (bootAttempt) {
+    if (resuming) foregroundResumeRequested = true;
+    return bootAttempt;
+  }
   if (resuming) { suspendSession(); if (hadSession || !page.public) recoverSession(); }
   bootAttempt = boot(resuming).catch(error => {
     suspendSession();
     if (error.status !== 401) recoverSession(error);
-  }).finally(() => { bootAttempt = null; });
+  }).finally(() => {
+    bootAttempt = null;
+    const retry = foregroundResumeRequested; foregroundResumeRequested = false;
+    // A visibility/focus event may have arrived before the suspended attempt
+    // settled. Retry that explicit request once, never loop on a network error.
+    if (retry && !document.hidden && shouldResumeBoot()) queueMicrotask(() => { void startBoot(true); });
+  });
   return bootAttempt;
 }
 
@@ -432,10 +446,13 @@ window.addEventListener('zanotto:work-verification-failed', event => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) suspendSession();
-  else if (needsResume) void startBoot(true);
+  else if (shouldResumeBoot()) void startBoot(true);
 });
 window.addEventListener('pagehide', suspendSession);
-window.addEventListener('pageshow', event => { if (event.persisted) { suspendSession(); void startBoot(true); } });
+window.addEventListener('pageshow', event => {
+  if (event.persisted) { suspendSession(); void startBoot(true); }
+  else if (needsResume && !document.hidden) void startBoot(true);
+});
 window.addEventListener('online', () => { if (needsResume || recovery && !recovery.hidden) void startBoot(true); });
 window.addEventListener('offline', () => {
   suspendSession(); if (hadSession || !page.public) recoverSession(new Error('Você está sem conexão. Sua conta continua salva neste aparelho.'));
