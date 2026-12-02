@@ -26,7 +26,7 @@
 .work-screen-note h3 { margin: 0 0 8px; font-size: 14px; color: #8a6b4b; font-weight: 650; }
 .work-screen-note p { margin: 0; font-size: 16px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .work-screen-actions { margin-top: auto; padding-top: 18px; }
-.work-screen-actions:has(.work-screen-back) { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
+.work-screen-actions:has(.work-screen-back) { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; align-items: center; }
 .work-screen-actions:has(.work-screen-back) > .work-screen-primary { grid-column: 1 / -1; }
 .work-screen-actions:has(.work-screen-back) > .work-help { margin-top: 0; }
 .work-screen .btn.work-screen-primary { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; margin: 0; padding: 12px 16px; background: #357a49; border: 1px solid #357a49; color: #fff; font: 650 16px var(--fonte, Manrope, sans-serif); border-radius: 16px; cursor: pointer; text-decoration: none; }
@@ -34,6 +34,9 @@
 .work-screen .work-screen-primary:disabled { background: #e9eee8; border-color: #e3e9e1; color: #7f8b7b; opacity: 1; cursor: default; }
 .work-screen button:focus-visible { outline: 3px solid #a7cbb0; outline-offset: 4px; }
 .work-screen .work-screen-back { display: block; width: 100%; margin: 4px 0 0; min-height: 44px; padding: 8px; border: 0; background: transparent; color: #786b60; font: 600 14px var(--fonte, Manrope, sans-serif); cursor: pointer; }
+.work-screen-return { display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; margin-top:10px; padding:11px 14px; border:1px solid #e5dfd5; border-radius:14px; background:#faf8f4; color:#66584a; font:650 15px var(--fonte,Manrope,sans-serif); cursor:pointer; }
+.work-screen-return:hover:not(:disabled) { border-color:#cbbfad; background:#f4eee6; }
+.work-screen-return:disabled { opacity:.5; cursor:wait; }
 .work-screen .work-help { margin-top: 5px; }
 .work-screen .work-help-button { min-height: 44px; font-size: 14px; }
 .work-screen-secondary-actions { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 10px; margin-top: 10px; }
@@ -43,6 +46,9 @@
 .work-screen-details-button img { flex: 0 0 23px; object-fit: contain; }
 .work-screen .work-help-button { width: 100%; min-height: 48px; border: 1px solid #e6bda4; border-radius: 14px; background: #fff2e8; color: #a84a21; font-size: 15px; font-weight: 700; }
 .work-screen .work-help-button:hover:not(:disabled) { border-color: #cc8a63; background: #ffeadb; color: #873b1a; }
+.work-screen .work-help-button.work-cancel-button { min-width:0; border-color:#e9c6bf; background:#fff4f0; color:#a63b30; font-size:14px; }
+.work-screen .work-help-button.work-cancel-button:hover:not(:disabled) { border-color:#cf8e81; background:#ffebe5; color:#883027; }
+.work-screen .work-cancel-button .work-help-icon { flex-basis:20px; width:20px; height:20px; background:#b3382f; font-size:19px; }
 .work-screen .work-help-icon { width: 24px; height: 24px; flex-basis: 24px; border: 0; background: #b95828; color: #fff; font-size: 15px; }
 .work-details-dialog { width: min(460px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); padding: 24px; overflow-y: auto; border-radius: 23px; }
 .work-details-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }

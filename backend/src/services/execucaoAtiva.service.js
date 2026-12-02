@@ -1,6 +1,8 @@
 /** One execution per maid, shared by room cleanings and additional-area work. */
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
-import { HttpError } from '../utils/httpError.js';
+import { HttpError, forbidden, notFound } from '../utils/httpError.js';
+import { ROLES } from '../config/roles.js';
+import { normalizarTrabalhoSelecionado } from './execucaoAtiva.validation.js';
 import { servicoAlteraGovernanca } from './artax/reconciliation.js';
 import { avaliarLimpezaOcupacao } from './limpezaOcupacao.js';
 import { ocupacaoFonteValida } from './ocupacaoArtax.service.js';
@@ -43,6 +45,11 @@ export async function prepararInicioExecucao(tx, empresaId, uid, execucao) {
   if (outra) throw new HttpError(409, 'Finalize o serviço em andamento antes de iniciar outro.', {
     codigo: 'EXECUCAO_JA_EM_ANDAMENTO', execucao: { tipo: outra.tipo, id: outra.id },
   });
+  // Returning to the board wins against an already-delayed start request. An
+  // explicit selection of this same pending work is required before starting it.
+  if (mesma(guard.data()?.trabalhoRetornado, execucao) && !mesma(guard.data()?.trabalho, execucao)) {
+    throw new HttpError(409, 'Abra novamente os detalhes deste serviço antes de iniciar.', { codigo: 'TRABALHO_NAO_SELECIONADO' });
+  }
   const revisao = (Number.isSafeInteger(guard.data()?.revisao) ? guard.data().revisao : 0) + 1;
   return { revisao, gravar() {
     tx.set(ref, { ...execucao, revisao, camareiraId: uid,
@@ -106,5 +113,41 @@ export async function obterExecucaoAtiva(empresaId, uid) {
     const foco = atual || trabalhos.find(item => mesma(item, guard.data()?.trabalho || {})) || (!guard.exists ? trabalhos[0] : null);
     const pointer = item => item ? { tipo: item.tipo, id: item.id } : null;
     return { execucao: pointer(atual), trabalho: pointer(foco) };
+  });
+}
+
+/** Return before starting: only the durable focus changes, never the assignment. */
+export async function voltarAoInicio(empresaId, user, input) {
+  const trabalho = normalizarTrabalhoSelecionado(input);
+  if (user?.role !== ROLES.CAMAREIRA || user.empresaId !== empresaId || !user.uid) throw forbidden('Somente a responsável pode voltar deste atendimento');
+  const guardRef = guardaRef(empresaId, user.uid);
+  const serviceRef = tenantCollection(empresaId, colecoes[trabalho.tipo]).doc(trabalho.id);
+  return db.runTransaction(async tx => {
+    const [company, profile, record, guard, trabalhos] = await Promise.all([
+      tx.get(db.collection('empresas').doc(empresaId)), tx.get(db.collection('usuarios').doc(user.uid)),
+      tx.get(serviceRef), tx.get(guardRef), lerTrabalhos(tx, empresaId, user.uid, ['pendente', 'em_andamento']),
+    ]);
+    const pessoa = profile.data(), atual = record.data(), guarda = guard.data();
+    if (!company.exists || company.data().ativo !== true || !profile.exists || pessoa.ativo !== true
+      || pessoa.role !== ROLES.CAMAREIRA || pessoa.empresaId !== empresaId) throw forbidden('Funcionário indisponível nesta propriedade');
+    if (!record.exists) throw notFound('Atendimento não encontrado');
+    if (atual.camareiraId !== user.uid) throw forbidden('Este atendimento não está atribuído a você');
+    const executando = trabalhos.find(item => item.dados.status === 'em_andamento');
+    if (executando || guarda?.tipo || guarda?.id || guarda?.trabalho?.status === 'em_andamento') {
+      throw new HttpError(409, 'Há um serviço iniciado. Para sair, finalize ou cancele com justificativa.', {
+        codigo: 'EXECUCAO_JA_EM_ANDAMENTO', ...(executando ? { execucao: { tipo: executando.tipo, id: executando.id } } : {}),
+      });
+    }
+    if (atual.status !== 'pendente' || atual.iniciadoEm != null) {
+      throw new HttpError(409, 'Este atendimento já foi iniciado ou encerrado. Atualize a tela.', { codigo: 'TRABALHO_JA_INICIADO' });
+    }
+    const foco = guard.exists ? guarda?.trabalho : trabalhos[0];
+    if (foco && !mesma(foco, trabalho)) {
+      throw new HttpError(409, 'Outro atendimento foi selecionado. Atualize a tela.', { codigo: 'TRABALHO_SELECIONADO_ALTERADO' });
+    }
+    if (guard.exists && !foco) return { execucao: null, trabalho: null };
+    tx.set(guardRef, { trabalho: null, trabalhoRetornado: trabalho, atualizadoEm: FieldValue.serverTimestamp(),
+      ...(!guard.exists ? { tipo: null, id: null, revisao: 0, camareiraId: user.uid } : {}) }, { merge: true });
+    return { execucao: null, trabalho: null };
   });
 }

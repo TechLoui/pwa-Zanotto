@@ -19,10 +19,12 @@ import relatorios from './relatorios.routes.js';
 import tiposFuncionario from './tiposFuncionario.routes.js';
 import recorrencias from './recorrencias.routes.js';
 import operation from './operation.routes.js';
+import cancelamentosDirecionados from './cancelamentosDirecionados.routes.js';
 
 const router = Router();
 
 router.use('/health', health);
+router.use('/operacao/cancelamentos', cancelamentosDirecionados);
 router.use('/operacao', operation);
 router.use('/auth', authRoutes);
 router.use('/empresas', empresas);

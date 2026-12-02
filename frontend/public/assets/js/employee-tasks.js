@@ -241,6 +241,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   const suspend=()=>{verified=false;generation++;needsRefresh=true;for(const key of photoCache.keys())photoRefreshNeeded.add(key);timers.suspend();updateControls();};
   window.addEventListener('zanotto:suspend',suspend);
   window.addEventListener('zanotto:resume',event=>{verified=true;if (!event.detail?.initial) void load({withFeed:true}).catch(()=>{});});
+  window.addEventListener('zanotto:work-refresh',()=>{if (verified && !document.hidden) void load({withFeed:true}).catch(()=>{});});
   window.addEventListener('pagehide',suspend);
   createOperationRefresh({ reload: () => load({ withFeed: true }), blocked: () => !verified || busy || Boolean(pending) });
   root.hidden=false;

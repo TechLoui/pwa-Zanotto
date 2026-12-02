@@ -10,7 +10,7 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     dialog.addEventListener('close', () => { if (selected && !document.querySelector('dialog[open]')) surface.focus({ preventScroll: true }); });
   });
   const records = { limpeza: new Map(), demanda: new Map() };
-  let selected = null, verified = false, generation = 0, pending = null, screen = null, screenPromise = null, renderFrame = 0, refreshing = false;
+  let selected = null, verified = false, generation = 0, pending = null, screen = null, screenPromise = null, renderFrame = 0, refreshing = false, returning = null;
   let renderedSnapshot = null, renderedSource = null, renderedFresh = false;
   const open = record => ['pendente', 'em_andamento'].includes(record?.status);
   const pointer = value => value && ['limpeza', 'demanda'].includes(value.tipo) && typeof value.id === 'string' && value.id ? { kind: value.tipo, id: value.id } : null;
@@ -31,7 +31,7 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     const photoLabel = source?.querySelector('.maid-photo-heading span,.demand-photo-summary span')?.textContent || '';
     const minimum = photoLabel.match(/\/\s*(\d+)|mínimo\s+(\d+)/i);
     return {
-      busy: blocked || source?.closest('[aria-busy=true]') != null,
+      busy: blocked || Boolean(returning) || source?.closest('[aria-busy=true]') != null,
       startDisabled: blocked || !controls.start || controls.start.disabled,
       photoDisabled: blocked || !controls.photo || controls.photo.disabled,
       finishDisabled: blocked || !controls.finish || controls.finish.disabled,
@@ -41,10 +41,44 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
   }
   function perform(action, context) {
     if (!verified || !selected || selected.kind !== context.kind || selected.id !== context.id || document.hidden) return;
+    if (action === 'return') return returnToStart(context);
     const source = sourceFor(), controls = buttons(source);
     let button = controls[action];
     if (action === 'remove' && source && context.photoId) button = source.querySelector(`[data-remover="${CSS.escape(context.photoId)}"]`);
     if (button && !button.disabled) button.click();
+  }
+  async function recheckReturnState() {
+    // Fence any verification/snapshot started before the back request. A new
+    // running service must never inherit the old pending screen's actions.
+    generation++; verified = false; screen?.suspend();
+    try {
+      await verify();
+      if (!document.hidden) {
+        window.dispatchEvent(new CustomEvent('zanotto:work-refresh'));
+        if (!selected) {
+          window.scrollTo?.({ top: 0, behavior: 'instant' });
+          window.dispatchEvent(new CustomEvent('zanotto:operation-idle'));
+        }
+      }
+    } catch (error) {
+      if (!document.hidden && error.code !== 'SESSION_READ_ABORTED') window.dispatchEvent(new CustomEvent('zanotto:work-verification-failed', { detail: { message: error.message } }));
+      throw error;
+    }
+  }
+  async function returnToStart(context) {
+    const record = records[context.kind]?.get(context.id)?.record;
+    if (returning || !record || record.camareiraId !== usuarioId || record.status !== 'pendente' || record.iniciadoEm != null) return;
+    const request = { generation, kind: context.kind, id: context.id }; returning = request; screen?.update();
+    try {
+      await api.post('/auth/voltar-inicio', { tipo: context.kind, id: context.id });
+      if (request.generation !== generation || document.hidden) return;
+      await recheckReturnState();
+    } catch (error) {
+      // Another device may have started the service while this button was open.
+      // Restore that authoritative execution instead of releasing the workflow.
+      if (request.generation === generation && !document.hidden && error.status === 409) await recheckReturnState();
+      throw error;
+    } finally { if (returning === request) returning = null; screen?.update(); }
   }
   async function ensureScreen() {
     if (screen) return screen;

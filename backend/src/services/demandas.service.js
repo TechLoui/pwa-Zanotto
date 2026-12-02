@@ -14,6 +14,7 @@ import { contextoDemandaDirecionada } from './whatsapp/contextos.js';
 import { ABERTAS, validarDemanda, validarId, validarFiltros, texto } from './demandas.validation.js';
 import { prepararInicioExecucao, prepararFimExecucao, prepararFocoTrabalho, prepararEntradaFila } from './execucaoAtiva.service.js';
 import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamento as registrarRecusaCancelamento, encerrarPedidoCancelamento, prepararCancelamentoDireto } from './cancelamento.service.js';
+import { prepararAvisoCancelamento } from './cancelamentosDirecionados.service.js';
 
 const demandas = empresaId => tenantCollection(empresaId, 'demandas');
 const areaRef = (empresaId,id) => tenantCollection(empresaId, 'areas').doc(id);
@@ -116,20 +117,23 @@ export async function listar(empresaId,filtros,user) {
     && (!filter.areaId || d.areaId === filter.areaId) && (!filter.camareiraId || d.camareiraId === filter.camareiraId) && (!filter.tipo || d.tipo === filter.tipo))
     .filter(d=>!filter.abertas||ABERTAS.includes(d.status)).sort((a,b) => String(b.solicitadoEm).localeCompare(String(a.solicitadoEm)) || a.id.localeCompare(b.id)));
 }
-export async function criar(empresaId,input,user) {
+export async function criar(empresaId,input,user,opcoes={}) {
   exigirGestao(user);
   const dados = validarDemanda(input), ref = dados.chaveUnica ? demandas(empresaId).doc('req_' + createHash('sha256').update(dados.chaveUnica).digest('hex')) : demandas(empresaId).doc();
   const hash = createHash('sha256').update(JSON.stringify({ ...dados, solicitadoPor: user.uid })).digest('hex');
   const result = await db.runTransaction(async tx => {
     await exigirGestaoOperacional(empresaId,user,{tx});
     const existente = await tx.get(ref);
+    const redirecionamento=opcoes.prepararRedirecionamento?await opcoes.prepararRedirecionamento(tx,ref.id):null;
+    if(redirecionamento&&existente.exists!==redirecionamento.reutilizada)throw new HttpError(409,'O vínculo desta solicitação foi alterado. Atualize os avisos.');
     if (existente.exists) {
-      if (existente.data().solicitacaoHash !== hash) throw new HttpError(409,'Esta chave já foi utilizada para outra solicitação');
+      if (!redirecionamento?.reutilizada && existente.data().solicitacaoHash !== hash) throw new HttpError(409,'Esta chave já foi utilizada para outra solicitação');
       return { criada: false };
     }
     const {demanda,camareira,gravarFila}=await prepararConteudoDemanda(tx,empresaId,dados,user,ref.id);
     tx.create(ref,{...demanda,solicitacaoHash:hash});
     gravarFila();
+    redirecionamento?.gravar();
     return { criada: true, camareira, demanda };
   });
   if (result.criada && result.camareira) await avisarDemanda(empresaId,ref.id,result.camareira,result.demanda,1);
@@ -184,9 +188,9 @@ export async function atribuir(empresaId,id,uid,user) {
     if (atual.status !== 'pendente') throw badRequest('Só é possível direcionar uma demanda aguardando início');
     const camareira = await validarCamareira(tx,empresaId,nextId), versao = (atual.atribuicaoVersao || 0) + 1;
     assertOperationalTarget(user,camareira);
-    if ((atual.camareiraId || null) === nextId) return { changed: false };
+    if ((atual.camareiraId || null) === nextId && atual.destino === 'direcionada') return { changed: false };
     const gravarFila = await prepararEntradaFila(tx, empresaId, camareira.uid, { tipo: 'demanda', id });
-    tx.update(ref,{ ...atribuicao(camareira),filaPublica:false,filaPublicaTipo:null,tipoFuncionarioId: camareira.tipoFuncionarioId, tipoFuncionarioNome: camareira.tipoFuncionarioNome, atribuicaoVersao: versao, atualizadoEm: FieldValue.serverTimestamp(), notificacao: null });
+    tx.update(ref,{ ...atribuicao(camareira),destino:'direcionada',filaPublica:false,filaPublicaTipo:null,tipoFuncionarioId: camareira.tipoFuncionarioId, tipoFuncionarioNome: camareira.tipoFuncionarioNome, atribuicaoVersao: versao, atualizadoEm: FieldValue.serverTimestamp(), notificacao: null });
     gravarFila();
     return { changed: true, camareira, demanda: atual, versao };
   });
@@ -239,10 +243,12 @@ export async function cancelar(empresaId,id,user,{motivo}={}) {
     const cancelamento=await prepararCancelamentoDireto(tx,empresaId,'demandas',id,user,atual,motivo);
     if (atual.status === 'cancelada') return;
     if (!ABERTAS.includes(atual.status)) throw badRequest('A demanda já foi concluída');
+    const gravarAviso=await prepararAvisoCancelamento(tx,empresaId,'demanda',id,atual,user,cancelamento.motivoCancelamento);
     const gravarFim = await prepararFimExecucao(tx, empresaId, atual.camareiraId, { tipo: 'demanda', id }, atual.execucaoRevisao);
     tx.update(ref,{ status: 'cancelada',filaPublica:false,filaPublicaTipo:null, canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid, atualizadoEm: FieldValue.serverTimestamp(),
       ...encerrarPedidoCancelamento(atual, user, 'aprovado'),...cancelamento });
     gravarFim();
+    gravarAviso();
   });
   return buscar(empresaId,id,user);
 }

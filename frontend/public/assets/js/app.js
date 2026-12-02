@@ -502,4 +502,12 @@ window.addEventListener('offline', () => {
 });
 window.addEventListener('focus', () => { if (needsResume && !document.hidden && performance.now() - lastVerified > 1000) void startBoot(true); });
 
+onReady(() => {
+  if (page.public || !window.APP_CONFIG.cancellationNoticesModuleUrl
+    || !['solicitacoes','quartos','servicos','demandas'].some(tab => employeeCanManage(state.usuario, tab))) return;
+  import(window.APP_CONFIG.cancellationNoticesModuleUrl).then(({ createCancellationNotices }) => {
+    createCancellationNotices({ api, toast });
+  }).catch(() => {});
+});
+
 void startBoot();

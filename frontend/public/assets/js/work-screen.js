@@ -79,6 +79,8 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     if (!current) return;
     const restoreFocus = root.contains(document.activeElement) || (focusWithin && document.activeElement === document.body);
     const { record } = current, place = identity();
+    const canReturn = record.status === 'pendente' && record.iniciadoEm == null;
+    const returnButton = canReturn ? '<button type="button" class="work-screen-return" data-work-screen-action="return">Voltar ao início</button>' : '';
     const serviceArtwork = current.kind === 'demanda' ? 'demands' : record.servicoId === 'arrumacao' ? 'arrumacao' : 'housekeeping';
     root.innerHTML = `<section class="work-screen" aria-labelledby="work-screen-title">
       <header class="work-screen-header">
@@ -93,10 +95,10 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
           <dl class="work-screen-details"><div><dt><img src="${artwork('history')}" alt="" width="28" height="28">Tempo mínimo</dt><dd>${esc(minimumLabel())}</dd></div></dl>
           ${record.descricao || record.observacao ? `<div class="work-screen-note"><h3>Orientações</h3><p>${esc(record.descricao || record.observacao)}</p></div>` : ''}
           ${actions().restrictionMessage ? `<p class="work-screen-note" role="status">${esc(actions().restrictionMessage)}</p>` : ''}
-          <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="advance">Avançar</button>${workHelpMarkup(record, esc, current.kind)}</div>`
+          <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="advance">Avançar</button>${returnButton}</div>`
         : stage === 2 ? `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Execução do atendimento</h2>
           <div class="work-clock" data-work-clock><div class="work-clock-ring" aria-hidden="true"></div>${record.status === 'pendente' ? '<button type="button" class="work-clock-center work-start-button" data-work-screen-action="start"><strong>Iniciar</strong></button>' : '<div class="work-clock-center" role="timer" aria-label="Tempo de execução"><span class="work-clock-caption">TEMPO EM EXECUÇÃO</span><strong data-work-elapsed>—:—:—</strong><small data-work-clock-label>Conferindo horário…</small></div>'}</div>
-          <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="review" disabled>Finalizar</button><div class="work-screen-secondary-actions"><button type="button" class="work-screen-details-button" data-work-screen-action="details" aria-haspopup="dialog"><img src="${artwork('services')}" width="23" height="23" alt=""><span>Ver detalhes</span></button>${workHelpMarkup(record, esc, current.kind)}</div></div>`
+          <div class="work-screen-actions">${record.status === 'em_andamento' ? `<button type="button" class="btn work-screen-primary" data-work-screen-action="review" disabled>Finalizar</button><div class="work-screen-secondary-actions"><button type="button" class="work-screen-details-button" data-work-screen-action="details" aria-haspopup="dialog"><img src="${artwork('services')}" width="23" height="23" alt=""><span>Ver detalhes</span></button>${workHelpMarkup(record, esc, current.kind)}</div>` : returnButton}</div>`
         : `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Conferência</h2><div class="work-screen-photos" data-work-screen-photos></div>
           <p class="work-screen-final-status" data-work-final-status role="status"></p>
           <div class="work-screen-actions"><button type="button" class="btn work-screen-primary" data-work-screen-action="finish" disabled>Finalizar serviço</button>${workHelpMarkup(record, esc, current.kind)}<button type="button" class="btn work-screen-back" data-work-screen-action="back">Voltar à execução</button></div>`}
@@ -158,6 +160,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     root.querySelectorAll('[data-work-screen-action]').forEach(button => {
       const action = button.dataset.workScreenAction;
       let disabled = !trusted || state.busy;
+      if (action === 'return') disabled ||= current.record.status !== 'pendente' || current.record.iniciadoEm != null;
       if (action === 'start') disabled ||= running || current.record.status !== 'pendente' || state.startDisabled;
       if (action === 'review') { disabled ||= !running || !clock.synchronized || !clock.canConclude; button.textContent = running && clock.valid && clock.remainingMs > 0 ? `Finalizar · ${formatDuration(Math.ceil(clock.remainingMs / 1000) * 1000)}` : 'Finalizar'; }
       if (action === 'finish') disabled ||= !running || !clock.synchronized || !clock.canConclude || state.finishDisabled;
@@ -182,12 +185,13 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     if (action === 'advance') { setStage(2); return; }
     if (action === 'back') { setStage(2); return; }
     if (action === 'review') { if (clock.synchronized && clock.canConclude) setStage(3); return; }
+    if (action === 'return' && (current.record.status !== 'pendente' || current.record.iniciadoEm != null)) return;
     if (action === 'start' && (current.record.status !== 'pendente' || actions().startDisabled)) return;
     if (action === 'finish' && (!clock.synchronized || !clock.canConclude || actions().finishDisabled)) return;
     if (['photo', 'remove'].includes(action) && (current.record.status !== 'em_andamento' || actions().photoDisabled)) return;
     actionPending = true; actionError = ''; update();
     try { await onAction(action, { kind: current.kind, id: current.record.id, photoId: button.dataset.photoId }); }
-    catch (error) { actionError = error.message || 'Não foi possível concluir a ação. Tente novamente.'; }
+    catch (error) { if (error.code !== 'SESSION_READ_ABORTED') actionError = error.message || 'Não foi possível concluir a ação. Tente novamente.'; }
     finally { actionPending = false; update(); }
   }
   root.addEventListener('click', handleClick);

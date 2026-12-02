@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-02",
+  "scope": "Voltar antes de iniciar; cancelamento com justificativa; revisão de direcionadas pela gestão.",
+  "tests": {
+    "backendUnits": { "passed": 305, "failed": 0 },
+    "frontendUnits": { "passed": 257, "failed": 0 },
+    "backAndCancellationIntegration": { "passed": 27, "failed": 0, "skipped": 0 },
+    "directedCancellationIntegration": { "passed": 8, "failed": 0, "skipped": 0 },
+    "workerBrowser": { "passed": 3, "failed": 0, "widths": [320, 390, 1366] },
+    "managementBrowser": { "passed": 4, "failed": 0, "viewports": ["320x700", "390x844", "1366x900"], "includesNoticeArrivingDuringActiveWork": true },
+    "reconnectBrowserRegression": { "passed": 7, "failed": 0 }
+  },
+  "verified": [
+    "Avançar não inicia cronômetro nem envia comando de início.",
+    "Voltar antes de iniciar preserva a atribuição e o registro pendente.",
+    "Após iniciar, o retorno é recusado também pelo servidor.",
+    "Início atrasado exige selecionar explicitamente o serviço retornado.",
+    "Cancelar serviço substitui Ajuda e exige confirmação e justificativa de 5 a 1000 caracteres após trim.",
+    "Justificativa de quatro caracteres não envia cancelamento na tela e é recusada pela API.",
+    "Cancelamento direcionado cria aviso persistente uma única vez, com pessoa e motivo.",
+    "Redirecionamento cria novo atendimento pendente na mesma transação que resolve o aviso.",
+    "Histórico, fotos e motivo do atendimento cancelado permanecem preservados.",
+    "Concorrência, clique duplo, troca de propriedade e permissões delegadas não duplicam ou expõem solicitações.",
+    "Equipe ocupada recebe a demanda na fila; disponibilidade exibida vem de consultas reais aos registros simulados.",
+    "Aviso recebido enquanto a governanta executa serviço aparece ao voltar para a fila.",
+    "Retomada da sessão, contador e etapa de fotos continuam funcionando."
+  ],
+  "safety": {
+    "testEnvironment": "Emuladores demo e navegador com SDK/API/PMS simulados.",
+    "productionJobMutations": 0,
+    "realPmsWrites": 0,
+    "realWhatsappMessages": 0,
+    "credentialsRotated": false,
+    "notificationChannel": "Aviso à gestão dentro do painel; redirecionamento usa a notificação normal da atribuição."
+  }
+}

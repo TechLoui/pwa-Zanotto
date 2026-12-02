@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import { authenticate, resolveTenant } from '../middlewares/auth.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import * as service from '../services/cancelamentosDirecionados.service.js';
+const router = Router();
+router.use(authenticate, resolveTenant);
+router.get('/', asyncHandler(async(req,res)=>res.json(await service.listarCancelamentos(req.empresaId,req.user))));
+router.get('/:id/responsaveis', asyncHandler(async(req,res)=>res.json(await service.listarResponsaveisCancelamento(req.empresaId,req.params.id,req.user))));
+router.post('/:id/redirecionar', asyncHandler(async(req,res)=>res.json(await service.redirecionarCancelamento(req.empresaId,req.params.id,req.user,req.body||{}))));
+router.post('/:id/encerrar', asyncHandler(async(req,res)=>res.json(await service.encerrarCancelamento(req.empresaId,req.params.id,req.user))));
+export default router;

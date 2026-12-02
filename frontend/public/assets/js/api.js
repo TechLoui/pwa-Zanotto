@@ -114,7 +114,7 @@ async function request(method, path, body, retry = true, empresaAtiva = tenantCo
       const err = new Error(data?.error || `Erro ${res.status}`);
       err.status = res.status;
       err.details = data?.details;
-      if (err.details?.codigo === 'EXECUCAO_JA_EM_ANDAMENTO' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('zanotto:work-conflict'));
+      if (['EXECUCAO_JA_EM_ANDAMENTO', 'TRABALHO_NAO_SELECIONADO'].includes(err.details?.codigo) && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') window.dispatchEvent(new CustomEvent('zanotto:work-conflict'));
       throw err;
     }
     if (method === 'POST' && (/^\/(?:limpezas|demandas)\/(?:assumir|[^/]+\/(?:assumir|iniciar|concluir|cancelar))$/.test(path) || /^\/servico-quarto\/pedidos\/[^/]+\/(?:iniciar|preparar)$/.test(path)) && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {

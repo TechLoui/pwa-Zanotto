@@ -35,6 +35,7 @@ import { exigirGestaoOperacional, exigirAbaGestao } from './operationalManagemen
 import { validarSolicitacaoDirecionada } from './solicitacoes.validation.js';
 import { refreshSharedOccupancy, ocupacaoFonteValida } from './ocupacaoArtax.service.js';
 import { limpezaExigeQuartoLivre, exigirLimpezaLivre } from './limpezaOcupacao.js';
+import { prepararAvisoCancelamento } from './cancelamentosDirecionados.service.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -173,7 +174,7 @@ async function avisar(empresaId, limpezaId, camareira, limpeza) {
  * chaveUnica evita duplicar (ex.: "checkout_<reservaId>_<quarto>").
  * Retorna { limpeza, criada: boolean }.
  */
-export async function solicitar(empresaId, { quartoId, origem, chaveUnica, observacao, solicitadoPor, revisaoObservada, servicoId, camareiraId, gestaoOperacionalPor }) {
+export async function solicitar(empresaId, { quartoId, origem, chaveUnica, observacao, solicitadoPor, revisaoObservada, servicoId, camareiraId, gestaoOperacionalPor }, opcoes = {}) {
   if (!ORIGENS.includes(origem)) throw badRequest('origem inválida');
   if (typeof quartoId !== 'string' || !quartoId || quartoId.length > 128 || quartoId.includes('/') || ['.', '..'].includes(quartoId)) throw badRequest('Quarto inválido');
   if (camareiraId != null && camareiraId !== '' && (typeof camareiraId !== 'string' || camareiraId.length > 128 || camareiraId.includes('/') || ['.', '..'].includes(camareiraId))) throw badRequest('Camareira inválida');
@@ -199,8 +200,12 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
     const quarto = { id: quartoDoc.id, ...quartoDoc.data() };
     const existente = chaveUnica ? await tx.get(novaRef) : null;
 
+    const redirecionamento = opcoes.prepararRedirecionamento ? await opcoes.prepararRedirecionamento(tx, novaRef.id) : null;
+    if (redirecionamento && Boolean(existente?.exists) !== redirecionamento.reutilizada) throw new HttpError(409, 'O vínculo desta solicitação foi alterado. Atualize os avisos.');
+
     if (existente?.exists) return { id: existente.id, criada: false, quarto };
     if (quarto.limpezaAtivaId) {
+      if (redirecionamento) throw new HttpError(409, 'Este quarto já tem outro atendimento. Revise a solicitação antes de redirecionar.');
       if (origem === 'manual') {
         const activeDoc = await tx.get(limpezas(empresaId).doc(quarto.limpezaAtivaId));
         const active = activeDoc.data();
@@ -265,6 +270,7 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       artaxPendenteLimpezaId: governanca ? quarto.artaxId ? novaRef.id : null : quarto.artaxPendenteLimpezaId || null,
     });
     gravarFila();
+    redirecionamento?.gravar();
     return { id: novaRef.id, criada: true, quarto, servico, camareira };
   });
 
@@ -658,6 +664,7 @@ async function cancelarPelaResponsavel(empresaId, id, user, motivo) {
     const quarto = quartoDoc.exists ? { id: quartoDoc.id, ...quartoDoc.data() } : null;
     const pedidoRef = atual.pedidoQuartoId ? tenantCollection(empresaId, 'pedidos_quarto').doc(atual.pedidoQuartoId) : null;
     const pedidoDoc = pedidoRef ? await tx.get(pedidoRef) : null;
+    const gravarAviso = await prepararAvisoCancelamento(tx, empresaId, 'limpeza', id, atual, user, patch.motivoCancelamento);
     const gravarFim = await prepararFimExecucao(tx, empresaId, atual.camareiraId, { tipo: 'limpeza', id }, atual.execucaoRevisao);
     const pertenceAoQuarto = quarto?.limpezaAtivaId === id;
     const soPreparada = pedidoSomentePreparado(atual);
@@ -680,6 +687,7 @@ async function cancelarPelaResponsavel(empresaId, id, user, motivo) {
         lembreteStatus: pedidoDoc.data().lembreteStatus === 'enviado' ? 'enviado' : 'cancelado' });
     }
     gravarFim();
+    gravarAviso();
     return { quartoId: atual.quartoId, precisaSincronizar };
   });
   if (resultado.precisaSincronizar) await sincronizarLimpezaArtax(empresaId, id, resultado.quartoId);

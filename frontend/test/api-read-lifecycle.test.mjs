@@ -101,3 +101,12 @@ test('older signal implementations still cancel safe reads, and completed reads 
   h.suspend(); await rejected; assert.equal(completed.aborted, false); assert.equal(h.calls[1].signal.aborted, true); assert.equal(h.logouts(), 0);
   held.resolve(Response.json({ stale: true })); await flush();
 });
+
+test('a delayed start rejected after returning to the board rechecks the authoritative work pointer', async () => {
+  const h = await harness();
+  h.respond(() => Response.json({ error: 'Abra os detalhes novamente.', details: { codigo: 'TRABALHO_NAO_SELECIONADO' } }, { status: 409 }));
+  await assert.rejects(h.api.post('/limpezas/old/iniciar', {}), error => error.status === 409);
+  assert.deepEqual(h.events, ['zanotto:work-conflict']);
+  assert.equal(h.logouts(), 0);
+  assert.equal(h.calls.length, 1);
+});

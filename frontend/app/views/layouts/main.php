@@ -21,6 +21,7 @@ $clientConfig = [
     'workHelpModuleUrl' => asset('js/work-help.js'),
     'roomServiceFeedModuleUrl' => asset('js/room-service-feed.js'),
     'operationLiveModuleUrl' => asset('js/operation-live.js'),
+    'cancellationNoticesModuleUrl' => asset('js/cancellation-notices.js'),
     'roomServiceSoundModuleUrl' => asset('js/room-service-sound.js'),
     'roomServiceSoundUrl' => asset('audio/room-service-bell.mp3'),
     'pwaIntroVideoUrl' => asset('video/zanotto-hub-intro-mobile.mp4'),
@@ -106,6 +107,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (!$public || $currentPath === '/login'): ?><link rel="stylesheet" href="<?= asset('css/session.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/login'): ?><link rel="stylesheet" href="<?= asset('css/login-session-choice.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/sidebar.css') ?>"><?php endif; ?>
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/cancellation-notices.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/property-switcher.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/servicos', '/relatorios', '/empresas', '/usuarios', '/configuracoes/servicos', '/demandas', '/gestao/demandas', '/servico-de-quarto', '/whatsapp'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/wizard.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/servicos', '/relatorios'], true)): ?><link rel="stylesheet" href="<?= asset('css/productivity-report.css') ?>"><?php endif; ?>

@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 
 export const OPERATION_COLLECTIONS = Object.freeze(['quartos', 'limpezas', 'demandas', 'pedidos_quarto', 'proximos_checkins']);
 // Internal config observation maps to the existing public quartos invalidation.
-export const OPERATION_WATCHES = Object.freeze([...OPERATION_COLLECTIONS, 'ocupacao_atual']);
+export const OPERATION_WATCHES = Object.freeze([...OPERATION_COLLECTIONS, 'ocupacao_atual', 'cancelamentos_direcionados']);
 const sharedWork = ['status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'solicitadoEm', 'atribuidaEm', 'iniciadoEm',
   'conclusaoLiberadaEm', 'tempoMinimoMinAplicado', 'pedidoCancelamento'];
 const fields = Object.freeze({
@@ -15,6 +15,7 @@ const fields = Object.freeze({
   // atualizadoEm establishes the 24-hour validity of the arrival map; attempt/read timestamps do not.
   proximos_checkins: ['completa', 'inicio', 'fim', 'quartos', 'atualizadoEm'],
   ocupacao_atual: ['completa', 'dia', 'quartos', 'unidades'],
+  cancelamentos_direcionados: ['tipo', 'registroId', 'status', 'camareiraId', 'camareiraNome', 'motivo', 'criadoEm', 'novoRegistroId', 'novaCamareiraId'],
 });
 const validTenant = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(value);
 function canonical(value) {
@@ -108,7 +109,8 @@ export function createOperationEventHub({ watch, now = Date.now, setTimer = setT
     entry.fingerprints.set(collection, fingerprint);
     if (prior !== undefined && prior !== fingerprint) {
       entry.revision = revision();
-      entry.changed.add(collection === 'ocupacao_atual' ? 'quartos' : collection);
+      if (collection === 'cancelamentos_direcionados') { entry.changed.add('limpezas'); entry.changed.add('demandas'); }
+      else entry.changed.add(collection === 'ocupacao_atual' ? 'quartos' : collection);
       if (collection === 'proximos_checkins') entry.changed.add('quartos');
       if (entry.ready && entry.subscribers.size && entry.debounceTimer === null) entry.debounceTimer = later(() => flush(entry), debounceMs);
     }
@@ -181,6 +183,7 @@ function watchFirestore(tenant, collection, { onSnapshot, onError }) {
     if (collection === 'proximos_checkins' || collection === 'ocupacao_atual') query = tenantCollection(tenant, 'config').doc(collection);
     else {
       query = tenantCollection(tenant, collection);
+      if (collection === 'cancelamentos_direcionados') query = query.where('status', '==', 'pendente');
       if (collection === 'limpezas' || collection === 'demandas') query = query.where('status', 'in', ['pendente', 'em_andamento']);
       if (collection === 'pedidos_quarto') query = query.where('status', 'in', ['aguardando_aceite', 'aceito', 'em_atendimento']);
     }

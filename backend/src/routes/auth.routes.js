@@ -4,13 +4,17 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { buscarPerfilUsuario, anexarPermissoesUsuario } from '../services/usuarios.service.js';
 import { db } from '../config/firebase.js';
 import { ROLES } from '../config/roles.js';
-import { obterExecucaoAtiva } from '../services/execucaoAtiva.service.js';
+import { obterExecucaoAtiva, voltarAoInicio } from '../services/execucaoAtiva.service.js';
 import { carregarContextoSessao } from '../services/contextoSessao.js';
 
 const router = Router();
 
 router.get('/execucao-ativa', authenticate, requireRole(ROLES.CAMAREIRA), resolveTenant, asyncHandler(async (req, res) => {
   res.json(await obterExecucaoAtiva(req.empresaId, req.user.uid));
+}));
+
+router.post('/voltar-inicio', authenticate, requireRole(ROLES.CAMAREIRA), resolveTenant, asyncHandler(async (req, res) => {
+  res.json(await voltarAoInicio(req.empresaId, req.user, req.body));
 }));
 
 // Dados do usuário logado + empresa (o front chama logo após o login)

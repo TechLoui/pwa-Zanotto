@@ -17,18 +17,18 @@ function harness(options = {}) {
   const tick = milliseconds => { now += milliseconds; let next; while ((next = [...timers].filter(([, timer]) => timer.at <= now).sort((a, b) => a[1].at - b[1].at)[0])) { timers.delete(next[0]); next[1].callback(); } };
   return { hub, watchers, timers, starts, stops, publish, initial, tick };
 }
-test('one shared six-watch set per tenant, with a ready barrier instead of initial invalidations', () => {
+test('one shared seven-watch set per tenant, with a ready barrier instead of initial invalidations', () => {
   const h = harness(), events = [], ready = [];
   const a = h.hub.subscribe('casa-a', { onEvent: value => events.push(value), onReady: value => ready.push(value) });
   const b = h.hub.subscribe('casa-a', { onEvent: value => events.push(value), onReady: value => ready.push(value) });
-  assert.equal(h.watchers.length, 6); assert.deepEqual(h.starts, ['casa-a']);
+  assert.equal(h.watchers.length, OPERATION_WATCHES.length); assert.deepEqual(h.starts, ['casa-a']);
   for (const collection of OPERATION_WATCHES.slice(0, 5)) h.publish('casa-a', collection);
   assert.equal(ready.length, 0);
-  h.publish('casa-a', 'ocupacao_atual', null); h.tick(250);
+  h.publish('casa-a', 'ocupacao_atual', null); h.publish('casa-a', 'cancelamentos_direcionados', []); h.tick(250);
   assert.equal(ready.length, 2); assert.equal(ready[0].revision, ready[1].revision); assert.deepEqual(events, []);
   a(); assert.deepEqual(h.stops, []); b(); assert.deepEqual(h.stops, ['casa-a']);
   assert.equal(h.watchers.filter(watcher => watcher.closed).length, 0);
-  h.tick(10000); assert.equal(h.watchers.filter(watcher => watcher.closed).length, 6); assert.deepEqual(h.hub.stats(), { tenants: 0, subscribers: 0, watchers: 0 });
+  h.tick(10000); assert.equal(h.watchers.filter(watcher => watcher.closed).length, OPERATION_WATCHES.length); assert.deepEqual(h.hub.stats(), { tenants: 0, subscribers: 0, watchers: 0 });
 });
 test('meaningful updates are combined for all subscribers and tenant/private payloads never cross streams', () => {
   const h = harness(), eventsA = [], eventsB = [];
@@ -75,11 +75,11 @@ test('disconnect stops presence immediately; reconnect during grace reuses watch
   const stop = h.hub.subscribe('casa-a', { onEvent: value => events.push(value), onReady: value => ready.push(value) }); h.initial('casa-a'); stop();
   h.publish('casa-a', 'quartos', [['room', { statusLimpeza: 'limpo' }]]); h.tick(5000);
   const stopAgain = h.hub.subscribe('casa-a', { onEvent: value => events.push(value), onReady: value => ready.push(value) }); await Promise.resolve();
-  assert.equal(h.watchers.length, 6); assert.equal(ready.length, 2); assert.notEqual(ready[0].revision, ready[1].revision); assert.deepEqual(events, []);
+  assert.equal(h.watchers.length, OPERATION_WATCHES.length); assert.equal(ready.length, 2); assert.notEqual(ready[0].revision, ready[1].revision); assert.deepEqual(events, []);
   assert.deepEqual(h.starts, ['casa-a', 'casa-a']); assert.deepEqual(h.stops, ['casa-a']);
   stopAgain(); stopAgain(); h.tick(10000); assert.equal(h.watchers.every(watcher => watcher.closed), true);
   const before = ready.at(-1).revision; h.hub.subscribe('casa-a', { onEvent() {}, onReady: value => ready.push(value) }); h.initial('casa-a');
-  assert.equal(h.watchers.length, 12); assert.notEqual(ready.at(-1).revision, before); h.hub.close();
+  assert.equal(h.watchers.length, OPERATION_WATCHES.length * 2); assert.notEqual(ready.at(-1).revision, before); h.hub.close();
 });
 test('watcher failure releases every listener and emits only a generic error; reconnect can recover', () => {
   const h = harness(), errors = [];
@@ -87,7 +87,7 @@ test('watcher failure releases every listener and emits only a generic error; re
   h.watchers[0].onError(Error('credentials and private details'));
   assert.equal(errors.length, 1); assert.equal(errors[0].code, 'OPERATION_STREAM_UNAVAILABLE'); assert.equal(errors[0].message.includes('private'), false);
   assert.equal(h.watchers.every(watcher => watcher.closed), true); assert.equal(h.timers.size, 0); assert.equal(h.hub.stats().tenants, 0);
-  h.hub.subscribe('casa-a', { onEvent() {} }); assert.equal(h.watchers.length, 12); h.hub.close();
+  h.hub.subscribe('casa-a', { onEvent() {} }); assert.equal(h.watchers.length, OPERATION_WATCHES.length * 2); h.hub.close();
 });
 test('throwing or asynchronously rejected client callbacks do not break other subscribers or leak presence', async () => {
   const h = harness(), good = [], errors = [];
@@ -112,6 +112,14 @@ test('tenant and callback validation occurs before any watchers are created', ()
   assert.throws(() => h.hub.subscribe('casa-a', {}), TypeError); assert.equal(h.watchers.length, 0);
   h.hub.subscribe('casa-a', { onEvent() {} }); assert.throws(() => h.hub.subscribe('casa-b', { onEvent() {} }), /Limite/);
   assert.throws(() => h.hub.configurePresence(null), TypeError); h.hub.close();
+});
+
+test('directed review creation and resolution use only existing public invalidation names',()=>{
+  const h=harness(),events=[];h.hub.subscribe('casa-a',{onEvent:value=>events.push(value)});h.initial('casa-a');
+  h.publish('casa-a','cancelamentos_direcionados',[['review',{tipo:'limpeza',registroId:'job',status:'pendente',motivo:'Preciso de apoio'}]]);h.tick(250);
+  assert.deepEqual(events[0].collections,['limpezas','demandas']);
+  h.publish('casa-a','cancelamentos_direcionados',[]);h.tick(250);assert.equal(events.length,2);
+  assert(!JSON.stringify(events).includes('Preciso'));assert(!JSON.stringify(events).includes('cancelamentos_direcionados'));h.hub.close();
 });
 
 test('changes during initial setup are covered by the ready barrier without an initial reload storm', () => {

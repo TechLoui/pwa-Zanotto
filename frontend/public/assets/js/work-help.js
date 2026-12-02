@@ -2,8 +2,14 @@ const openStatuses = ['pendente', 'em_andamento'];
 
 export const hasPendingCancellation = record => record?.pedidoCancelamento?.status === 'pendente';
 
+export function cancellationReasonError(value) {
+  const reason = typeof value === 'string' ? value.trim() : '';
+  return reason.length < 5 ? 'Escreva uma justificativa com pelo menos 5 caracteres.'
+    : reason.length > 1000 ? 'A justificativa pode ter até 1000 caracteres.' : '';
+}
+
 export function workHelpMarkup(record, esc, kind) {
-  return `<div class="work-help"><button type="button" class="work-help-button" data-work-help data-work-kind="${esc(kind)}" data-work-id="${esc(record.id)}" aria-haspopup="dialog"><span class="work-help-icon" aria-hidden="true">!</span><span>Ajuda</span></button></div>`;
+  return `<div class="work-help"><button type="button" class="work-help-button work-cancel-button" data-work-help data-work-kind="${esc(kind)}" data-work-id="${esc(record.id)}" aria-haspopup="dialog"><span class="work-help-icon" aria-hidden="true">×</span><span>Cancelar serviço</span></button></div>`;
 }
 
 export function cancellationRequestMarkup(record, esc, { kind, review = false, formatTime = null } = {}) {
@@ -20,7 +26,7 @@ export function createWorkHelpController({ root = document, api, toast, getRecor
   dialog.className = 'dialog work-help-dialog';
   dialog.dataset.workHelpDialog = '';
   dialog.setAttribute('aria-labelledby', 'work-help-title');
-  dialog.innerHTML = `<form novalidate><h2 id="work-help-title">Cancelar atendimento</h2><p class="work-help-context"></p><section data-work-help-intro><p>O atendimento será encerrado e a justificativa ficará no histórico.</p><p class="work-help-guidance" data-work-cancel-guidance></p><div class="form-actions"><button type="button" class="btn btn-secundario" data-work-help-next>Informar justificativa</button><button type="button" class="btn btn-link" data-work-help-close>Continuar atendimento</button></div></section><section data-work-help-request hidden><label for="work-help-reason">Justificativa do cancelamento</label><textarea id="work-help-reason" name="motivo" rows="4" maxlength="1000" required placeholder="Descreva por que não pode concluir o atendimento."></textarea><p class="erro" role="alert" data-work-help-error hidden></p><div class="form-actions"><button type="submit" class="btn work-cancel-confirm">Confirmar cancelamento</button><button type="button" class="btn btn-secundario" data-work-help-close>Continuar atendimento</button></div></section></form>`;
+  dialog.innerHTML = `<form novalidate><h2 id="work-help-title">Cancelar serviço?</h2><p class="work-help-context"></p><section data-work-help-intro><p>Confirme para informar o motivo. O cancelamento ficará registrado no histórico.</p><p class="work-help-guidance" data-work-cancel-guidance></p><div class="form-actions"><button type="button" class="btn btn-secundario" data-work-help-next>Sim, cancelar</button><button type="button" class="btn btn-link" data-work-help-close>Continuar serviço</button></div></section><section data-work-help-request hidden><label for="work-help-reason">Justificativa do cancelamento</label><textarea id="work-help-reason" name="motivo" rows="4" minlength="5" maxlength="1000" required placeholder="Descreva o motivo (mínimo de 5 caracteres)."></textarea><p class="erro" role="alert" data-work-help-error hidden></p><div class="form-actions"><button type="submit" class="btn work-cancel-confirm">Confirmar cancelamento</button><button type="button" class="btn btn-secundario" data-work-help-close>Continuar serviço</button></div></section></form>`;
   document.body.append(dialog);
   dialog.querySelector('h2').tabIndex = -1;
   const form = dialog.querySelector('form');
@@ -40,6 +46,7 @@ export function createWorkHelpController({ root = document, api, toast, getRecor
   function setBusy(next) { busy = next; syncControls(); }
   function showStep(step) {
     for (const name of ['intro', 'request']) dialog.querySelector(`[data-work-help-${name}]`).hidden = step !== name;
+    dialog.querySelector('h2').textContent = step === 'intro' ? 'Cancelar serviço?' : 'Por que precisa cancelar?';
   }
   function open(kind, id, button) {
     const record = getRecord(kind, id);
@@ -48,7 +55,11 @@ export function createWorkHelpController({ root = document, api, toast, getRecor
     dialog.querySelector('.work-help-context').textContent = kind === 'demanda' ? `${record.titulo || 'Demanda'} · ${record.areaNome || 'Área da casa'}` : `${record.servicoNome || 'Serviço'} · Quarto ${record.quartoNumero || ''}`;
     reason.value = drafts.get(keyOf(kind, id)) || record.pedidoCancelamento?.motivo || '';
     reason.setCustomValidity(''); error.hidden = true;
-    dialog.querySelector('[data-work-cancel-guidance]').textContent = kind === 'limpeza' && record.status === 'em_andamento' ? 'A limpeza interrompida continuará pendente para a equipe.' : 'Você poderá escolher o próximo atendimento após confirmar.';
+    const directed = kind === 'limpeza' ? record.atribuicao === 'manual' && !record.pedidoQuartoId && !record.solicitacaoHospedeId
+      : record.destino !== 'equipe' && Boolean(record.camareiraId);
+    dialog.querySelector('[data-work-cancel-guidance]').textContent = directed
+      ? 'A gestão será avisada e poderá redirecionar ou cancelar a solicitação.'
+      : 'Você poderá escolher o próximo atendimento após confirmar.';
     showStep('intro');
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -92,7 +103,7 @@ export function createWorkHelpController({ root = document, api, toast, getRecor
     const { kind, id } = current, record = getRecord(kind, id);
     if (!record || !openStatuses.includes(record.status) || !isAvailable(record)) return;
     const motivo = reason.value.trim();
-    reason.setCustomValidity(motivo ? '' : 'Explique por que precisa cancelar.');
+    reason.setCustomValidity(cancellationReasonError(motivo));
     if (!form.reportValidity()) return;
     drafts.set(keyOf(kind, id), reason.value); error.hidden = true; setBusy(true);
     try {

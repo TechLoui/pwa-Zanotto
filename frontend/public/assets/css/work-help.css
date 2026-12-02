@@ -3,4 +3,6 @@
 .work-help-dialog blockquote{max-height:min(220px,30dvh);overflow-y:auto}
 .work-help-dialog .work-cancel-confirm{background:#b3382f;color:#fff;border:1px solid #b3382f}
 .work-help-dialog .work-cancel-confirm:hover{background:#922a23;border-color:#922a23}
+.work-help-dialog [data-work-help-next]{background:#b3382f;color:#fff;border:1px solid #b3382f}
+.work-help-dialog [data-work-help-next]:hover{background:#922a23;border-color:#922a23}
 .work-help-dialog .work-help-context,.work-help-dialog .work-help-guidance{font-size:13px!important;color:#65594f}
