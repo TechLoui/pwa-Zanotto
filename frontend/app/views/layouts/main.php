@@ -8,6 +8,7 @@ $clientConfig = [
     'brandModuleUrl' => asset('js/brand.js'),
     'motionModuleUrl' => asset('js/motion.js'),
     'apiModuleUrl' => asset('js/api.js'),
+    'requestSignalModuleUrl' => asset('js/request-signal.js'),
     'appModuleUrl' => asset('js/app.js'),
     'authModuleUrl' => asset('js/auth.js'),
     'employeePolicyModuleUrl' => asset('js/employee-policy.js'),

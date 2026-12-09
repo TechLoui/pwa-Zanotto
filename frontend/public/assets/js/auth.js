@@ -2,7 +2,7 @@
 const { firebase: fbConfig, sdkVersion, authEmulatorUrl } = window.APP_CONFIG;
 const base = `https://www.gstatic.com/firebasejs/${sdkVersion}`;
 
-let sdk, initializationError;
+let sdk, initializationError, requestSignals;
 let refreshPending = null, restorationPending = null;
 const schedule = globalThis.setTimeout.bind(globalThis), cancelScheduled = globalThis.clearTimeout.bind(globalThis);
 function authDeadline(operation, milliseconds, message, initialization = false) {
@@ -23,11 +23,13 @@ const rejectedCodes = new Set(['auth/user-disabled', 'auth/user-token-expired', 
 export let auth = null;
 try {
   if (!fbConfig.apiKey || !fbConfig.projectId) throw new Error('O acesso ainda não foi configurado. Fale com o administrador.');
-  const [{ initializeApp }, authSdk] = await authDeadline(Promise.all([
+  const [{ initializeApp }, authSdk, signals] = await authDeadline(Promise.all([
     import(`${base}/firebase-app.js`),
     import(`${base}/firebase-auth.js`),
+    import(window.APP_CONFIG.requestSignalModuleUrl || new URL('./request-signal.js', import.meta.url).href),
   ]), 18000, 'O acesso demorou para carregar. Confira sua conexão e tente novamente.', true);
   sdk = authSdk;
+  requestSignals = signals;
   auth = sdk.getAuth(initializeApp(fbConfig));
   if (authEmulatorUrl) sdk.connectAuthEmulator(auth, authEmulatorUrl, { disableWarnings: true });
   // Firebase restores the user's existing persistence choice. Changing it here
@@ -82,13 +84,20 @@ export async function login(email, senha) {
 
 async function validateLoginUser(user) {
   const token = await tokenForUser(user, true);
-  let response;
+  let response, data;
+  const transport = requestSignals.createRequestSignal(20000);
   try {
-    response = await fetch(window.APP_CONFIG.apiUrl + '/auth/me', {
-      headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(20000),
-    });
+    // Some mobile transports do not settle when aborted, including while
+    // reading the body. Bound this read without racing Firebase sign-in or
+    // persistence mutations, which cannot safely be retried in the background.
+    ({ response, data } = await authDeadline((async () => {
+      const response = await fetch(window.APP_CONFIG.apiUrl + '/auth/me', {
+        headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: transport.signal,
+      });
+      return { response, data: await response.json().catch(() => null) };
+    })(), 20000, 'Não foi possível conectar ao sistema. Tente novamente em instantes.'));
   } catch { throw new Error('Não foi possível conectar ao sistema. Tente novamente em instantes.'); }
-  const data = await response.json().catch(() => null);
+  finally { transport.release(); }
   if (!response.ok || !data?.usuario) {
     // A temporary API/network failure must not erase the Firebase session.
     if ([401, 403, 404].includes(response.status)) { await sdk.signOut(auth); clearPendingChoice(); setLoginPending(false); }

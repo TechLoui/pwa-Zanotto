@@ -4,8 +4,9 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 
 const source = await fs.readFile(new URL('../public/assets/js/auth.js', import.meta.url), 'utf8');
+const signalSource = await fs.readFile(new URL('../public/assets/js/request-signal.js', import.meta.url), 'utf8');
 const flush = async () => { for (let count = 0; count < 4; count++) await new Promise(resolve => setImmediate(resolve)); };
-async function harness({ importsPending = false, readinessPending = false, persisted = false, tokenPending = false, tokenError = null, localUnsupported = false, signInPending = false, localPending = false, localStorageBlocked = false } = {}) {
+async function harness({ importsPending = false, readinessPending = false, persisted = false, tokenPending = false, tokenError = null, localUnsupported = false, signInPending = false, localPending = false, localStorageBlocked = false, legacySignals = false, profilePending = false, bodyPending = false } = {}) {
   const calls = { ready: 0, signIn: 0, signOut: 0, persistence: [], tokens: [], profile: 0 }, tasks = new Map(), session = new Map(); let clock = 0, taskId = 0;
   let completeSignIn, completePersistence;
   const signInGate = new Promise(resolve => { completeSignIn = resolve; }), persistenceGate = new Promise(resolve => { completePersistence = resolve; });
@@ -14,10 +15,10 @@ async function harness({ importsPending = false, readinessPending = false, persi
   const user = { uid: 'fixture-user', email: 'fixture@example.test', async getIdToken(force = false) { calls.tokens.push(force); if (tokenError) throw Object.assign(new Error('Fixture token failure'), { code: tokenError }); if (tokenPending) return new Promise(() => {}); return 'fixture-token'; } };
   const auth = { currentUser: persisted ? user : null, authStateReady() { calls.ready++; return readinessPending ? new Promise(() => {}) : Promise.resolve(); } };
   class BrowserEvent { constructor(type, options = {}) { this.type = type; this.detail = options.detail; } }
-  const window = { APP_CONFIG: { firebase: { apiKey: 'fixture-key', projectId: 'fixture-project' }, sdkVersion: 'fixture', apiUrl: 'https://api.fixture.test' }, dispatchEvent() {} };
+  const window = { APP_CONFIG: { firebase: { apiKey: 'fixture-key', projectId: 'fixture-project' }, sdkVersion: 'fixture', apiUrl: 'https://api.fixture.test', requestSignalModuleUrl: 'fixture:request-signal' }, dispatchEvent() {} };
   const location = { href: '/demandas' };
   const context = vm.createContext({ window, sessionStorage: storage, localStorage: { removeItem() { if (localStorageBlocked) throw Error('Storage blocked'); } }, location, CustomEvent: BrowserEvent, Event: BrowserEvent,
-    setTimeout, clearTimeout, Promise, AbortSignal, console, fetch: async url => { assert.equal(url, 'https://api.fixture.test/auth/me'); calls.profile++; return { ok: true, status: 200, json: async () => ({ usuario: { uid: user.uid, role: 'camareira' } }) }; } });
+    setTimeout, clearTimeout, Promise, AbortController, AbortSignal: legacySignals ? undefined : AbortSignal, console, fetch: async url => { assert.equal(url, 'https://api.fixture.test/auth/me'); calls.profile++; if (profilePending) return new Promise(() => {}); return { ok: true, status: 200, json: async () => bodyPending ? new Promise(() => {}) : ({ usuario: { uid: user.uid, role: 'camareira' } }) }; } });
   const exports = {
     getAuth: () => auth, browserSessionPersistence: 'SESSION', browserLocalPersistence: 'LOCAL', indexedDBLocalPersistence: 'INDEXEDDB',
     async setPersistence(_auth, persistence) { calls.persistence.push(persistence); if (localUnsupported && persistence === 'LOCAL') throw Object.assign(new Error('Storage unavailable'), { code: 'auth/web-storage-unsupported' }); if (localPending && persistence === 'LOCAL') await persistenceGate; },
@@ -26,8 +27,9 @@ async function harness({ importsPending = false, readinessPending = false, persi
   };
   const appModule = new vm.SyntheticModule(['initializeApp'], function() { this.setExport('initializeApp', () => ({})); }, { context });
   const authModule = new vm.SyntheticModule(Object.keys(exports), function() { for (const [key, value] of Object.entries(exports)) this.setExport(key, value); }, { context });
-  for (const module of [appModule, authModule]) { await module.link(() => { throw Error('Unexpected import'); }); await module.evaluate(); }
-  const module = new vm.SourceTextModule(source, { context, identifier: 'auth.js', importModuleDynamically: specifier => importsPending ? new Promise(() => {}) : Promise.resolve(specifier.endsWith('/firebase-app.js') ? appModule : authModule) });
+  const signalModule = new vm.SourceTextModule(signalSource, { context });
+  for (const module of [appModule, authModule, signalModule]) { await module.link(() => { throw Error('Unexpected import'); }); await module.evaluate(); }
+  const module = new vm.SourceTextModule(source, { context, identifier: 'auth.js', importModuleDynamically: specifier => importsPending ? new Promise(() => {}) : Promise.resolve(specifier === 'fixture:request-signal' ? signalModule : specifier.endsWith('/firebase-app.js') ? appModule : authModule) });
   await module.link(() => { throw Error('Unexpected static import'); }); const evaluation = module.evaluate(); await flush();
   const advance = async milliseconds => { const end = clock + milliseconds; for (;;) { const next = [...tasks].filter(([, value]) => value.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!next) break; clock = next[1].at; tasks.delete(next[0]); next[1].fn(); await flush(); } clock = end; await flush(); };
   return { calls, auth, user, session, tasks, evaluation, advance, completeSignIn, completePersistence, location, namespace: module.namespace };
@@ -76,4 +78,21 @@ test('slow SDK mutations remain serialized and cannot sign in late after a custo
 test('blocked UI preference storage does not prevent explicit Firebase sign-out', async () => {
   const h = await harness({ persisted: true, localStorageBlocked: true }); await h.evaluation;
   await h.namespace.logout(); assert.equal(h.calls.signOut, 1); assert.equal(h.auth.currentUser, null); assert.equal(h.location.href, '/login');
+});
+
+test('login profile validation works without modern AbortSignal static methods and releases its deadline', async () => {
+  const h = await harness({ legacySignals: true }); await h.evaluation;
+  const result = await h.namespace.login('fixture@example.test', 'synthetic-not-a-real-password');
+  assert.equal(result.destination, '/demandas'); assert.equal(h.calls.profile, 1); assert.equal(h.calls.signOut, 0);
+  assert.equal(h.namespace.getLoginPending(), true); assert.equal(h.tasks.size, 0);
+});
+
+test('stalled login profile fetch and response body remain bounded without erasing the Firebase session', async () => {
+  for (const stalled of [{ profilePending: true }, { bodyPending: true }]) {
+    const h = await harness({ legacySignals: true, ...stalled }); await h.evaluation;
+    const login = h.namespace.login('fixture@example.test', 'synthetic-not-a-real-password');
+    const rejected = assert.rejects(login, /Não foi possível conectar/); await flush(); await h.advance(20000); await rejected;
+    assert.equal(h.calls.signIn, 1); assert.equal(h.calls.profile, 1); assert.equal(h.calls.signOut, 0);
+    assert.equal(h.auth.currentUser, h.user); assert.equal(h.namespace.getLoginPending(), true); assert.equal(h.tasks.size, 0);
+  }
 });

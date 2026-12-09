@@ -1,5 +1,6 @@
 // Cliente da API Node: injeta o token do Firebase e a empresa ativa (super admin).
 const { getToken, logout } = await import(window.APP_CONFIG.authModuleUrl);
+const { createRequestSignal, abortWithReason, getAbortReason } = await import(window.APP_CONFIG.requestSignalModuleUrl || new URL('./request-signal.js', import.meta.url).href);
 
 const API_URL = window.APP_CONFIG.apiUrl;
 // Hidden/offline reads must not hold the next foreground verification behind an
@@ -9,38 +10,30 @@ const suspendedRead = () => Object.assign(new Error('A consulta foi suspensa par
   name: 'AbortError', code: 'SESSION_READ_ABORTED',
 });
 window.addEventListener?.('zanotto:suspend', () => {
-  for (const read of pendingReads) read.abort(suspendedRead());
+  for (const read of pendingReads) abortWithReason(read, suspendedRead());
 });
 function beginRead() {
   if (typeof AbortController !== 'function') return null;
   const read = new AbortController(); pendingReads.add(read); return read;
 }
-function checkRead(read) { if (read?.signal.aborted) throw read.signal.reason || suspendedRead(); }
+function checkRead(read) { if (read?.signal.aborted) throw getAbortReason(read.signal, suspendedRead()); }
 function awaitRead(operation, signal) {
   if (!signal) return operation;
   // Racing also settles callers when a suspended transport or SDK promise does
   // not react to abort. The underlying token promise remains owned by Firebase.
   return new Promise((resolve, reject) => {
-    const aborted = () => { cleanup(); reject(signal.reason || suspendedRead()); };
+    const aborted = () => { cleanup(); reject(getAbortReason(signal, suspendedRead())); };
     const cleanup = () => signal.removeEventListener('abort', aborted);
     signal.addEventListener('abort', aborted, { once: true });
     Promise.resolve(operation).then(value => { cleanup(); if (signal.aborted) aborted(); else resolve(value); }, error => {
-      cleanup(); reject(signal.aborted ? signal.reason || suspendedRead() : error);
+      cleanup(); reject(signal.aborted ? getAbortReason(signal, suspendedRead()) : error);
     });
     if (signal.aborted) aborted();
   });
 }
 function transportSignal(path, read) {
-  const timeout = AbortSignal.timeout(path === '/integracoes/artax/sincronizar' ? 120000 : path.startsWith('/relatorios/produtividade?') ? 60000 : 25000);
-  if (!read) return { signal: timeout, release() {} };
-  if (typeof AbortSignal.any === 'function') return { signal: AbortSignal.any([read.signal, timeout]), release() {} };
-  const controller = new AbortController(), sources = [read.signal, timeout], listeners = [];
-  for (const source of sources) {
-    const listener = () => controller.abort(source.reason);
-    source.addEventListener('abort', listener, { once: true }); listeners.push([source, listener]);
-    if (source.aborted) listener();
-  }
-  return { signal: controller.signal, release() { listeners.forEach(([source, listener]) => source.removeEventListener('abort', listener)); } };
+  const milliseconds = path === '/integracoes/artax/sincronizar' ? 120000 : path.startsWith('/relatorios/produtividade?') ? 60000 : 25000;
+  return createRequestSignal(milliseconds, read ? [read.signal] : []);
 }
 // Fix the validated property for this page. Another tab may change localStorage
 // while this page is still showing the previous property's records or forms.

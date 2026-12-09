@@ -4,13 +4,14 @@ import vm from 'node:vm';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const source = await fs.readFile(new URL('../public/assets/js/api.js', import.meta.url), 'utf8');
+const signalSource = await fs.readFile(new URL('../public/assets/js/request-signal.js', import.meta.url), 'utf8');
 const deferred = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
 
 async function harness() {
   const storage = new Map(), calls = [];
   let token = async () => 'fixture-token', responder = async () => Response.json({ ok: true }), logouts = 0;
   const authUrl = 'https://fixture.invalid/assets/js/auth.js?v=current';
-  const context = vm.createContext({ window: { APP_CONFIG: { apiUrl: 'https://fixture.invalid/api', authModuleUrl: authUrl } }, Blob, AbortSignal, URLSearchParams, performance: { now: () => 1234 },
+  const context = vm.createContext({ window: { APP_CONFIG: { apiUrl: 'https://fixture.invalid/api', authModuleUrl: authUrl, requestSignalModuleUrl: 'fixture:request-signal' } }, Blob, AbortSignal, AbortController, URLSearchParams, setTimeout, clearTimeout, performance: { now: () => 1234 },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)), removeItem: key => storage.delete(key) },
     fetch: async (url, options) => { calls.push({ url, ...options, headers: { ...options.headers } }); return responder(calls.length); },
   });
@@ -18,7 +19,12 @@ async function harness() {
     this.setExport('getToken', force => token(force)); this.setExport('logout', async () => { logouts++; });
   }, { context });
   await auth.link(() => { throw new Error('Unexpected auth dependency'); }); await auth.evaluate();
-  const module = new vm.SourceTextModule(source, { context, identifier: 'isolated-api.js', importModuleDynamically: async specifier => { assert.equal(specifier, authUrl); return auth; } });
+  const signalModule = new vm.SourceTextModule(signalSource, { context });
+  await signalModule.link(() => { throw new Error('Unexpected signal dependency'); }); await signalModule.evaluate();
+  const module = new vm.SourceTextModule(source, { context, identifier: 'isolated-api.js', importModuleDynamically: async specifier => {
+    if (specifier === 'fixture:request-signal') return signalModule;
+    assert.equal(specifier, authUrl); return auth;
+  } });
   await module.link(() => { throw new Error('Unexpected static dependency'); }); await module.evaluate();
   return { ...module.namespace, storage, calls, setToken: fn => { token = fn; }, respond: fn => { responder = fn; }, logouts: () => logouts };
 }
