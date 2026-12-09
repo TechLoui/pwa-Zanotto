@@ -1,5 +1,5 @@
 // Bootstrap de toda página: guarda de login, menu por perfil, PWA.
-const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext, setManagementContext }, { applyBrand }, { employeePermissions, employeeTypeName, employeeIsAdmin, canSeeEmployeeLink, employeeRouteTarget, employeeManagementTabs, employeeCanManage, employeeIsManagementView, EMPLOYEE_MANAGEMENT_TABS }] = await Promise.all([
+const [{ currentUser, getToken, logout, getLoginPending }, { api, setTenantContext, setManagementContext, getServerTimeAnchor }, { applyBrand }, { employeePermissions, employeeTypeName, employeeIsAdmin, canSeeEmployeeLink, employeeRouteTarget, employeeManagementTabs, employeeCanManage, employeeIsManagementView, EMPLOYEE_MANAGEMENT_TABS }] = await Promise.all([
   import(window.APP_CONFIG.authModuleUrl),
   import(window.APP_CONFIG.apiModuleUrl),
   import(window.APP_CONFIG.brandModuleUrl),
@@ -355,18 +355,32 @@ async function boot(resuming = false) {
   // Installed windows can begin life hidden behind their native launch screen.
   // Wait for foreground rather than leaving work verification unresumed.
   if (document.hidden) { needsResume = true; return; }
+  const startup = globalThis.window?.__zanottoStartup;
+  const bootstrap = globalThis.window?.__zanottoBootstrap;
+  async function observeStartup(component, operation) {
+    // Diagnostics must never change authentication or expose profile contents.
+    try { startup?.mark?.(component, 'pending'); } catch {}
+    try {
+      const value = await operation();
+      try { startup?.mark?.(component, 'ready'); } catch {}
+      return value;
+    } catch (error) {
+      try { startup?.fail?.(component, error); } catch {}
+      throw error;
+    }
+  }
   const ticket = sessionGeneration, current = () => ticket === sessionGeneration && !document.hidden;
-  const user = await currentUser();
+  const user = await observeStartup('session', currentUser);
   if (!current()) return;
   hadSession = Boolean(user);
-  if (resuming && user) await getToken(); // Firebase renews an expired token; no forced refresh per focus.
+  if (resuming && user) await observeStartup('token', () => getToken()); // Firebase renews an expired token; no forced refresh per focus.
   if (!current()) return;
 
   if (page.public) {
     if (getLoginPending?.()) return readyResolve();
     if (user && location.pathname === '/login') {
       try {
-        const me = await api.get('/auth/me');
+        const me = await observeStartup('profile', () => api.get('/auth/me'));
         if (!current()) return;
         if (getLoginPending?.()) return readyResolve();
         location.replace(me.usuario.role === 'super_admin' ? '/empresas' : me.usuario.role === 'camareira' ? '/demandas' : '/');
@@ -379,7 +393,7 @@ async function boot(resuming = false) {
 
   let verifiedWork;
   try {
-    const me = await api.get('/auth/me');
+    const me = await observeStartup('profile', () => api.get('/auth/me'));
     if (!current()) return;
     if (booted && profileChanged(me.usuario)) {
       document.body.inert = true; location.reload(); return;
@@ -404,12 +418,18 @@ async function boot(resuming = false) {
     if (!current()) return false;
     if (state.usuario.role !== 'camareira') return true;
     if (!activeWork) {
-      const module = await import(window.APP_CONFIG.activeWorkModuleUrl);
+      const module = typeof bootstrap?.loadModule === 'function'
+        ? await bootstrap.loadModule('work-module', window.APP_CONFIG.activeWorkModuleUrl)
+        : await observeStartup('work-module', () => import(window.APP_CONFIG.activeWorkModuleUrl));
       if (!current()) return false;
-      activeWork = module.createActiveWorkCoordinator({ api, usuarioId: state.usuario.uid, empresaId: state.usuario.empresaId, getServerTimeAnchor: (await import(window.APP_CONFIG.apiModuleUrl)).getServerTimeAnchor, toast });
+      activeWork = module.createActiveWorkCoordinator({ api, usuarioId: state.usuario.uid, empresaId: state.usuario.empresaId, getServerTimeAnchor, toast });
     }
     if (!current()) return false;
-    return activeWork.verify(verifiedWork);
+    // The workflow may load its screen and dependencies. A stalled import must
+    // reach session recovery while preserving the server's existing work.
+    return typeof bootstrap?.run === 'function'
+      ? bootstrap.run('work', () => activeWork.verify(verifiedWork))
+      : observeStartup('work', () => activeWork.verify(verifiedWork));
   }
   if (booted) { if (!await verifyCurrentWork() || !current() || !applyEmployeeScope()) return; initializeRoomServiceAlerts(); initializeOperationLive(); sessionVerified(false); return; }
 

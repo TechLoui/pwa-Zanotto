@@ -95,6 +95,13 @@ function icon(string $name, string $class = ''): string
     return '<img class="ui-icon icon-' . e($name) . ' ' . e($class) . '" src="' . e(asset('img/icons-modern/' . $filename . '.webp')) . '" width="28" height="28" alt="" aria-hidden="true" loading="lazy" decoding="async">';
 }
 
+/** Initial controllers wait for the shared auth/API modules; route transitions
+ * retain their data-page-module marker and continue using the page runtime. */
+function deferStartupModules(string $html): string
+{
+    return preg_replace('#<script\s+type="module"([^>]*)>#i', '<script type="application/zanotto-module" data-startup-module$1>', $html);
+}
+
 /** Keep page controllers mountable while the verified application shell stays alive. */
 function mountablePageModules(string $html): string
 {

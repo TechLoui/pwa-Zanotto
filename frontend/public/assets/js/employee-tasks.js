@@ -56,7 +56,11 @@ export function employeeTaskEntries({ rooms = [], jobs = [], demands = [], reque
   // Eligible cleaning rooms retain check-in/waiting priority and stable personal order.
   const arrival = entry => entry.type === 'quarto' && entry.room && entry.room.statusLimpeza !== 'em_limpeza'
     && entry.record?.status !== 'em_andamento' ? roomCheckinInfo(entry.room, now) : null;
-  const rank = entry => entry.blocked ? 5 : entry.type === 'pedido' ? 0 : entry.type === 'quarto' && tidyService(entry.record) && !executing(entry.record) ? 1 : arrival(entry) ? 2
+  const otherOwner = entry => Boolean((entry.record?.camareiraId && entry.record.camareiraId !== usuarioId)
+    || (entry.job?.camareiraId && entry.job.camareiraId !== usuarioId));
+  // Keep shared room visibility, but another employee's assignment never
+  // outranks work this employee can actually accept or continue.
+  const rank = entry => otherOwner(entry) ? 6 : entry.blocked ? 5 : entry.type === 'pedido' ? 0 : entry.type === 'quarto' && tidyService(entry.record) && !executing(entry.record) ? 1 : arrival(entry) ? 2
     : entry.record?.camareiraId === usuarioId || entry.job?.camareiraId === usuarioId ? 3 : 4;
   return result.map((entry,position)=>({entry,position})).sort((a,b)=>rank(a.entry)-rank(b.entry)
     || (rank(a.entry) === 1 ? timestamp(a.entry.record?.solicitadoEm) - timestamp(b.entry.record?.solicitadoEm) || String(a.entry.id).localeCompare(String(b.entry.id),'pt-BR',{numeric:true}) : 0)

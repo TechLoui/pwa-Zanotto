@@ -39,6 +39,7 @@ $clientConfig = [
 ];
 $currentPath = rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/';
 $installablePage = !$public || $currentPath === '/login';
+if ($installablePage) $content = deferStartupModules($content);
 $management = 'super_admin,gestor';
 $primary = [
     ['/', 'Início', 'overview', $management],
@@ -221,40 +222,125 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 (() => {
     const privatePage = document.body.classList.contains('page-private');
     let timer = null, finished = false, surface = null;
-    const ready = () => privatePage ? !document.body.classList.contains('is-loading')
-        : document.querySelector('#form-login [type="submit"]')?.disabled === false;
+    const allowedComponents = new Set(['bootstrap', 'auth', 'api', 'brand', 'policy', 'runtime', 'app', 'page', 'session', 'token', 'profile', 'work-module', 'work']);
+    const allowedStatuses = new Set(['pending', 'ready', 'failed']);
+    const components = Object.create(null), failureKinds = Object.create(null);
+    const started = Date.now();
+    components.bootstrap = 'pending';
+    const ready = () => components.bootstrap !== 'pending' && components.bootstrap !== 'failed' && components.page !== 'pending' && components.page !== 'failed' && (privatePage ? !document.body.classList.contains('is-loading')
+        : document.querySelector('#form-login [type="submit"]')?.disabled === false);
+    const applicationRecovery = () => document.querySelector('#session-recovery:not([hidden])');
+    function report() {
+        const version = window.APP_CONFIG?.frontendVersion;
+        return JSON.stringify({
+            schema: 'zanotto-startup/1',
+            frontendVersion: /^[a-f0-9]{64}$/.test(version || '') ? version : 'unknown',
+            page: privatePage ? 'private' : 'login',
+            elapsedMs: Math.min(86400000, Math.max(0, Date.now() - started)),
+            online: typeof navigator.onLine === 'boolean' ? navigator.onLine : null,
+            visible: !document.hidden,
+            loading: document.body.classList.contains('is-loading'),
+            contentInert: document.querySelector('#conteudo')?.inert === true,
+            standalone: navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches === true,
+            workerControlled: Boolean(navigator.serviceWorker?.controller),
+            components: { ...components }, failureKinds: { ...failureKinds },
+        }, null, 2);
+    }
+    function mark(component, status) {
+        if (!allowedComponents.has(component) || !allowedStatuses.has(status)) return;
+        if (status === 'ready' && components[component] === 'failed') return;
+        components[component] = status;
+        if (status === 'pending') delete failureKinds[component];
+        if (ready()) finish();
+    }
+    function fail(component, error) {
+        if (!allowedComponents.has(component)) return;
+        components[component] = 'failed';
+        // Never retain arbitrary messages, URLs, stacks, identities or configuration.
+        const kinds = new Set(['TypeError', 'SyntaxError', 'AbortError', 'TimeoutError', 'SecurityError', 'QuotaExceededError']);
+        const codes = { 'auth/network-request-failed': 'auth-network', SESSION_READ_ABORTED: 'session-read-aborted' };
+        failureKinds[component] = error?.authInitializationFailed === true ? 'auth-initialization'
+            : Object.prototype.hasOwnProperty.call(codes, error?.code) ? codes[error.code] : kinds.has(error?.name) ? error.name : 'error';
+        if (!ready() && !document.hidden) reveal();
+    }
+    window.__zanottoStartup = Object.freeze({ mark, fail, report });
+    function addDiagnostics(host) {
+        if (host.querySelector('[data-startup-diagnostics]')) return;
+        const details = document.createElement('details');
+        details.setAttribute('data-startup-diagnostics', ''); details.className = 'pwa-install-diagnostics';
+        details.innerHTML = '<summary>Diagnóstico do acesso</summary><p>Copie estas informações para conferirmos onde a abertura parou.</p><button type="button" class="btn btn-outline" data-startup-copy>Copiar diagnóstico</button><textarea data-startup-report readonly rows="10" aria-label="Diagnóstico da inicialização" style="width:100%;box-sizing:border-box" hidden></textarea>';
+        const button = details.querySelector('[data-startup-copy]'), field = details.querySelector('[data-startup-report]');
+        button.addEventListener('click', () => {
+            field.value = report(); field.hidden = false; field.focus(); field.select();
+            field.setSelectionRange?.(0, field.value.length);
+            // The selectable fallback is ready even if clipboard access rejects or hangs.
+            try { navigator.clipboard?.writeText?.(field.value)?.catch?.(() => {}); } catch {}
+        });
+        host.appendChild(details);
+    }
+    function addReopen(host) {
+        if (host.querySelector('[data-startup-reopen]')) return;
+        const actions = document.createElement('div'); actions.className = 'form-actions'; actions.setAttribute('data-startup-reopen', '');
+        actions.innerHTML = '<button type="button" class="btn btn-primary" data-startup-retry>Reabrir aplicativo</button>';
+        actions.querySelector('button').addEventListener('click', () => {
+            const target = new URL(location.href);
+            target.searchParams.set('_startup_retry', String(Date.now()));
+            location.replace(target.href);
+        });
+        host.appendChild(actions);
+    }
+    function enhanceRecovery(recovery, timedOut = false) {
+        const host = recovery.querySelector('.session-recovery-card') || recovery;
+        addDiagnostics(host);
+        const actionable = recovery.querySelector('[data-session-retry]')?.disabled === false;
+        if (timedOut && !actionable) addReopen(host);
+        return actionable;
+    }
     function finish() {
         if (finished) return;
         finished = true; clearTimeout(timer); observer.disconnect(); surface?.remove();
-        window.removeEventListener('zanotto:resume', finish);
-        window.removeEventListener('zanotto:boot-recovery', finish);
+        window.removeEventListener('zanotto:resume', check);
+        window.removeEventListener('zanotto:boot-recovery', check);
+        window.removeEventListener('zanotto:startup-failed', reveal);
         document.removeEventListener('visibilitychange', schedule);
         window.removeEventListener('pageshow', schedule);
         window.removeEventListener('pagehide', pause);
     }
     function pause() { clearTimeout(timer); timer = null; }
     function reveal() {
+        pause();
         if (finished || document.hidden) return;
-        if (ready() || document.querySelector('#session-recovery:not([hidden])')) return finish();
+        if (ready()) return finish();
+        const recovery = applicationRecovery();
+        if (recovery) {
+            surface?.remove(); surface = null; enhanceRecovery(recovery, true); return;
+        }
         if (surface) return;
         surface = document.createElement('section');
         surface.className = 'session-recovery'; surface.id = 'startup-recovery';
         surface.setAttribute('role', 'alert'); surface.setAttribute('aria-label', 'Reabrir aplicativo');
-        surface.innerHTML = '<div class="session-recovery-card"><h2>Vamos reabrir o aplicativo</h2><p>A conexão ou a recuperação do acesso demorou mais que o esperado. Seu acesso salvo será preservado.</p><div class="form-actions"><button type="button" class="btn btn-primary" data-startup-retry>Reabrir aplicativo</button></div></div>';
-        surface.querySelector('[data-startup-retry]').addEventListener('click', () => location.reload());
+        surface.innerHTML = '<div class="session-recovery-card"><h2>Vamos reabrir o aplicativo</h2><p>A conexão ou a recuperação do acesso demorou mais que o esperado. Seu acesso salvo e seus serviços serão preservados.</p></div>';
+        const host = surface.querySelector('.session-recovery-card');
+        addReopen(host); addDiagnostics(host);
         document.body.appendChild(surface);
         surface.querySelector('button').focus();
     }
-    function schedule() {
-        pause();
+    function check() {
         if (finished) return;
         if (ready()) return finish();
-        if (!document.hidden && !surface) timer = setTimeout(reveal, 18000);
+        const recovery = applicationRecovery();
+        if (recovery) {
+            surface?.remove(); surface = null;
+            if (enhanceRecovery(recovery)) return pause();
+        }
+        if (!document.hidden && !surface && timer === null) timer = setTimeout(reveal, 18000);
     }
-    const observer = new MutationObserver(() => { if (ready()) finish(); });
-    observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class', 'disabled'] });
-    window.addEventListener('zanotto:resume', finish);
-    window.addEventListener('zanotto:boot-recovery', finish);
+    function schedule() { pause(); check(); }
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['class', 'disabled', 'hidden'] });
+    window.addEventListener('zanotto:resume', check);
+    window.addEventListener('zanotto:boot-recovery', check);
+    window.addEventListener('zanotto:startup-failed', reveal);
     document.addEventListener('visibilitychange', schedule);
     window.addEventListener('pageshow', schedule);
     window.addEventListener('pagehide', pause);
@@ -265,6 +351,6 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <script type="module" src="<?= asset('js/navigation.js') ?>"></script>
 <?php if (!$public): ?><script type="module" src="<?= asset('js/sidebar.js') ?>"></script><?php endif; ?>
 <script type="module" src="<?= asset('js/motion.js') ?>"></script>
-<?php if (!$public || $currentPath === '/login'): ?><script type="module" src="<?= asset('js/app.js') ?>"></script><?php endif; ?>
+<?php if ($installablePage): ?><script defer src="<?= asset('js/startup-bootstrap.js') ?>"></script><?php endif; ?>
 </body>
 </html>

@@ -92,3 +92,80 @@ test('a profile response started before a new suspension cannot replace the veri
  gate.resolve({usuario:{uid:'maid',nome:'Resposta atrasada'},atendimentoAtual:{execucao:null,trabalho:null}});await pending;
  assert.equal(state.usuario,original);assert.equal(state.atendimentoAtual.execucao.id,'old-work');
 });
+
+function observedBootHarness({startup,bootstrap,session=async()=>({uid:'private-user'}),profile,work=async()=>true,loadWork=false}={}){
+ const calls={tokens:[],profiles:0,work:0,suspended:0,verified:0},recoveries=[];
+ const user={uid:'private-user',empresaId:'private-property',role:'camareira'};
+ const result=profile||{usuario:user,empresa:{id:user.empresaId},atendimentoAtual:{execucao:null,trabalho:null}};
+ const coordinator={verify:async value=>{calls.work++;return work(value);},suspend(){calls.suspended++;}};
+ let context;
+ context=vm.createContext({document:{hidden:false},page:{public:false,roles:[]},window:{APP_CONFIG:{activeWorkModuleUrl:'fixture:active-work'},__zanottoStartup:startup,__zanottoBootstrap:bootstrap},
+  Promise,queueMicrotask,location:{pathname:'/demandas'},getLoginPending:()=>false,currentUser:session,getToken:async(...args)=>{calls.tokens.push(args);return 'private-token';},
+  api:{get:async path=>{assert.equal(path,'/auth/me');calls.profiles++;return result;}},state:{usuario:user,empresa:result.empresa},activeWork:loadWork?null:coordinator,
+  profileChanged:()=>false,setManagementContext(){},employeeIsManagementView:()=>false,employeeRouteTarget:()=>null,applyEmployeeScope:()=>true,
+  initializeRoomServiceAlerts(){},initializeOperationLive(){},getServerTimeAnchor:()=>null,toast(){},showResumeStatus(){},
+  sessionVerified(){calls.verified++;},recoverSession:error=>recoveries.push(error),
+  suspendSession(){calls.suspended++;coordinator.suspend();vm.runInContext('needsResume=true;sessionGeneration++',context);},
+ });
+ vm.runInContext(`let bootAttempt=null,booted=true,hadSession=true,needsResume=false,foregroundResumeRequested=false,sessionGeneration=0;
+ ${bootSource}
+ ${schedulerSource}
+ this.boot=boot;this.start=startBoot;this.snapshot=()=>({sessionGeneration,pending:Boolean(bootAttempt)});`,context);
+ return{calls,recoveries,context,coordinator,boot:context.boot,start:context.start,snapshot:context.snapshot};
+}
+
+test('startup observations identify restoration, renewal, profile and work without copying account data',async()=>{
+ const marks=[],failures=[];
+ const h=observedBootHarness({startup:{mark:(...args)=>marks.push(args),fail:(...args)=>failures.push(args)}});
+ await h.boot(true);
+ assert.deepEqual(marks,[['session','pending'],['session','ready'],['token','pending'],['token','ready'],['profile','pending'],['profile','ready'],['work','pending'],['work','ready']]);
+ assert.deepEqual(failures,[]);assert.equal(h.calls.verified,1);assert.deepEqual(h.calls.tokens,[[]]);assert.equal(h.calls.profiles,1);assert.equal(h.calls.work,1);
+});
+
+test('a restoration failure is marked at its stage and cannot begin profile or work reads',async()=>{
+ const marks=[],failures=[],error=Object.assign(new Error('Fixture restoration failed'),{code:'auth/network-request-failed'});
+ const h=observedBootHarness({session:async()=>{throw error;},startup:{mark:(...args)=>marks.push(args),fail:(...args)=>failures.push(args)}});
+ await h.start();
+ assert.deepEqual(marks,[['session','pending']]);assert.equal(failures.length,1);assert.equal(failures[0][0],'session');assert.equal(failures[0][1],error);
+ assert.equal(h.calls.profiles,0);assert.equal(h.calls.work,0);assert.equal(h.calls.verified,0);assert.equal(h.recoveries[0],error);
+});
+
+test('unavailable diagnostics cannot interrupt an otherwise valid resume',async()=>{
+ const h=observedBootHarness({startup:{mark(){throw new Error('Fixture diagnostics unavailable');},fail(){throw new Error('Fixture diagnostics unavailable');}}});
+ await h.boot(true);assert.equal(h.calls.verified,1);assert.equal(h.calls.work,1);assert.deepEqual(h.calls.tokens,[[]]);
+});
+
+test('a stalled workflow dependency reaches recovery once and its late completion cannot verify the session',async()=>{
+ const work=deferred(),deadline=deferred(),runs=[];
+ const bootstrap={run(component,operation){runs.push(component);return Promise.race([operation(),deadline.promise]);}};
+ const h=observedBootHarness({bootstrap,work:()=>work.promise});
+ const pending=h.start();await flush();assert.deepEqual(runs,['work']);assert.equal(h.calls.work,1);assert.equal(h.calls.verified,0);
+ const error=Object.assign(new Error('Fixture workflow timed out'),{code:'STARTUP_TIMEOUT'});deadline.reject(error);await pending;
+ assert.equal(h.recoveries.length,1);assert.equal(h.recoveries[0],error);assert.equal(h.snapshot().pending,false);assert.ok(h.calls.suspended>0);
+ work.resolve(true);await flush();assert.equal(h.calls.verified,0);assert.equal(h.calls.work,1);assert.equal(h.recoveries.length,1);
+});
+
+test('a stalled active-work module uses the bootstrap deadline before coordinator creation',async()=>{
+ const module=deferred(),loads=[];
+ const bootstrap={loadModule(component,url){loads.push([component,url]);return module.promise;}};
+ const h=observedBootHarness({bootstrap,loadWork:true});
+ const pending=h.start();await flush();assert.deepEqual(loads,[['work-module','fixture:active-work']]);
+ const error=Object.assign(new Error('Fixture module timed out'),{code:'STARTUP_TIMEOUT'});module.reject(error);await pending;
+ assert.equal(h.calls.work,0);assert.equal(h.calls.verified,0);assert.equal(h.context.activeWork,null);assert.equal(h.recoveries[0],error);
+});
+
+test('a loaded active-work module creates one coordinator and uses the already loaded API clock',async()=>{
+ const loads=[],options=[];let h;
+ const bootstrap={loadModule:async(component,url)=>{loads.push([component,url]);return {createActiveWorkCoordinator(value){options.push(value);return h.coordinator;}};}};
+ h=observedBootHarness({bootstrap,loadWork:true});
+ await h.boot();assert.deepEqual(loads,[['work-module','fixture:active-work']]);assert.equal(options.length,1);
+ assert.equal(options[0].getServerTimeAnchor,h.context.getServerTimeAnchor);assert.equal(h.calls.work,1);assert.equal(h.calls.verified,1);assert.equal(h.calls.profiles,1);
+});
+
+test('an active-work import completed after suspension cannot attach a stale coordinator',async()=>{
+ const module=deferred();let created=0;
+ const h=observedBootHarness({bootstrap:{loadModule:()=>module.promise},loadWork:true});
+ const pending=h.boot();await flush();vm.runInContext('sessionGeneration++',h.context);
+ module.resolve({createActiveWorkCoordinator(){created++;return h.coordinator;}});await pending;
+ assert.equal(created,0);assert.equal(h.context.activeWork,null);assert.equal(h.calls.work,0);assert.equal(h.calls.verified,0);
+});

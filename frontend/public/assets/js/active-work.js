@@ -124,7 +124,7 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     if (!selected || renderFrame) return;
     renderFrame = requestAnimationFrame(() => { renderFrame = 0; showCurrent(); });
   }
-  async function accept(value) {
+  async function accept(value, ticket) {
     const previous = selected;
     selected = pointer(value?.execucao) || pointer(value?.trabalho);
     verified = true;
@@ -134,7 +134,10 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     }
     document.body.classList.add('has-active-work'); surface.hidden = false;
     if (!screen) waiting();
-    await ensureScreen(); surface.hidden = false; focusEvent(); showCurrent(); return true;
+    await ensureScreen();
+    // A late screen import belongs to the latest foreground verification.
+    if (ticket !== generation || document.hidden) return false;
+    surface.hidden = false; focusEvent(); showCurrent(); return true;
   }
   function verify(seed) {
     if (pending?.generation === generation) return pending.promise;
@@ -143,7 +146,7 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     entry.promise = (async () => {
       const value = seed === undefined ? await api.get('/auth/execucao-ativa') : seed;
       if (ticket !== generation || document.hidden) return false;
-      const accepted = await accept(value);
+      const accepted = await accept(value, ticket);
       return ticket === generation && !document.hidden && accepted;
     })().finally(() => { if (pending === entry) pending = null; });
     pending = entry; return entry.promise;

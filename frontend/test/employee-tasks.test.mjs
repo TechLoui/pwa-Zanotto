@@ -10,6 +10,19 @@ const room=(id,status='sujo',extra={})=>({id,numero:id,statusLimpeza:status,serv
 const job=(id,extra={})=>({id,quartoId:'r',camareiraId:usuarioId,status:'pendente',servicoId:'limpeza',...extra});
 const occupancy=estado=>({aplicavel:true,estado,atualizadoEm:'2026-12-01T12:00:00Z'});
 
+test('another employee remains visible but cannot take priority through checkout, tidying or guest origin',()=>{
+ const entries=employeeTaskEntries({usuarioId,policy,rooms:[
+  room('other-checkin','sujo',{proximoCheckin:{data:'2026-12-01',reservaId:'fixture'},limpezaAtiva:job('other',{camareiraId:'dayane'})}),
+  room('other-tidy','sujo',{limpezaAtiva:job('tidy',{camareiraId:'dayane',servicoId:'arrumacao'})}),
+  room('other-guest','em_limpeza',{limpezaAtiva:job('guest',{camareiraId:'dayane',origem:'hospede',status:'em_andamento'})}),
+  room('free'),room('own','sujo',{limpezaAtiva:job('mine')})
+ ]});
+ const ids=entries.map(entry=>entry.id);assert.equal(ids.length,5);
+ for(const id of ['other-checkin','other-tidy','other-guest']){
+  assert(ids.indexOf(id)>ids.indexOf('free'));assert(ids.indexOf(id)>ids.indexOf('own'));
+ }
+});
+
 test('the operational queue excludes clean idle rooms and closed records',()=>{
  const entries=employeeTaskEntries({usuarioId,policy,rooms:[room('dirty'),room('clean','limpo'),room('busy','em_limpeza')],demands:[job('closed',{status:'concluida'}),job('cancel',{status:'cancelada'}),job('open',{tipo:'area'})]});
  assert.deepEqual(entries.map(e=>e.id),['open','dirty','busy']);

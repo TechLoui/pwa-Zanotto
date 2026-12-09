@@ -5,9 +5,11 @@ import fs from 'node:fs/promises';
 import vm from 'node:vm';
 const source=await fs.readFile(new URL('../public/assets/js/active-work.js',import.meta.url),'utf8');
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+const deferred=()=>{let resolve;const promise=new Promise(yes=>{resolve=yes;});return{promise,resolve};};
 
-async function harness(status='pendente') {
+async function harness(status='pendente',{holdScreen=false}={}) {
  let sourceAvailable=true,painted=false;
+ const screenGate=deferred(),rendered=[];
  const sourceElement={dataset:{},querySelector:()=>({disabled:false}),closest:()=>null};
  const main={querySelector:()=>sourceAvailable?sourceElement:null,querySelectorAll:()=>[]};
  const surface={hidden:true,dataset:{},setAttribute(){},querySelector:selector=>selector==='.work-screen'&&painted?{}:null,replaceChildren(){painted=false;},appendChild(){},focus(){}};
@@ -15,12 +17,14 @@ async function harness(status='pendente') {
  doc.hidden=false;doc.getElementById=()=>main;doc.querySelector=selector=>selector==='.app-workspace'?{insertBefore(){}}:null;doc.createElement=()=>surface;
  doc.body={classList:{add:value=>classes.add(value),remove:value=>classes.delete(value)}};
  win.APP_CONFIG={workScreenModuleUrl:'fixture:work-screen'};
- let reads=0,shows=0,hides=0,mutations=0,readError=null,verificationFailures=0;
+ let reads=0,shows=0,hides=0,mutations=0,readError=null,verificationFailures=0,screenImports=0,focusEvents=0;
  win.addEventListener('zanotto:work-verification-failed',()=>{verificationFailures++;});
+ win.addEventListener('zanotto:work-focus',()=>{focusEvents++;});
  const context=vm.createContext({document:doc,window:win,CustomEvent,location:{pathname:'/demandas'},CSS:{escape:value=>value},
   requestAnimationFrame:callback=>{queueMicrotask(callback);return 1;},MutationObserver:class{observe(){}}});
  const module=new vm.SourceTextModule(source,{context,async importModuleDynamically(){
-  const screen=new vm.SyntheticModule(['createWorkScreen'],function(){this.setExport('createWorkScreen',()=>({show(){shows++;painted=true;},hide(){hides++;painted=false;},update(){},suspend(){}}));},{context});
+  screenImports++;if(holdScreen)await screenGate.promise;
+  const screen=new vm.SyntheticModule(['createWorkScreen'],function(){this.setExport('createWorkScreen',()=>{surface.hidden=true;return {show(item){shows++;painted=true;rendered.push(item);},hide(){hides++;painted=false;},update(){},suspend(){}};});},{context});
   await screen.link(()=>{});await screen.evaluate();return screen;
  }});
  await module.link(()=>{});await module.evaluate();
@@ -29,9 +33,11 @@ async function harness(status='pendente') {
  const record={id:'work',quartoId:'room',camareiraId:'maid',status,servicoId:'limpeza',iniciadoEm:status==='em_andamento'?'2026-12-01T12:00:00Z':null};
  const emit=(type,detail)=>win.dispatchEvent(new CustomEvent(type,{detail}));
  const update=()=>emit('zanotto:work-updated',{kind:'limpeza',records:[record]});
- update();await coordinator.verify({execucao:status==='em_andamento'?{tipo:'limpeza',id:'work'}:null,trabalho:{tipo:'limpeza',id:'work'}});await flush();
+ const seed={execucao:status==='em_andamento'?{tipo:'limpeza',id:'work'}:null,trabalho:{tipo:'limpeza',id:'work'}};
+ update();const initialVerification=coordinator.verify(seed);if(!holdScreen)await initialVerification;await flush();
  return {coordinator,sourceElement,classes,record,update,emit,reads:()=>reads,shows:()=>shows,hides:()=>hides,mutations:()=>mutations,
-  setReadError:error=>{readError=error;},verificationFailures:()=>verificationFailures,setSourceAvailable:value=>{sourceAvailable=value;},painted:()=>painted};
+  setReadError:error=>{readError=error;},verificationFailures:()=>verificationFailures,setSourceAvailable:value=>{sourceAvailable=value;},painted:()=>painted,
+  initialVerification,seed,rendered,releaseScreen:()=>screenGate.resolve(),screenImports:()=>screenImports,focusEvents:()=>focusEvents,hidden:()=>surface.hidden,setHidden:value=>{doc.hidden=value;}};
 }
 
 test('a queued cleaning restricted by refreshed occupancy releases only after the server focus check',async()=>{
@@ -72,4 +78,23 @@ test('the same active workflow remains painted while resumed source records are 
  await h.coordinator.verify({execucao:{tipo:'limpeza',id:'work'},trabalho:{tipo:'limpeza',id:'work'}});await flush();
  assert.equal(h.painted(),true);assert.equal(h.hides(),0);assert.equal(h.coordinator.selected.id,'work');
  h.setSourceAvailable(true);h.update();await flush();assert.equal(h.painted(),true);assert.equal(h.mutations(),0);
+});
+
+test('a held screen import completed after suspension cannot reveal or focus the stale workflow',async()=>{
+ const h=await harness('em_andamento',{holdScreen:true}),original=structuredClone(h.record);
+ assert.equal(h.screenImports(),1);assert.equal(h.shows(),0);
+ h.coordinator.suspend();h.setHidden(true);h.releaseScreen();
+ assert.equal(await h.initialVerification,false);await flush();
+ assert.equal(h.hidden(),true);assert.equal(h.shows(),0);assert.equal(h.focusEvents(),0);assert.equal(h.hides(),0);
+ assert.equal(h.coordinator.selected.id,'work');assert.equal(h.reads(),0);assert.equal(h.mutations(),0);assert.deepEqual(h.record,original);
+});
+
+test('a new foreground verification alone owns a screen import shared with a suspended attempt',async()=>{
+ const h=await harness('em_andamento',{holdScreen:true}),original=structuredClone(h.record);
+ h.emit('zanotto:suspend');h.update();await flush();const beforeFocus=h.focusEvents();
+ const foreground=h.coordinator.verify(h.seed);await flush();assert.equal(h.screenImports(),1);
+ h.releaseScreen();assert.equal(await h.initialVerification,false);assert.equal(await foreground,true);await flush();
+ assert.equal(h.hidden(),false);assert.equal(h.shows(),1);assert.equal(h.focusEvents(),beforeFocus+1);assert.equal(h.hides(),0);
+ assert.equal(h.rendered[0].record,h.record);assert.equal(h.rendered[0].fresh,true);assert.equal(h.coordinator.selected.id,'work');
+ assert.equal(h.reads(),0);assert.equal(h.mutations(),0);assert.deepEqual(h.record,original);
 });
