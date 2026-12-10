@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes, createECDH } from 'node:crypto';
-import { pushCandidates, pushEligible, validatePushSubscription, pushAccount } from '../src/services/push.policy.js';
+import { pushCandidates, pushEligible, validatePushSubscription, pushAccount, pushHash } from '../src/services/push.policy.js';
 import { createPushRunner } from '../src/services/push.runner.js';
 
 const now = Date.parse('2026-12-10T13:00:00Z'), empresaId = 'casa';
@@ -53,8 +53,17 @@ test('area/ad hoc direction and employee type are respected, cancellation only r
   assert(pushEligible(candidate, maid('fran'), empresaId)); assert(!pushEligible(candidate, maid('dayane'), empresaId));
   const general = pushCandidates({ demands: [{ id: 'd', status: 'pendente', destino: 'equipe', tipoFuncionarioId: 'jardineiro' }], now })[0];
   assert(!pushEligible(general, maid('fran'), empresaId)); assert(pushEligible(general, maid('garden', { tipoFuncionarioId: 'jardineiro' }), empresaId));
-  const cancel = pushCandidates({ cancellations: [{ id: 'c', tipo: 'limpeza', status: 'pendente' }], now })[0];
+  const cancel = pushCandidates({ cancellations: [{ id: 'c', tipo: 'limpeza', status: 'pendente', servicoNome: 'Arrumação', camareiraNome: 'Francinete', motivo: 'Quarto indisponível' }], now })[0];
+  assert.match(cancel.title, /Francinete/); assert.match(cancel.body, /Quarto indisponível/);
   assert(!pushEligible(cancel, maid('fran'), empresaId)); assert(pushEligible(cancel, maid('dayane', { gestao: { ativa: true, abas: ['quartos'] } }), empresaId));
+});
+
+test('a returned guest request notifies once for its new attempt, not for another unchanged scan', () => {
+  const options = { config: { habilitado: true }, now }, item = request({ agendadoPara: new Date(now) });
+  const key = record => pushCandidates({ ...options, requests: [record] }).find(item => item.kind === 'pedido').key;
+  assert.equal(key(item), pushHash(JSON.stringify(['pedido', item.id, 1])));
+  assert.equal(key(item), key({ ...item, atualizadoEm: new Date(now + 1000) }));
+  assert.notEqual(key(item), key({ ...item, tentativaAtendimento: 1 }));
 });
 test('registration rejects arbitrary URLs, credentials, ports and malformed browser keys', () => {
   const key = createECDH('prime256v1'); key.generateKeys();

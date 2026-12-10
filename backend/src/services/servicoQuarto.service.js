@@ -252,10 +252,11 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
       ? await buscarLimpeza(empresaId, doc.data().limpezaId) : await prepararPedidoQuarto(empresaId, id, user);
     return { pedido: decorate(await pedidos(empresaId).doc(id).get(), user, true, await obterConfig(empresaId)), limpeza };
   }
-  async function iniciar(empresaId, id, user) {
+  async function iniciar(empresaId, id, user, { limpezaEsperadaId } = {}) {
     const doc = await validarAtendimento(empresaId, id, user);
+    if (limpezaEsperadaId !== undefined && doc.data().limpezaId !== limpezaEsperadaId) throw conflict('O vínculo deste pedido foi alterado. Atualize a tela.');
     if (doc.data().status === S.EM_ATENDIMENTO) return { pedido: decorate(doc, user, true, await obterConfig(empresaId)), limpeza: await buscarLimpeza(empresaId, doc.data().limpezaId) };
-    const limpeza = await iniciarPedidoQuarto(empresaId, id, user);
+    const limpeza = await iniciarPedidoQuarto(empresaId, id, user, { limpezaEsperadaId });
     return { pedido: decorate(await pedidos(empresaId).doc(id).get(), user, true, await obterConfig(empresaId)), limpeza };
   }
   async function cancelar(empresaId, id, user) {

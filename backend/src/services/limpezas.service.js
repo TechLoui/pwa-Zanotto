@@ -36,6 +36,7 @@ import { validarSolicitacaoDirecionada } from './solicitacoes.validation.js';
 import { refreshSharedOccupancy, ocupacaoFonteValida } from './ocupacaoArtax.service.js';
 import { limpezaExigeQuartoLivre, exigirLimpezaLivre } from './limpezaOcupacao.js';
 import { prepararAvisoCancelamento } from './cancelamentosDirecionados.service.js';
+import { retornoArrumacao, idRetornoArrumacao, arrumacaoPendente, idAtendimentoPedido } from './retornoArrumacao.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -491,15 +492,17 @@ async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra
 /** Select a guest request for details, without beginning work or opening PMS governance. */
 export async function prepararPedidoQuarto(empresaId, pedidoId, user) {
   if (user.role !== ROLES.CAMAREIRA) throw forbidden('Somente a camareira responsável pode preparar este pedido');
-  const pedidoRef = tenantCollection(empresaId, 'pedidos_quarto').doc(pedidoId), limpezaRef = limpezas(empresaId).doc(`pedido_${pedidoId}`);
+  const pedidoRef = tenantCollection(empresaId, 'pedidos_quarto').doc(pedidoId);
   const before = await pedidoRef.get();
   if (before.exists && before.data().status !== 'em_atendimento') await atualizarOcupacaoDaLimpeza(empresaId, before.data().quartoId, before.data());
-  await db.runTransaction(async tx => {
-    const [pedidoDoc, existente] = await Promise.all([tx.get(pedidoRef), tx.get(limpezaRef)]);
+  const limpezaId = await db.runTransaction(async tx => {
+    const pedidoDoc = await tx.get(pedidoRef);
     if (!pedidoDoc.exists) throw notFound('Pedido não encontrado');
+    const limpezaRef = limpezas(empresaId).doc(idAtendimentoPedido(pedidoId, pedidoDoc.data()));
+    const existente = await tx.get(limpezaRef);
     const pedido = pedidoDoc.data();
     if (pedido.camareiraId !== user.uid) throw forbidden('Este pedido está atribuído a outra camareira');
-    if (pedido.status === 'em_atendimento' && existente.exists && pedido.limpezaId === limpezaRef.id) return;
+    if (pedido.status === 'em_atendimento' && existente.exists && pedido.limpezaId === limpezaRef.id) return limpezaRef.id;
     await exigirPermissaoOperacional(empresaId, user.uid, 'servicoQuarto', { tx });
     validarAgendaPedido(pedido, user);
     const quartoRef = quartos(empresaId).doc(pedido.quartoId);
@@ -528,24 +531,28 @@ export async function prepararPedidoQuarto(empresaId, pedidoId, user) {
       tx.update(pedidoRef, { limpezaId: limpezaRef.id });
     }
     gravarFoco();
+    return limpezaRef.id;
   });
-  return buscar(empresaId, limpezaRef.id);
+  return buscar(empresaId, limpezaId);
 }
 
 /** At the scheduled time only: the first guest claimant remains responsible. */
-export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
+export async function iniciarPedidoQuarto(empresaId, pedidoId, user, { limpezaEsperadaId } = {}) {
   if (user.role !== ROLES.CAMAREIRA) throw forbidden('Somente a camareira responsável pode iniciar este pedido');
   const pedidoRef = tenantCollection(empresaId, 'pedidos_quarto').doc(pedidoId);
-  const limpezaRef = limpezas(empresaId).doc(`pedido_${pedidoId}`);
   const before = await pedidoRef.get();
   if (before.exists && before.data().status !== 'em_atendimento') await atualizarOcupacaoDaLimpeza(empresaId, before.data().quartoId, before.data());
   const result = await db.runTransaction(async tx => {
     const pedidoDoc = await tx.get(pedidoRef);
     if (!pedidoDoc.exists) throw notFound('Pedido não encontrado');
     const pedido = pedidoDoc.data();
+    const limpezaRef = limpezas(empresaId).doc(idAtendimentoPedido(pedidoId, pedido));
+    if (limpezaEsperadaId !== undefined && (limpezaEsperadaId !== limpezaRef.id || pedido.limpezaId !== limpezaEsperadaId)) {
+      throw new HttpError(409, 'O vínculo deste pedido foi alterado. Atualize a tela.');
+    }
     if (pedido.camareiraId !== user.uid) throw forbidden('Este pedido está atribuído a outra camareira');
     const existente = await tx.get(limpezaRef);
-    if (pedido.status === 'em_atendimento' && existente.exists && pedido.limpezaId === limpezaRef.id) return { criada: false, quartoId: pedido.quartoId };
+    if (pedido.status === 'em_atendimento' && existente.exists && pedido.limpezaId === limpezaRef.id) return { criada: false, quartoId: pedido.quartoId, id: limpezaRef.id };
     await exigirPermissaoOperacional(empresaId, user.uid, 'servicoQuarto', { tx });
     validarAgendaPedido(pedido, user);
     const quartoRef = quartos(empresaId).doc(pedido.quartoId);
@@ -584,10 +591,10 @@ export async function iniciarPedidoQuarto(empresaId, pedidoId, user) {
       filaAgendadoPara: null, filaCamareiraId: null,
       proximoLembreteEm: null, proximaExpiracaoEm: null, lembreteStatus: pedido.lembreteStatus === 'enviado' ? 'enviado' : 'cancelado' });
     execucao.gravar();
-    return { criada: true, quartoId: pedido.quartoId, governanca };
+    return { criada: true, quartoId: pedido.quartoId, governanca, id: limpezaRef.id };
   });
-  if (result.criada && result.governanca) await sincronizarLimpezaArtax(empresaId, limpezaRef.id, result.quartoId);
-  return buscar(empresaId, limpezaRef.id);
+  if (result.criada && result.governanca) await sincronizarLimpezaArtax(empresaId, result.id, result.quartoId);
+  return buscar(empresaId, result.id);
 }
 
 export async function iniciar(empresaId, id, user) {
@@ -664,6 +671,11 @@ async function cancelarPelaResponsavel(empresaId, id, user, motivo) {
     const quarto = quartoDoc.exists ? { id: quartoDoc.id, ...quartoDoc.data() } : null;
     const pedidoRef = atual.pedidoQuartoId ? tenantCollection(empresaId, 'pedidos_quarto').doc(atual.pedidoQuartoId) : null;
     const pedidoDoc = pedidoRef ? await tx.get(pedidoRef) : null;
+    const retorno = quarto?.ativo !== false && quarto?.limpezaAtivaId === id
+      ? retornoArrumacao(atual, user, pedidoDoc?.data()) : null;
+    const retornoRef = retorno === 'fila' ? limpezas(empresaId).doc(idRetornoArrumacao(id)) : null;
+    const retornoDoc = retornoRef ? await tx.get(retornoRef) : null;
+    if (retornoDoc?.exists) throw new HttpError(409, 'Esta arrumação já voltou à fila. Atualize a tela.');
     const gravarAviso = await prepararAvisoCancelamento(tx, empresaId, 'limpeza', id, atual, user, patch.motivoCancelamento);
     const gravarFim = await prepararFimExecucao(tx, empresaId, atual.camareiraId, { tipo: 'limpeza', id }, atual.execucaoRevisao);
     const pertenceAoQuarto = quarto?.limpezaAtivaId === id;
@@ -671,18 +683,28 @@ async function cancelarPelaResponsavel(empresaId, id, user, motivo) {
     const governanca = servicoAlteraGovernanca(atual);
     const precisaSincronizar = Boolean(governanca && pertenceAoQuarto && quarto.artaxId && !soPreparada);
     tx.update(ref, { ...patch, status: STATUS.CANCELADA, atualizadoEm: FieldValue.serverTimestamp(),
+      ...(retorno ? { solicitacaoRetornada: true, retornoPendenteId: retornoRef?.id || atual.pedidoQuartoId } : {}),
       artaxPendente: precisaSincronizar, artaxVersao: FieldValue.increment(1) });
+    if (retornoRef) tx.create(retornoRef, { ...arrumacaoPendente(atual, quarto, FieldValue.serverTimestamp()), ...capturarEstadoAnteriorServico(quarto) });
     if (pertenceAoQuarto) {
       const preservado = soPreparada ? { ...atual, ...capturarEstadoAnteriorServico(quarto, atual) } : atual;
       const estadoFinal = !governanca || soPreparada ? estadoQuartoPreservado(quarto, preservado) : STATUS_APP.SUJO;
       tx.update(quartoRef, { statusLimpeza: estadoFinal,
-        limpezaAtivaId: null, limpezaRevisao: FieldValue.increment(1),
+        limpezaAtivaId: retornoRef?.id || null, limpezaRevisao: FieldValue.increment(1),
         esperaLimpeza: estadoFinal === STATUS_APP.LIMPO ? null : preservarEspera(quarto, atual),
         ...(quarto.statusArtaxDuranteServico?.limpezaId === id ? { statusArtaxDuranteServico: null } : {}),
         artaxPendenteLimpezaId: precisaSincronizar ? id : quarto.artaxPendenteLimpezaId === id ? null : quarto.artaxPendenteLimpezaId || null });
     }
     if (pedidoDoc?.exists && pedidoDoc.data().limpezaId === id && pedidoDoc.data().camareiraId === atual.camareiraId) {
-      tx.update(pedidoRef, { status: 'cancelado', canceladoEm: patch.canceladoEm, canceladoPor: user.uid,
+      if (retorno === 'pedido') {
+        const pedido = pedidoDoc.data();
+        tx.update(pedidoRef, { status: 'aguardando_aceite', camareiraId: null, camareiraNome: null, limpezaId: null,
+          aceitoEm: null, iniciadoEm: null, canceladoEm: null, canceladoPor: null,
+          tentativaAtendimento: (Number.isSafeInteger(pedido.tentativaAtendimento) ? pedido.tentativaAtendimento : 0) + 1,
+          ultimoAtendimentoCanceladoId: id, atualizadoEm: FieldValue.serverTimestamp(),
+          proximoLembreteEm: null, proximaExpiracaoEm: pedido.expiraEm, filaAgendadoPara: pedido.agendadoPara, filaCamareiraId: null,
+          lembreteStatus: 'pendente', lembreteTentativas: 0, lembreteLeaseAte: null, lembreteLeaseId: null, lembreteAppEm: null });
+      } else tx.update(pedidoRef, { status: 'cancelado', canceladoEm: patch.canceladoEm, canceladoPor: user.uid,
         proximoLembreteEm: null, proximaExpiracaoEm: null, filaAgendadoPara: null, filaCamareiraId: null,
         lembreteStatus: pedidoDoc.data().lembreteStatus === 'enviado' ? 'enviado' : 'cancelado' });
     }

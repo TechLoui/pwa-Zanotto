@@ -74,8 +74,8 @@ router.post('/', solicitacaoGerencial, asyncHandler(async (req, res) => {
 router.post('/:id/iniciar', asyncHandler(async (req, res) => {
   const limpeza = await svc.buscar(req.empresaId, req.params.id);
   if (limpeza.pedidoQuartoId) {
-    if (limpeza.id !== `pedido_${limpeza.pedidoQuartoId}`) throw badRequest('O vínculo deste pedido foi alterado. Atualize a tela.');
-    const result = await servicoQuarto.iniciar(req.empresaId, limpeza.pedidoQuartoId, req.user);
+    if (!['pendente', 'em_andamento'].includes(limpeza.status)) throw badRequest('Este atendimento já foi encerrado. Atualize a tela.');
+    const result = await servicoQuarto.iniciar(req.empresaId, limpeza.pedidoQuartoId, req.user, { limpezaEsperadaId: limpeza.id });
     return res.json(result.limpeza);
   }
   res.json(await svc.iniciar(req.empresaId, req.params.id, req.user));

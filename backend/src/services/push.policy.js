@@ -43,15 +43,19 @@ export function pushCandidates({ rooms = [], demands = [], requests = [], cancel
       add('pedido-admin', record.id, 1, { management: 'servico_quarto' }, 'Novo pedido do hóspede', body);
       if (epoch(record.agendadoPara) - (config.aceiteAntecedenciaMin ?? 15) * 60000 <= now
         && (!full(record) || cleanable(byRoom.get(record.quartoId), now))) {
-        add('pedido', record.id, 1, { permission: 'servicoQuarto', uid: record.camareiraId || null }, 'Serviço de quarto disponível', body);
+        add('pedido', record.id, record.tentativaAtendimento ? ['retorno', record.tentativaAtendimento] : 1,
+          { permission: 'servicoQuarto', uid: record.camareiraId || null }, 'Serviço de quarto disponível', body);
       }
     } else if (record.camareiraId && !record.limpezaId && epoch(record.agendadoPara) > now
       && epoch(record.agendadoPara) - (config.lembreteAntecedenciaMin ?? 15) * 60000 <= now) {
-      add('lembrete', record.id, record.camareiraId, { uid: record.camareiraId, permission: 'servicoQuarto' }, 'Seu serviço de quarto está próximo', body);
+      add('lembrete', record.id, record.tentativaAtendimento ? [record.camareiraId, record.tentativaAtendimento] : record.camareiraId,
+        { uid: record.camareiraId, permission: 'servicoQuarto' }, 'Seu serviço de quarto está próximo', body);
     }
   }
   for (const record of cancellations) if (record.status === 'pendente') add('cancelamento', record.id, 1,
-    { management: record.tipo === 'limpeza' ? 'quartos' : 'demandas' }, 'Serviço direcionado cancelado', 'Confira a justificativa e escolha se deseja redirecionar.');
+    { management: record.tipo === 'limpeza' ? 'quartos' : 'demandas' },
+    `${String(record.servicoNome || 'Serviço').slice(0, 40)} cancelada por ${String(record.camareiraNome || 'funcionário').slice(0, 40)}`,
+    `Motivo: ${String(record.motivo || 'Confira no aplicativo').slice(0, 160)}. Aguardando redirecionamento.`);
   return result;
 }
 

@@ -10,6 +10,12 @@ const room=(id,status='sujo',extra={})=>({id,numero:id,statusLimpeza:status,serv
 const job=(id,extra={})=>({id,quartoId:'r',camareiraId:usuarioId,status:'pendente',servicoId:'limpeza',...extra});
 const occupancy=estado=>({aplicavel:true,estado,atualizadoEm:'2026-12-01T12:00:00Z'});
 
+test('a canceled tidying returns as pending even when its room stays clean',()=>{
+ const returned=job('returned',{quartoId:'r',camareiraId:null,servicoId:'arrumacao',servicoNome:'Arrumação'});
+ const entries=employeeTaskEntries({usuarioId,policy,rooms:[room('r','limpo',{limpezaAtivaId:'returned',limpezaAtiva:returned})],jobs:[job('old',{status:'cancelada',servicoId:'arrumacao'})]});
+ assert.equal(entries.length,1);assert.equal(entries[0].record.id,'returned');assert.equal(entries[0].record.status,'pendente');assert.equal(entries[0].record.camareiraId,null);assert.equal(entries[0].title,'Arrumação');assert.equal(entries[0].blocked,'');
+});
+
 test('another employee remains visible but cannot take priority through checkout, tidying or guest origin',()=>{
  const entries=employeeTaskEntries({usuarioId,policy,rooms:[
   room('other-checkin','sujo',{proximoCheckin:{data:'2026-12-01',reservaId:'fixture'},limpezaAtiva:job('other',{camareiraId:'dayane'})}),
