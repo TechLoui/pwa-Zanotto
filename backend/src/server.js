@@ -6,6 +6,7 @@ import { restaurarSessoes, shutdownSessoes } from './services/whatsapp.service.j
 import { iniciarRecorrencias,pararRecorrencias } from './jobs/recorrencias.job.js';
 import {iniciarSincronizacaoOperacional,pararSincronizacaoOperacional} from './jobs/operationSync.job.js';
 import {shutdownOperationEvents} from './services/operationEvents.service.js';
+import { iniciarPush, pararPush } from './jobs/push.job.js';
 
 const app = createApp();
 iniciarSincronizacaoOperacional();
@@ -14,6 +15,7 @@ const server = app.listen(env.port, '0.0.0.0', () => {
   iniciarJobs();
   iniciarLembretesServicoQuarto();
   iniciarRecorrencias();
+  iniciarPush();
   if (!process.env.FIRESTORE_EMULATOR_HOST && process.env.WHATSAPP_AUTO_RESTORE !== 'false') {
     restaurarSessoes().catch(() => console.warn('Não foi possível restaurar as conexões WhatsApp. Reconecte pelo painel.'));
   }
@@ -25,6 +27,7 @@ async function encerrar() {
   encerrando = true;
   pararLembretesServicoQuarto();
   pararRecorrencias();
+  pararPush();
   pararSincronizacaoOperacional();
   shutdownOperationEvents();
   const deadline = setTimeout(() => process.exit(1), 15_000);

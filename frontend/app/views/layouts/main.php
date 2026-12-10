@@ -25,6 +25,7 @@ $clientConfig = [
     'cancellationNoticesModuleUrl' => asset('js/cancellation-notices.js'),
     'roomServiceSoundModuleUrl' => asset('js/room-service-sound.js'),
     'roomServiceSoundUrl' => asset('audio/room-service-bell.mp3'),
+    'pushNotificationsModuleUrl' => asset('js/push-notifications.js'),
     'pwaIntroVideoUrl' => asset('video/zanotto-hub-intro-mobile.mp4'),
     'roomWaitModuleUrl' => asset('js/room-wait.js'),
     'roomServicePriorityModuleUrl' => asset('js/room-service-priority.js'),
@@ -141,6 +142,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/active-work.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/work-screen.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/room-service-sound.css') ?>"><?php endif; ?>
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/push-notifications.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/room-wait.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/room-service-priority.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/layout.css') ?>">
@@ -170,6 +172,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
         <?php foreach ($secondary as $item) $navLink($item); ?>
     </nav>
     <button type="button" class="pwa-install-button pwa-install-sidebar" data-pwa-install aria-label="Instalar aplicativo" title="Instalar aplicativo"><img src="/assets/img/pwa/zanotto-hub-192.png" alt="" width="28" height="28"><span>Instalar aplicativo</span></button>
+    <button type="button" class="push-settings-sidebar" data-push-settings hidden><?= icon('notifications') ?><span>Notificações</span></button>
     <div class="sidebar-account">
         <span class="account-initial" data-bind="inicial" data-sidebar-account role="img" tabindex="-1" aria-label="Sua conta">C</span>
         <span class="account-copy"><strong data-bind="usuario">Sua conta</strong><small data-bind="perfil">Sua equipe</small></span>
@@ -180,6 +183,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
 <div class="app-workspace">
     <header class="app-header brand-header">
         <button type="button" class="mobile-brand brand-lockup" data-brand-lockup data-property-trigger aria-label="Início" disabled><img src="/assets/img/logo-horizontal.webp" data-brand-logo alt="Casa Zanotto" width="148" height="49"></button>
+        <button type="button" class="push-settings-header" data-push-settings hidden aria-label="Ativar notificações"><?= icon('notifications') ?></button>
         <button type="button" class="pwa-install-button pwa-install-header" data-pwa-install aria-label="Instalar aplicativo"><img src="/assets/img/pwa/zanotto-hub-192.png" alt="" width="28" height="28"><span>Instalar</span></button>
     </header>
     <div class="page-loading" role="status" aria-live="polite"><p>Carregando…</p><div class="page-loading-stats" aria-hidden="true"><span></span><span></span><span></span></div><div class="page-loading-panel" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>

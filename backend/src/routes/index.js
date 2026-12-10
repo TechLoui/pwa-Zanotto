@@ -20,10 +20,12 @@ import tiposFuncionario from './tiposFuncionario.routes.js';
 import recorrencias from './recorrencias.routes.js';
 import operation from './operation.routes.js';
 import cancelamentosDirecionados from './cancelamentosDirecionados.routes.js';
+import push from './push.routes.js';
 
 const router = Router();
 
 router.use('/health', health);
+router.use('/notificacoes', push);
 router.use('/operacao/cancelamentos', cancelamentosDirecionados);
 router.use('/operacao', operation);
 router.use('/auth', authRoutes);

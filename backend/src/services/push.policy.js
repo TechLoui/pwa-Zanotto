@@ -1,0 +1,80 @@
+import { createHash } from 'node:crypto';
+
+export const pushHash = value => createHash('sha256').update(String(value)).digest('hex');
+export const pushAccount = uid => pushHash('zanotto-push:' + uid);
+const epoch = value => value?.toMillis?.() ?? (value instanceof Date ? value.getTime() : Date.parse(value || ''));
+const day = value => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
+const cleanable = (room, now) => room?.ocupacao?.aplicavel === false || room?.ocupacao?.estado === 'livre' && epoch(room.ocupacao.validaAte) >= now;
+const full = record => !record?.servicoId || record.servicoId === 'limpeza';
+
+/** Only semantic operational changes become candidates. Synchronization timestamps do not. */
+export function pushCandidates({ rooms = [], demands = [], requests = [], cancellations = [], config = {}, now = Date.now() } = {}) {
+  const result = [], byRoom = new Map(rooms.map(room => [room.id, room]));
+  const add = (kind, id, version, audience, title, body, extra = {}) => result.push({
+    key: pushHash(JSON.stringify([kind, id, version])), kind, id, audience, title, body, ...extra,
+  });
+  for (const room of rooms) {
+    if (room.ativo === false) continue;
+    const work = room.limpezaAtiva, pending = work?.status === 'pendente';
+    const available = pending ? !full(work) || cleanable(room, now) : !work && !room.limpezaAtivaId && room.statusLimpeza === 'sujo' && cleanable(room, now);
+    if (!available) continue;
+    const audience = { permission: 'quartos', uid: work?.camareiraId || null };
+    const service = work?.servicoNome || 'Limpeza', place = String(room.numero || room.nome || 'Quarto').slice(0, 80);
+    add('quarto', room.id, [work?.id || null, work?.camareiraId || null, epoch(work?.atribuidaEm) || null,
+      work?.servicoId || 'limpeza', room.esperaLimpeza?.desde || null, room.limpezaRevisao || 0], audience,
+    work?.camareiraId ? 'Serviço direcionado para você' : 'Serviço liberado para a equipe', `${service} · Quarto ${place}`);
+    // Arrival data has day precision. Never invent an arrival hour or notify clean rooms.
+    if (room.proximoCheckin?.data) add('checkin', room.id,
+      [room.proximoCheckin.data, room.proximoCheckin.data === day(now), work?.camareiraId || null], audience,
+      room.proximoCheckin.data === day(now) ? 'Prioridade: check-in hoje' : 'Próximo check-in do quarto',
+      `Quarto ${place} · Entrada ${room.proximoCheckin.data.split('-').reverse().join('/')} · ${service}`);
+  }
+  for (const record of demands) {
+    if (record.status !== 'pendente' || !record.camareiraId && record.destino !== 'equipe') continue;
+    add('demanda', record.id, [record.camareiraId || null, record.atribuicaoVersao || 1, record.tipoFuncionarioId || null],
+      { uid: record.camareiraId || null, type: record.tipoFuncionarioId || null },
+      record.camareiraId ? 'Demanda direcionada para você' : 'Nova demanda para a equipe',
+      `${String(record.titulo || 'Demanda').slice(0, 100)} · ${String(record.areaNome || record.local || 'Confira no app').slice(0, 80)}`);
+  }
+  for (const record of requests) {
+    if (!['aguardando_aceite', 'aceito'].includes(record.status) || epoch(record.expiraEm) <= now || config.habilitado !== true) continue;
+    const body = `${String(record.servicoNome || 'Serviço').slice(0, 100)} · Quarto ${String(record.quartoNumero || '').slice(0, 80)}`;
+    if (record.status === 'aguardando_aceite') {
+      add('pedido-admin', record.id, 1, { management: 'servico_quarto' }, 'Novo pedido do hóspede', body);
+      if (epoch(record.agendadoPara) - (config.aceiteAntecedenciaMin ?? 15) * 60000 <= now
+        && (!full(record) || cleanable(byRoom.get(record.quartoId), now))) {
+        add('pedido', record.id, 1, { permission: 'servicoQuarto', uid: record.camareiraId || null }, 'Serviço de quarto disponível', body);
+      }
+    } else if (record.camareiraId && !record.limpezaId && epoch(record.agendadoPara) > now
+      && epoch(record.agendadoPara) - (config.lembreteAntecedenciaMin ?? 15) * 60000 <= now) {
+      add('lembrete', record.id, record.camareiraId, { uid: record.camareiraId, permission: 'servicoQuarto' }, 'Seu serviço de quarto está próximo', body);
+    }
+  }
+  for (const record of cancellations) if (record.status === 'pendente') add('cancelamento', record.id, 1,
+    { management: record.tipo === 'limpeza' ? 'quartos' : 'demandas' }, 'Serviço direcionado cancelado', 'Confira a justificativa e escolha se deseja redirecionar.');
+  return result;
+}
+
+export function pushEligible(candidate, user, empresaId) {
+  if (!user || user.ativo !== true || user.role !== 'super_admin' && user.empresaId !== empresaId) return false;
+  const rule = candidate.audience;
+  if (rule.management) return ['super_admin', 'gestor'].includes(user.role)
+    || user.role === 'camareira' && user.gestao?.ativa === true && user.gestao.abas?.includes(rule.management);
+  if (user.role !== 'camareira' || user.tipoAtivo === false) return false;
+  if (rule.uid && rule.uid !== user.uid) return false;
+  if (rule.type && !rule.uid && rule.type !== user.tipoFuncionarioId) return false;
+  return !rule.permission || user.permissoesOperacionais?.[rule.permission] === true;
+}
+
+/** Limit registration to known browser push gateways; never fetch an arbitrary user URL. */
+export function validatePushSubscription(input) {
+  let url;
+  try { url = new URL(input?.endpoint); } catch { throw new TypeError('Inscrição de notificações inválida'); }
+  const allowed = ['fcm.googleapis.com', 'updates.push.services.mozilla.com', 'push.services.mozilla.com', 'web.push.apple.com', 'notify.windows.com'];
+  if (url.protocol !== 'https:' || url.port || url.username || url.password || url.hash || input.endpoint.length > 2048
+    || !allowed.some(host => url.hostname === host || url.hostname.endsWith('.' + host))) throw new TypeError('Serviço de notificações inválido');
+  const { p256dh, auth } = input.keys || {};
+  if (typeof p256dh !== 'string' || !/^[A-Za-z0-9_-]{87}$/.test(p256dh) || Buffer.from(p256dh, 'base64url')[0] !== 4
+    || typeof auth !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(auth)) throw new TypeError('Chaves do aparelho inválidas');
+  return { endpoint: url.href, expirationTime: null, keys: { p256dh, auth } };
+}

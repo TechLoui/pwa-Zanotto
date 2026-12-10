@@ -44,7 +44,7 @@ async function fixture({local = storage(), session = storage(), rejectCredential
   const key = '__loginFixture' + randomUUID().replaceAll('-', '');
   globalThis[key] = {
     appSdk: {initializeApp: config => config}, sdk,
-    window: {APP_CONFIG: {firebase: {apiKey: 'fixture', projectId: 'demo-fixture'}, sdkVersion: 'fixture', apiUrl: '/fixture-api'}, dispatchEvent: event => { events.push(event); }},
+    window: {APP_CONFIG: {firebase: {apiKey: 'fixture', projectId: 'demo-fixture'}, sdkVersion: 'fixture', apiUrl: '/fixture-api', requestSignalModuleUrl: new URL('../../frontend/public/assets/js/request-signal.js', import.meta.url).href}, dispatchEvent: event => { events.push(event); }},
     fetch: async () => {
       calls.push(['profile']);
       return {ok: status === 200, status, json: async () => status === 200 ? {usuario: {uid: 'fixture-user', role: 'camareira'}} : {error: 'Perfil temporariamente indisponível'}};

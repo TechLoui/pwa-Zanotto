@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import routes from './routes/index.js';
 import webhooks from './routes/webhooks.routes.js';
 import { errorHandler, notFoundHandler } from './middlewares/errorHandler.js';
+import { wakePushCompany } from './jobs/push.job.js';
 
 export function createApp() {
   const app = express();
@@ -24,6 +25,12 @@ export function createApp() {
   // Webhooks precisam do corpo bruto (validação HMAC) — antes do express.json
   app.use('/api/webhooks', express.raw({ type: '*/*', limit: '256kb' }), webhooks);
   app.use(express.json({ limit: '1mb' }));
+  app.use('/api', (req, res, next) => {
+    if (['POST', 'PATCH', 'DELETE'].includes(req.method) && /^\/(?:limpezas|demandas|servico-quarto|quartos|operacao\/cancelamentos)(?:\/|$)/.test(req.path)) {
+      res.once('finish', () => { if (res.statusCode < 300 && req.empresaId) wakePushCompany(req.empresaId); });
+    }
+    next();
+  });
 
   app.get('/', (_req, res) => res.json({ app: 'camareira-api', status: 'ok' }));
   app.use('/api', routes);

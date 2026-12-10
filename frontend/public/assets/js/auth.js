@@ -176,6 +176,12 @@ export async function confirmStayConnected(keep) {
 }
 
 export async function logout() {
+  // Detach this device before signing out. Push cleanup must never trap a logout.
+  if (typeof window.__zanottoPushLogout === 'function') {
+    let deadline;
+    try { await Promise.race([window.__zanottoPushLogout(), new Promise(resolve => { deadline = setTimeout(resolve, 2500); })]); }
+    catch {} finally { clearTimeout(deadline); }
+  }
   try { localStorage.removeItem('empresaAtiva'); } catch { /* An unavailable UI preference must not prevent explicit sign-out. */ }
   if (auth) await sdk.signOut(auth);
   clearPendingChoice();

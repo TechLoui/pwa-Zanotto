@@ -7,6 +7,56 @@ const versionPattern = /^[a-f0-9]{64}$/;
 let preparing = null;
 const probes = new Map();
 
+// No credentials or operational records are stored here: only the current
+// device/account binding, so a shared phone cannot display another login's alerts.
+const PUSH_CACHE = 'zanotto-push-state-v1', PUSH_BINDING = '/__zanotto_push_binding';
+const pushPaths = new Set(['/demandas', '/servico-de-quarto']);
+async function readPushBinding() {
+  try { return await (await (await caches.open(PUSH_CACHE)).match(PUSH_BINDING))?.json() || null; } catch { return null; }
+}
+self.addEventListener('message', event => {
+  if (!['ZANOTTO_PUSH_CAPABILITIES', 'ZANOTTO_PUSH_BINDING'].includes(event.data?.type)) return;
+  try { if (new URL(event.source.url).origin !== self.location.origin) return; } catch { return; }
+  event.waitUntil((async () => {
+    try {
+      if (event.data.type === 'ZANOTTO_PUSH_BINDING') {
+        const { account, empresaId, enabled } = event.data;
+        if (enabled !== false && (!/^[a-f0-9]{64}$/.test(account || '') || !/^[A-Za-z0-9_-]{1,128}$/.test(empresaId || ''))) throw Error('Invalid binding');
+        const cache = await caches.open(PUSH_CACHE);
+        if (enabled === false) {
+          await cache.delete(PUSH_BINDING);
+          for (const notification of await self.registration.getNotifications()) notification.close();
+        } else await cache.put(PUSH_BINDING, new Response(JSON.stringify({ account, empresaId, enabled: true }), { headers: { 'Content-Type': 'application/json' } }));
+      }
+      event.ports?.[0]?.postMessage({ ok: true, account: (await readPushBinding())?.account || null });
+    } catch { event.ports?.[0]?.postMessage({ ok: false }); }
+  })());
+});
+self.addEventListener('push', event => {
+  event.waitUntil((async () => {
+    let data; try { data = event.data?.json(); } catch { return; }
+    const binding = await readPushBinding();
+    if (!binding?.enabled || data?.account !== binding.account || data.empresaId !== binding.empresaId || !pushPaths.has(data.path)) return;
+    await self.registration.showNotification(String(data.title || 'Zanotto Hub').slice(0, 100), {
+      body: String(data.body || 'Confira as novidades no aplicativo.').slice(0, 240),
+      icon: '/assets/img/pwa/zanotto-hub-192.png', badge: '/assets/img/pwa/zanotto-hub-192.png',
+      tag: /^zanotto-[a-f0-9]{24}$/.test(data.tag || '') ? data.tag : 'zanotto-operacao',
+      data: { path: data.path, account: binding.account, empresaId: binding.empresaId },
+    });
+  })());
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const data = event.notification.data, binding = await readPushBinding();
+    if (!binding?.enabled || data?.account !== binding.account || data.empresaId !== binding.empresaId || !pushPaths.has(data.path)) return;
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const client = windows.find(client => { try { return new URL(client.url).origin === self.location.origin; } catch { return false; } });
+    if (client) { await client.focus(); client.postMessage({ type: 'ZANOTTO_PUSH_OPEN', ...data }); }
+    else await self.clients.openWindow(new URL(data.path, self.location.origin).href);
+  })());
+});
+
 async function releaseVersion() {
   if (versionPattern.test(RELEASE)) return RELEASE;
   try {

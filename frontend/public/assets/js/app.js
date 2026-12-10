@@ -34,6 +34,13 @@ let navigationStarted = false;
 let navigationVerification = null;
 let roomServiceFeed = null, roomServiceSound = null, roomServiceAlertsPromise = null, alertsVerified = false, soundButton = null;
 let operationLive = null, operationLivePromise = null, operationVerified = false;
+let pushNotificationsPromise = null;
+function initializePushNotifications() {
+  if (page.public || !state.usuario?.uid || !state.empresa?.id || pushNotificationsPromise || !window.APP_CONFIG.pushNotificationsModuleUrl) return;
+  pushNotificationsPromise = import(window.APP_CONFIG.pushNotificationsModuleUrl).then(module => module.createPushNotifications({
+    usuario: state.usuario, empresa: state.empresa, api, toast, version: window.APP_CONFIG.frontendVersion,
+  })).catch(() => { pushNotificationsPromise = null; });
+}
 function initializeOperationLive() {
   const usuarioId = state.usuario?.uid, empresaId = state.empresa?.id || state.usuario?.empresaId;
   if (page.public || !usuarioId || !empresaId || operationLivePromise || !window.APP_CONFIG.operationLiveModuleUrl) return;
@@ -137,6 +144,7 @@ function sessionVerified(initial = false) {
   if (recovery) recovery.hidden = true;
   blockedSurfaces.forEach((inert, element) => { if (element.isConnected) element.inert = inert; }); blockedSurfaces.clear();
   needsResume = document.hidden; lastVerified = performance.now();
+  initializePushNotifications();
   if (!document.hidden) window.dispatchEvent(new CustomEvent('zanotto:resume', { detail: { initial } }));
 }
 

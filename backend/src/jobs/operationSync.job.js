@@ -5,6 +5,13 @@ import {refreshSharedArtaxStatusInBackground} from '../services/espelhoStatusArt
 import {atualizarProximosCheckins} from '../services/atualizacaoCheckins.service.js';
 import {precisaAtualizarCheckins} from '../services/proximosCheckins.js';
 import {refreshSharedOccupancyInBackground} from '../services/ocupacaoArtax.service.js';
+import {wakePushCompany} from './push.job.js';
+
+const refreshWithPush = refresh => async empresaId => {
+  const result = await refresh(empresaId);
+  wakePushCompany(empresaId);
+  return result;
+};
 
 async function refreshArrivals(empresaId){
   const snapshot=(await tenantCollection(empresaId,'config').doc('proximos_checkins').get()).data();
@@ -13,7 +20,7 @@ async function refreshArrivals(empresaId){
   await atualizarProximosCheckins(empresaId,rooms.docs.map(doc=>({id:doc.id,...doc.data()})),snapshot);
 }
 
-const worker=createOperationSync({refreshStatus:refreshSharedArtaxStatusInBackground,refreshArrivals,refreshOccupancy:refreshSharedOccupancyInBackground,
+const worker=createOperationSync({refreshStatus:refreshWithPush(refreshSharedArtaxStatusInBackground),refreshArrivals:refreshWithPush(refreshArrivals),refreshOccupancy:refreshWithPush(refreshSharedOccupancyInBackground),
   onError:()=>console.warn('[operation-sync] A atualização será tentada novamente no próximo intervalo.')});
 const integrations=new Map();
 let companies=null;
