@@ -29,7 +29,6 @@ export async function prepararCancelamentoDireto(tx, empresaId, colecao, id, use
       const actor = await exigirAbaGestao(empresaId, user, colecao === 'demandas' ? 'demandas' : ['servicos', 'quartos', 'demandas', 'servico_quarto', 'solicitacoes'], { tx });
       if (colecao === 'limpezas' && solicitanteLimitado(actor)) {
         if (atual.origem === 'hospede' || atual.pedidoQuartoId || atual.solicitacaoHospedeId || !SERVICOS_SOLICITAVEIS.includes(atual.servicoId || 'limpeza')) throw forbidden('Este acesso gerencia somente Limpeza e Arrumação da equipe');
-        justificativa = normalizarMotivoCancelamento(motivo);
       }
       if (colecao === 'demandas' && atual.funcaoOperacional !== 'camareira') {
         let tipoId = atual.tipoFuncionarioId;

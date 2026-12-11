@@ -98,7 +98,7 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     assert.equal(active.body.limpeza.camareiraId, maid.uid);
     assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/atribuir`, { camareiraId: requester.uid })).status, 403);
     for (const action of ['iniciar', 'concluir']) assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/${action}`, {})).status, 403, action);
-    assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/cancelar`, { motivo: 'ops' })).status, 400);
+    assert.equal((await api(ordinary, 'POST', `/limpezas/${active.body.limpeza.id}/cancelar`, {})).status, 403);
     await room('102');
     const tidy = await request({ quartoId: '102', servicoId: 'arrumacao' }); assert.equal(tidy.status, 201); assert.equal(tidy.body.limpeza.servicoId, 'arrumacao');
     await room('103');
@@ -140,7 +140,7 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     assert.equal((await roomRef.get()).data().statusLimpeza, 'em_limpeza');
     assert.equal((await tenant.collection('quartos').doc('occupied-tidy').get()).data().statusLimpeza, 'sujo');
   });
-  await t.test('governanta corrige e redireciona antes do início; cancela com motivo sem executar serviço alheio', async () => {
+  await t.test('governanta corrige e redireciona antes do início; cancela pela gestão sem justificativa', async () => {
     await room('redirect');
     const created = await request({ quartoId: 'redirect', observacao: 'Manter a orientação' }); assert.equal(created.status, 201);
     const id = created.body.limpeza.id;
@@ -151,9 +151,9 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     assert.equal(changed.body.servicoId, 'arrumacao'); assert.equal(changed.body.observacao, 'Manter a orientação'); assert.equal(changed.body.iniciadoEm, null);
     assert.equal((await api(ordinary, 'POST', `/limpezas/${id}/iniciar`, {})).status, 200);
     assert.equal((await api(requester, 'POST', `/limpezas/${id}/atribuir`, { camareiraId: maid.uid })).status, 400);
-    const cancelled = await api(requester, 'POST', `/limpezas/${id}/cancelar`, { motivo: 'Hóspede pediu para cancelar' });
+    const cancelled = await api(requester, 'POST', `/limpezas/${id}/cancelar`, {});
     assert.equal(cancelled.status, 200, JSON.stringify(cancelled)); assert.equal(cancelled.body.status, 'cancelada');
-    assert.equal(cancelled.body.canceladoPor, requester.uid); assert.equal(cancelled.body.motivoCancelamento, 'Hóspede pediu para cancelar');
+    assert.equal(cancelled.body.canceladoPor, requester.uid); assert.equal(cancelled.body.motivoCancelamento, undefined);
     assert.equal((await tenant.collection('quartos').doc('redirect').get()).data().limpezaAtivaId, null);
     assert.equal((await tenant.collection('execucoes_camareiras').doc(ordinary.uid).get()).data()?.trabalho || null, null);
     const guest = tenant.collection('limpezas').doc('guest-restricted');

@@ -82,13 +82,14 @@
 </dialog>
 <dialog id="dlg-room-active" class="dialog service-request-dialog" aria-labelledby="room-active-title">
     <h2 id="room-active-title">Serviço do quarto</h2><div id="room-active-content"></div>
-    <div class="form-actions"><a class="btn btn-primary" id="room-manage-service" href="/servicos">Gerenciar serviço</a><button type="button" class="btn btn-secundario" data-close-room-dialog>Fechar</button></div>
+    <div class="form-actions"><button type="button" class="btn btn-primary" id="room-manage-service" disabled>Gerenciar serviço</button><button type="button" class="btn btn-secundario" data-close-room-dialog>Fechar</button></div>
 </dialog>
 
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
     import { createOperationRefresh } from '<?= asset('js/operation-live.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
+    import { createPendingServiceEditor } from '<?= asset('js/pending-service-editor.js') ?>';
     import { createMaidAssigneePicker } from '<?= asset('js/maid-assignee-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
     import { roomWaitServerNow, sortRoomsByWaiting, roomCheckinMarkup } from '<?= asset('js/room-wait.js') ?>';
@@ -281,6 +282,8 @@
     let filtroQuarto = '';
     let roomServiceIndex = createRoomServiceIndex([]);
     const canRequestRoom = () => employeeCanManage(state.usuario, 'quartos') || employeeCanManage(state.usuario, 'demandas');
+    const canEditRoomService = () => canRequestRoom() || employeeCanManage(state.usuario, 'solicitacoes');
+    const canManageRoomService = () => canEditRoomService() || employeeCanManage(state.usuario, 'servicos');
     let servicosRapidos = null, carregandoServicos = null, enviandoServico = false;
     let versaoDialogo = 0;
     const pedidoRapido = document.getElementById('form-room-service');
@@ -288,6 +291,8 @@
     const responsavelRapido = createMaidAssigneePicker(document.getElementById('room-service-assignee'), { api, contextKey: () => state.usuario?.uid && (state.empresa?.id || state.usuario?.empresaId) ? `${state.usuario.uid}|${state.empresa?.id || state.usuario.empresaId}` : '' });
     const pedidoDialogo = document.getElementById('dlg-room-service');
     const ativoDialogo = document.getElementById('dlg-room-active');
+    const manageRoomButton = document.getElementById('room-manage-service');
+    let activeRoomRecord = null, roomServiceManager = null, managingRoomService = false;
     const ROOM_ART = <?= json_encode(['limpo' => asset('img/icons-modern/clean.webp'), 'em_limpeza' => asset('img/icons-modern/progress.webp'), 'sujo' => asset('img/icons-modern/pending.webp')], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?>;
     const categoriaCurta = value => String(value || '').replace(/\s*\|\s*Pousada Casa Zanotto\s*$/i, '').replace(/\s*\|\s*/g, ' · ');
     function identidadeQuarto(q) {
@@ -329,7 +334,7 @@
                 const request = roomServiceRequest(q, roomServiceIndex);
                 const camareiraLimpando = l?.status === 'em_andamento' && l.camareiraId && typeof l.camareiraNome === 'string' ? l.camareiraNome.trim() : '';
                 const responsavel = camareiraLimpando ? `<small class="room-cleaning-owner" aria-label="Camareira limpando: ${esc(camareiraLimpando)}"><img src="${esc(ROOM_ART.em_limpeza)}" width="20" height="20" alt="" aria-hidden="true"><span>${esc(camareiraLimpando)}</span></small>` : '';
-                const actionAllowed = request && !ativo ? employeeCanManage(state.usuario, 'servico_quarto') : ativo ? employeeCanManage(state.usuario, 'servicos') : canRequestRoom();
+                const actionAllowed = request && !ativo ? employeeCanManage(state.usuario, 'servico_quarto') : ativo ? canManageRoomService() : canRequestRoom();
                 const acoes = !actionAllowed ? '' : request && !ativo ? '<div class="room-quick-actions"><a class="room-quick-primary" href="/servico-de-quarto">Ver pedido</a></div>' : `<div class="room-quick-actions"><button type="button" class="room-quick-primary" data-room-action="${ativo ? 'active' : 'request'}" data-room-id="${esc(q.id)}" aria-label="${ativo ? 'Ver serviço' : 'Solicitar serviço'} do quarto ${esc(q.numero)}">${ativo ? 'Ver serviço' : 'Solicitar'}</button></div>`;
                 return cardQuarto(q, `${responsavel}${acoes}`);
             }).join('')
@@ -424,12 +429,12 @@
         }
     });
     async function abrirServicoAtivo(quarto) {
-        if (!employeeCanManage(state.usuario, 'servicos')) return;
+        if (!canManageRoomService() || managingRoomService) return;
         let servico = limpezasAtuais[quarto.id];
         const ticket = ++versaoDialogo;
+        activeRoomRecord = null; manageRoomButton.disabled = true;
         document.getElementById('room-active-title').textContent = `Quarto ${quarto.numero}`;
         document.getElementById('room-active-content').textContent = 'Carregando atendimento…';
-        document.getElementById('room-manage-service').href = `/servicos?quartoId=${encodeURIComponent(quarto.id)}`;
         ativoDialogo.showModal();
         try {
             if (!servico) {
@@ -437,12 +442,31 @@
                 limpezasAtuais = Object.fromEntries(lista.map(l => [l.quartoId, l])); servico = limpezasAtuais[quarto.id];
             }
             if (ticket !== versaoDialogo || !ativoDialogo.open) return;
+            activeRoomRecord = servico || null;
+            manageRoomButton.disabled = !servico || !['pendente', 'em_andamento'].includes(servico.status);
             document.getElementById('room-active-content').innerHTML = servico
                 ? `<div class="room-active-summary"><h3>${esc(servico.servicoNome || 'Limpeza')}</h3>${badge(STATUS_LIMPEZA, servico.status)}<dl><div><dt>Responsável</dt><dd>${esc(servico.camareiraNome || 'Aguardando equipe')}</dd></div><div><dt>Solicitado em</dt><dd>${dataHora(servico.solicitadoEm)}</dd></div></dl>${servico.observacao ? `<p class="room-active-note">${esc(servico.observacao)}</p>` : ''}</div>`
                 : '<p class="muted">Não há mais um serviço ativo neste quarto. Você pode consultar o histórico.</p>';
         } catch (e) { if (ticket === versaoDialogo && ativoDialogo.open) document.getElementById('room-active-content').textContent = e.message; }
     }
     ativoDialogo.addEventListener('close', () => { versaoDialogo++; });
+    manageRoomButton.addEventListener('click', async () => {
+        if (!activeRoomRecord || !ativoDialogo.open || managingRoomService || !canManageRoomService()) return;
+        const record = activeRoomRecord, ticket = versaoDialogo;
+        managingRoomService = true; manageRoomButton.disabled = true;
+        try {
+            const catalog = await carregarServicosRapidos();
+            if (ticket !== versaoDialogo || !ativoDialogo.open) return;
+            if (!roomServiceManager) roomServiceManager = createPendingServiceEditor({ root: document.getElementById('view-gestor'), api,
+                allowCancel: true, allowEdit: canEditRoomService(), allowTeam: canRequestRoom(), ownId: state.usuario.uid,
+                getAssignees: canEditRoomService() ? async () => (await api.get('/limpezas/responsaveis')).itens : undefined });
+            ativoDialogo.close();
+            const updated = await roomServiceManager.open(record, catalog);
+            if (updated) { responsavelRapido.invalidate(); toast(updated.status === 'cancelada' ? 'Solicitação cancelada' : 'Serviço atualizado'); await carregarGestor(); }
+        } catch (error) { toast(error.message || 'Não foi possível gerenciar este serviço.', true); }
+        finally { managingRoomService = false; manageRoomButton.disabled = !activeRoomRecord; }
+    });
+    window.addEventListener('zanotto:suspend', () => { roomServiceManager?.close(); if (ativoDialogo.open) ativoDialogo.close(); });
     document.querySelectorAll('[data-close-room-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
     document.getElementById('grade-quartos').addEventListener('click', ev => {
         const button = ev.target.closest('[data-room-action]'); if (!button || enviandoServico) return;
