@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { atendimentoAutorizadoDuranteHospedagem } from './limpezaOcupacao.js';
 
 export const pushHash = value => createHash('sha256').update(String(value)).digest('hex');
 export const pushAccount = uid => pushHash('zanotto-push:' + uid);
@@ -16,7 +17,7 @@ export function pushCandidates({ rooms = [], demands = [], requests = [], cancel
   for (const room of rooms) {
     if (room.ativo === false) continue;
     const work = room.limpezaAtiva, pending = work?.status === 'pendente';
-    const available = pending ? !full(work) || cleanable(room, now) : !work && !room.limpezaAtivaId && room.statusLimpeza === 'sujo' && cleanable(room, now);
+    const available = pending ? !full(work) || atendimentoAutorizadoDuranteHospedagem(work) || cleanable(room, now) : !work && !room.limpezaAtivaId && room.statusLimpeza === 'sujo' && cleanable(room, now);
     if (!available) continue;
     const audience = { permission: 'quartos', uid: work?.camareiraId || null };
     const service = work?.servicoNome || 'Limpeza', place = String(room.numero || room.nome || 'Quarto').slice(0, 80);

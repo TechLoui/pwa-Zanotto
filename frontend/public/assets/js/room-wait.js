@@ -1,6 +1,9 @@
 const validEpoch = value => typeof value === 'string' && /^\d{4}-\d\d-\d\dT/.test(value) && Number.isFinite(Date.parse(value)) ? Date.parse(value) : null;
 const checkinDayFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
 const checkinDay = value => checkinDayFormatter.format(new Date(value));
+export const roomServiceAuthorizedDuringStay = record => record?.autorizadaDuranteHospedagem === true
+  && record.origem === 'manual' && typeof record.solicitadoPor === 'string' && Boolean(record.solicitadoPor.trim())
+  && !record.pedidoQuartoId && !record.solicitacaoHospedeId;
 export function compareRoomNumbers(a, b) {
   const label = room => String(room?.numero || room?.nome || '').trim();
   const number = value => value.match(/^(\d+)[A-Za-z]?$/)?.[1] || value.match(/\(\s*(\d+)\s*\)\s*$/)?.[1] || null;

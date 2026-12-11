@@ -32,7 +32,7 @@ import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamen
 import { abrirEspera, preservarEspera, confirmarCheckoutEspera } from './esperaLimpeza.js';
 import { exigirPermissaoOperacional, anexarTipos } from './tiposFuncionario.service.js';
 import { exigirGestaoOperacional, exigirAbaGestao } from './operationalManagement.service.js';
-import { validarSolicitacaoDirecionada } from './solicitacoes.validation.js';
+import { validarSolicitacaoDirecionada, solicitanteLimitado, SERVICOS_SOLICITAVEIS } from './solicitacoes.validation.js';
 import { refreshSharedOccupancy, ocupacaoFonteValida } from './ocupacaoArtax.service.js';
 import { limpezaExigeQuartoLivre, exigirLimpezaLivre } from './limpezaOcupacao.js';
 import { prepararAvisoCancelamento } from './cancelamentosDirecionados.service.js';
@@ -184,17 +184,20 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
   const novaRef = chaveUnica ? limpezas(empresaId).doc(chaveUnica) : limpezas(empresaId).doc();
   const observedRoom = await quartoRef.get(), observed = observedRoom.data();
   // Discarded remote revisions and automatic duplicate work need no new PMS
-  // read. Every creation is still checked against current proof in the tx.
+  // read. Automatic work is checked against current proof in the tx; a live
+  // management request records its own authorization there instead.
   const staleRemote = origem === 'artax' && (revisaoObservada === undefined
     || (observed?.limpezaRevisao || 0) !== revisaoObservada || observed?.artaxPendenteLimpezaId);
-  if (observedRoom.exists && !staleRemote && (origem === 'manual' || !observed.limpezaAtivaId)) {
+  if (observedRoom.exists && !staleRemote && !(origem === 'manual' && gestaoOperacionalPor) && (origem === 'manual' || !observed.limpezaAtivaId)) {
     await atualizarOcupacaoDaLimpeza(empresaId, quartoId, { servicoId }, observed);
   }
 
   const resultado = await db.runTransaction(async (tx) => {
+    let solicitante = null;
     if (gestaoOperacionalPor) {
       const actor = await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx, aba: ['quartos', 'demandas', 'solicitacoes'] });
       validarSolicitacaoDirecionada(actor, { origem, servicoId, camareiraId });
+      solicitante = actor;
     }
     const quartoDoc = await tx.get(quartoRef);
     if (!quartoDoc.exists) throw notFound('Quarto não encontrado');
@@ -233,11 +236,15 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
     }
 
     const camareira = camareiraId ? await exigirPermissaoOperacional(empresaId, camareiraId, 'quartos', { tx }) : null;
-    const servico = await resolverSnapshot(empresaId, servicoId, quarto, tx, {
+    const snapshotServico = await resolverSnapshot(empresaId, servicoId, quarto, tx, {
       // Uma alteração no catálogo não pode interromper check-outs automáticos.
       permitirInativo: !servicoId && ['checkout', 'artax'].includes(origem),
     });
-    await exigirOcupacaoLivre(tx, empresaId, quarto, servico);
+    const servico = { ...snapshotServico, ...(origem === 'manual' && solicitante ? {
+      autorizadaDuranteHospedagem: true,
+    } : {}) };
+    const autor = solicitante?.uid || solicitadoPor || null;
+    await exigirOcupacaoLivre(tx, empresaId, quarto, { ...servico, origem, solicitadoPor: autor });
     const gravarFila = await prepararEntradaFila(tx, empresaId, camareira?.uid, { tipo: 'limpeza', id: novaRef.id });
     const governanca = servicoAlteraGovernanca(servico), anterior = capturarEstadoAnteriorServico(quarto);
     const statusPreservado = estadoQuartoPreservado(quarto, anterior);
@@ -253,7 +260,7 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
       esperaLimpeza,
       observacao: observacao || null,
       status: STATUS.PENDENTE,
-      solicitadoPor: solicitadoPor || null,
+      solicitadoPor: autor,
       solicitadoEm: FieldValue.serverTimestamp(),
       iniciadoEm: null,
       concluidoEm: null,
@@ -650,6 +657,7 @@ export async function cancelar(empresaId, id, user, { motivo } = {}) {
     statusQuarto: STATUS_APP.SUJO,
     extra: (l, q) => ({
       canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid,
+      ...(typeof motivo === 'string' && motivo.trim() ? { motivoCancelamento: motivo.trim().slice(0,1000) } : {}),
       artaxPendente: servicoAlteraGovernanca(l) && !pedidoSomentePreparado(l) && Boolean(q?.artaxId), artaxVersao: pedidoSomentePreparado(l) ? 0 : FieldValue.increment(1),
     }),
   });
@@ -742,16 +750,22 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId, gestaoOp
   if (before.exists) await atualizarOcupacaoDaLimpeza(empresaId, before.data().quartoId,
     { ...before.data(), ...(servicoId !== undefined ? { servicoId } : {}) });
   const l = await db.runTransaction(async (tx) => {
-    if (gestaoOperacionalPor) await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx, aba: ['quartos', 'demandas'] });
+    const actor = gestaoOperacionalPor ? await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx, aba: ['quartos', 'demandas', 'solicitacoes'] }) : null;
     const doc = await tx.get(ref);
     if (!doc.exists) throw notFound('Limpeza não encontrada');
     const atual = doc.data();
-    if (atual.status !== STATUS.PENDENTE) throw badRequest('Só dá para trocar a camareira antes de a limpeza começar');
+    if (atual.status !== STATUS.PENDENTE || atual.iniciadoEm) throw badRequest('Serviço e responsável só podem ser alterados antes do início');
+    if (solicitanteLimitado(actor) && !SERVICOS_SOLICITAVEIS.includes(atual.servicoId || 'limpeza')) throw forbidden('Este acesso gerencia somente Limpeza e Arrumação');
+    if (actor) validarSolicitacaoDirecionada(actor, { origem: 'manual',
+      servicoId: servicoId ?? atual.servicoId ?? 'limpeza', camareiraId: camareiraId === undefined ? atual.camareiraId : camareiraId });
     if (camareiraId) camareira = await exigirPermissaoOperacional(empresaId, camareiraId, 'quartos', { tx });
-    if (atual.pedidoQuartoId && ((camareiraId !== undefined && camareiraId !== atual.camareiraId)
+    if ((atual.pedidoQuartoId || atual.solicitacaoHospedeId || atual.origem === 'hospede') && ((camareiraId !== undefined && camareiraId !== atual.camareiraId)
       || (servicoId !== undefined && servicoId !== atual.servicoId))) throw badRequest('Pedidos de hóspede preservam a camareira e o serviço do aceite original');
-    const servico = servicoId !== undefined && servicoId !== (atual.servicoId || 'limpeza')
+    const snapshotServico = servicoId !== undefined && servicoId !== (atual.servicoId || 'limpeza')
       ? await resolverSnapshot(empresaId, servicoId, { tipo: atual.quartoTipo, numero: atual.quartoNumero }, tx) : {};
+    const mudouSolicitacao = Object.keys(snapshotServico).length || camareiraId !== undefined && camareiraId !== (atual.camareiraId || null);
+    const servico = { ...snapshotServico, ...(actor && mudouSolicitacao
+      ? { origem: 'manual', autorizadaDuranteHospedagem: true, solicitadoPor: actor.uid } : {}) };
     if (Object.keys(servico).length || camareiraId && camareiraId !== atual.camareiraId) {
       const room = await tx.get(quartos(empresaId).doc(atual.quartoId));
       if (!room.exists || room.data().ativo === false) throw notFound('Quarto indisponível');

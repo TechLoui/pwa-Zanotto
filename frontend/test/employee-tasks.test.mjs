@@ -4,11 +4,27 @@ import fs from 'node:fs/promises';
 const source=await fs.readFile(new URL('../public/assets/js/employee-tasks.js',import.meta.url),'utf8');
 const waiting=await fs.readFile(new URL('../public/assets/js/room-wait.js',import.meta.url),'utf8');
 const encoded=Buffer.from(waiting).toString('base64');
-const {employeeTaskEntries,roomCleaningAvailability}=await import('data:text/javascript;base64,'+Buffer.from(`const { sortRoomsByWaiting, roomCheckinInfo } = await import('data:text/javascript;base64,${encoded}');\n`+source.slice(source.indexOf('const OPEN ='))).toString('base64'));
+const {employeeTaskEntries,roomCleaningAvailability}=await import('data:text/javascript;base64,'+Buffer.from(`const { sortRoomsByWaiting, roomCheckinInfo, roomServiceAuthorizedDuringStay } = await import('data:text/javascript;base64,${encoded}');\n`+source.slice(source.indexOf('const OPEN ='))).toString('base64'));
 const policy={quartos:true,servicoQuarto:true},usuarioId='mine';
 const room=(id,status='sujo',extra={})=>({id,numero:id,statusLimpeza:status,servidorAgora:'2026-12-01T12:00:00Z',ocupacao:{aplicavel:false,estado:'indisponivel'},...extra});
 const job=(id,extra={})=>({id,quartoId:'r',camareiraId:usuarioId,status:'pendente',servicoId:'limpeza',...extra});
 const occupancy=estado=>({aplicavel:true,estado,atualizadoEm:'2026-12-01T12:00:00Z'});
+
+test('management-requested Limpeza is offered in occupied suites while automatic work stays hidden',()=>{
+ const authorized={status:'pendente',servicoId:'limpeza',origem:'manual',solicitadoPor:'manager',autorizadaDuranteHospedagem:true};
+ const rooms=[
+  room('public','sujo',{ocupacao:occupancy('ocupado'),limpezaAtiva:{...authorized,id:'public-work',camareiraId:null}}),
+  room('mine','sujo',{ocupacao:occupancy('ocupado'),limpezaAtiva:{...authorized,id:'my-work',camareiraId:usuarioId}}),
+  room('other','sujo',{ocupacao:occupancy('ocupado'),limpezaAtiva:{...authorized,id:'other-work',camareiraId:'other'}}),
+  room('automatic','sujo',{ocupacao:occupancy('ocupado')}),
+  room('untrusted','sujo',{ocupacao:occupancy('ocupado'),limpezaAtiva:{...authorized,id:'untrusted-work',origem:'artax',camareiraId:null}}),
+ ];
+ const entries=employeeTaskEntries({usuarioId,policy,rooms});
+ assert.deepEqual(entries.map(entry=>entry.id),['mine','public','other']);
+ assert(entries.every(entry=>entry.blocked===''));
+ const personal=employeeTaskEntries({usuarioId,policy,jobs:[job('personal',{...authorized,quartoId:'missing'})]});
+ assert.equal(personal[0].blocked,'');
+});
 
 test('a canceled tidying returns as pending even when its room stays clean',()=>{
  const returned=job('returned',{quartoId:'r',camareiraId:null,servicoId:'arrumacao',servicoNome:'Arrumação'});
@@ -126,7 +142,7 @@ test('occupied pending cleaning remains only in its owners queue and running wor
   room('unassigned','sujo',{ocupacao:occupancy('ocupado'),limpezaAtiva:job('unassigned',{camareiraId:null,quartoId:'unassigned'})}),
  ]});
  assert.deepEqual(entries.map(entry=>entry.id),['running','owned']);
- assert.match(entries[1].blocked,/após o checkout/);
+ assert.match(entries[1].blocked,/checkout ou uma solicitação da gestão/);
  assert.equal(entries[0].blocked,'');
  assert.equal(entries[0].record,running);
 });

@@ -97,7 +97,7 @@ router.post('/:id/recusar-cancelamento', requireManagementTab('servicos', 'deman
   res.json(await svc.recusarCancelamento(req.empresaId, req.params.id, req.user));
 }));
 
-router.post('/:id/atribuir', operacaoGerencial, asyncHandler(async (req, res) => {
+router.post('/:id/atribuir', solicitacaoGerencial, asyncHandler(async (req, res) => {
   res.json(await svc.atribuir(req.empresaId, req.params.id, req.body?.camareiraId, { servicoId: req.body?.servicoId, gestaoOperacionalPor: req.user }));
 }));
 

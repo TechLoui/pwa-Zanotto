@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+const picker = await fs.readFile(new URL('../public/assets/js/service-picker.js', import.meta.url), 'utf8');
+const source = await fs.readFile(new URL('../public/assets/js/pending-service-editor.js', import.meta.url), 'utf8');
+const dependency = 'data:text/javascript;base64,' + Buffer.from(picker).toString('base64');
+const { canEditPendingService } = await import('data:text/javascript;base64,' + Buffer.from(source.replace("'./service-picker.js'", JSON.stringify(dependency))).toString('base64'));
+test('only pending, unstarted reception work can have its service corrected', () => {
+  assert.equal(canEditPendingService({ status: 'pendente', origem: 'manual' }), true);
+  assert.equal(canEditPendingService({ status: 'pendente', origem: 'artax', camareiraId: 'maid' }), true);
+  for (const record of [null, {}, { status: 'em_andamento' }, { status: 'concluida' }, { status: 'cancelada' },
+    { status: 'pendente', iniciadoEm: '2026-12-11T12:00:00Z' }, { status: 'pendente', origem: 'hospede' },
+    { status: 'pendente', pedidoQuartoId: 'guest' }, { status: 'pendente', solicitacaoHospedeId: 'guest' }]) assert.equal(canEditPendingService(record), false);
+});

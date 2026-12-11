@@ -7,21 +7,29 @@ const source = await fs.readFile(new URL('../public/assets/js/operational-room-a
 const ordering = await fs.readFile(new URL('../public/assets/js/room-wait.js', import.meta.url), 'utf8');
 const dependency = 'data:text/javascript;base64,' + Buffer.from(ordering).toString('base64');
 const moduleSource = source.replace("'./room-wait.js'", JSON.stringify(dependency));
-const { operationalRoomIdentity, operationalRoomState, operationalRequestRooms, operationalRequestServices, operationalAssignableMaids, operationalServiceAvailability } = await import('data:text/javascript;base64,' + Buffer.from(moduleSource).toString('base64'));
+const { operationalRoomIdentity, operationalRoomState, operationalRequestRooms, operationalRequestServices, operationalAssignableMaids, operationalRoomOccupied, operationalManageableRoom } = await import('data:text/javascript;base64,' + Buffer.from(moduleSource).toString('base64'));
 
-test('occupied suite permits Arrumação while Limpeza waits for confirmed checkout, independently of housekeeping status', () => {
+test('the request desk opens team room services for management without exposing guest or completed requests', () => {
+  const task = { id: 'request', status: 'pendente', servicoId: 'limpeza', origem: 'manual', camareiraId: 'other' };
+  assert.equal(operationalManageableRoom({ limpezaAtiva: task }), true);
+  assert.equal(operationalManageableRoom({ limpezaAtiva: { ...task, status: 'em_andamento' } }), true);
+  for (const invalid of [null, { ...task, id: '' }, { ...task, status: 'concluida' }, { ...task, servicoId: 'extra' },
+    { ...task, origem: 'hospede' }, { ...task, pedidoQuartoId: 'guest' }, { ...task, solicitacaoHospedeId: 'guest' }]) {
+    assert.equal(operationalManageableRoom({ limpezaAtiva: invalid }), false);
+  }
+});
+
+test('dispatch warns about a currently occupied suite without hiding either service', () => {
   const now = Date.parse('2026-12-11T13:00:00Z');
   for (const statusLimpeza of ['sujo', 'limpo']) {
     const room = { statusLimpeza, ocupacao: { aplicavel: true, estado: 'ocupado', validaAte: new Date(now + 60000).toISOString() } };
-    assert.equal(operationalServiceAvailability(room, 'limpeza', now).allowed, false);
-    assert.equal(operationalServiceAvailability(room, 'arrumacao', now).allowed, true);
-    assert.equal(operationalServiceAvailability({ ...room, ocupacao: { ...room.ocupacao, estado: 'livre' } }, 'limpeza', now).allowed, true);
+    assert.equal(operationalRoomOccupied(room, now), true);
+    assert.equal(operationalRoomOccupied({ ...room, ocupacao: { ...room.ocupacao, estado: 'livre' } }, now), false);
+    assert.deepEqual(operationalRequestServices([{ id: 'limpeza', ativo: true }, { id: 'arrumacao', ativo: true }]).map(service => service.id), ['limpeza', 'arrumacao']);
   }
   for (const room of [null, {}, { ocupacao: { estado: 'indisponivel' } }, { ocupacao: { aplicavel: false, estado: 'ocupado' } },
     { ocupacao: { estado: 'ocupado', validaAte: new Date(now - 1).toISOString() } }]) {
-    assert.equal(operationalServiceAvailability(room, 'arrumacao', now).allowed, true);
-    // Unknown/stale proof is rechecked by the API, never inferred as vacant by the picker.
-    assert.equal(operationalServiceAvailability(room, 'limpeza', now).allowed, true);
+    assert.equal(operationalRoomOccupied(room, now), false);
   }
 });
 

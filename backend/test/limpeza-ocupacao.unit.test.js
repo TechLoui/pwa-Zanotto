@@ -26,3 +26,13 @@ test('explicit Arrumação and independent services preserve current occupied se
   assert.throws(() => exigirServicoDuranteHospedagem(imported, { servicoId: 'limpeza' }), error => error.status === 409);
   assert.doesNotThrow(() => exigirLimpezaLivre({ ...imported, artaxId: null }, {}, null, now));
 });
+
+test('only a persisted management request authorizes cleaning during a stay', () => {
+  const authorized = { servicoId: 'limpeza', origem: 'manual', solicitadoPor: 'manager', autorizadaDuranteHospedagem: true };
+  for (const snapshot of [proof('ocupado'), null]) assert.equal(avaliarLimpezaOcupacao(imported, authorized, snapshot, now).permitida, true);
+  for (const record of [
+    { ...authorized, autorizadaDuranteHospedagem: false }, { ...authorized, origem: 'artax' }, { ...authorized, origem: 'checkout' },
+    { ...authorized, origem: 'hospede' }, { ...authorized, solicitadoPor: null }, { ...authorized, pedidoQuartoId: 'guest' },
+    { ...authorized, solicitacaoHospedeId: 'guest' },
+  ]) assert.equal(avaliarLimpezaOcupacao(imported, record, proof('ocupado'), now).permitida, false);
+});

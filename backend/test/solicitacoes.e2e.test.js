@@ -15,6 +15,9 @@ Object.assign(process.env, {
 const originalFetch = globalThis.fetch; let externalCalls = 0;
 globalThis.fetch = (input, ...args) => {
   const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+  if (url.hostname === '127.0.0.1' && url.port === '1' && url.pathname.startsWith('/pms-api/v1/')) {
+    return Promise.resolve(new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+  }
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || url.port === '1') { externalCalls++; throw Error('Real transport forbidden'); }
   return originalFetch(input, ...args);
 };
@@ -94,7 +97,8 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     assert.equal(active.body.limpeza.status, 'pendente'); assert.equal(active.body.limpeza.iniciadoEm, null);
     assert.equal(active.body.limpeza.camareiraId, maid.uid);
     assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/atribuir`, { camareiraId: requester.uid })).status, 403);
-    for (const action of ['iniciar', 'concluir', 'cancelar']) assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/${action}`, { motivo: 'Não pode encerrar tarefa alheia' })).status, 403, action);
+    for (const action of ['iniciar', 'concluir']) assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/${action}`, {})).status, 403, action);
+    assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/cancelar`, { motivo: 'ops' })).status, 400);
     await room('102');
     const tidy = await request({ quartoId: '102', servicoId: 'arrumacao' }); assert.equal(tidy.status, 201); assert.equal(tidy.body.limpeza.servicoId, 'arrumacao');
     await room('103');
@@ -102,7 +106,7 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     assert.equal(own.body.limpeza.camareiraId, requester.uid);
     const map = await api(requester, 'GET', '/quartos?gestao=1'); assert.equal(map.body.find(item => item.id === '101').limpezaAtiva.camareiraNome, 'Outra camareira');
   });
-  await t.test('governanta pode direcionar Arrumação em suíte ocupada após tentativa bloqueada de Limpeza', async () => {
+  await t.test('solicitação da governanta libera Limpeza ocupada; cliente comum não pode fabricar autorização', async () => {
     await room('occupied-03');
     const roomRef = tenant.collection('quartos').doc('occupied-03');
     await roomRef.update({ artaxId: '03' });
@@ -112,15 +116,50 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
       fonteIdentidade: createHash('sha256').update(JSON.stringify(['api_key', source.apiKeyEnc, null, null])).digest('hex'), fonteAtualizadaEm: now,
       proximaTentativaEm: new Date(now + 180000), unidades: { 'occupied-03': '03' }, quartos: { 'occupied-03': { estado: 'ocupado', saidaPrevista: diaBrasilia(now) } } });
     const before = (await tenant.collection('limpezas').get()).size;
-    const blocked = await request({ quartoId: roomRef.id, servicoId: 'limpeza' });
+    const blocked = await api(ordinary, 'POST', '/limpezas/assumir', { quartoId: roomRef.id, origem: 'manual', solicitadoPor: requester.uid, autorizadaDuranteHospedagem: true });
     assert.equal(blocked.status, 409); assert.equal(blocked.body.details.codigo, 'LIMPEZA_QUARTO_OCUPADO');
     assert.equal((await tenant.collection('limpezas').get()).size, before);
-    const tidy = await request({ quartoId: roomRef.id, servicoId: 'arrumacao', observacao: 'Hóspede autorizou às 14h' });
+    const cleaning = await request({ quartoId: roomRef.id, servicoId: 'limpeza', observacao: 'Hóspede autorizou às 14h', solicitadoPor: ordinary.uid });
+    assert.equal(cleaning.status, 201, JSON.stringify(cleaning));
+    assert.equal(cleaning.body.limpeza.autorizadaDuranteHospedagem, true);
+    assert.equal(cleaning.body.limpeza.solicitadoPor, requester.uid);
+    assert.equal(cleaning.body.limpeza.camareiraId, maid.uid);
+    const map = await api(maid, 'GET', '/quartos');
+    assert.equal(map.body.find(room => room.id === roomRef.id).limpezaAtiva.autorizadaDuranteHospedagem, true);
+    assert.equal(map.body.find(room => room.id === roomRef.id).limpezaAtiva.solicitadoPor, requester.uid);
+    assert.equal((await api(ordinary, 'POST', '/limpezas/assumir', { quartoId: roomRef.id })).status, 409);
+    assert.equal((await api(maid, 'POST', '/limpezas/assumir', { quartoId: roomRef.id })).status, 200);
+    const started = await api(maid, 'POST', `/limpezas/${cleaning.body.limpeza.id}/iniciar`, {});
+    assert.equal(started.status, 200, JSON.stringify(started)); assert.equal(started.body.status, 'em_andamento');
+    await room('occupied-tidy'); await tenant.collection('quartos').doc('occupied-tidy').update({ artaxId: 'tidy' });
+    const tidy = await request({ quartoId: 'occupied-tidy', servicoId: 'arrumacao', observacao: 'Hóspede autorizou às 14h' });
     assert.equal(tidy.status, 201, JSON.stringify(tidy));
     assert.equal(tidy.body.limpeza.servicoId, 'arrumacao'); assert.equal(tidy.body.limpeza.servicoNome, 'Arrumação');
     assert.equal(tidy.body.limpeza.camareiraId, maid.uid); assert.equal(tidy.body.limpeza.status, 'pendente');
     assert.equal(tidy.body.limpeza.observacao, 'Hóspede autorizou às 14h');
-    assert.equal((await roomRef.get()).data().statusLimpeza, 'sujo');
+    assert.equal((await roomRef.get()).data().statusLimpeza, 'em_limpeza');
+    assert.equal((await tenant.collection('quartos').doc('occupied-tidy').get()).data().statusLimpeza, 'sujo');
+  });
+  await t.test('governanta corrige e redireciona antes do início; cancela com motivo sem executar serviço alheio', async () => {
+    await room('redirect');
+    const created = await request({ quartoId: 'redirect', observacao: 'Manter a orientação' }); assert.equal(created.status, 201);
+    const id = created.body.limpeza.id;
+    assert.equal((await api(requester, 'POST', `/limpezas/${id}/atribuir`, { camareiraId: requester.uid })).status, 403);
+    assert.equal((await api(requester, 'POST', `/limpezas/${id}/atribuir`, { camareiraId: foreign.uid })).status, 400);
+    const changed = await api(requester, 'POST', `/limpezas/${id}/atribuir`, { camareiraId: ordinary.uid, servicoId: 'arrumacao' });
+    assert.equal(changed.status, 200, JSON.stringify(changed)); assert.equal(changed.body.camareiraId, ordinary.uid);
+    assert.equal(changed.body.servicoId, 'arrumacao'); assert.equal(changed.body.observacao, 'Manter a orientação'); assert.equal(changed.body.iniciadoEm, null);
+    assert.equal((await api(ordinary, 'POST', `/limpezas/${id}/iniciar`, {})).status, 200);
+    assert.equal((await api(requester, 'POST', `/limpezas/${id}/atribuir`, { camareiraId: maid.uid })).status, 400);
+    const cancelled = await api(requester, 'POST', `/limpezas/${id}/cancelar`, { motivo: 'Hóspede pediu para cancelar' });
+    assert.equal(cancelled.status, 200, JSON.stringify(cancelled)); assert.equal(cancelled.body.status, 'cancelada');
+    assert.equal(cancelled.body.canceladoPor, requester.uid); assert.equal(cancelled.body.motivoCancelamento, 'Hóspede pediu para cancelar');
+    assert.equal((await tenant.collection('quartos').doc('redirect').get()).data().limpezaAtivaId, null);
+    assert.equal((await tenant.collection('execucoes_camareiras').doc(ordinary.uid).get()).data()?.trabalho || null, null);
+    const guest = tenant.collection('limpezas').doc('guest-restricted');
+    await guest.set({ quartoId: 'redirect', origem: 'hospede', servicoId: 'arrumacao', camareiraId: ordinary.uid, status: 'pendente', pedidoQuartoId: 'guest' });
+    assert.equal((await api(requester, 'POST', `/limpezas/${guest.id}/cancelar`, { motivo: 'Tentativa fora do escopo' })).status, 403);
+    assert.equal((await api(requester, 'POST', `/limpezas/${guest.id}/atribuir`, { camareiraId: maid.uid })).status, 400);
   });
   await t.test('tipo vivo e transação revalidam restrições mesmo com ator antigo de gestão ampla', async () => {
     const stale = { ...(await api(requester, 'GET', '/auth/me')).body.usuario, uid: requester.uid, gestaoOperacional: true,

@@ -19,7 +19,7 @@ export async function listar(empresaId, { camareira = false } = {}) {
   const [snap, active, arrivals, occupancy, company, source] = await Promise.all([
     quartos(empresaId).get(),
     tenantCollection(empresaId, 'limpezas').where('status', 'in', ['pendente', 'em_andamento'])
-      .select('quartoId', 'status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'atribuidaEm', 'origem', 'solicitadoEm', 'esperaLimpeza', 'observacao').get(),
+      .select('quartoId', 'status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'atribuidaEm', 'origem', 'solicitadoPor', 'autorizadaDuranteHospedagem', 'pedidoQuartoId', 'solicitacaoHospedeId', 'iniciadoEm', 'solicitadoEm', 'esperaLimpeza', 'observacao').get(),
     tenantCollection(empresaId, 'config').doc('proximos_checkins').get(),
     tenantCollection(empresaId, 'config').doc('ocupacao_atual').get(),
     db.collection('empresas').doc(empresaId).get(),
@@ -37,7 +37,9 @@ export async function listar(empresaId, { camareira = false } = {}) {
         id: task.id, status: task.status, camareiraId: task.camareiraId || null,
         camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza',
         servicoNome: task.servicoNome || 'Limpeza', atribuidaEm: task.atribuidaEm || null,
-        origem: task.origem || null, observacao: task.observacao || null, solicitadoEm: task.solicitadoEm || null,
+        origem: task.origem || null, solicitadoPor: task.solicitadoPor || null, autorizadaDuranteHospedagem: task.autorizadaDuranteHospedagem === true,
+        pedidoQuartoId: task.pedidoQuartoId || null, solicitacaoHospedeId: task.solicitacaoHospedeId || null, iniciadoEm: task.iniciadoEm || null,
+        observacao: task.observacao || null, solicitadoEm: task.solicitadoEm || null,
       } : null;
       const esperaLimpeza = esperaDoQuarto(room, task?.quartoId === room.id ? task : null, now);
       const proximoCheckin = checkinDoSnapshot(checkinSnapshot, room.id, now);
@@ -86,7 +88,7 @@ export async function listarDaExecucao(empresaId, uid) {
     const room = docToJson(doc), task = own.find(item => item.quartoId === room.id && item.id === room.limpezaAtivaId);
     return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null, ativo: room.ativo !== false,
       statusLimpeza: task ? 'em_limpeza' : room.statusLimpeza, limpezaAtivaId: task?.id || null,
-      limpezaAtiva: task ? { id: task.id, status: task.status, camareiraId: uid, camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza', servicoNome: task.servicoNome || 'Limpeza', origem: task.origem || null, observacao: task.observacao || null, solicitadoEm: task.solicitadoEm || null } : null,
+      limpezaAtiva: task ? { id: task.id, status: task.status, camareiraId: uid, camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza', servicoNome: task.servicoNome || 'Limpeza', origem: task.origem || null, solicitadoPor: task.solicitadoPor || null, autorizadaDuranteHospedagem: task.autorizadaDuranteHospedagem === true, observacao: task.observacao || null, solicitadoEm: task.solicitadoEm || null } : null,
       ocupacao: ocupacaoParaQuarto(occupancySnapshot, room, now),
       servidorAgora: new Date().toISOString() };
   });

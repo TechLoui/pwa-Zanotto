@@ -5,6 +5,7 @@ import { badRequest, forbidden, notFound } from '../utils/httpError.js';
 import { exigirAbaGestao } from './operationalManagement.service.js';
 import { obter as obterTipoFuncionario } from './tiposFuncionario.service.js';
 import { normalizarMotivoCancelamento } from './cancelamento.validation.js';
+import { solicitanteLimitado, SERVICOS_SOLICITAVEIS } from './solicitacoes.validation.js';
 
 const abertas = ['pendente', 'em_andamento'];
 function refServico(empresaId, colecao, id) {
@@ -25,13 +26,17 @@ export async function prepararCancelamentoDireto(tx, empresaId, colecao, id, use
   let justificativa = null;
   if (user.role === ROLES.CAMAREIRA) {
     if (atual.camareiraId !== user.uid) {
-      await exigirAbaGestao(empresaId, user, colecao === 'demandas' ? 'demandas' : ['servicos', 'quartos', 'demandas', 'servico_quarto'], { tx });
+      const actor = await exigirAbaGestao(empresaId, user, colecao === 'demandas' ? 'demandas' : ['servicos', 'quartos', 'demandas', 'servico_quarto', 'solicitacoes'], { tx });
+      if (colecao === 'limpezas' && solicitanteLimitado(actor)) {
+        if (atual.origem === 'hospede' || atual.pedidoQuartoId || atual.solicitacaoHospedeId || !SERVICOS_SOLICITAVEIS.includes(atual.servicoId || 'limpeza')) throw forbidden('Este acesso gerencia somente Limpeza e Arrumação da equipe');
+        justificativa = normalizarMotivoCancelamento(motivo);
+      }
       if (colecao === 'demandas' && atual.funcaoOperacional !== 'camareira') {
         let tipoId = atual.tipoFuncionarioId;
         if (!tipoId && atual.camareiraId) { const profile = await tx.get(db.collection('usuarios').doc(atual.camareiraId)); if (profile.data()?.empresaId === empresaId) tipoId = profile.data().tipoFuncionarioId ?? 'camareira'; }
         if (!tipoId || (await obterTipoFuncionario(empresaId, tipoId, { tx })).permissoes.quartos !== true) throw forbidden('A gestão delegada só pode cancelar demandas de camareiras');
       }
-      return { canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid, ...(typeof motivo === 'string' && motivo.trim() ? { motivoCancelamento: motivo.trim().slice(0,1000) } : {}) };
+      return { canceladoEm: FieldValue.serverTimestamp(), canceladoPor: user.uid, ...(justificativa || typeof motivo === 'string' && motivo.trim() ? { motivoCancelamento: justificativa || motivo.trim().slice(0,1000) } : {}) };
     }
     justificativa = normalizarMotivoCancelamento(motivo);
     const profile = await tx.get(db.collection('usuarios').doc(user.uid)), pessoa = profile.data();

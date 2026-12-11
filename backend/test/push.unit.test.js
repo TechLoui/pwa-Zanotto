@@ -25,6 +25,18 @@ test('occupied, unknown, expired occupancy, running and clean idle rooms do not 
   for (const item of rooms) assert.deepEqual(pushCandidates({ rooms: [item], now }), []);
   assert.equal(pushCandidates({ rooms: [room({ ocupacao: { aplicavel: true, estado: 'livre', validaAte: new Date(now + 1000).toISOString() } })], now }).length, 1);
 });
+
+test('management-authorized occupied cleaning notifies the target or the eligible team, never another assignee', () => {
+  const task = { id: 'manual', status: 'pendente', servicoId: 'limpeza', origem: 'manual', solicitadoPor: 'manager', autorizadaDuranteHospedagem: true };
+  const occupied = work => room({ ocupacao: { aplicavel: true, estado: 'ocupado' }, limpezaAtivaId: work.id, limpezaAtiva: work });
+  const [shared] = pushCandidates({ rooms: [occupied(task)], now });
+  assert(shared); assert(pushEligible(shared, maid('fran'), empresaId)); assert(pushEligible(shared, maid('dayane'), empresaId));
+  const [directed] = pushCandidates({ rooms: [occupied({ ...task, camareiraId: 'fran' })], now });
+  assert(pushEligible(directed, maid('fran'), empresaId)); assert(!pushEligible(directed, maid('dayane'), empresaId));
+  for (const work of [{ ...task, autorizadaDuranteHospedagem: false }, { ...task, origem: 'artax' }, { ...task, solicitadoPor: null }]) {
+    assert.deepEqual(pushCandidates({ rooms: [occupied(work)], now }), []);
+  }
+});
 test('synchronization reads do not change semantic IDs; new dirty cycles and ownership do', () => {
   const key = input => pushCandidates({ rooms: [input], now })[0].key;
   assert.equal(key(room()), key(room({ sincronizadoEm: new Date(now), statusArtaxObservadoEm: new Date(now + 500) })));

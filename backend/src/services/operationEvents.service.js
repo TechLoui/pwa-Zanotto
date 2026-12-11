@@ -8,7 +8,7 @@ const sharedWork = ['status', 'camareiraId', 'camareiraNome', 'servicoId', 'serv
   'conclusaoLiberadaEm', 'tempoMinimoMinAplicado', 'pedidoCancelamento'];
 const fields = Object.freeze({
   quartos: ['numero', 'nome', 'tipo', 'ativo', 'statusLimpeza', 'limpezaAtivaId', 'limpezaRevisao', 'esperaLimpeza', 'statusArtaxDuranteServico'],
-  limpezas: [...sharedWork, 'quartoId', 'quartoNumero', 'quartoTipo', 'origem', 'pedidoQuartoId', 'solicitacaoHospedeId', 'observacao'],
+  limpezas: [...sharedWork, 'quartoId', 'quartoNumero', 'quartoTipo', 'origem', 'solicitadoPor', 'autorizadaDuranteHospedagem', 'pedidoQuartoId', 'solicitacaoHospedeId', 'observacao'],
   demandas: [...sharedWork, 'tipo', 'areaId', 'areaNome', 'titulo', 'descricao', 'local', 'destino', 'tipoFuncionarioId',
     'funcaoOperacional', 'criadoEm', 'tempoMinimoMin', 'valorAplicado'],
   pedidos_quarto: [...sharedWork, 'quartoId', 'quartoNumero', 'agendadoPara', 'expiraEm', 'aceitoEm', 'limpezaId', 'observacao'],

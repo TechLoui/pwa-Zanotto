@@ -1,4 +1,4 @@
-const [{ createManualRefresh }, { createServiceTimerController, timerMarkup, formatDuration }, { createWorkHelpController, workHelpMarkup }, { sortRoomsByWaiting, roomCheckinInfo, roomCheckinMarkup, roomObservedMarkup }, { createOperationRefresh }] = await Promise.all([
+const [{ createManualRefresh }, { createServiceTimerController, timerMarkup, formatDuration }, { createWorkHelpController, workHelpMarkup }, { sortRoomsByWaiting, roomCheckinInfo, roomCheckinMarkup, roomObservedMarkup, roomServiceAuthorizedDuringStay }, { createOperationRefresh }] = await Promise.all([
   import(window.APP_CONFIG.refreshCooldownModuleUrl),
   import(window.APP_CONFIG.serviceTimerModuleUrl),
   import(window.APP_CONFIG.workHelpModuleUrl),
@@ -25,10 +25,10 @@ export function roomCleaningAvailability(room, now = NaN) {
       && occupancyDay.format(new Date(time)) === occupancyDay.format(new Date(updated)));
   if (fresh && room?.ocupacao?.estado === 'livre') return { allowed: true, unknown: false, reason: '' };
   return { allowed: false, unknown: !fresh || room?.ocupacao?.estado !== 'ocupado', reason: fresh && room?.ocupacao?.estado === 'ocupado'
-    ? 'Quarto ocupado. A limpeza será liberada após o checkout.'
+    ? 'Quarto ocupado. Aguarde o checkout ou uma solicitação da gestão.'
     : 'Aguardando a confirmação da ocupação para liberar a limpeza.' };
 }
-const cleaningRestriction = (record, room, now = NaN) => fullCleaning(record) && !executing(record) ? roomCleaningAvailability(room, now).reason : '';
+const cleaningRestriction = (record, room, now = NaN) => fullCleaning(record) && !executing(record) && !roomServiceAuthorizedDuringStay(record) ? roomCleaningAvailability(room, now).reason : '';
 
 /** The work list contains only open records; the API still enforces ownership. */
 export function employeeTaskEntries({ rooms = [], jobs = [], demands = [], requests = [], usuarioId, policy, now = NaN }) {

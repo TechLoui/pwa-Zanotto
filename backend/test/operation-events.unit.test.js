@@ -4,6 +4,11 @@ import { createOperationEventHub, operationSnapshotFingerprint, OPERATION_WATCHE
 
 const snapshot = records => ({ docs: records.map(([id, data]) => ({ id, data: () => data })) });
 const document = (data, exists = true) => ({ id: 'proximos_checkins', exists, data: () => data });
+test('management authorization changes invalidate the shared room queue', () => {
+  const work = { status: 'pendente', servicoId: 'limpeza', origem: 'manual', solicitadoPor: 'manager' };
+  assert.notEqual(operationSnapshotFingerprint('limpezas', snapshot([['work', work]])),
+    operationSnapshotFingerprint('limpezas', snapshot([['work', { ...work, autorizadaDuranteHospedagem: true }]])));
+});
 function harness(options = {}) {
   const watchers = [], timers = new Map(), starts = [], stops = []; let now = 10000, timerId = 0;
   const hub = createOperationEventHub({ revisionPrefix: 'unit', now: () => now,

@@ -15,6 +15,7 @@ $clientConfig = [
     'propertySwitcherModuleUrl' => asset('js/property-switcher.js'),
     'roomServiceModuleUrl' => asset('js/room-service.js'),
     'servicePickerModuleUrl' => asset('js/service-picker.js'),
+    'pendingServiceEditorModuleUrl' => asset('js/pending-service-editor.js'),
     'refreshCooldownModuleUrl' => asset('js/refresh-cooldown.js'),
     'activeWorkModuleUrl' => asset('js/active-work.js'),
     'workScreenModuleUrl' => asset('js/work-screen.js'),
@@ -123,7 +124,7 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/maid-rooms.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/servicos', '/configuracoes/servicos', '/demandas', '/gestao/demandas'], true)): ?><link rel="stylesheet" href="<?= asset('css/service-timer.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos', '/servico-de-quarto'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/room-service.css') ?>"><?php endif; ?>
-    <?php if (in_array($currentPath, ['/', '/quartos', '/admin-operacional'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/service-picker.css') ?>"><?php endif; ?>
+    <?php if (in_array($currentPath, ['/', '/quartos', '/admin-operacional', '/servicos'], true) || str_starts_with($currentPath, '/q/')): ?><link rel="stylesheet" href="<?= asset('css/service-picker.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/servicos'): ?><link rel="stylesheet" href="<?= asset('css/service-reports.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/financeiro'): ?><link rel="stylesheet" href="<?= asset('css/finance-overview.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/admin-operacional'): ?><link rel="stylesheet" href="<?= asset('css/operational-room-admin.css') ?>"><?php endif; ?>
