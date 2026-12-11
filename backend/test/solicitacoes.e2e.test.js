@@ -1,7 +1,7 @@
 /** Least-privilege direct room requests; demo emulator data and no external transports. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID, generateKeyPairSync } from 'node:crypto';
+import { randomUUID, generateKeyPairSync, createHash } from 'node:crypto';
 
 for (const key of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) assert.match(process.env[key] || '', /^(?:127\.0\.0\.1|localhost):\d+$/);
 const project = process.env.GCLOUD_PROJECT || 'demo-camareira'; assert.ok(project.startsWith('demo-'));
@@ -21,6 +21,8 @@ globalThis.fetch = (input, ...args) => {
 const { auth, db } = await import('../src/config/firebase.js');
 const { createApp } = await import('../src/app.js');
 const cleanings = await import('../src/services/limpezas.service.js');
+const { encrypt } = await import('../src/utils/crypto.js');
+const { diaBrasilia } = await import('../src/services/proximosCheckins.js');
 
 test('Solicitar serviços isola o painel simples e exige outra camareira na transação', { timeout: 150000 }, async t => {
   const tenant = db.collection('empresas').doc('requests-' + randomUUID()), other = db.collection('empresas').doc('requests-other-' + randomUUID());
@@ -99,6 +101,26 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     const own = await api(requester, 'POST', '/limpezas/assumir', { quartoId: '103' }); assert.equal(own.status, 201);
     assert.equal(own.body.limpeza.camareiraId, requester.uid);
     const map = await api(requester, 'GET', '/quartos?gestao=1'); assert.equal(map.body.find(item => item.id === '101').limpezaAtiva.camareiraNome, 'Outra camareira');
+  });
+  await t.test('governanta pode direcionar Arrumação em suíte ocupada após tentativa bloqueada de Limpeza', async () => {
+    await room('occupied-03');
+    const roomRef = tenant.collection('quartos').doc('occupied-03');
+    await roomRef.update({ artaxId: '03' });
+    const now = Date.now(), source = { ativo: true, authMode: 'api_key', apiKeyEnc: encrypt('fixture-only'), atualizadoEm: new Date(now) };
+    await tenant.collection('integracoes').doc('artax').set(source);
+    await tenant.collection('config').doc('ocupacao_atual').set({ completa: true, dia: diaBrasilia(now), observadoEm: new Date(now - 1), atualizadoEm: new Date(now),
+      fonteIdentidade: createHash('sha256').update(JSON.stringify(['api_key', source.apiKeyEnc, null, null])).digest('hex'), fonteAtualizadaEm: now,
+      proximaTentativaEm: new Date(now + 180000), unidades: { 'occupied-03': '03' }, quartos: { 'occupied-03': { estado: 'ocupado', saidaPrevista: diaBrasilia(now) } } });
+    const before = (await tenant.collection('limpezas').get()).size;
+    const blocked = await request({ quartoId: roomRef.id, servicoId: 'limpeza' });
+    assert.equal(blocked.status, 409); assert.equal(blocked.body.details.codigo, 'LIMPEZA_QUARTO_OCUPADO');
+    assert.equal((await tenant.collection('limpezas').get()).size, before);
+    const tidy = await request({ quartoId: roomRef.id, servicoId: 'arrumacao', observacao: 'Hóspede autorizou às 14h' });
+    assert.equal(tidy.status, 201, JSON.stringify(tidy));
+    assert.equal(tidy.body.limpeza.servicoId, 'arrumacao'); assert.equal(tidy.body.limpeza.servicoNome, 'Arrumação');
+    assert.equal(tidy.body.limpeza.camareiraId, maid.uid); assert.equal(tidy.body.limpeza.status, 'pendente');
+    assert.equal(tidy.body.limpeza.observacao, 'Hóspede autorizou às 14h');
+    assert.equal((await roomRef.get()).data().statusLimpeza, 'sujo');
   });
   await t.test('tipo vivo e transação revalidam restrições mesmo com ator antigo de gestão ampla', async () => {
     const stale = { ...(await api(requester, 'GET', '/auth/me')).body.usuario, uid: requester.uid, gestaoOperacional: true,

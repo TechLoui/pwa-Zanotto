@@ -69,6 +69,10 @@
 .ora-service-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .ora-service-choice>span { position:relative; align-items:center; gap:13px; padding:27px 15px; }
 .ora-service-choice strong { font-size:17px; text-align:center; }
+.ora-service-choice small { font-size:13px; line-height:1.35; text-align:center; color:#8a7767; }
+.ora-service-choice input:disabled+span { background:#f5f2ee; color:#8a8177; }
+.ora-service-choice input:disabled+span img { opacity:.5; }
+.ora-occupancy-hint { margin:0 0 15px; padding:12px 14px; border:1px solid #e8d9bf; border-radius:13px; background:#fff8e9; color:#765a2c; font-size:15px; line-height:1.45; }
 .ora-service-choice i { position:absolute; top:12px; right:12px; width:15px; height:15px; border:1px solid #d6c6b8; border-radius:50%; }
 .ora-service-choice input:checked+span i { border:4px solid #fff; background:var(--cor,#ba4905); box-shadow:0 0 0 1px var(--cor,#ba4905); }
 .ora-request-summary { display:flex; align-items:center; gap:10px; padding:11px 13px; background:#f8f3ec; border-radius:15px; margin:0 0 17px; font-size:14px; }

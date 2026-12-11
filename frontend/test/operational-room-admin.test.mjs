@@ -7,7 +7,23 @@ const source = await fs.readFile(new URL('../public/assets/js/operational-room-a
 const ordering = await fs.readFile(new URL('../public/assets/js/room-wait.js', import.meta.url), 'utf8');
 const dependency = 'data:text/javascript;base64,' + Buffer.from(ordering).toString('base64');
 const moduleSource = source.replace("'./room-wait.js'", JSON.stringify(dependency));
-const { operationalRoomIdentity, operationalRoomState, operationalRequestRooms, operationalRequestServices, operationalAssignableMaids } = await import('data:text/javascript;base64,' + Buffer.from(moduleSource).toString('base64'));
+const { operationalRoomIdentity, operationalRoomState, operationalRequestRooms, operationalRequestServices, operationalAssignableMaids, operationalServiceAvailability } = await import('data:text/javascript;base64,' + Buffer.from(moduleSource).toString('base64'));
+
+test('occupied suite permits Arrumação while Limpeza waits for confirmed checkout, independently of housekeeping status', () => {
+  const now = Date.parse('2026-12-11T13:00:00Z');
+  for (const statusLimpeza of ['sujo', 'limpo']) {
+    const room = { statusLimpeza, ocupacao: { aplicavel: true, estado: 'ocupado', validaAte: new Date(now + 60000).toISOString() } };
+    assert.equal(operationalServiceAvailability(room, 'limpeza', now).allowed, false);
+    assert.equal(operationalServiceAvailability(room, 'arrumacao', now).allowed, true);
+    assert.equal(operationalServiceAvailability({ ...room, ocupacao: { ...room.ocupacao, estado: 'livre' } }, 'limpeza', now).allowed, true);
+  }
+  for (const room of [null, {}, { ocupacao: { estado: 'indisponivel' } }, { ocupacao: { aplicavel: false, estado: 'ocupado' } },
+    { ocupacao: { estado: 'ocupado', validaAte: new Date(now - 1).toISOString() } }]) {
+    assert.equal(operationalServiceAvailability(room, 'arrumacao', now).allowed, true);
+    // Unknown/stale proof is rechecked by the API, never inferred as vacant by the picker.
+    assert.equal(operationalServiceAvailability(room, 'limpeza', now).allowed, true);
+  }
+});
 
 test('the dispatch map includes all active room states in numeric order without rearranging its input', () => {
   const input = [

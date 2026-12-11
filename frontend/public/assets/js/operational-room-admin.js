@@ -31,6 +31,13 @@ export function operationalAssignableMaids(records, ownId) {
     .filter((person, index, all) => all.findIndex(item => item.uid === person.uid) === index)
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
+export function operationalServiceAvailability(room, serviceId, now = Date.now()) {
+  const occupied = room?.ocupacao?.aplicavel !== false && room?.ocupacao?.estado === 'ocupado'
+    && Date.parse(room.ocupacao.validaAte || '') > now;
+  return serviceId === 'limpeza' && occupied
+    ? { allowed: false, reason: 'Disponível após o check-out' }
+    : { allowed: true, reason: '' };
+}
 const canRequest = room => Boolean(room && !room.limpezaAtivaId && !['pendente', 'em_andamento'].includes(room.limpezaAtiva?.status) && operationalRoomState(room) !== 'em_limpeza');
 
 /** A room-only dispatch desk. Execution remains in Governança. No PMS calls or polling. */
@@ -45,7 +52,7 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
     <dialog class="ora-dialog" aria-labelledby="${key}-title"><form novalidate><header class="ora-dialog-heading"><h2 id="${key}-title">Solicitar serviço</h2><button type="button" class="ora-close" data-ora-close aria-label="Fechar solicitação"><span aria-hidden="true">×</span></button></header>
       <ol class="ora-steps" aria-label="Etapas da solicitação">${['Quarto', 'Serviço', 'Camareira'].map((label, index) => `<li data-ora-step-label="${index}"><span>${index + 1}</span>${label}</li>`).join('')}</ol>
       <div class="ora-dialog-body"><section data-ora-step="0"><h3 tabindex="-1">Qual quarto?</h3><div class="ora-room-options" data-ora-room-options></div><p class="ora-hint" data-ora-no-rooms hidden>Nenhum quarto disponível para uma nova solicitação.</p></section>
-      <section data-ora-step="1" hidden><p class="ora-selected-room" data-ora-selected-room></p><h3 tabindex="-1">Qual serviço?</h3><div class="ora-service-options" data-ora-services></div></section>
+      <section data-ora-step="1" hidden><p class="ora-selected-room" data-ora-selected-room></p><h3 tabindex="-1">Qual serviço?</h3><p class="ora-occupancy-hint" data-ora-occupancy-hint hidden>Suíte ocupada. Para atendimento durante a hospedagem, escolha Arrumação.</p><div class="ora-service-options" data-ora-services></div></section>
       <section data-ora-step="2" hidden><div class="ora-request-summary" data-ora-summary></div><h3 tabindex="-1">Quem vai receber?</h3><p class="ora-roster-feedback" data-ora-roster-feedback role="status"></p><button type="button" class="btn btn-secundario" data-ora-roster-retry hidden>Tentar novamente</button><div class="ora-maids" data-ora-maids></div><label class="ora-observation">Orientação <span>(opcional)</span><textarea name="observacao" rows="2" maxlength="300" placeholder="Algum cuidado especial?"></textarea></label></section></div>
       <footer class="ora-dialog-footer"><p class="ora-error" data-ora-error role="alert" hidden></p><button type="button" class="btn btn-secundario" data-ora-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-ora-next>Continuar</button><button type="submit" class="btn btn-primary" data-ora-submit hidden>Solicitar serviço</button></footer>
     </form></dialog>`;
@@ -61,19 +68,24 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
   const alive = version => !disposed && verified && version === epoch;
   const roomById = id => rooms.find(room => room.id === id);
   const serviceById = id => services.find(service => service.id === id);
+  const serviceAllowed = id => Boolean(serviceById(id) && operationalServiceAvailability(roomById(selectedRoom), id).allowed);
   const showError = message => { const error = inDialog('[data-ora-error]'); error.textContent = message || ''; error.hidden = !message; };
   function controls() {
     $('[data-ora-new]').disabled = !verified || posting || !roomsLoaded || !services.length || !rooms.some(canRequest);
     if (manualRefresh) manualRefresh.setBusy(!verified || posting || Boolean(roomPending));
     else $('[data-ora-refresh]').disabled = !verified || posting || Boolean(roomPending);
     $('[data-ora-retry]').disabled = !verified || posting || Boolean(roomPending);
-    inDialog('[data-ora-next]').disabled = posting || !verified || (step === 0 ? !canRequest(roomById(selectedRoom)) : !serviceById(selectedService));
-    inDialog('[data-ora-submit]').disabled = posting || !verified || rosterLoading || !canRequest(roomById(selectedRoom)) || !serviceById(selectedService)
+    inDialog('[data-ora-next]').disabled = posting || !verified || (step === 0 ? !canRequest(roomById(selectedRoom)) : !serviceAllowed(selectedService));
+    inDialog('[data-ora-submit]').disabled = posting || !verified || rosterLoading || !canRequest(roomById(selectedRoom)) || !serviceAllowed(selectedService)
       || !maids.some(person => person.uid === selectedMaid && person.uid !== usuario.uid);
     inDialog('[data-ora-back]').disabled = posting || !verified;
     inDialog('[data-ora-close]').disabled = posting;
-    form.querySelectorAll('input,textarea').forEach(input => { input.disabled = posting || !verified; });
-    inDialog('[data-ora-submit]').textContent = posting ? 'Solicitando…' : 'Solicitar serviço';
+    form.querySelectorAll('input,textarea').forEach(input => { input.disabled = posting || !verified || input.matches('[data-ora-service]') && !serviceAllowed(input.value); });
+    // Safari can drop the submit click when textarea blur/change replaces the
+    // button's text node between pointerdown and click. Preserve its contents
+    // unless the request state actually changes.
+    const submit = inDialog('[data-ora-submit]'), label = posting ? 'Solicitando…' : 'Solicitar serviço';
+    if (submit.textContent !== label) submit.textContent = label;
   }
   function renderRooms() {
     $('[data-ora-total]').textContent = roomsLoaded ? rooms.length : '—';
@@ -96,7 +108,13 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
     inDialog('[data-ora-no-rooms]').hidden = available.length > 0;
   }
   function renderServices() {
-    inDialog('[data-ora-services]').innerHTML = services.map(service => `<label class="ora-choice ora-service-choice"><input type="radio" name="servicoId" value="${esc(service.id)}" data-ora-service${selectedService === service.id ? ' checked' : ''}><span>${image(service.id === 'limpeza' ? 'housekeeping' : 'arrumacao', 44)}<strong>${esc(service.nome || (service.id === 'limpeza' ? 'Limpeza' : 'Arrumação'))}</strong><i aria-hidden="true"></i></span></label>`).join('');
+    const room = roomById(selectedRoom);
+    if (selectedService && !serviceAllowed(selectedService)) selectedService = '';
+    inDialog('[data-ora-occupancy-hint]').hidden = operationalServiceAvailability(room, 'limpeza').allowed;
+    inDialog('[data-ora-services]').innerHTML = services.map(service => {
+      const availability = operationalServiceAvailability(room, service.id);
+      return `<label class="ora-choice ora-service-choice"><input type="radio" name="servicoId" value="${esc(service.id)}" data-ora-service${selectedService === service.id ? ' checked' : ''}${availability.allowed ? '' : ' disabled'}><span>${image(service.id === 'limpeza' ? 'housekeeping' : 'arrumacao', 44)}<strong>${esc(service.nome || (service.id === 'limpeza' ? 'Limpeza' : 'Arrumação'))}</strong>${availability.reason ? `<small>${esc(availability.reason)}</small>` : ''}<i aria-hidden="true"></i></span></label>`;
+    }).join('');
   }
   function renderMaids() {
     inDialog('[data-ora-maids]').innerHTML = maids.map(person => {
@@ -137,6 +155,7 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
   }
   function setStep(value) {
     step = Math.min(2, Math.max(0, value)); showError('');
+    if (step === 1) renderServices();
     dialog.querySelectorAll('[data-ora-step]').forEach(section => { section.hidden = Number(section.dataset.oraStep) !== step; });
     dialog.querySelectorAll('[data-ora-step-label]').forEach(label => { const position = Number(label.dataset.oraStepLabel); label.classList.toggle('is-complete', position < step); if (position === step) label.setAttribute('aria-current', 'step'); else label.removeAttribute('aria-current'); });
     inDialog('[data-ora-back]').hidden = step === 0; inDialog('[data-ora-next]').hidden = step === 2; inDialog('[data-ora-submit]').hidden = step !== 2;
@@ -185,7 +204,7 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
     if (posting || !verified) return;
     const input = event.target;
     if (input.matches('[data-ora-room-option]')) selectedRoom = canRequest(roomById(input.value)) ? input.value : '';
-    if (input.matches('[data-ora-service]')) selectedService = serviceById(input.value) ? input.value : '';
+    if (input.matches('[data-ora-service]')) selectedService = serviceAllowed(input.value) ? input.value : '';
     if (input.matches('[data-ora-assignee]')) selectedMaid = input.value !== usuario.uid && maids.some(person => person.uid === input.value) ? input.value : '';
     showError(''); controls();
   });
@@ -200,7 +219,14 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
       rosterCache = null;
       if (!alive(version)) return;
       dialog.close(); toast(result?.criada === false ? 'Este quarto já tem um serviço solicitado.' : 'Serviço direcionado'); await refresh();
-    } catch (error) { if (alive(version) && dialog.open) showError(error.message || 'Não foi possível solicitar o serviço.'); }
+    } catch (error) {
+      if (alive(version) && dialog.open) {
+        if (selectedService === 'limpeza' && error.details?.codigo === 'LIMPEZA_QUARTO_OCUPADO') {
+          selectedService = ''; setStep(1);
+        }
+        showError(error.message || 'Não foi possível solicitar o serviço.');
+      }
+    }
     finally { posting = false; if (!disposed) controls(); }
   });
   const suspend = () => { verified = false; epoch++; rosterCache = null; maids = []; selectedMaid = ''; rosterLoading = false; if (dialog.open) dialog.close(); renderRooms(); };
