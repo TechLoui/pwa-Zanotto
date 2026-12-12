@@ -17,6 +17,11 @@ export function pushCandidates({ rooms = [], demands = [], requests = [], cancel
   for (const room of rooms) {
     if (room.ativo === false) continue;
     const work = room.limpezaAtiva, pending = work?.status === 'pendente';
+    if (work?.camareiraId && ['pendente', 'em_andamento'].includes(work.status) && work.orientacaoRevisao > 0) {
+      add('orientacao', work.id, [work.orientacaoRevisao, work.camareiraId],
+        { permission: 'quartos', uid: work.camareiraId }, 'Orientação atualizada',
+        `${String(work.servicoNome || 'Serviço').slice(0, 80)} · Quarto ${String(room.numero || room.nome || '').slice(0, 80)}. Confira os detalhes no aplicativo.`);
+    }
     const available = pending ? !full(work) || atendimentoAutorizadoDuranteHospedagem(work) || cleanable(room, now) : !work && !room.limpezaAtivaId && room.statusLimpeza === 'sujo' && cleanable(room, now);
     if (!available) continue;
     const audience = { permission: 'quartos', uid: work?.camareiraId || null };

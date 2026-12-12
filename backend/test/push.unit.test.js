@@ -18,6 +18,20 @@ test('ordinary reception and API/checkout availability notify all eligible maids
   assert(!pushEligible(free, maid('off', { ativo: false }), empresaId));
   assert(!pushEligible(free, maid('garden', { permissoesOperacionais: { quartos: false } }), empresaId));
 });
+
+test('updated instructions notify only the responsible maid, including a running occupied room, once per revision', () => {
+  const task = { id: 'work', status: 'em_andamento', servicoId: 'arrumacao', servicoNome: 'Arrumação', camareiraId: 'fran', orientacaoRevisao: 1 };
+  const candidate = extra => pushCandidates({ rooms: [room({ ocupacao: { aplicavel: true, estado: 'ocupado' }, limpezaAtiva: { ...task, ...extra } })], now });
+  const [update] = candidate({}); assert.equal(update.kind, 'orientacao'); assert.match(update.title, /atualizada/);
+  assert(pushEligible(update, maid('fran'), empresaId)); assert(!pushEligible(update, maid('dayane'), empresaId));
+  assert(!pushEligible(update, maid('fran', { ativo: false }), empresaId));
+  assert.equal(update.key, candidate({ observadoEm: new Date(now + 500) })[0].key);
+  assert.notEqual(update.key, candidate({ orientacaoRevisao: 2 })[0].key);
+  assert.notEqual(update.key, candidate({ camareiraId: 'dayane' })[0].key);
+  assert.deepEqual(candidate({ camareiraId: null }), []);
+  assert.deepEqual(candidate({ status: 'concluida' }), []);
+  assert.deepEqual(candidate({ orientacaoRevisao: 0 }), []);
+});
 test('occupied, unknown, expired occupancy, running and clean idle rooms do not create cleaning alerts', () => {
   const rooms = [room({ ocupacao: { aplicavel: true, estado: 'ocupado' } }), room({ ocupacao: { aplicavel: true } }),
     room({ ocupacao: { aplicavel: true, estado: 'livre', validaAte: new Date(now - 1).toISOString() } }),

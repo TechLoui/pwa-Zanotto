@@ -205,7 +205,9 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
   function suspend() { trusted = false; if (detailsDialog.open) detailsDialog.close(); detailsDialog.querySelector('[data-work-details-content]').replaceChildren(); update(); }
   function signature() {
     const record = current?.record;
-    return record ? JSON.stringify([current.kind, record.id, record.status, stage, record.tipo, record.local, record.quartoNumero, record.areaNome, record.servicoNome, record.titulo, record.descricao, record.observacao, record.tempoMinimoMin, record.tempoMinimoMinAplicado, record.pedidoCancelamento]) : null;
+    // Notes are inline only on Details. During execution/review update their
+    // dialog without replacing the timer, camera controls or photo previews.
+    return record ? JSON.stringify([current.kind, record.id, record.status, stage, record.tipo, record.local, record.quartoNumero, record.areaNome, record.servicoNome, record.titulo, record.descricao, stage === 1 ? record.observacao : null, record.tempoMinimoMin, record.tempoMinimoMinAplicado, record.pedidoCancelamento]) : null;
   }
   function show({ kind, record, source = null, anchor = null, fresh = true }) {
     if (!record || !['pendente', 'em_andamento'].includes(record.status)) return;

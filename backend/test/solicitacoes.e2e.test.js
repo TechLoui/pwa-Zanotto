@@ -12,10 +12,11 @@ Object.assign(process.env, {
   JOBS_ENABLED: 'false', SERVICO_QUARTO_JOBS_ENABLED: 'false', RECORRENCIAS_JOBS_ENABLED: 'false',
   WHATSAPP_DRIVER: 'console', ARTAX_BASE_URL: 'http://127.0.0.1:1/pms-api/v1', ENCRYPTION_KEY: '22'.repeat(32),
 });
-const originalFetch = globalThis.fetch; let externalCalls = 0;
+const originalFetch = globalThis.fetch; let externalCalls = 0, pmsCalls = 0;
 globalThis.fetch = (input, ...args) => {
   const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
   if (url.hostname === '127.0.0.1' && url.port === '1' && url.pathname.startsWith('/pms-api/v1/')) {
+    pmsCalls++;
     return Promise.resolve(new Response('{"ok":true}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
   }
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) || url.port === '1') { externalCalls++; throw Error('Real transport forbidden'); }
@@ -160,6 +161,65 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     await guest.set({ quartoId: 'redirect', origem: 'hospede', servicoId: 'arrumacao', camareiraId: ordinary.uid, status: 'pendente', pedidoQuartoId: 'guest' });
     assert.equal((await api(requester, 'POST', `/limpezas/${guest.id}/cancelar`, { motivo: 'Tentativa fora do escopo' })).status, 403);
     assert.equal((await api(requester, 'POST', `/limpezas/${guest.id}/atribuir`, { camareiraId: maid.uid })).status, 400);
+  });
+  await t.test('orientações são editáveis sem recriar, e em execução preservam relógio, fotos e atribuição', async () => {
+    await room('notes');
+    const created = await request({ quartoId: 'notes', servicoId: 'arrumacao', camareiraId: ordinary.uid, observacao: 'Arrumar a suíte' });
+    assert.equal(created.status, 201);
+    const id = created.body.limpeza.id, ref = tenant.collection('limpezas').doc(id), path = `/limpezas/${id}/atribuir`;
+    const pending = await api(requester, 'POST', path, { observacao: 'Arrumar a suíte e trocar toalhas', orientacaoRevisaoEsperada: 0 });
+    assert.equal(pending.status, 200, JSON.stringify(pending)); assert.equal(pending.body.orientacaoRevisao, 1);
+    assert.equal(pending.body.camareiraId, ordinary.uid); assert.equal(pending.body.iniciadoEm, null);
+    const map = await api(requester, 'GET', '/quartos?gestao=1');
+    assert.equal(map.body.find(item => item.id === 'notes').limpezaAtiva.orientacaoRevisao, 1);
+    assert.equal((await api(ordinary, 'POST', `/limpezas/${id}/iniciar`, {})).status, 200);
+    await ref.update({ fotos: [{ id: 'photo', storagePath: 'emulator/photo' }], fotosCount: 1 });
+    const before = (await ref.get()).data(), pointerBefore = (await tenant.collection('execucoes_camareiras').doc(ordinary.uid).get()).data();
+    const countBefore = (await tenant.collection('limpezas').get()).size, pmsBefore = pmsCalls;
+    const edited = await api(requester, 'POST', path, { observacao: 'Arrumar a suíte, trocar toalhas e repor papel', orientacaoRevisaoEsperada: 1,
+      orientacaoAlteradaPor: 'forged', status: 'concluida', iniciadoEm: null, camareiraNome: 'forged' });
+    assert.equal(edited.status, 200, JSON.stringify(edited)); assert.equal(edited.body.orientacaoRevisao, 2);
+    assert.equal(edited.body.orientacaoAlteradaPor, requester.uid);
+    const after = (await ref.get()).data();
+    for (const key of Object.keys(before).filter(key => !['observacao', 'orientacaoRevisao', 'orientacaoAlteradaEm', 'orientacaoAlteradaPor'].includes(key))) assert.deepEqual(after[key], before[key], key);
+    assert.deepEqual((await tenant.collection('execucoes_camareiras').doc(ordinary.uid).get()).data(), pointerBefore);
+    assert.equal((await tenant.collection('quartos').doc('notes').get()).data().limpezaAtivaId, id);
+    assert.equal((await tenant.collection('limpezas').get()).size, countBefore); assert.equal(pmsCalls, pmsBefore);
+    assert.equal((await ref.collection('orientacoes').get()).size, 2);
+    const audit = (await ref.collection('orientacoes').doc('2').get()).data();
+    assert.equal(audit.anterior, before.observacao); assert.equal(audit.autorId, requester.uid);
+    const read = await api(ordinary, 'GET', `/limpezas/${id}/orientacao`);
+    assert.equal(read.status, 200); assert.equal(read.body.observacao, after.observacao);
+    assert.deepEqual(Object.keys(read.body).sort(), ['id', 'observacao', 'orientacaoAlteradaEm', 'orientacaoRevisao']);
+    for (const user of [maid, inactive]) assert.equal((await api(user, 'GET', `/limpezas/${id}/orientacao`)).status, 403);
+    assert.equal((await api(foreign, 'GET', `/limpezas/${id}/orientacao`)).status, 404);
+    for (const user of [ordinary, maid, foreign]) assert.equal((await api(user, 'POST', path, { observacao: 'Não autorizado', orientacaoRevisaoEsperada: 2 })).status, 403);
+    assert.equal((await api(requester, 'POST', path, { observacao: 'Mesmo texto', orientacaoRevisaoEsperada: 2, servicoId: 'limpeza' })).status, 400);
+    assert.equal((await ref.get()).data().observacao, after.observacao);
+    // A retried identical save does not create another revision or push.
+    assert.equal((await api(requester, 'POST', path, { observacao: after.observacao, orientacaoRevisaoEsperada: 1 })).status, 200);
+    assert.equal((await ref.collection('orientacoes').get()).size, 2);
+    const races = await Promise.all(['Pedido A', 'Pedido B'].map(observacao => api(requester, 'POST', path, { observacao, orientacaoRevisaoEsperada: 2 })));
+    assert.deepEqual(races.map(item => item.status).sort(), [200, 409]);
+    assert.equal((await ref.collection('orientacoes').get()).size, 3);
+    for (const body of [{ observacao: 'Sem revisão' }, { observacao: {}, orientacaoRevisaoEsperada: 3 },
+      { observacao: 'a'.repeat(1001), orientacaoRevisaoEsperada: 3 }, { observacao: 'Inválida', orientacaoRevisaoEsperada: -1 }]) assert.equal((await api(requester, 'POST', path, body)).status, 400);
+    const clear = await api(manager, 'POST', path, { observacao: '', orientacaoRevisaoEsperada: 3 });
+    assert.equal(clear.status, 200); assert.equal(clear.body.observacao, ''); assert.equal(clear.body.orientacaoRevisao, 4);
+    await tenant.collection('quartos').doc('notes').update({ limpezaAtivaId: 'another-task' });
+    assert.equal((await api(requester, 'POST', path, { observacao: 'Stale task', orientacaoRevisaoEsperada: 4 })).status, 409);
+    await ref.update({ status: 'concluida' });
+    assert.equal((await api(manager, 'POST', path, { observacao: 'Encerrado', orientacaoRevisaoEsperada: 4 })).status, 400);
+  });
+  await t.test('permissão de Serviços permite orientações, sem liberar roteamento nem sobreviver à revogação', async () => {
+    await type.update({ gestao: { ativa: true, abas: ['servicos'] } });
+    const id = active.body.limpeza.id, path = `/limpezas/${id}/atribuir`;
+    assert.equal((await api(requester, 'POST', path, { observacao: 'Instrução pela aba Serviços', orientacaoRevisaoEsperada: 0 })).status, 200);
+    assert.equal((await api(requester, 'POST', path, { servicoId: 'arrumacao' })).status, 403);
+    const stale = { uid: requester.uid, role: 'camareira', empresaId: tenant.id, gestaoOperacional: true, gestao: { ativa: true, abas: ['servicos'] } };
+    await type.update({ gestao: { ativa: false, abas: [] } });
+    await assert.rejects(cleanings.atribuir(tenant.id, id, undefined, { observacao: 'Revogada', orientacaoRevisaoEsperada: 1, gestaoOperacionalPor: stale }), { status: 403 });
+    await type.update({ gestao: { ativa: true, abas: ['solicitacoes'] } });
   });
   await t.test('tipo vivo e transação revalidam restrições mesmo com ator antigo de gestão ampla', async () => {
     const stale = { ...(await api(requester, 'GET', '/auth/me')).body.usuario, uid: requester.uid, gestaoOperacional: true,

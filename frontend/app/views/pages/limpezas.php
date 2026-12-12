@@ -31,11 +31,11 @@
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
     import { createServiceTimerController, timerMarkup } from '<?= asset('js/service-timer.js') ?>';
-    import { createPendingServiceEditor, canEditPendingService } from '<?= asset('js/pending-service-editor.js') ?>';
+    import { createPendingServiceEditor, canEditPendingService, canEditServiceNotes } from '<?= asset('js/pending-service-editor.js') ?>';
     import { createWorkHelpController, cancellationRequestMarkup } from '<?= asset('js/work-help.js') ?>';
     import { onReady, state, toast, esc, badge, STATUS_LIMPEZA, ORIGEM, hojeISO, animateNumber, employeeCanManage } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('filtros'), tbody = document.getElementById('lista');
-    const serviceEditor = createPendingServiceEditor({ root: document.querySelector('.services-report-page'), api, allowCancel: true });
+    const serviceEditor = createPendingServiceEditor({ root: document.querySelector('.services-report-page'), api, allowCancel: true, allowEdit: () => canAssign });
     const moreFilters = form.querySelector('.filter-more'), moreFiltersCount = moreFilters.querySelector('.filter-more-count');
     function updateMoreFilters(reveal = false) {
         const count = [...moreFilters.querySelectorAll('select')].filter(field => field.value).length;
@@ -155,7 +155,7 @@
             <td class="cell-wide" data-label="Camareira">${canAssign && record.status === 'pendente' ? `<select class="report-no-print" data-trocar="${esc(record.id)}" aria-label="Camareira do quarto ${esc(record.quartoNumero)}"><option value="">Na fila (sem camareira)</option>${record.camareiraId && !activeMaids.some(user => user.uid === record.camareiraId) ? `<option value="${esc(record.camareiraId)}" selected disabled>${esc(record.camareiraNome || 'Conta anterior')}</option>` : ''}${activeMaids.map(user => `<option value="${esc(user.uid)}" ${record.camareiraId === user.uid ? 'selected' : ''}>${esc(user.nome)}</option>`).join('')}</select><span class="report-print-only">${esc(record.camareiraNome || 'Sem responsável')}</span>` : esc(record.camareiraNome || 'Sem responsável')}</td>
             <td data-label="Solicitado em">${eventTime(record.solicitadoEm)}</td><td data-label="Concluído em">${eventTime(record.concluidoEm)}</td>
             <td data-label="Fotos">${(record.fotos || []).length ? `<button type="button" class="btn btn-link report-no-print" data-ver-fotos="${esc(record.id)}">${record.fotos.length} foto(s)</button><span class="report-print-only">${record.fotos.length}</span>` : 'Sem fotos'}</td>
-            ${manager ? `<td class="cell-actions report-no-print" data-label="Ações">${canAssign && canEditPendingService(record) ? `<button type="button" class="btn btn-link" data-edit-service="${esc(record.id)}">Alterar serviço</button>` : ''}${['pendente', 'em_andamento'].includes(record.status) && record.pedidoCancelamento?.status !== 'pendente' ? `<button type="button" class="btn btn-link" data-cancelar="${esc(record.id)}">Cancelar</button>` : record.pedidoCancelamento?.status === 'pendente' ? 'Aguardando análise' : '—'}</td>` : ''}
+            ${manager ? `<td class="cell-actions report-no-print" data-label="Ações">${canEditServiceNotes(record) ? `<button type="button" class="btn btn-link" data-edit-service="${esc(record.id)}">${canAssign && canEditPendingService(record) ? 'Alterar serviço' : 'Editar orientações'}</button>` : ''}${['pendente', 'em_andamento'].includes(record.status) && record.pedidoCancelamento?.status !== 'pendente' ? `<button type="button" class="btn btn-link" data-cancelar="${esc(record.id)}">Cancelar</button>` : record.pedidoCancelamento?.status === 'pendente' ? 'Aguardando análise' : '—'}</td>` : ''}
         </tr>`).join('') : `<tr><td colspan="${manager ? 8 : 7}">Nenhum serviço para estes filtros.</td></tr>`;
         if (!manager) {
             tbody.innerHTML = '';
@@ -265,9 +265,9 @@
     pageRoot.addEventListener('click', async event => {
         const edit = event.target.closest('[data-edit-service]'), cancel = event.target.closest('[data-cancelar]');
         if (edit || cancel) {
-            if (!(edit ? canAssign : manager) || !current() || suspended) return;
+            if (!manager || !current() || suspended) return;
             const record = records.find(item => item.id === (edit?.dataset.editService || cancel?.dataset.cancelar));
-            if (!record || edit && !canEditPendingService(record)) return;
+            if (!record || edit && !canEditServiceNotes(record)) return;
             actionBusy = true; controls();
             let updated = null;
             try { updated = await serviceEditor.open(record, catalog, { startCancel: Boolean(cancel) }); if (updated) toast(updated.status === 'cancelada' ? 'Serviço cancelado' : 'Serviço atualizado'); }

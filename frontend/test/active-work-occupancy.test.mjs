@@ -17,7 +17,8 @@ async function harness(status='pendente',{holdScreen=false}={}) {
  doc.hidden=false;doc.getElementById=()=>main;doc.querySelector=selector=>selector==='.app-workspace'?{insertBefore(){}}:null;doc.createElement=()=>surface;
  doc.body={classList:{add:value=>classes.add(value),remove:value=>classes.delete(value)}};
  win.APP_CONFIG={workScreenModuleUrl:'fixture:work-screen'};
- let reads=0,shows=0,hides=0,mutations=0,readError=null,verificationFailures=0,screenImports=0,focusEvents=0;
+ let reads=0,shows=0,hides=0,mutations=0,readError=null,verificationFailures=0,screenImports=0,focusEvents=0,noteReads=0,noteResult=null;
+ const toasts=[];
  win.addEventListener('zanotto:work-verification-failed',()=>{verificationFailures++;});
  win.addEventListener('zanotto:work-focus',()=>{focusEvents++;});
  const context=vm.createContext({document:doc,window:win,CustomEvent,location:{pathname:'/demandas'},CSS:{escape:value=>value},
@@ -28,8 +29,8 @@ async function harness(status='pendente',{holdScreen=false}={}) {
   await screen.link(()=>{});await screen.evaluate();return screen;
  }});
  await module.link(()=>{});await module.evaluate();
- const api={get:async path=>{assert.equal(path,'/auth/execucao-ativa');reads++;if(readError)throw readError;return {execucao:null,trabalho:null};},post:async()=>{mutations++;throw Error('Unexpected mutation');}};
- const coordinator=module.namespace.createActiveWorkCoordinator({api,usuarioId:'maid',empresaId:'property',getServerTimeAnchor:()=>null});
+ const api={get:async path=>{if(path==='/limpezas/work/orientacao'){noteReads++;return typeof noteResult==='function'?noteResult():noteResult;}assert.equal(path,'/auth/execucao-ativa');reads++;if(readError)throw readError;return {execucao:null,trabalho:null};},post:async()=>{mutations++;throw Error('Unexpected mutation');}};
+ const coordinator=module.namespace.createActiveWorkCoordinator({api,usuarioId:'maid',empresaId:'property',getServerTimeAnchor:()=>null,toast:message=>toasts.push(message)});
  const record={id:'work',quartoId:'room',camareiraId:'maid',status,servicoId:'limpeza',iniciadoEm:status==='em_andamento'?'2026-12-01T12:00:00Z':null};
  const emit=(type,detail)=>win.dispatchEvent(new CustomEvent(type,{detail}));
  const update=()=>emit('zanotto:work-updated',{kind:'limpeza',records:[record]});
@@ -37,8 +38,37 @@ async function harness(status='pendente',{holdScreen=false}={}) {
  update();const initialVerification=coordinator.verify(seed);if(!holdScreen)await initialVerification;await flush();
  return {coordinator,sourceElement,classes,record,update,emit,reads:()=>reads,shows:()=>shows,hides:()=>hides,mutations:()=>mutations,
   setReadError:error=>{readError=error;},verificationFailures:()=>verificationFailures,setSourceAvailable:value=>{sourceAvailable=value;},painted:()=>painted,
-  initialVerification,seed,rendered,releaseScreen:()=>screenGate.resolve(),screenImports:()=>screenImports,focusEvents:()=>focusEvents,hidden:()=>surface.hidden,setHidden:value=>{doc.hidden=value;}};
+  initialVerification,seed,rendered,releaseScreen:()=>screenGate.resolve(),screenImports:()=>screenImports,focusEvents:()=>focusEvents,hidden:()=>surface.hidden,setHidden:value=>{doc.hidden=value;},
+  toasts,noteReads:()=>noteReads,setNoteResult:value=>{noteResult=value;}};
 }
+
+test('instruction SSE merges only newer notes without releasing the running service or its original timer anchor',async()=>{
+ const h=await harness('em_andamento');h.record.fotos=[{id:'photo'}];const original=structuredClone(h.record),anchor=h.rendered.at(-1).anchor;
+ h.setNoteResult({id:'work',observacao:'Trocar toalhas',orientacaoRevisao:1,orientacaoAlteradaEm:'2026-12-12T16:00:00Z'});
+ h.emit('zanotto:operation-change',{collections:['limpezas']});await flush();
+ const updated=h.rendered.at(-1);assert.equal(updated.record.observacao,'Trocar toalhas');assert.equal(updated.record.iniciadoEm,original.iniciadoEm);
+ assert.deepEqual(updated.record.fotos,original.fotos);assert.equal(updated.anchor,anchor);assert.equal(h.hides(),0);assert.equal(h.reads(),0);assert.equal(h.mutations(),0);
+ assert.equal(h.toasts.length,1);h.emit('zanotto:operation-change',{collections:['limpezas']});await flush();assert.equal(h.toasts.length,1);
+ // An older list response cannot overwrite the already refreshed instructions.
+ h.update();await flush();assert.equal(h.rendered.at(-1).record.observacao,'Trocar toalhas');assert.equal(h.coordinator.selected.id,'work');
+});
+
+test('a note refresh completed after suspension cannot repaint or notify the old foreground session',async()=>{
+ const h=await harness('em_andamento'),gate=deferred(),shows=h.shows();
+ h.setNoteResult(()=>gate.promise);h.emit('zanotto:operation-change',{collections:['limpezas']});await flush();
+ h.coordinator.suspend();h.setHidden(true);gate.resolve({id:'work',observacao:'Late note',orientacaoRevisao:1});await flush();
+ assert.equal(h.shows(),shows);assert.equal(h.toasts.length,0);assert.equal(h.mutations(),0);
+});
+
+test('overlapping note invalidations are coalesced and a newer edit during the read is not missed',async()=>{
+ const h=await harness('em_andamento'),gate=deferred();let count=0;
+ h.setNoteResult(()=>++count===1?gate.promise:{id:'work',observacao:'Segunda edição',orientacaoRevisao:2});
+ for(let i=0;i<5;i++)h.emit('zanotto:operation-change',{collections:['limpezas']});
+ assert.equal(h.noteReads(),1);gate.resolve({id:'work',observacao:'Primeira edição',orientacaoRevisao:1});await flush();await flush();
+ assert.equal(h.noteReads(),2);assert.equal(h.rendered.at(-1).record.observacao,'Segunda edição');assert.equal(h.hides(),0);
+ h.setNoteResult(()=>{throw Error('Offline');});h.emit('zanotto:operation-change',{collections:['limpezas']});await flush();
+ assert.equal(h.verificationFailures(),0);assert.equal(h.coordinator.selected.id,'work');
+});
 
 test('a queued cleaning restricted by refreshed occupancy releases only after the server focus check',async()=>{
  const h=await harness();assert.equal(h.coordinator.selected.id,'work');

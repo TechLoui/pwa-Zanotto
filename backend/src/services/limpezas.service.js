@@ -735,7 +735,13 @@ export async function recusarCancelamento(empresaId, id, user) {
 }
 
 /** Gestor escolhe a camareira manualmente (ou devolve para a fila com null). */
-export async function atribuir(empresaId, id, camareiraId, { servicoId, gestaoOperacionalPor } = {}) {
+export async function atribuir(empresaId, id, camareiraId, { servicoId, observacao, orientacaoRevisaoEsperada, gestaoOperacionalPor } = {}) {
+  const roteamento = servicoId !== undefined || camareiraId !== undefined;
+  const editarOrientacao = observacao !== undefined;
+  if (editarOrientacao && (typeof observacao !== 'string' || observacao.length > 1000)) throw badRequest('As orientações devem ter até 1.000 caracteres');
+  if (editarOrientacao && (!Number.isSafeInteger(orientacaoRevisaoEsperada) || orientacaoRevisaoEsperada < 0)) throw badRequest('Informe a revisão das orientações');
+  if (editarOrientacao && !gestaoOperacionalPor) throw forbidden('Somente a gestão pode editar as orientações');
+  const texto = editarOrientacao ? observacao.trim() : undefined;
   if (camareiraId !== undefined && camareiraId !== null && (typeof camareiraId !== 'string' || !camareiraId)) throw badRequest('Camareira inválida');
   let camareira = null;
   if (camareiraId) {
@@ -747,16 +753,19 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId, gestaoOp
   }
   const ref = limpezas(empresaId).doc(id);
   const before = await ref.get();
-  if (before.exists) await atualizarOcupacaoDaLimpeza(empresaId, before.data().quartoId,
+  if (roteamento && before.exists) await atualizarOcupacaoDaLimpeza(empresaId, before.data().quartoId,
     { ...before.data(), ...(servicoId !== undefined ? { servicoId } : {}) });
   const l = await db.runTransaction(async (tx) => {
-    const actor = gestaoOperacionalPor ? await exigirGestaoOperacional(empresaId, gestaoOperacionalPor, { tx, aba: ['quartos', 'demandas', 'solicitacoes'] }) : null;
+    const actor = gestaoOperacionalPor ? await exigirGestaoOperacional(empresaId, gestaoOperacionalPor,
+      { tx, aba: roteamento ? ['quartos', 'demandas', 'solicitacoes'] : ['quartos', 'demandas', 'solicitacoes', 'servicos'] }) : null;
     const doc = await tx.get(ref);
     if (!doc.exists) throw notFound('Limpeza não encontrada');
     const atual = doc.data();
-    if (atual.status !== STATUS.PENDENTE || atual.iniciadoEm) throw badRequest('Serviço e responsável só podem ser alterados antes do início');
+    if (![STATUS.PENDENTE, STATUS.EM_ANDAMENTO].includes(atual.status)) throw badRequest('Este atendimento já foi encerrado. Atualize a tela.');
+    if (roteamento && (atual.status !== STATUS.PENDENTE || atual.iniciadoEm)) throw badRequest('Serviço e responsável só podem ser alterados antes do início');
     if (solicitanteLimitado(actor) && !SERVICOS_SOLICITAVEIS.includes(atual.servicoId || 'limpeza')) throw forbidden('Este acesso gerencia somente Limpeza e Arrumação');
-    if (actor) validarSolicitacaoDirecionada(actor, { origem: 'manual',
+    if (editarOrientacao && solicitanteLimitado(actor) && (atual.pedidoQuartoId || atual.solicitacaoHospedeId || atual.origem === 'hospede')) throw forbidden('Este acesso não gerencia pedidos de hóspedes');
+    if (actor && roteamento) validarSolicitacaoDirecionada(actor, { origem: 'manual',
       servicoId: servicoId ?? atual.servicoId ?? 'limpeza', camareiraId: camareiraId === undefined ? atual.camareiraId : camareiraId });
     if (camareiraId) camareira = await exigirPermissaoOperacional(empresaId, camareiraId, 'quartos', { tx });
     if ((atual.pedidoQuartoId || atual.solicitacaoHospedeId || atual.origem === 'hospede') && ((camareiraId !== undefined && camareiraId !== atual.camareiraId)
@@ -777,10 +786,24 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId, gestaoOp
     }
     const gravarFila = Object.keys(atribuicao).length
       ? await prepararEntradaFila(tx, empresaId, camareira?.uid, { tipo: 'limpeza', id }) : () => {};
+    const orientacao = {};
+    if (editarOrientacao && texto !== (atual.observacao || '').trim()) {
+      const revisao = atual.orientacaoRevisao || 0;
+      if (revisao !== orientacaoRevisaoEsperada) throw new HttpError(409, 'As orientações foram alteradas por outra pessoa. Reabra o serviço e confira a versão atual antes de salvar.');
+      const room = await tx.get(quartos(empresaId).doc(atual.quartoId));
+      if (!room.exists || room.data().limpezaAtivaId !== id) throw new HttpError(409, 'O atendimento ativo do quarto mudou. Atualize a tela.');
+      Object.assign(orientacao, { observacao: texto, orientacaoRevisao: revisao + 1,
+        orientacaoAlteradaEm: FieldValue.serverTimestamp(), orientacaoAlteradaPor: actor.uid });
+      // History is separate from mobile lists and records the authenticated author.
+      tx.create(ref.collection('orientacoes').doc(String(revisao + 1)), {
+        revisao: revisao + 1, anterior: atual.observacao || '', observacao: texto,
+        autorId: actor.uid, registradoEm: FieldValue.serverTimestamp(),
+      });
+    }
     const alterada = Boolean(Object.keys(atribuicao).length || Object.keys(servico).length);
-    if (alterada) tx.update(ref, { ...atribuicao, ...servico });
+    if (alterada || Object.keys(orientacao).length) tx.update(ref, { ...atribuicao, ...servico, ...orientacao });
     gravarFila();
-    return { ...atual, ...servico, alterada };
+    return { ...atual, ...servico, ...orientacao, alterada };
   });
   if (l.alterada && camareiraId === undefined && l.camareiraId) {
     const doc = await db.collection('usuarios').doc(l.camareiraId).get();
@@ -788,6 +811,20 @@ export async function atribuir(empresaId, id, camareiraId, { servicoId, gestaoOp
   }
   if (l.alterada) await avisar(empresaId, id, camareira, l);
   return buscar(empresaId, id);
+}
+
+/** Small, tenant-scoped refresh while the worker's clock/photo step remains open. */
+export async function obterOrientacao(empresaId, id, user) {
+  return db.runTransaction(async tx => {
+    const doc = await tx.get(limpezas(empresaId).doc(id));
+    if (!doc.exists) throw notFound('Limpeza não encontrada');
+    const record = doc.data();
+    if (user?.role === ROLES.CAMAREIRA && record.camareiraId === user.uid) {
+      await exigirPermissaoOperacional(empresaId, user.uid, null, { tx });
+    } else await exigirGestaoOperacional(empresaId, user, { tx, aba: ['quartos', 'demandas', 'solicitacoes', 'servicos'] });
+    return { id: doc.id, observacao: record.observacao || '', orientacaoRevisao: record.orientacaoRevisao || 0,
+      orientacaoAlteradaEm: record.orientacaoAlteradaEm?.toDate?.().toISOString() || null };
+  });
 }
 
 // Cada alteração grava a limpeza e um evento; 200 itens mantêm o lote abaixo

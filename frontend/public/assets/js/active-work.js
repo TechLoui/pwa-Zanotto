@@ -12,6 +12,8 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
   const records = { limpeza: new Map(), demanda: new Map() };
   let selected = null, verified = false, generation = 0, pending = null, screen = null, screenPromise = null, renderFrame = 0, refreshing = false, returning = null;
   let renderedSnapshot = null, renderedSource = null, renderedFresh = false;
+  let noteRead = null;
+  const noteRevision = record => Number.isSafeInteger(record?.orientacaoRevisao) ? record.orientacaoRevisao : 0;
   const open = record => ['pendente', 'em_andamento'].includes(record?.status);
   const pointer = value => value && ['limpeza', 'demanda'].includes(value.tipo) && typeof value.id === 'string' && value.id ? { kind: value.tipo, id: value.id } : null;
   const identity = value => value ? `${value.kind}:${value.id}` : '';
@@ -161,12 +163,35 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
       window.dispatchEvent(new CustomEvent('zanotto:work-verification-failed', { detail: { message: error.message } }));
     }).finally(() => { refreshing = false; });
   }
+  async function refreshNotes() {
+    if (!verified || document.hidden || selected?.kind !== 'limpeza') return;
+    const id = selected.id, ticket = generation;
+    if (noteRead?.id === id && noteRead.generation === ticket) { noteRead.again = true; return; }
+    const request = { id, generation: ticket, again: false }; noteRead = request;
+    try {
+      const update = await api.get(`/limpezas/${encodeURIComponent(id)}/orientacao`);
+      if (ticket !== generation || !verified || document.hidden || selected?.kind !== 'limpeza' || selected.id !== id || update?.id !== id) return;
+      const snapshot = records.limpeza.get(id);
+      if (!snapshot || !open(snapshot.record) || noteRevision(update) <= noteRevision(snapshot.record)) return;
+      // Merge just the instructions. The execution clock, photos and source stay intact.
+      records.limpeza.set(id, { ...snapshot, record: { ...snapshot.record, observacao: update.observacao || '',
+        orientacaoRevisao: update.orientacaoRevisao, orientacaoAlteradaEm: update.orientacaoAlteradaEm } });
+      queueRender(); toast('Orientações atualizadas. Confira em Detalhes.');
+    } catch { /* Reconnection/focus will retry without blocking the current service. */ }
+    finally {
+      if (noteRead === request) noteRead = null;
+      if (request.again && ticket === generation && !document.hidden) void refreshNotes();
+    }
+  }
   window.addEventListener('zanotto:work-updated', event => {
     const { kind, records: items } = event.detail || {};
     if (!records[kind] || !Array.isArray(items)) return;
     const next = new Map();
-    for (const record of items) {
+    for (let record of items) {
       if (record?.camareiraId !== usuarioId || typeof record.id !== 'string') continue;
+      const previous = records[kind].get(record.id)?.record;
+      if (kind === 'limpeza' && noteRevision(previous) > noteRevision(record)) record = { ...record,
+        observacao: previous.observacao, orientacaoRevisao: previous.orientacaoRevisao, orientacaoAlteradaEm: previous.orientacaoAlteradaEm };
       const serverEpochMs = Date.parse(record.servidorAgora || '');
       next.set(record.id, { record, generation, anchor: Number.isFinite(serverEpochMs) ? { serverEpochMs, performanceMs: performance.now() } : getServerTimeAnchor() });
     }
@@ -183,6 +208,7 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     }
   });
   window.addEventListener('zanotto:operation-change', event => {
+    if (event.detail?.collections?.includes('limpezas')) void refreshNotes();
     // The dashboard holds list refreshes during an open workflow. A queued room
     // still needs a lightweight focus check when its occupancy changes.
     if (!verified || selected?.kind !== 'limpeza' || records.limpeza.get(selected.id)?.record.status !== 'pendente'
