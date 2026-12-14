@@ -16,6 +16,7 @@ async function harness({ secure = true, media = true, getUserMedia = async () =>
   class Element {
     constructor(tag) { this.tag = tag; this.hidden = false; this.listeners = new Map(); this.videoWidth = 640; this.videoHeight = 480; this.readyState = 2; }
     addEventListener(name, callback) { if (!this.listeners.has(name)) this.listeners.set(name, []); this.listeners.get(name).push(callback); }
+    async play() {}
     fire(name = 'click') { for (const listener of this.listeners.get(name) || []) listener(); }
     set innerHTML(value) {
       this.markup = value; this.children = new Map();
@@ -26,6 +27,7 @@ async function harness({ secure = true, media = true, getUserMedia = async () =>
     remove() { screens.delete(this); }
   }
   const cameraWindow = new EventTarget(); cameraWindow.isSecureContext = secure;
+  const cameraDocument = new EventTarget(); cameraDocument.hidden = false;
   const context = vm.createContext({
     window: cameraWindow, navigator: { mediaDevices: media ? { getUserMedia: async options => { calls.push(options); return getUserMedia(); } } : undefined }, Blob, Date,
     alert: message => alerts.push(message),
@@ -33,18 +35,18 @@ async function harness({ secure = true, media = true, getUserMedia = async () =>
     localStorage: new Proxy({}, { get() { throw new Error('Camera must not access session storage'); } }),
     fetch: () => { throw new Error('Camera must not issue network requests'); },
     URL: { createObjectURL: () => 'blob:synthetic-camera', revokeObjectURL: value => revoked.push(value) },
-    document: {
+    document: Object.assign(cameraDocument, {
       body: { appendChild: element => screens.add(element) },
       createElement(tag) {
         elements.push(tag);
         if (tag === 'canvas') return { width: 0, height: 0, getContext: () => ({ drawImage: (...values) => drawn.push(values), fillRect() {}, fillText: text => stamps.push(text) }), toBlob(callback, type, quality) { encoded.push({ type, quality, width: this.width, height: this.height }); callback(new Blob(['synthetic-jpeg'], { type })); } };
         return new Element(tag);
       },
-    },
+    }),
   });
   const module = new vm.SourceTextModule(source, { context, identifier: 'isolated-camera.js' });
   await module.link(() => { throw new Error('Unexpected camera dependency'); }); await module.evaluate();
-  return { ...module.namespace, elements, alerts, calls, revoked, drawn, stamps, encoded, screens, cameraWindow, screen: () => [...screens][0] };
+  return { ...module.namespace, elements, alerts, calls, revoked, drawn, stamps, encoded, screens, cameraWindow, cameraDocument, screen: () => [...screens][0] };
 }
 
 await test('indisponibilidade ou contexto inseguro orienta sem abrir seletor de arquivos', async () => {
@@ -96,21 +98,25 @@ await test('sair da página cancela a captura e para as tracks sem acessar sess�
   assert.equal(await pending, null); assert.equal(stream.track.stopped, 1); assert.equal(h.screens.size, 0);
 });
 
-await test('suspender a sessão fecha a câmera, para tracks e remove os listeners da captura', async () => {
+
+await test('transient session suspension keeps the camera and captured preview until explicit confirmation', async () => {
   const stream = makeStream(), h = await harness({ getUserMedia: async () => stream });
-  const pending = h.tirarFoto(); await flush();
-  assert.equal(getEventListeners(h.cameraWindow, 'pagehide').length, 1); assert.equal(getEventListeners(h.cameraWindow, 'zanotto:suspend').length, 1);
-  h.cameraWindow.dispatchEvent(new Event('zanotto:suspend'));
-  assert.equal(await pending, null); assert.equal(stream.track.stopped, 1); assert.equal(h.screens.size, 0);
-  assert.equal(getEventListeners(h.cameraWindow, 'pagehide').length, 0); assert.equal(getEventListeners(h.cameraWindow, 'zanotto:suspend').length, 0);
-  h.cameraWindow.dispatchEvent(new Event('pagehide')); h.cameraWindow.dispatchEvent(new Event('zanotto:suspend'));
-  assert.equal(stream.track.stopped, 1);
+  let resolved = false; const pending = h.tirarFoto().then(value => { resolved = true; return value; }); await flush();
+  h.cameraWindow.dispatchEvent(new Event('zanotto:suspend')); assert.equal(resolved,false); assert.equal(h.screens.size,1);
+  h.screen().querySelector('.camera-disparo').fire();const preview=h.screen().querySelector('img');assert.equal(preview.hidden,false);
+  h.cameraDocument.hidden=true;h.cameraDocument.dispatchEvent(new Event('visibilitychange'));
+  h.cameraDocument.hidden=false;h.cameraDocument.dispatchEvent(new Event('visibilitychange'));await flush();
+  assert.equal(preview.hidden,false);assert.equal(h.calls.length,1);assert.equal(resolved,false);
+  h.screen().querySelector('.camera-usar').fire();assert.equal((await pending).type,'image/jpeg');assert.equal(stream.track.stopped,1);
+  assert.equal(getEventListeners(h.cameraWindow,'pagehide').length,0);assert.equal(getEventListeners(h.cameraDocument,'visibilitychange').length,0);
 });
 
-await test('suspensão com getUserMedia pendente encerra a stream tardia sem reabrir a tela', async () => {
-  const permission = deferred(), stream = makeStream(), h = await harness({ getUserMedia: () => permission.promise });
-  const pending = h.tirarFoto(); const screen = h.screen(), video = screen.querySelector('video');
-  h.cameraWindow.dispatchEvent(new Event('zanotto:suspend')); assert.equal(await pending, null); assert.equal(h.screens.size, 0);
-  permission.resolve(stream); await flush();
-  assert.equal(stream.track.stopped, 1); assert.equal(video.srcObject, null); assert.equal(h.screens.size, 0);
+await test('backgrounding during permission stops a late stream and resumes the same capture instead of cancelling it', async () => {
+  const permission=deferred(),first=makeStream(),second=makeStream();let requests=0;
+  const h=await harness({getUserMedia:()=>++requests===1?permission.promise:Promise.resolve(second)});
+  let resolved=false;const pending=h.tirarFoto().then(value=>{resolved=true;return value;});const screen=h.screen();
+  h.cameraDocument.hidden=true;h.cameraDocument.dispatchEvent(new Event('visibilitychange'));h.cameraWindow.dispatchEvent(new Event('zanotto:suspend'));
+  permission.resolve(first);await flush();assert.equal(first.track.stopped,1);assert.equal(resolved,false);assert.equal(h.screen(),screen);
+  h.cameraDocument.hidden=false;h.cameraDocument.dispatchEvent(new Event('visibilitychange'));await flush();assert.equal(h.calls.length,2);assert.equal(screen.querySelector('video').srcObject,second);
+  screen.querySelector('.camera-cancelar').fire();assert.equal(await pending,null);assert.equal(second.track.stopped,1);
 });

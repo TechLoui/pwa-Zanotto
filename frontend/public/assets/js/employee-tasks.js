@@ -168,15 +168,27 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     const ticket = generation;
     pending = (async () => {
       const currentRoomWork = [state.atendimentoAtual?.execucao,state.atendimentoAtual?.trabalho].some(pointer => pointer?.tipo === 'limpeza');
-      const result = await Promise.all([policy.quartos ? api.get('/quartos') : [], policy.quartos || currentRoomWork ? api.get('/limpezas/ativas') : [], api.get('/demandas?abertas=1'), api.get('/limpezas/regras')]);
+      const responses = await Promise.allSettled([policy.quartos ? api.get('/quartos') : [], policy.quartos || currentRoomWork ? api.get('/limpezas/ativas') : [], api.get('/demandas?abertas=1'), api.get('/limpezas/regras')]);
       if (ticket !== generation || !verified || document.hidden) { needsRefresh = true; return; }
+      const canContinueRoom = responses[1].status === 'fulfilled' && Array.isArray(responses[1].value)
+        && responses[1].value.some(record => own(record) && record.status === 'em_andamento');
+      // A room map/area-list outage must not block an already running cleaning
+      // or its camera. The owned record and photo requirements must be fresh.
+      const failure = responses.find((response, index) => response.status === 'rejected'
+        && (!canContinueRoom || index === 1 || index === 3));
+      if (failure) throw failure.reason;
+      const partial = responses.some(response => response.status === 'rejected');
+      const result = responses.map(response => response.status === 'fulfilled' ? response.value : []);
       rooms = Array.isArray(result[0]) ? result[0] : [];
       jobs = Array.isArray(result[1]) ? result[1].filter(own) : [];
       demands = Array.isArray(result[2]) ? result[2].filter(record=>own(record)||record.destino==='equipe'&&!record.camareiraId&&record.status==='pendente') : [];
       minPhotos = Number.isInteger(result[3]?.minFotosConclusao) ? result[3].minFotosConclusao : 0;
-      loaded = true; needsRefresh = false; message(''); renderSources(); render();
+      loaded = true; needsRefresh = false; message(partial ? 'Algumas listas não atualizaram. Seu atendimento atual está disponível.' : ''); renderSources(); render();
       if (withFeed && feed) await feed.refresh().catch(error => { if (ticket === generation && verified && !document.hidden && error.code !== 'SESSION_READ_ABORTED') message(error.message,true); });
-    })().catch(error => { if (ticket === generation && verified && !document.hidden && error.code !== 'SESSION_READ_ABORTED') { loaded = false; timers.suspend(); message('Não foi possível atualizar suas demandas. Confira a conexão e tente novamente.',true); } throw error; }).finally(() => { pending = null; updateControls(); });
+    })().catch(error => { if (ticket === generation && verified && !document.hidden && error.code !== 'SESSION_READ_ABORTED') {
+      loaded = false; timers.suspend(); message('Não foi possível atualizar suas demandas. Confira a conexão e tente novamente.',true);
+      if (document.body.classList.contains('has-active-work')) window.dispatchEvent(new CustomEvent('zanotto:work-verification-failed', { detail: { message: 'Não foi possível sincronizar o atendimento agora.' } }));
+    } throw error; }).finally(() => { pending = null; updateControls(); });
     updateControls();
     return pending;
   }

@@ -73,7 +73,11 @@ export function tirarFoto({ legenda = '' } = {}) {
     let urlPreview = null;
     let fechada = false;
     let geracaoCamera = 0;
-    const aoSair = () => fechar(null);
+    let abrindo = 0, suspensa = false;
+    const aoSair = event => event?.persisted ? suspenderCamera() : fechar(null);
+    const aoVisibilidade = () => { if (document.hidden) suspenderCamera(); else retomarCamera(); };
+    const suspenderCamera = () => { suspensa = true; if (!abrindo || stream) parar(); };
+    const retomarCamera = () => { if (!fechada && !document.hidden && !blobAtual && !stream && !abrindo) void ligar(); };
 
     const parar = () => {
       geracaoCamera++;
@@ -87,30 +91,38 @@ export function tirarFoto({ legenda = '' } = {}) {
       parar();
       if (urlPreview) URL.revokeObjectURL(urlPreview);
       window.removeEventListener('pagehide', aoSair);
-      window.removeEventListener('zanotto:suspend', aoSair);
+      document.removeEventListener('visibilitychange', aoVisibilidade);
+      window.removeEventListener('pageshow', retomarCamera);
       tela.remove();
       resolve(resultado);
     };
 
     async function ligar() {
+      if (fechada || abrindo || document.hidden || blobAtual) return;
       parar();
+      suspensa = false;
       const geracao = geracaoCamera;
+      abrindo = geracao;
       try {
         const novoStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+          video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 960 } },
           audio: false,
         });
-        if (fechada || geracao !== geracaoCamera) {
+        if (fechada || geracao !== geracaoCamera || document.hidden) {
           novoStream.getTracks().forEach((t) => t.stop());
           return;
         }
         stream = novoStream;
         video.srcObject = stream;
+        await video.play();
         erro.hidden = true;
       } catch (e) {
         if (fechada || geracao !== geracaoCamera) return;
         erro.textContent = mensagemCamera(e);
         erro.hidden = false;
+      } finally {
+        if (abrindo === geracao) abrindo = 0;
+        if (suspensa && !document.hidden && !stream) retomarCamera();
       }
     }
 
@@ -161,11 +173,13 @@ export function tirarFoto({ legenda = '' } = {}) {
     tela.querySelector('.camera-cancelar').addEventListener('click', () => fechar(null));
     tela.querySelector('.camera-virar').addEventListener('click', () => {
       facing = facing === 'environment' ? 'user' : 'environment';
+      abrindo = 0;
       ligar();
     });
 
-    window.addEventListener('pagehide', aoSair, { once: true });
-    window.addEventListener('zanotto:suspend', aoSair, { once: true });
+    window.addEventListener('pagehide', aoSair);
+    document.addEventListener('visibilitychange', aoVisibilidade);
+    window.addEventListener('pageshow', retomarCamera);
     ligar();
   });
 }

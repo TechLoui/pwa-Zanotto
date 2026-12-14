@@ -13,8 +13,8 @@ const placeholder = '__API_URL_BACKEND__/api';
 const args = new Map();
 for (let index = 2; index < process.argv.length; index += 2) {
   const key = process.argv[index];
-  if (!['--php', '--api-url', '--domain', '--output'].includes(key) || !process.argv[index + 1]) {
-    throw new Error('Use --php PATH, --api-url HTTPS_URL/api, --domain HOST ou --output PATH.');
+  if (!['--php', '--api-url', '--domain', '--output', '--format'].includes(key) || !process.argv[index + 1]) {
+    throw new Error('Use --php PATH, --api-url HTTPS_URL/api, --domain HOST, --output PATH ou --format folder|zip.');
   }
   args.set(key, process.argv[index + 1]);
 }
@@ -24,7 +24,9 @@ if (!relativeDestination || relativeDestination.startsWith('..') || path.isAbsol
   throw new Error('O pacote precisa ficar em uma nova subpasta de ../output, fora do Git.');
 }
 const archive = `${destination}.zip`;
-for (const candidate of [destination, archive]) {
+const format = args.get('--format') || 'folder';
+if (!['folder', 'zip'].includes(format)) throw new Error('Use --format folder ou --format zip.');
+for (const candidate of format === 'zip' ? [destination, archive] : [destination]) {
   if (await fs.stat(candidate).catch(() => null)) throw new Error('O destino já existe. Escolha outra subpasta de ../output com --output; nenhum arquivo foi substituído.');
 }
 const domain = args.get('--domain') || 'app.grupozanottohotelaria.com.br';
@@ -199,6 +201,9 @@ const manifest = {
 };
 await fs.writeFile(path.join(destination, 'MANIFEST.json'), JSON.stringify(manifest, null, 2) + '\n');
 
+if (format === 'folder') {
+  console.log(JSON.stringify({ destination, archive: null, files: packagedFiles.length + 1, apiUrlConfigured: manifest.apiUrlConfigured, frontendOrigin: origin, privateFilesExcluded: true }));
+} else {
 // .NET includes dotfiles such as .htaccess. Refuse to overwrite an existing ZIP.
 if (process.platform !== 'win32') throw new Error('Pacote auditado preparado. A etapa ZIP deste script usa PowerShell/.NET no Windows.');
 const ps = value => "'" + value.replace(/'/g, "''") + "'";
@@ -225,3 +230,4 @@ const archiveFiles = JSON.parse(zipped.stdout).sort();
 const expectedFiles = [...packagedFiles, 'MANIFEST.json'].sort();
 if (JSON.stringify(archiveFiles) !== JSON.stringify(expectedFiles)) throw new Error('A lista de arquivos do ZIP não corresponde ao pacote auditado.');
 console.log(JSON.stringify({ destination, archive, files: expectedFiles.length, apiUrlConfigured: manifest.apiUrlConfigured, frontendOrigin: origin, privateFilesExcluded: true }));
+}

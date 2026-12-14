@@ -52,9 +52,17 @@
     return true;
   }
   const safeToReload = () => !document.hidden && navigator.onLine !== false && operationallySafe();
+  const workInProgress = () => Boolean(document.body?.classList.contains('has-active-work') || query('.camera'));
+  function resumePreparation() {
+    if (latest && target && !target.ready && !warming && !workInProgress() && !document.hidden && navigator.onLine !== false) void prepare(latest);
+  }
   function watchPending() {
     if (observer || typeof MutationObserver !== 'function' || !document.body) return;
-    observer = new MutationObserver(() => { if (target?.ready && safeToReload()) scheduleApply(250); });
+    observer = new MutationObserver(() => {
+      if (workInProgress() && warming && !warming.ready) { warming.controller.abort(); warming = null; report('deferred'); }
+      resumePreparation();
+      if (target?.ready && safeToReload()) scheduleApply(250);
+    });
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'inert', 'open', 'aria-busy', 'disabled'] });
   }
   function scheduleApply(delay = 0) {
@@ -95,6 +103,11 @@
   }
   const hash = async value => [...new Uint8Array(await digest.digest('SHA-256', value))].map(byte => byte.toString(16).padStart(2, '0')).join('');
   async function prepare(release) {
+    if (workInProgress()) {
+      if (warming?.version === release.version && warming.ready) { target = { version: release.version, ready: true }; report('ready'); return true; }
+      warming?.controller.abort(); warming = null;
+      target = { version: release.version, ready: false }; watchPending(); report('deferred'); return false;
+    }
     if (warming?.version === release.version && !warming.controller.signal.aborted) {
       target = { version: release.version, ready: warming.ready === true }; watchPending();
       if (target.ready) { report('ready'); scheduleApply(); }
@@ -187,7 +200,9 @@
     return checkPending;
   }
   async function applyPending() {
-    if (destroyed || reloading || !target?.ready || !metadataHealthy) return false;
+    if (destroyed || reloading || !metadataHealthy) return false;
+    if (target && !target.ready && latest && !workInProgress() && safeToReload()) await prepare(latest);
+    if (!target?.ready) return false;
     if (checkPending) { scheduleApply(250); return false; }
     if (!safeToReload()) { report('deferred'); return false; }
     if (registration?.waiting) {
@@ -231,7 +246,7 @@
   listen(document, 'visibilitychange', lifecycle);
   listen(window, 'offline', () => { cancel(periodicTimer); periodicTimer = null; });
   listen(window, 'pagehide', () => { cancel(periodicTimer); periodicTimer = null; });
-  for (const name of ['zanotto:operation-idle', 'zanotto:navigated']) listen(window, name, () => scheduleApply());
+  for (const name of ['zanotto:operation-idle', 'zanotto:navigated']) listen(window, name, () => { resumePreparation(); scheduleApply(); });
   listen(document, 'close', () => scheduleApply(), true);
   for (const name of ['input', 'change']) listen(document, name, event => {
     const element = event.target, form = element?.closest?.('form') || (element?.isContentEditable ? element : null);

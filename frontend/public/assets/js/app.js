@@ -30,6 +30,8 @@ let foregroundResumeRequested = false;
 let recovery = null, initializationFailed = false;
 let sessionGeneration = 0, resumeStatus = null, resumeStatusTimer = null;
 let activeWork = null;
+let recoveryRetryTimer = null, recoveryRetryAttempts = 0;
+function cancelRecoveryRetry() { if (recoveryRetryTimer !== null) clearTimeout(recoveryRetryTimer); recoveryRetryTimer = null; }
 let navigationStarted = false;
 let navigationVerification = null;
 let roomServiceFeed = null, roomServiceSound = null, roomServiceAlertsPromise = null, alertsVerified = false, soundButton = null;
@@ -101,7 +103,7 @@ function clearResumeStatus() {
   if (resumeStatusTimer !== null) clearTimeout(resumeStatusTimer); resumeStatusTimer = null;
   if (resumeStatus) resumeStatus.hidden = true;
 }
-function showResumeStatus({ offline = false } = {}) {
+function showResumeStatus({ offline = false, error = null } = {}) {
   clearResumeStatus();
   if (recovery && booted) recovery.hidden = true;
   const ticket = sessionGeneration;
@@ -109,14 +111,20 @@ function showResumeStatus({ offline = false } = {}) {
     resumeStatusTimer = null;
     if (ticket !== sessionGeneration || !needsResume || document.hidden) return;
     if (!resumeStatus) {
-      resumeStatus = document.createElement('p'); resumeStatus.id = 'session-sync-status'; resumeStatus.className = 'session-sync-status';
+      resumeStatus = document.createElement('aside'); resumeStatus.id = 'session-sync-status'; resumeStatus.className = 'session-sync-status';
+      resumeStatus.innerHTML = '<span data-sync-message></span><button type="button" data-sync-retry hidden>Reconectar</button>';
+      resumeStatus.querySelector('[data-sync-retry]').addEventListener('click', () => { cancelRecoveryRetry(); recoveryRetryAttempts = 0; void startBoot(true); });
       resumeStatus.setAttribute('role', 'status'); resumeStatus.setAttribute('aria-live', 'polite'); document.body.appendChild(resumeStatus);
     }
-    resumeStatus.textContent = offline ? 'Sem conexão. Seu atendimento está salvo.' : 'Atualizando conexão…'; resumeStatus.hidden = false;
+    resumeStatus.classList.toggle('has-retry', Boolean(error));
+    resumeStatus.querySelector('[data-sync-message]').textContent = offline ? 'Sem conexão. Atendimento salvo.' : error ? 'Reconectando. Atendimento salvo.' : 'Atualizando conexão…';
+    resumeStatus.querySelector('[data-sync-retry]').hidden = !error;
+    resumeStatus.hidden = false;
   };
-  if (offline) show(); else resumeStatusTimer = setTimeout(show, 650);
+  if (offline || error) show(); else resumeStatusTimer = setTimeout(show, 650);
 }
 function suspendSession() {
+  cancelRecoveryRetry();
   needsResume = true; sessionGeneration++;
   if (booted) blockSessionSurfaces();
   if (document.hidden) clearResumeStatus();
@@ -124,6 +132,20 @@ function suspendSession() {
 }
 function recoverSession(error = null) {
   clearResumeStatus();
+  if (booted && activeWork?.selected && !error?.authInitializationFailed) {
+    if (recovery) recovery.hidden = true;
+    blockSessionSurfaces();
+    // Preserve the painted service, clock and photo step. Actions are locked by
+    // the suspended coordinator; navigation remains blocked until verification.
+    const workspace = document.querySelector('.app-workspace');
+    if (workspace && blockedSurfaces.get(workspace) === false) workspace.inert = false;
+    showResumeStatus({ offline: navigator.onLine === false, error });
+    if (error && navigator.onLine !== false && !document.hidden && recoveryRetryAttempts < 2 && recoveryRetryTimer === null) {
+      const delay = [1200, 4000][recoveryRetryAttempts++];
+      recoveryRetryTimer = setTimeout(() => { recoveryRetryTimer = null; if (needsResume && !document.hidden) void startBoot(true); }, delay);
+    }
+    return;
+  }
   if (!recovery) {
     recovery = document.createElement('section'); recovery.id = 'session-recovery'; recovery.className = 'session-recovery';
     recovery.setAttribute('aria-label', 'Reconectar acesso'); recovery.setAttribute('role', 'alert');
@@ -140,6 +162,7 @@ function recoverSession(error = null) {
   blockSessionSurfaces();
 }
 function sessionVerified(initial = false) {
+  cancelRecoveryRetry(); recoveryRetryAttempts = 0;
   clearResumeStatus();
   if (recovery) recovery.hidden = true;
   blockedSurfaces.forEach((inert, element) => { if (element.isConnected) element.inert = inert; }); blockedSurfaces.clear();

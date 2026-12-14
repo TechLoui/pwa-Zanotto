@@ -5,7 +5,7 @@ Backend: **https://pwa-zanotto-production.up.railway.app/api**.
 
 ## Enviar para a public_html
 
-O pacote atual é ../output/SUBIR-NA-PUBLIC_HTML.zip. Ele contém os arquivos diretamente na raiz, sem uma pasta public/ intermediária. Use PHP 8.3 ou superior na Hostinger, com Apache/LiteSpeed e rewrite habilitado.
+O pacote atual é a pasta completa **../output/ZANOTTO-HUB-PUBLIC_HTML**, sem ZIP. Ela contém os arquivos diretamente na raiz, sem uma pasta public/ intermediária. Use PHP 8.3 ou superior na Hostinger, com Apache/LiteSpeed e rewrite habilitado.
 
 A versão v38 mantém a sessão e a estrutura do painel entre abas. Substitua o conjunto completo de PHP e assets; os módulos `page-router.js` e `page-scope.js` fazem parte do pacote. Detalhes e validação em [PERFORMANCE-NAVEGACAO-V38.md](PERFORMANCE-NAVEGACAO-V38.md).
 
@@ -16,9 +16,9 @@ A versão v40 herda as permissões administrativas do tipo de funcionário, com 
 A versão v41 separa o destino do serviço em dois cards: **Para todas** ou **Direcionada**. A seleção é obrigatória; o segundo modo exige uma camareira válida. Consulte [DESTINO-DOS-SERVICOS.md](DESTINO-DOS-SERVICOS.md).
 
 1. Abra a pasta pública **desse subdomínio** no gerenciador de arquivos da Hostinger.
-2. Envie o ZIP e extraia **o conteúdo** diretamente nessa pasta, substituindo os arquivos anteriores do aplicativo. Não extraia dentro de outra pasta.
+2. Envie **todo o conteúdo** de ZANOTTO-HUB-PUBLIC_HTML para a public_html vazia desse subdomínio. Não envie a pasta externa como subpasta e não envie apenas os arquivos alterados. Inclua os arquivos ocultos.
 3. Confira que index.php e .htaccess ficaram imediatamente dentro da public_html, ao lado de assets/ e app/. Preserve os arquivos ocultos.
-4. Abra o domínio e /login. Depois confira o login e a instalação no celular. Pastas devem ter permissão 755 e arquivos 644; não use 777.
+4. Deixe `app-version.json` para o fim do envio. Abra o domínio e /login. Depois confira o login e a instalação no celular. Pastas devem ter permissão 755 e arquivos 644; não use 777.
 
 Estrutura final:
 

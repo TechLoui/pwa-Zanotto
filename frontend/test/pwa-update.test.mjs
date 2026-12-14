@@ -19,6 +19,7 @@ function release(version,text='window.fixture=true;',path='/assets/js/example.js
 }
 async function harness({version=A,remote=release(A),waiting=false,hidden=false,online=true,session=new Map(),storageBlocked=false,initialClass=[],cacheFailure=false}={}){
  const win=new Target(),doc=new Target(),workers=new Target(),classes=new Set(initialClass),timers=new Map(),cacheMaps=new Map(),calls=[],messages=[],states=[];
+ let readyResolve;const firstReady=new Promise(resolve=>{readyResolve=resolve;});
  let now=1800000000000,sequence=0,reloads=0,updates=0,current=remote,badAsset=false,holdMetadata=null,observer;
  const body={inert:false,classList:{contains:value=>classes.has(value)}};doc.body=body;doc.hidden=hidden;doc.login=null;doc.blocked=false;
  doc.querySelector=selector=>selector==='#form-login'?doc.login:
@@ -44,9 +45,9 @@ async function harness({version=A,remote=release(A),waiting=false,hidden=false,o
   setTimeout:timeout,clearTimeout:id=>timers.delete(id),fetch:network,caches,crypto:webcrypto,URL,Response,Headers,TextDecoder,Uint8Array,AbortController,Date:ClockDate,console});
  new vm.Script(source,{filename:'pwa-update.js'}).runInContext(context);
  const advance=async amount=>{const end=now+amount;for(;;){const item=[...timers.entries()].filter(([,value])=>value.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!item)break;now=item[1].at;timers.delete(item[0]);item[1].fn();await flush();}now=end;await flush();};
- win.addEventListener('zanotto:pwa-update-state',event=>states.push(event.detail));
+ win.addEventListener('zanotto:pwa-update-state',event=>{states.push(event.detail);if(event.detail.state==='ready')readyResolve();});
  return{win,doc,workers,reg,worker,candidate,classes,calls,messages,states,session,timers,cacheMaps,context,controller:win.__zanottoPwaUpdate,advance,
-  reloads:()=>reloads,updates:()=>updates,setRemote:value=>{current=value;},bad:value=>{badAsset=value;},hold:value=>{holdMetadata=value;},observer:()=>observer,
+  whenReady:()=>firstReady,reloads:()=>reloads,updates:()=>updates,setRemote:value=>{current=value;},bad:value=>{badAsset=value;},hold:value=>{holdMetadata=value;},observer:()=>observer,
   async check(){await win.__zanottoPwaUpdate.check();await advance(0);},
   event(target,type,props={}){target.dispatchEvent(new FakeEvent(type,props));},
   activate(){reg.waiting=null;candidate.state='activated';workers.controller=candidate;workers.dispatchEvent(new FakeEvent('controllerchange'));},
@@ -81,9 +82,20 @@ test('active work, camera/dialog/busy surfaces and typed forms defer until the p
    if(block==='active')h.classes.add('has-active-work');else if(block==='surface')h.doc.blocked=true;else{form={isConnected:true,elements:[{type:'text',value:'Keep this draft',defaultValue:''}]};h.event(h.doc,'input',{target:{closest:()=>form}});}
    await h.check();assert.equal(h.messages.length,0,block);assert.equal(h.reloads(),0);
    h.classes.delete('has-active-work');h.doc.blocked=false;if(form)form.elements[0].value='';
+   h.observer()?.cb([]);await flush();
    await h.controller.applyPending();assert.equal(h.messages.filter(item=>item.type==='ZANOTTO_ACTIVATE_UPDATE').length,1,block);
   }finally{h.destroy();}
  }
+});
+
+test('release assets wait until the running service ends, then prepare without touching its session',async()=>{
+ const h=await harness({remote:release(B),waiting:true,initialClass:['has-active-work']});try{
+  await h.check();assert.equal(h.controller.state.ready,false);assert.equal(h.controller.state.phase,'deferred');
+  assert.equal(h.calls.filter(call=>!call.url.includes('app-version.json')).length,0);
+  assert.equal(h.messages.length,0);assert.equal(h.reloads(),0);
+  h.classes.delete('has-active-work');h.event(h.win,'zanotto:operation-idle');await flush();
+  await h.advance(300);for(let i=0;i<12&&!h.controller.state.ready;i++)await flush();assert.equal(h.controller.state.ready,true,JSON.stringify({states:h.states,calls:h.calls.map(c=>c.url)}));assert(h.calls.some(call=>call.url.includes('/assets/')));
+ }finally{h.destroy();}
 });
 
 test('login/autofill fields protect credentials while a pending release is downloaded',async()=>{
@@ -105,7 +117,7 @@ test('session recovery and an inert workspace defer reload until profile verific
 test('busy countdown mutations stay idle, then releasing work or clearing a draft automatically applies once',async()=>{
  const h=await harness({remote:release(B),waiting:true,initialClass:['has-active-work']});try{
   await h.check();const before=h.timers.size;for(let i=0;i<20;i++)h.observer().cb([]);assert.equal(h.timers.size,before);assert.equal(h.messages.length,0);
-  h.classes.delete('has-active-work');h.observer().cb([]);await h.advance(250);assert.equal(h.messages.length,1);
+  h.classes.delete('has-active-work');h.observer().cb([]);await h.whenReady();await h.advance(300);assert.equal(h.messages.length,1);
  }finally{h.destroy();}
  const form={isConnected:true,elements:[{type:'text',value:'Draft',defaultValue:''}]},d=await harness({remote:release(B),waiting:true});try{
   const field={closest:()=>form};d.event(d.doc,'input',{target:field});await d.check();assert.equal(d.messages.length,0);
