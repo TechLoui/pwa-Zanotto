@@ -35,7 +35,7 @@
     import { createWorkHelpController, cancellationRequestMarkup } from '<?= asset('js/work-help.js') ?>';
     import { onReady, state, toast, esc, badge, STATUS_LIMPEZA, ORIGEM, hojeISO, animateNumber, employeeCanManage } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('filtros'), tbody = document.getElementById('lista');
-    const serviceEditor = createPendingServiceEditor({ root: document.querySelector('.services-report-page'), api, allowCancel: true, allowEdit: () => canAssign });
+    const serviceEditor = createPendingServiceEditor({ root: document.querySelector('.services-report-page'), api, allowCancel: true, allowComplete: () => manager, allowEdit: () => canAssign });
     const moreFilters = form.querySelector('.filter-more'), moreFiltersCount = moreFilters.querySelector('.filter-more-count');
     function updateMoreFilters(reveal = false) {
         const count = [...moreFilters.querySelectorAll('select')].filter(field => field.value).length;
@@ -270,7 +270,7 @@
             if (!record || edit && !canEditServiceNotes(record)) return;
             actionBusy = true; controls();
             let updated = null;
-            try { updated = await serviceEditor.open(record, catalog, { startCancel: Boolean(cancel) }); if (updated) toast(updated.status === 'cancelada' ? 'Serviço cancelado' : 'Serviço atualizado'); }
+            try { updated = await serviceEditor.open(record, catalog, { startCancel: Boolean(cancel) }); if (updated) toast(updated.status === 'concluida' ? 'Serviço feito · quarto limpo e valor a receber registrado' : updated.status === 'cancelada' ? 'Serviço cancelado' : 'Serviço atualizado'); }
             catch (error) { toast(error.message, true); }
             finally { actionBusy = false; if (updated) await carregar(); else controls(); }
             return;

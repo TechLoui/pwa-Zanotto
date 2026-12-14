@@ -85,6 +85,10 @@ router.post('/:id/concluir', asyncHandler(async (req, res) => {
   res.json(await svc.concluir(req.empresaId, req.params.id, req.user, req.body || {}));
 }));
 
+router.post('/:id/concluir-gestao', requireManagementTab('quartos', 'demandas', 'solicitacoes', 'servicos'), asyncHandler(async (req, res) => {
+  res.json(await svc.concluirPelaGestao(req.empresaId, req.params.id, req.user, req.body || {}));
+}));
+
 router.post('/:id/cancelar', requireRole(ROLES.SUPER_ADMIN, ROLES.GESTOR, ROLES.CAMAREIRA), asyncHandler(async (req, res) => {
   res.json(await svc.cancelar(req.empresaId, req.params.id, req.user, req.body || {}));
 }));

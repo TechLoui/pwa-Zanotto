@@ -176,11 +176,11 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
       if (!requestManager) {
         const { createPendingServiceEditor } = await import(window.APP_CONFIG?.pendingServiceEditorModuleUrl || new URL('./pending-service-editor.js', import.meta.url).href);
         if (!alive(version)) return;
-        requestManager = createPendingServiceEditor({ root, api, ownId: usuario.uid, allowCancel: true,
+        requestManager = createPendingServiceEditor({ root, api, ownId: usuario.uid, allowCancel: true, allowComplete: true,
           getAssignees: async () => operationalAssignableMaids((await api.get('/limpezas/responsaveis')).itens) });
       }
       const updated = await requestManager.open({ ...room.limpezaAtiva, quartoNumero: room.numero }, services);
-      if (alive(version) && updated) { rosterCache = null; toast(updated.status === 'cancelada' ? 'Serviço cancelado' : 'Serviço atualizado'); await refresh(); }
+      if (alive(version) && updated) { rosterCache = null; toast(updated.status === 'concluida' ? 'Serviço feito · quarto limpo e valor a receber registrado' : updated.status === 'cancelada' ? 'Serviço cancelado' : 'Serviço atualizado'); await refresh(); }
     } catch (error) { if (alive(version)) toast(error.message || 'Não foi possível atualizar o serviço.', true); }
     finally { posting = false; if (!disposed) controls(); }
   }

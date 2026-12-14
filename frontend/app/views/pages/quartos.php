@@ -119,10 +119,10 @@
         gerenciandoServico = true;
         try {
             editorServico ||= createPendingServiceEditor({ root: document.getElementById('quartos-gestao'), api,
-                ownId: state.usuario.uid, allowCancel: true, allowEdit: podeEditarServico(), allowTeam: ['quartos', 'demandas'].some(aba => employeeCanManage(state.usuario, aba)),
+                ownId: state.usuario.uid, allowCancel: true, allowComplete: true, allowEdit: podeEditarServico(), allowTeam: ['quartos', 'demandas'].some(aba => employeeCanManage(state.usuario, aba)),
                 getAssignees: async () => (await api.get('/limpezas/responsaveis')).itens });
             const updated = await editorServico.open({ ...quarto.limpezaAtiva, quartoNumero: quarto.numero }, servicos);
-            if (updated) { toast(updated.status === 'cancelada' ? 'Serviço cancelado' : 'Serviço atualizado'); await carregar(); }
+            if (updated) { toast(updated.status === 'concluida' ? 'Serviço feito · quarto limpo e valor a receber registrado' : updated.status === 'cancelada' ? 'Serviço cancelado' : 'Serviço atualizado'); await carregar(); }
         } catch (error) { toast(error.message || 'Não foi possível atualizar o serviço.', true); }
         finally { gerenciandoServico = false; window.dispatchEvent(new Event('zanotto:operation-idle')); }
     });

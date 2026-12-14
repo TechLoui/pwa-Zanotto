@@ -9,8 +9,8 @@
  * Atribuição: a primeira camareira que assume a demanda fica responsável.
  * Não há turno nem rodízio. A gestão também pode direcionar a demanda a uma camareira.
  *
- * Artax: somente Limpeza abre governança dirty e conclui como clean.
- * Arrumação/outros serviços preservam o estado remoto e registram apenas o atendimento local.
+ * Artax: Limpeza e Arrumação concluem como clean.
+ * Outros serviços preservam o estado remoto e registram apenas o atendimento local.
  */
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { ROLES } from '../config/roles.js';
@@ -37,6 +37,7 @@ import { refreshSharedOccupancy, ocupacaoFonteValida } from './ocupacaoArtax.ser
 import { limpezaExigeQuartoLivre, exigirLimpezaLivre } from './limpezaOcupacao.js';
 import { prepararAvisoCancelamento } from './cancelamentosDirecionados.service.js';
 import { retornoArrumacao, idRetornoArrumacao, arrumacaoPendente, idAtendimentoPedido } from './retornoArrumacao.js';
+import { validarConclusaoGerencial } from './conclusaoGerencial.js';
 
 export const STATUS = Object.freeze({
   PENDENTE: 'pendente',
@@ -415,13 +416,14 @@ function validarAgendaPedido(pedido, user) {
 const pedidoSomentePreparado = limpeza => Boolean(limpeza.pedidoQuartoId && limpeza.status === STATUS.PENDENTE
   && limpeza.artaxVersao === 0 && !limpeza.iniciadoEm);
 
-async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra, validar, aoGravar }) {
+async function transicionar(empresaId, id, user, { de, para, statusQuarto, extra, validar, aoGravar, autorizar, reutilizar }) {
   const ref = limpezas(empresaId).doc(id);
   return db.runTransaction(async (tx) => {
     const doc = await tx.get(ref);
     if (!doc.exists) throw notFound('Limpeza não encontrada');
     const l = { id: doc.id, ...doc.data() };
-    garantirAcesso(user, l);
+    if (autorizar) await autorizar(l, tx); else garantirAcesso(user, l);
+    if (reutilizar?.(l)) return { limpeza: l, quarto: null, reutilizada: true };
     if (!de.includes(l.status)) throw badRequest(`Limpeza está "${l.status}"`);
     if (para === STATUS.EM_ANDAMENTO && user.role === ROLES.CAMAREIRA) await exigirPermissaoOperacional(empresaId, user.uid, l.pedidoQuartoId ? 'servicoQuarto' : 'quartos', { tx });
     validar?.(l);
@@ -646,6 +648,30 @@ export async function concluir(empresaId, id, user, { observacao } = {}) {
     }),
   });
   if (servicoAlteraGovernanca(limpeza)) await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
+  return buscar(empresaId, id);
+}
+
+/** Management attests work already done, without fabricating a timer or payment. */
+export async function concluirPelaGestao(empresaId, id, user, { camareiraIdEsperada } = {}) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw badRequest('Serviço inválido');
+  if (typeof camareiraIdEsperada !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(camareiraIdEsperada)) throw badRequest('Confira a camareira responsável');
+  const { limpeza } = await transicionar(empresaId, id, user, {
+    autorizar: async (record, tx) => {
+      await exigirAbaGestao(empresaId, user, ['quartos', 'demandas', 'solicitacoes', 'servicos'], { tx });
+      validarConclusaoGerencial(record, camareiraIdEsperada);
+    },
+    // Concurrent retries acknowledge the same completion without changing its ledger entry.
+    reutilizar: record => record.status === STATUS.CONCLUIDA,
+    de: [STATUS.PENDENTE, STATUS.EM_ANDAMENTO], para: STATUS.CONCLUIDA, statusQuarto: STATUS_APP.LIMPO,
+    extra: async (record, room, tx) => {
+      if (!room || room.ativo === false || room.limpezaAtivaId !== id) throw new HttpError(409, 'O atendimento ativo do quarto mudou. Atualize a tela.');
+      await exigirPermissaoOperacional(empresaId, record.camareiraId, 'quartos', { tx });
+      return { concluidoEm: FieldValue.serverTimestamp(), concluidoPor: user.uid, conclusaoModo: 'gestao',
+        valor: record.valorAplicado ?? await valorDaLimpeza(empresaId, room),
+        artaxPendente: Boolean(room.artaxId), artaxVersao: FieldValue.increment(1) };
+    },
+  });
+  await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);
   return buscar(empresaId, id);
 }
 

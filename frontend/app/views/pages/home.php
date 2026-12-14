@@ -457,11 +457,11 @@
             const catalog = await carregarServicosRapidos();
             if (ticket !== versaoDialogo || !ativoDialogo.open) return;
             if (!roomServiceManager) roomServiceManager = createPendingServiceEditor({ root: document.getElementById('view-gestor'), api,
-                allowCancel: true, allowEdit: canEditRoomService(), allowTeam: canRequestRoom(), ownId: state.usuario.uid,
+                allowCancel: true, allowComplete: true, allowEdit: canEditRoomService(), allowTeam: canRequestRoom(), ownId: state.usuario.uid,
                 getAssignees: canEditRoomService() ? async () => (await api.get('/limpezas/responsaveis')).itens : undefined });
             ativoDialogo.close();
             const updated = await roomServiceManager.open(record, catalog);
-            if (updated) { responsavelRapido.invalidate(); toast(updated.status === 'cancelada' ? 'Solicitação cancelada' : 'Serviço atualizado'); await carregarGestor(); }
+            if (updated) { responsavelRapido.invalidate(); toast(updated.status === 'concluida' ? 'Serviço feito · quarto limpo e valor a receber registrado' : updated.status === 'cancelada' ? 'Solicitação cancelada' : 'Serviço atualizado'); await carregarGestor(); }
         } catch (error) { toast(error.message || 'Não foi possível gerenciar este serviço.', true); }
         finally { managingRoomService = false; manageRoomButton.disabled = !activeRoomRecord; }
     });
