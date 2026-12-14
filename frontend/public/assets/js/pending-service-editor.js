@@ -8,7 +8,7 @@ export const canEditPendingService = record => record?.status === 'pendente' && 
 export const canEditServiceNotes = record => ['pendente', 'em_andamento'].includes(record?.status);
 
 /** Keep one existing request: no new timer, duplicate or loss of its notes. */
-export function createPendingServiceEditor({ root, api, getAssignees, ownId, allowCancel = false, allowEdit = true, allowNotes = true, allowTeam = false, requireCancelReason = false }) {
+export function createPendingServiceEditor({ root, api, getAssignees, allowCancel = false, allowEdit = true, allowNotes = true, allowTeam = false, requireCancelReason = false }) {
   const dialog = document.createElement('dialog'); dialog.className = 'pending-service-editor'; dialog.setAttribute('aria-label', 'Gerenciar serviço');
   dialog.innerHTML = '<form novalidate><header><h2>Gerenciar serviço</h2><button type="button" data-editor-close aria-label="Fechar"><span aria-hidden="true">×</span></button></header><p data-editor-room></p><section data-editor-fields><fieldset><legend>Serviço</legend><div data-service-options></div><p data-service-empty hidden></p></fieldset><section data-editor-people hidden><h3>Quem vai receber?</h3><p data-editor-loading role="status"></p><div data-editor-assignees></div></section><p data-editor-running hidden>Atendimento em andamento. Serviço e responsável são preservados até finalizar ou cancelar.</p></section><section data-editor-confirm hidden><h3>Cancelar este serviço?</h3><p>O atendimento será encerrado e o cancelamento ficará registrado.</p></section><section data-editor-reason hidden><label>Motivo do cancelamento<textarea name="motivo" rows="3" minlength="5" maxlength="1000" placeholder="Explique o motivo"></textarea></label></section><p data-editor-error role="alert" hidden></p><footer><button type="button" class="btn btn-secundario" data-editor-back>Voltar</button><button type="button" class="btn btn-secundario" data-editor-cancel hidden>Cancelar serviço</button><button type="submit" class="btn btn-primary" disabled>Salvar alterações</button></footer></form>';
   root.append(dialog);
@@ -30,7 +30,7 @@ export function createPendingServiceEditor({ root, api, getAssignees, ownId, all
     $('[data-editor-running]').hidden = editable() || record?.status !== 'em_andamento';
     $('[data-editor-cancel]').hidden = !allowCancel || stage !== 'edit'; $('[data-editor-cancel]').disabled = busy;
     dialog.querySelectorAll('[data-editor-close],[data-editor-back],input[name=camareiraId],textarea').forEach(input => { input.disabled = busy; });
-    const destinationValid = !getAssignees || allowTeam && selected === '' || people.some(person => person.uid === selected && person.uid !== ownId);
+    const destinationValid = !getAssignees || allowTeam && selected === '' || people.some(person => person.uid === selected);
     const changedRouting = routeChanged();
     submit.hidden = stage === 'edit' && !editable() && !notesEditable();
     submit.disabled = busy || !record || (stage === 'edit' ? !notesChanged() && !changedRouting
@@ -71,7 +71,7 @@ export function createPendingServiceEditor({ root, api, getAssignees, ownId, all
     try {
       const records = await getAssignees();
       if (!dialog.open || version !== ticket) return;
-      people = records.filter(person => person.uid !== ownId && ['livre', 'em_atendimento'].includes(person.status));
+      people = records.filter(person => ['livre', 'em_atendimento'].includes(person.status));
       const fragment = document.createDocumentFragment();
       for (const person of [...(allowTeam ? [{ uid: '', nome: 'Disponível para a equipe', status: 'equipe' }] : []), ...people]) {
         const label = document.createElement('label'), input = document.createElement('input'), card = document.createElement('span'), name = document.createElement('strong'), status = document.createElement('small');
@@ -84,7 +84,7 @@ export function createPendingServiceEditor({ root, api, getAssignees, ownId, all
         } else status.textContent = person.status === 'equipe' ? 'A primeira que assumir' : '✓ Livre';
         card.append(name, status); label.append(input, card); fragment.append(label);
       }
-      $('[data-editor-assignees]').replaceChildren(fragment); $('[data-editor-loading]').textContent = people.length ? '' : 'Nenhuma outra camareira disponível.';
+      $('[data-editor-assignees]').replaceChildren(fragment); $('[data-editor-loading]').textContent = people.length ? '' : 'Nenhuma camareira disponível.';
     } catch (error) { if (dialog.open && version === ticket) $('[data-editor-loading]').textContent = error.message || 'Não foi possível consultar a equipe.'; }
     finally { if (version === ticket) { loading = false; controls(); } }
   }

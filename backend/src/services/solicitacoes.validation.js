@@ -14,7 +14,6 @@ export function validarSolicitacaoDirecionada(user, { origem, servicoId = 'limpe
     throw forbidden('Este acesso permite solicitar somente Limpeza ou Arrumação');
   }
   if (typeof camareiraId !== 'string' || !camareiraId.trim()) throw badRequest('Selecione a camareira responsável');
-  if (camareiraId === user.uid) throw forbidden('Direcione o serviço a outra camareira. Para atender, use a aba Governança');
 }
 
 /** The request picker needs no prices or catalog administration fields. */

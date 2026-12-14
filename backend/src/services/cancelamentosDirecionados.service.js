@@ -80,7 +80,7 @@ export async function listarResponsaveisCancelamento(empresaId, id, user) {
   const entries = people.filter(person => person.role === ROLES.CAMAREIRA && person.ativo === true
     && activeTypes.has(person.tipoFuncionarioId) && (value.tipo !== 'limpeza' || person.permissoesOperacionais?.quartos === true))
     .filter(person => {
-      try { assertOperationalTarget(actor, person); return !(actor.role === ROLES.CAMAREIRA && actor.gestao?.abas?.includes('solicitacoes') && !actor.gestao.abas.some(tab=>['quartos','demandas'].includes(tab)) && person.uid === actor.uid); }
+      try { assertOperationalTarget(actor, person); return true; }
       catch { return false; }
     }).map(person => ({ uid: person.uid, nome: person.nome || 'Funcionário', tipoFuncionarioNome: person.tipoFuncionarioNome || null,
       status: working.has(person.uid)?'em_atendimento':'livre', pendentes:work.filter(item=>item.camareiraId===person.uid&&item.status==='pendente').length }));

@@ -28,7 +28,7 @@ const cleanings = await import('../src/services/limpezas.service.js');
 const { encrypt } = await import('../src/utils/crypto.js');
 const { diaBrasilia } = await import('../src/services/proximosCheckins.js');
 
-test('Solicitar serviços isola o painel simples e exige outra camareira na transação', { timeout: 150000 }, async t => {
+test('Solicitar serviços isola o painel simples e permite qualquer camareira ativa na transação', { timeout: 150000 }, async t => {
   const tenant = db.collection('empresas').doc('requests-' + randomUUID()), other = db.collection('empresas').doc('requests-other-' + randomUUID());
   const accounts = [], type = tenant.collection('tipos_funcionario').doc('requests-only'); let server;
   t.after(async () => {
@@ -74,7 +74,7 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     assert.deepEqual(catalog.body.map(item => item.id).sort(), ['arrumacao', 'limpeza']);
     catalog.body.forEach(item => { assert.equal(item.valorPadrao, undefined); assert.equal(item.valoresPorSuite, undefined); });
     assert.equal((await api(requester, 'GET', '/usuarios/operacionais')).status, 200);
-    assert.equal((await api(requester, 'GET', '/limpezas/responsaveis')).status, 200);
+    const roster = await api(requester, 'GET', '/limpezas/responsaveis'); assert.equal(roster.status, 200); assert(roster.body.itens.some(person => person.uid === requester.uid)); assert(!roster.body.itens.some(person => [foreign.uid, inactive.uid, manager.uid].includes(person.uid)));
     assert.equal((await api(requester, 'GET', '/limpezas/ativas?gestao=1')).status, 200);
     for (const path of ['/demandas?gestao=1', '/recorrencias-demandas', '/usuarios', '/limpezas?gestao=1', '/quartos/101', '/quartos/101/qr', '/financeiro/config', '/servico-quarto/config']) {
       assert.equal((await api(requester, 'GET', path)).status, 403, path);
@@ -84,20 +84,18 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
       ['POST', '/recorrencias-demandas', {}], ['POST', '/areas', { nome: 'Deck' }]]) assert.equal((await api(requester, method, path, body)).status, 403, path);
     assert.equal((await api(ordinary, 'GET', '/quartos?gestao=1')).status, 403);
   });
-  await t.test('nenhuma mutação ao omitir destino, escolher a própria pessoa ou serviço fora do escopo', async () => {
+  await t.test('nenhuma mutação ao omitir destino ou escolher pessoa ou serviço fora do escopo', async () => {
     assert.equal((await request({ camareiraId: null })).status, 400);
-    assert.equal((await request({ camareiraId: requester.uid })).status, 403);
     assert.equal((await request({ servicoId: 'extra' })).status, 403);
     for (const camareiraId of [foreign.uid, inactive.uid, manager.uid]) assert.equal((await request({ camareiraId })).status, 403);
     assert.equal((await tenant.collection('limpezas').get()).size, 0);
     assert.equal((await tenant.collection('quartos').doc('101').get()).data().limpezaAtivaId, null);
   });
   let active;
-  await t.test('solicita para outra camareira sem iniciar, e não assume nem muda a atribuição pela gestão', async () => {
+  await t.test('direciona para outra camareira sem iniciar nem executar o serviço alheio', async () => {
     active = await request({ observacao: 'Trocar toalhas' }); assert.equal(active.status, 201, JSON.stringify(active));
     assert.equal(active.body.limpeza.status, 'pendente'); assert.equal(active.body.limpeza.iniciadoEm, null);
     assert.equal(active.body.limpeza.camareiraId, maid.uid);
-    assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/atribuir`, { camareiraId: requester.uid })).status, 403);
     for (const action of ['iniciar', 'concluir']) assert.equal((await api(requester, 'POST', `/limpezas/${active.body.limpeza.id}/${action}`, {})).status, 403, action);
     assert.equal((await api(ordinary, 'POST', `/limpezas/${active.body.limpeza.id}/cancelar`, {})).status, 403);
     await room('102');
@@ -106,6 +104,17 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     const own = await api(requester, 'POST', '/limpezas/assumir', { quartoId: '103' }); assert.equal(own.status, 201);
     assert.equal(own.body.limpeza.camareiraId, requester.uid);
     const map = await api(requester, 'GET', '/quartos?gestao=1'); assert.equal(map.body.find(item => item.id === '101').limpezaAtiva.camareiraNome, 'Outra camareira');
+  });
+  await t.test('governanta direciona e redireciona para si mesma sem iniciar nem trocar seu atendimento selecionado', async () => {
+    await room('self-directed');
+    const before = await api(requester, 'GET', '/auth/execucao-ativa');
+    const created = await request({ quartoId: 'self-directed', camareiraId: requester.uid, observacao: 'Atender depois da demanda atual' });
+    assert.equal(created.status, 201); const id = created.body.limpeza.id;
+    assert.equal(created.body.limpeza.camareiraId, requester.uid); assert.equal(created.body.limpeza.status, 'pendente'); assert.equal(created.body.limpeza.iniciadoEm, null);
+    const otherOwner = await api(requester, 'POST', '/limpezas/'+id+'/atribuir', { camareiraId: maid.uid }); assert.equal(otherOwner.status,200);
+    const ownOwner = await api(requester, 'POST', '/limpezas/'+id+'/atribuir', { camareiraId: requester.uid }); assert.equal(ownOwner.status,200);
+    assert.equal(ownOwner.body.camareiraId,requester.uid); assert.equal(ownOwner.body.iniciadoEm,null);
+    assert.deepEqual((await api(requester, 'GET', '/auth/execucao-ativa')).body,before.body);
   });
   await t.test('solicitação da governanta libera Limpeza ocupada; cliente comum não pode fabricar autorização', async () => {
     await room('occupied-03');
@@ -145,7 +154,7 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     await room('redirect');
     const created = await request({ quartoId: 'redirect', observacao: 'Manter a orientação' }); assert.equal(created.status, 201);
     const id = created.body.limpeza.id;
-    assert.equal((await api(requester, 'POST', `/limpezas/${id}/atribuir`, { camareiraId: requester.uid })).status, 403);
+    assert.equal((await api(requester, 'POST', `/limpezas/${id}/atribuir`, { camareiraId: requester.uid })).status, 200);
     assert.equal((await api(requester, 'POST', `/limpezas/${id}/atribuir`, { camareiraId: foreign.uid })).status, 400);
     const changed = await api(requester, 'POST', `/limpezas/${id}/atribuir`, { camareiraId: ordinary.uid, servicoId: 'arrumacao' });
     assert.equal(changed.status, 200, JSON.stringify(changed)); assert.equal(changed.body.camareiraId, ordinary.uid);
@@ -225,7 +234,7 @@ test('Solicitar serviços isola o painel simples e exige outra camareira na tran
     const stale = { ...(await api(requester, 'GET', '/auth/me')).body.usuario, uid: requester.uid, gestaoOperacional: true,
       gestao: { ativa: true, abas: ['quartos', 'demandas'] } };
     await room('104');
-    await assert.rejects(cleanings.solicitar(tenant.id, { quartoId: '104', origem: 'manual', servicoId: 'limpeza', camareiraId: requester.uid, gestaoOperacionalPor: stale }), { status: 403 });
+    await assert.rejects(cleanings.solicitar(tenant.id, { quartoId: '104', origem: 'manual', servicoId: 'extra', camareiraId: requester.uid, gestaoOperacionalPor: stale }), { status: 403 });
     await type.update({ gestao: { ativa: false, abas: [] } });
     await assert.rejects(cleanings.solicitar(tenant.id, { quartoId: '104', origem: 'manual', servicoId: 'limpeza', camareiraId: maid.uid, gestaoOperacionalPor: stale }), { status: 403 });
     assert.equal((await request({ quartoId: '104' })).status, 403);

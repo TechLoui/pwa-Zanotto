@@ -13,10 +13,10 @@ test('autorização Solicitar serviços é independente das abas de gestão ampl
   }
   assert.equal(solicitanteLimitado({ ...user, gestao: { ativa: true, abas: ['solicitacoes', 'financeiro'] } }), true);
 });
-test('solicitante limitado precisa direcionar Limpeza/Arrumação a outra pessoa', () => {
+test('solicitante limitado pode escolher qualquer camareira, incluindo a própria', () => {
   for (const servicoId of ['limpeza', 'arrumacao', undefined]) assert.doesNotThrow(() => validarSolicitacaoDirecionada(user, { origem: 'manual', servicoId, camareiraId: 'another-maid' }));
   for (const camareiraId of [null, undefined, '', ' ', 4, []]) assert.throws(() => validarSolicitacaoDirecionada(user, { origem: 'manual', servicoId: 'limpeza', camareiraId }), { status: 400 });
-  assert.throws(() => validarSolicitacaoDirecionada(user, { origem: 'manual', servicoId: 'arrumacao', camareiraId: user.uid }), { status: 403 });
+  for (const servicoId of ['limpeza', 'arrumacao']) assert.doesNotThrow(() => validarSolicitacaoDirecionada(user, { origem: 'manual', servicoId, camareiraId: user.uid }));
   for (const servicoId of ['other', 'Limpeza', '', null, {}]) assert.throws(() => validarSolicitacaoDirecionada(user, { origem: 'manual', servicoId, camareiraId: 'another-maid' }), { status: 403 });
   assert.throws(() => validarSolicitacaoDirecionada(user, { origem: 'artax', camareiraId: 'another-maid' }), { status: 403 });
   assert.doesNotThrow(() => validarSolicitacaoDirecionada({ ...user, gestao: { ativa: true, abas: ['quartos'] } }, { origem: 'manual', servicoId: 'other', camareiraId: user.uid }));

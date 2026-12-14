@@ -25,4 +25,4 @@ Pasta completa `output/ZANOTTO-HUB-PUBLIC_HTML`. Enviar seu conteúdo, inclusive
 
 ## Nome da própria solicitante
 
-A regra anterior da governanta continua excluindo a própria pessoa da lista de direcionamento no Admin. Para atender pessoalmente, ela assume pelo painel Governança. Mudar essa regra exige também atualizar a autorização no servidor; não basta acrescentar o nome no seletor.
+A seleção no Admin inclui todas as camareiras ativas, inclusive a própria solicitante. Ela pode direcionar ou redirecionar um serviço para si mesma. O registro fica pendente, sem iniciar ou substituir um atendimento em andamento; a execução continua pela Governança.

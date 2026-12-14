@@ -85,13 +85,13 @@ test('only active Limpeza and Arrumação can be requested, regardless of other 
   assert.deepEqual(operationalRequestServices(undefined), []);
 });
 
-test('Dayane cannot select herself, while a busy teammate remains available for a queued request', () => {
+test('Dayane and busy teammates remain available for directed requests', () => {
   const own = { uid: 'dayane', nome: 'Dayane', status: 'livre' };
   const busy = { uid: 'camila', nome: 'Camila', status: 'em_atendimento', pendentes: 1, emAtendimento: { local: 'Quarto 23' } };
   const free = { uid: 'francinete', nome: 'Francinete', status: 'livre', pendentes: 0 };
   const input = [free, own, busy, { ...busy, nome: 'Duplicada' }, { uid: 'invalid', nome: 'Inativa', status: 'inativo' }, { uid: 'empty', nome: ' ', status: 'livre' }, { uid: '', nome: 'Sem acesso', status: 'livre' }, null];
-  assert.deepEqual(operationalAssignableMaids(input, 'dayane'), [busy, free]);
+  assert.deepEqual(operationalAssignableMaids(input, 'dayane'), [busy, own, free]);
   assert.deepEqual(input.slice(0, 3), [free, own, busy]);
-  assert.deepEqual(operationalAssignableMaids([own], 'dayane'), []);
+  assert.deepEqual(operationalAssignableMaids([own], 'dayane'), [own]);
   assert.deepEqual(operationalAssignableMaids(undefined, 'dayane'), []);
 });

@@ -25,8 +25,8 @@ export function operationalRequestServices(records) {
     .filter((service, index, all) => all.findIndex(item => item.id === service.id) === index)
     .sort((a, b) => Number(a.id !== 'limpeza') - Number(b.id !== 'limpeza'));
 }
-export function operationalAssignableMaids(records, ownId) {
-  return (Array.isArray(records) ? records : []).filter(person => person && typeof person.uid === 'string' && person.uid && person.uid !== ownId
+export function operationalAssignableMaids(records) {
+  return (Array.isArray(records) ? records : []).filter(person => person && typeof person.uid === 'string' && person.uid
     && text(person.nome) && ['livre', 'em_atendimento'].includes(person.status))
     .filter((person, index, all) => all.findIndex(item => item.uid === person.uid) === index)
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
@@ -78,7 +78,7 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
     $('[data-ora-retry]').disabled = !verified || posting || Boolean(roomPending);
     inDialog('[data-ora-next]').disabled = posting || !verified || (step === 0 ? !canRequest(roomById(selectedRoom)) : !serviceAllowed(selectedService));
     inDialog('[data-ora-submit]').disabled = posting || !verified || rosterLoading || !canRequest(roomById(selectedRoom)) || !serviceAllowed(selectedService)
-      || !maids.some(person => person.uid === selectedMaid && person.uid !== usuario.uid);
+      || !maids.some(person => person.uid === selectedMaid);
     inDialog('[data-ora-back]').disabled = posting || !verified;
     inDialog('[data-ora-close]').disabled = posting;
     form.querySelectorAll('input,textarea').forEach(input => { input.disabled = posting || !verified; });
@@ -132,7 +132,7 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
           const pending = { epoch: version, promise: null };
           pending.promise = api.get('/limpezas/responsaveis').then(response => {
             if (!Array.isArray(response?.itens)) throw new Error('Não foi possível consultar as camareiras.');
-            const valid = operationalAssignableMaids(response.itens, usuario.uid);
+            const valid = operationalAssignableMaids(response.itens);
             if (alive(version)) rosterCache = { at: performance.now(), records: valid };
             return valid;
           }).finally(() => { if (rosterPending === pending) rosterPending = null; });
@@ -143,7 +143,7 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
       if (!alive(version) || !dialog.open || step !== 2) return;
       maids = records;
       if (!maids.some(person => person.uid === selectedMaid)) selectedMaid = '';
-      inDialog('[data-ora-roster-feedback]').textContent = maids.length ? '' : 'Nenhuma outra camareira disponível para direcionar.';
+      inDialog('[data-ora-roster-feedback]').textContent = maids.length ? '' : 'Nenhuma camareira disponível para direcionar.';
       renderMaids();
     } catch (error) {
       if (!alive(version) || !dialog.open) return;
@@ -177,7 +177,7 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
         const { createPendingServiceEditor } = await import(window.APP_CONFIG?.pendingServiceEditorModuleUrl || new URL('./pending-service-editor.js', import.meta.url).href);
         if (!alive(version)) return;
         requestManager = createPendingServiceEditor({ root, api, ownId: usuario.uid, allowCancel: true,
-          getAssignees: async () => operationalAssignableMaids((await api.get('/limpezas/responsaveis')).itens, usuario.uid) });
+          getAssignees: async () => operationalAssignableMaids((await api.get('/limpezas/responsaveis')).itens) });
       }
       const updated = await requestManager.open({ ...room.limpezaAtiva, quartoNumero: room.numero }, services);
       if (alive(version) && updated) { rosterCache = null; toast(updated.status === 'cancelada' ? 'Serviço cancelado' : 'Serviço atualizado'); await refresh(); }
@@ -221,13 +221,13 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
     const input = event.target;
     if (input.matches('[data-ora-room-option]')) selectedRoom = canRequest(roomById(input.value)) ? input.value : '';
     if (input.matches('[data-ora-service]')) selectedService = serviceAllowed(input.value) ? input.value : '';
-    if (input.matches('[data-ora-assignee]')) selectedMaid = input.value !== usuario.uid && maids.some(person => person.uid === input.value) ? input.value : '';
+    if (input.matches('[data-ora-assignee]')) selectedMaid = maids.some(person => person.uid === input.value) ? input.value : '';
     showError(''); controls();
   });
   listen(dialog, 'cancel', event => { if (posting) event.preventDefault(); });
   listen(form, 'submit', async event => {
     event.preventDefault();
-    if (step !== 2 || inDialog('[data-ora-submit]').disabled || !verified || posting || selectedMaid === usuario.uid) return;
+    if (step !== 2 || inDialog('[data-ora-submit]').disabled || !verified || posting) return;
     const version = epoch, body = { quartoId: selectedRoom, servicoId: selectedService, camareiraId: selectedMaid, observacao: form.elements.observacao.value.trim() };
     posting = true; showError(''); controls();
     try {

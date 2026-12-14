@@ -55,12 +55,12 @@ test('directed cancellation creates durable scoped review with atomic redirectio
   await demands.atribuir(company.id,old.id,bia.uid,manager);assert.equal((await company.collection('demandas').doc(old.id).get()).data().destino,'direcionada');
   await demands.cancelar(company.id,old.id,bia,{motivo:'Preciso de apoio'});assert.equal((await company.collection('cancelamentos_direcionados').doc(reviews.avisoCancelamentoId('demanda',old.id)).get()).data().status,'pendente');
  });
- await t.test('limited Dayane sees only room reviews, cannot assign to herself or use another tenant',async()=>{
+ await t.test('limited Dayane sees only room reviews, can redirect to herself and cannot use another tenant',async()=>{
   const old=await roomJob(),id=await cancel(old);const actor={...dayane,gestaoOperacional:true};
   const list=await reviews.listarCancelamentos(company.id,actor);assert(list.itens.some(item=>item.id===id));assert(list.itens.every(item=>item.tipo==='limpeza'));
-  assert(!(await reviews.listarResponsaveisCancelamento(company.id,id,actor)).itens.some(item=>item.uid===dayane.uid));
-  await assert.rejects(reviews.redirecionarCancelamento(company.id,id,actor,{camareiraId:dayane.uid}),errorStatus(403));
-  await reviews.redirecionarCancelamento(company.id,id,actor,{camareiraId:bia.uid});
+  assert((await reviews.listarResponsaveisCancelamento(company.id,id,actor)).itens.some(item=>item.uid===dayane.uid));
+  const directed=await reviews.redirecionarCancelamento(company.id,id,actor,{camareiraId:dayane.uid});
+  const own=(await company.collection('limpezas').doc(directed.aviso.novoRegistroId).get()).data();assert.equal(own.camareiraId,dayane.uid);assert.equal(own.status,'pendente');assert.equal(own.iniciadoEm,null);
   await assert.rejects(reviews.listarCancelamentos('other-property',actor),errorStatus(403));
  });
  await t.test('competing redirections or closure create at most one replacement',async()=>{
