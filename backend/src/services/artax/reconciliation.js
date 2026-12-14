@@ -10,8 +10,10 @@ export function createRoomQueue() {
   };
 }
 
-/** Only the canonical cleaning service owns PMS housekeeping state. */
-export const servicoAlteraGovernanca = registro => (registro?.servicoId ?? 'limpeza') === 'limpeza';
+/** Full cleaning has vacancy restrictions; tidying can happen during a stay. */
+export const servicoDeLimpezaCompleta = registro => (registro?.servicoId ?? 'limpeza') === 'limpeza';
+/** Both housekeeping services leave the room clean when completed. */
+export const servicoAlteraGovernanca = registro => ['limpeza', 'arrumacao'].includes(registro?.servicoId ?? 'limpeza');
 const estadoApp = status => status === 'clean' ? 'limpo' : status === 'dirty' ? 'sujo' : null;
 const estadoConhecido = status => ['limpo', 'sujo'].includes(status) ? status : null;
 export function capturarEstadoAnteriorServico(quarto, registro = {}) {

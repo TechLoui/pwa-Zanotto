@@ -4,6 +4,25 @@ import fs from 'node:fs/promises';
 const moduleURL = 'data:text/javascript;base64,' + Buffer.from(await fs.readFile(new URL('../public/assets/js/room-wait.js', import.meta.url))).toString('base64');
 const { roomWaitInfo, formatRoomWait, sortRoomsByWaiting, roomWaitMarkup, roomWaitServerNow } = await import(moduleURL);
 const now = Date.parse('2026-11-29T15:00:00Z');
+test('work signals distinguish service, assignment and execution without inventing an owner', async () => {
+  const { roomWorkState, roomWorkClasses, roomWorkMarkup } = await import(moduleURL);
+  const esc = value => String(value).replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  for (const status of ['concluida', 'cancelada', undefined]) {
+    assert.equal(roomWorkState({ status }), null); assert.equal(roomWorkMarkup({ status }, esc), '');
+  }
+  const tidy = { status: 'pendente', servicoId: 'arrumacao', servicoNome: 'Arrumação', camareiraId: 'maid', camareiraNome: '<Francinete>' };
+  assert.match(roomWorkClasses(tidy), /work-tidy work-assigned/);
+  assert.match(roomWorkMarkup(tidy, esc), /Aguardando início/);
+  assert.match(roomWorkMarkup(tidy, esc), /&lt;Francinete&gt;/);
+  const active = { ...tidy, status: 'em_andamento' };
+  assert.match(roomWorkClasses(active), /work-tidy work-running/);
+  assert.match(roomWorkMarkup(active, esc), /Em execução/);
+  assert.doesNotMatch(roomWorkMarkup(active, esc, { showService: false }), /room-work-service/);
+  const open = { status: 'pendente', servicoId: 'limpeza' };
+  assert.match(roomWorkClasses(open), /work-cleaning work-open/);
+  assert.match(roomWorkMarkup(open, esc), /Disponível para a equipe/);
+  assert.doesNotMatch(roomWorkMarkup(open, esc), /room-work-owner/);
+});
 const dirty = (id, numero, hours, origin = 'artax') => ({ id, numero, statusLimpeza: 'sujo', esperaLimpeza: { aguardando: true, desde: new Date(now - hours * 3600000).toISOString(), origem: origin, referencia: 'deteccao' } });
 
 test('longest waiting rooms come first; owned pending keeps its queue age', () => {

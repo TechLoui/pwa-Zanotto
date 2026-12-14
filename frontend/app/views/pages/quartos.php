@@ -40,9 +40,10 @@
 
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
-    import { roomWaitServerNow, sortRoomsNumerically, roomCheckinMarkup } from '<?= asset('js/room-wait.js') ?>';
+    import { roomWorkClasses, roomWorkMarkup, roomWaitServerNow, sortRoomsNumerically, roomCheckinMarkup } from '<?= asset('js/room-wait.js') ?>';
     import { createRoomServiceIndex, roomServiceRequest, roomServiceMarkup } from '<?= asset('js/room-service-priority.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
+    import { createPendingServiceEditor, canEditServiceNotes } from '<?= asset('js/pending-service-editor.js') ?>';
     import { createMaidAssigneePicker } from '<?= asset('js/maid-assignee-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
     import { createOperationRefresh } from '<?= asset('js/operation-live.js') ?>';
@@ -53,6 +54,9 @@
     let situacao = '';
     let roomServiceIndex = createRoomServiceIndex([]);
     let servicos = [], catalogoCarregado = false, enviandoPedido = false;
+    let editorServico = null, gerenciandoServico = false;
+    const podeEditarServico = () => ['quartos', 'demandas', 'solicitacoes'].some(aba => employeeCanManage(state.usuario, aba));
+    const podeGerenciarServico = () => podeEditarServico() || employeeCanManage(state.usuario, 'servicos');
     const pedido = document.getElementById('form-pedido-servico'), dlgServico = document.getElementById('dlg-servico');
     const seletorServico = createServicePicker(document.getElementById('pedido-servico-picker'));
     const responsavelServico = createMaidAssigneePicker(document.getElementById('pedido-servico-assignee'), { api, contextKey: () => state.usuario?.uid && (state.empresa?.id || state.usuario?.empresaId) ? `${state.usuario.uid}|${state.empresa?.id || state.usuario.empresaId}` : '' });
@@ -95,18 +99,33 @@
             const nome = identidadeQuarto(q);
             const request = roomServiceRequest(q, roomServiceIndex);
             return `
-            <tr class="${request ? `has-room-service${request.status !== 'em_atendimento' ? ' has-room-service-pending' : ''}` : ''}" data-room-card-id="${esc(q.id)}">
+            <tr class="${roomWorkClasses(q.limpezaAtiva)} ${request ? `has-room-service${request.status !== 'em_atendimento' ? ' has-room-service-pending' : ''}` : ''}" data-room-card-id="${esc(q.id)}">
                 <td class="room-number" data-label="Quarto" title="${esc(nome.completo)}" aria-label="Quarto ${esc(nome.completo)}"><strong class="${nome.numerico ? 'room-title-number' : 'room-title-name'}">${esc(nome.titulo)}</strong>${q.artaxId ? ' <small class="room-source">Artax</small>' : ''}</td>
                 <td class="room-category" data-label="Categoria" title="${esc(q.tipo || '')}">${esc(nome.categoria)}</td>
-                <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}${roomCheckinMarkup(q, esc, roomWaitServerNow(getServerTimeAnchor()))}${roomServiceMarkup(q, roomServiceIndex, esc)}</td>
+                <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}${roomCheckinMarkup(q, esc, roomWaitServerNow(getServerTimeAnchor()))}${roomServiceMarkup(q, roomServiceIndex, esc)}${roomWorkMarkup(q.limpezaAtiva, esc)}</td>
                 <td class="acoes room-actions">
-                    ${request ? '<a class="btn btn-link" href="/servico-de-quarto">Ver pedido</a>' : `<button type="button" class="btn btn-link" data-limpeza="${esc(q.id)}" ${q.limpezaAtivaId || !catalogoCarregado || !servicos.length ? 'disabled' : ''}>Solicitar serviço</button>`}
+                    ${canEditServiceNotes(q.limpezaAtiva) && podeGerenciarServico() ? `<button type="button" class="btn btn-link" data-gerenciar-servico="${esc(q.id)}">Gerenciar serviço</button>` : request ? '<a class="btn btn-link" href="/servico-de-quarto">Ver pedido</a>' : `<button type="button" class="btn btn-link" data-limpeza="${esc(q.id)}" ${q.limpezaAtivaId || !catalogoCarregado || !servicos.length ? 'disabled' : ''}>Solicitar serviço</button>`}
                 </td>
             </tr>`;
         }).join('')
             : `<tr><td colspan="4">${quartosAtuais.length ? 'Nenhum quarto para esta busca. Experimente outro filtro.' : 'Os quartos aparecerão aqui após a sincronização com o Artax.'}</td></tr>`;
     }
     busca.addEventListener('input', renderQuartos);
+    tbody.addEventListener('click', async event => {
+        const button = event.target.closest('[data-gerenciar-servico]');
+        if (!button || gerenciandoServico || !podeGerenciarServico()) return;
+        const quarto = quartosAtuais.find(q => q.id === button.dataset.gerenciarServico);
+        if (!canEditServiceNotes(quarto?.limpezaAtiva)) return;
+        gerenciandoServico = true;
+        try {
+            editorServico ||= createPendingServiceEditor({ root: document.getElementById('quartos-gestao'), api,
+                ownId: state.usuario.uid, allowCancel: true, allowEdit: podeEditarServico(), allowTeam: ['quartos', 'demandas'].some(aba => employeeCanManage(state.usuario, aba)),
+                getAssignees: async () => (await api.get('/limpezas/responsaveis')).itens });
+            const updated = await editorServico.open({ ...quarto.limpezaAtiva, quartoNumero: quarto.numero }, servicos);
+            if (updated) { toast(updated.status === 'cancelada' ? 'Serviço cancelado' : 'Serviço atualizado'); await carregar(); }
+        } catch (error) { toast(error.message || 'Não foi possível atualizar o serviço.', true); }
+        finally { gerenciandoServico = false; window.dispatchEvent(new Event('zanotto:operation-idle')); }
+    });
     document.querySelectorAll('[data-room-status]').forEach(button => button.addEventListener('click', () => {
         situacao = button.dataset.roomStatus;
         document.querySelectorAll('[data-room-status]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
@@ -124,7 +143,7 @@
     document.getElementById('cancelar-pedido-servico').addEventListener('click', () => { if (!enviandoPedido) dlgServico.close(); });
     document.getElementById('pedido-servico-assignee').addEventListener('assigneestate', () => { pedido.querySelector('[type=submit]').disabled = enviandoPedido || !servicos.length || !responsavelServico.ready; });
     dlgServico.addEventListener('close', () => responsavelServico.close());
-    window.addEventListener('zanotto:suspend', () => { if (!enviandoPedido && dlgServico.open) dlgServico.close(); });
+    window.addEventListener('zanotto:suspend', () => { if (!enviandoPedido && dlgServico.open) dlgServico.close(); editorServico?.close(); });
     dlgServico.addEventListener('cancel', ev => { if (enviandoPedido) ev.preventDefault(); });
     pedido.addEventListener('submit', async ev => {
         ev.preventDefault(); if (enviandoPedido || !responsavelServico.ready || !pedido.reportValidity() || !seletorServico.value) return;
@@ -167,7 +186,7 @@
             return;
         }
         document.getElementById('quartos-gestao').hidden = false;
-        createOperationRefresh({ reload: carregar, blocked: () => enviandoPedido || Boolean(carregandoQuartos), collections: ['quartos', 'limpezas', 'pedidos_quarto', 'proximos_checkins'] });
+        createOperationRefresh({ reload: carregar, blocked: () => enviandoPedido || gerenciandoServico || Boolean(carregandoQuartos), collections: ['quartos', 'limpezas', 'pedidos_quarto', 'proximos_checkins'] });
         getRoomServiceFeed().then(feed => feed?.subscribe(response => {
             if (document.hidden || document.getElementById('conteudo').inert) return;
             roomServiceIndex = createRoomServiceIndex(response.itens);

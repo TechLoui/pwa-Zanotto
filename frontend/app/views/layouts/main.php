@@ -144,13 +144,13 @@ $navLink = static function (array $item, string $class = '') use ($currentPath):
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/work-screen.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/room-service-sound.css') ?>"><?php endif; ?>
     <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/push-notifications.css') ?>"><?php endif; ?>
-    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/room-wait.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos'], true)): ?><link rel="stylesheet" href="<?= asset('css/room-service-priority.css') ?>"><?php endif; ?>
     <link rel="stylesheet" href="<?= asset('css/layout.css') ?>">
     <?php if ($currentPath === '/demandas'): ?><link rel="stylesheet" href="<?= asset('css/employee-tasks.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/historico'): ?><link rel="stylesheet" href="<?= asset('css/employee-history.css') ?>"><?php endif; ?>
     <?php if (in_array($currentPath, ['/', '/quartos', '/admin-operacional'], true)): ?><link rel="stylesheet" href="<?= asset('css/maid-assignee-picker.css') ?>"><?php endif; ?>
     <?php if ($currentPath === '/admin-operacional'): ?><link rel="stylesheet" href="<?= asset('css/operational-admin.css') ?>"><?php endif; ?>
+    <?php if (!$public): ?><link rel="stylesheet" href="<?= asset('css/room-wait.css') ?>"><?php endif; ?>
     <?php if ($installablePage): ?>
     <link rel="stylesheet" href="<?= asset('css/pwa-install.css') ?>">
     <link rel="stylesheet" href="<?= asset('css/pwa-intro.css') ?>">

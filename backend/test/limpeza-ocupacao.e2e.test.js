@@ -104,7 +104,14 @@ test('occupied suite safety is enforced before every new cleaning claim or start
     assert.equal(started.status, 'em_andamento');
     await proof(ref.id, 'ocupado', { completa: false });
     assert.equal((await obterExecucaoAtiva(tenant.id, maid.uid)).execucao.id, job.id);
-    await service.concluir(tenant.id, job.id, maid); assert.equal((await ref.get()).data().statusLimpeza, 'sujo');
+    const beforeFinish = calls.length;
+    await service.concluir(tenant.id, job.id, maid);
+    const finishedRoom = (await ref.get()).data();
+    assert.equal(finishedRoom.statusLimpeza, 'limpo'); assert.equal(finishedRoom.statusArtax, 'clean'); assert.equal(finishedRoom.limpezaAtivaId, null);
+    assert(calls.length > beforeFinish, 'Arrumação completion also synchronizes with the PMS');
+    const again = await service.solicitar(tenant.id, { quartoId: ref.id, servicoId: 'arrumacao', origem: 'manual', solicitadoPor: manager.uid });
+    assert.equal((await ref.get()).data().statusLimpeza, 'sujo');
+    await service.cancelar(tenant.id, again.limpeza.id, manager);
   });
   await t.test('legacy accepted guest Limpeza cannot prepare or start an occupied suite', async () => {
     const ref = await room('old-guest'), pedido = col('pedidos_quarto').doc('old-guest-request');

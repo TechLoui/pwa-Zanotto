@@ -39,8 +39,8 @@
 .pending-service-editor [data-editor-assignees] input:focus-visible+span { outline:2px solid var(--cor,#ba4905); outline-offset:2px; }
 .pending-service-editor textarea { display:block; width:100%; margin-top:10px; padding:12px; border:1px solid #dfd4c9; border-radius:13px; font:inherit; font-size:16px; resize:vertical; }
 .pending-service-editor [data-editor-cancel] { color:#b33429; }
-.pending-service-editor .service-editor-notes { margin-top:20px; }
+.pending-service-editor .service-editor-notes { margin:0 0 22px; padding:15px; border:1px solid #eadbcf; border-radius:16px; background:#fbf6f0; }
 .pending-service-editor .service-editor-notes label { font-weight:600; font-size:16px; }
 .pending-service-editor .service-editor-notes small { display:block; margin-top:8px; font-size:13px; line-height:1.5; color:#786c60; }
-.pending-service-editor footer { flex-wrap:wrap; }
+.pending-service-editor footer { flex-wrap:wrap; position:sticky; bottom:-24px; background:#fffdfa; padding:14px 0; border-top:1px solid #eee5da; z-index:1; }
 @media(max-width:480px) { .pending-service-editor { padding:20px; } .pending-service-editor footer .btn { flex:1; min-height:46px; } }

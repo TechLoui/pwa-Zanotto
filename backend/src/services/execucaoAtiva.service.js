@@ -3,7 +3,7 @@ import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { HttpError, forbidden, notFound } from '../utils/httpError.js';
 import { ROLES } from '../config/roles.js';
 import { normalizarTrabalhoSelecionado } from './execucaoAtiva.validation.js';
-import { servicoAlteraGovernanca } from './artax/reconciliation.js';
+import { servicoDeLimpezaCompleta } from './artax/reconciliation.js';
 import { avaliarLimpezaOcupacao } from './limpezaOcupacao.js';
 import { ocupacaoFonteValida } from './ocupacaoArtax.service.js';
 
@@ -17,7 +17,7 @@ async function lerTrabalhos(tx, empresaId, uid, status = ['em_andamento']) {
       .where('camareiraId', '==', uid).where('status', 'in', status)),
   })));
   let trabalhos = snapshots.flatMap(({ tipo, snapshot }) => snapshot.docs.map(doc => ({ tipo, id: doc.id, dados: doc.data() })));
-  const pendentes = trabalhos.filter(item => item.tipo === 'limpeza' && item.dados.status === 'pendente' && servicoAlteraGovernanca(item.dados));
+  const pendentes = trabalhos.filter(item => item.tipo === 'limpeza' && item.dados.status === 'pendente' && servicoDeLimpezaCompleta(item.dados));
   if (pendentes.length) {
     const ids = [...new Set(pendentes.map(item => item.dados.quartoId).filter(Boolean))];
     const [occupancy, company, source, ...rooms] = await tx.getAll(tenantCollection(empresaId, 'config').doc('ocupacao_atual'),

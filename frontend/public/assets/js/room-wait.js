@@ -13,6 +13,24 @@ export function compareRoomNumbers(a, b) {
     || left.localeCompare(right, 'pt-BR', { numeric: true }) || String(a?.id || '').localeCompare(String(b?.id || ''));
 }
 export const sortRoomsNumerically = rooms => [...rooms].sort(compareRoomNumbers);
+/** Execution is separate from the room's observed clean/dirty state. */
+export function roomWorkState(record) {
+  if (!['pendente', 'em_andamento', 'aguardando_aceite', 'aceito', 'em_atendimento'].includes(record?.status)) return null;
+  const running = ['em_andamento', 'em_atendimento'].includes(record.status), assigned = Boolean(record.camareiraId);
+  return { running, assigned, kind: record.servicoId === 'arrumacao' ? 'tidy' : record.servicoId == null || record.servicoId === 'limpeza' ? 'cleaning' : 'service',
+    phase: running ? 'Em execução' : assigned ? 'Aguardando início' : 'Disponível para a equipe',
+    service: record.servicoNome || (record.servicoId === 'arrumacao' ? 'Arrumação' : 'Limpeza'),
+    owner: assigned ? String(record.camareiraNome || 'Camareira responsável').trim() : '' };
+}
+export function roomWorkClasses(record) {
+  const work = roomWorkState(record);
+  return work ? ` has-room-work work-${work.kind} work-${work.running ? 'running' : work.assigned ? 'assigned' : 'open'}` : '';
+}
+export function roomWorkMarkup(record, esc, { showService = true } = {}) {
+  const work = roomWorkState(record); if (!work) return '';
+  const icon = work.kind === 'tidy' ? 'arrumacao' : 'housekeeping';
+  return `<span class="room-work" data-room-work="${work.running ? 'running' : work.assigned ? 'assigned' : 'open'}">${showService ? `<span class="room-work-service"><img src="/assets/img/icons-modern/${icon}.webp" width="28" height="28" alt="" aria-hidden="true"><strong>${esc(work.service)}</strong></span>` : ''}<span class="room-work-phase"><i aria-hidden="true"></i>${esc(work.phase)}</span>${work.owner ? `<span class="room-work-owner"><img src="/assets/img/icons-modern/team.webp" width="24" height="24" alt="" aria-hidden="true"><span><small>Responsável</small><strong>${esc(work.owner)}</strong></span></span>` : ''}</span>`;
+}
 /** An incoming Artax observation is separate from the employee's execution state. */
 export function roomObservedStatus(room) {
   const marker = room?.statusArtaxDuranteServico;

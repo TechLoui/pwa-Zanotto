@@ -59,7 +59,7 @@ test('tidying cancellations preserve the outstanding request and the historical 
     assert.equal((await col('limpezas').get()).size, before + 1); assert.equal(pending.status, 'pendente'); assert.equal(pending.camareiraId, null);
     assert.equal(pending.servicoId, 'arrumacao'); assert.equal(pending.observacao, 'Depois das 14h'); assert.equal(pending.valorAplicado, 4.5); assert.deepEqual(pending.fotos, []); assert.equal(pending.iniciadoEm, null); assert.equal(pending.valor, null); assert.equal(pending.pago, false);
     const old = (await col('limpezas').doc(initial.id).get()).data(); assert.equal(old.status, 'cancelada'); assert.equal(old.motivoCancelamento, 'Não consigo atender agora'); assert.equal(old.iniciadoEm.toMillis(), oldStart.getTime()); assert.deepEqual(old.fotos, [{ id: 'old-proof' }]);
-    const current = (await rooms(empresaId, { camareira: true })).find(room => room.id === '01'); assert.equal(current.statusLimpeza, 'limpo'); assert.equal(current.limpezaAtivaId, replacement); assert.equal(current.limpezaAtiva.status, 'pendente'); assert.equal(current.limpezaAtiva.servicoId, 'arrumacao');
+    const current = (await rooms(empresaId, { camareira: true })).find(room => room.id === '01'); assert.equal(current.statusLimpeza, 'sujo'); assert.equal(current.limpezaAtivaId, replacement); assert.equal(current.limpezaAtiva.status, 'pendente'); assert.equal(current.limpezaAtiva.servicoId, 'arrumacao');
     assert.deepEqual((await api(a, 'GET', '/auth/execucao-ativa')).body, { execucao: null, trabalho: null });
   });
   await t.test('only one maid can reclaim it, starting a fresh timer, and a late cancel retry cannot remove it', async () => {

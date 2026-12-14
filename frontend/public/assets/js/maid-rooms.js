@@ -1,5 +1,5 @@
 const { createManualRefresh } = await import(window.APP_CONFIG.refreshCooldownModuleUrl);
-const { roomWaitInfo, sortRoomsByWaiting, roomDisplayStatus } = await import(window.APP_CONFIG.roomWaitModuleUrl || new URL('./room-wait.js', import.meta.url).href);
+const { roomWaitInfo, sortRoomsByWaiting, roomDisplayStatus, roomWorkClasses, roomWorkMarkup } = await import(window.APP_CONFIG.roomWaitModuleUrl || new URL('./room-wait.js', import.meta.url).href);
 const { createRoomServiceIndex, roomServiceRequest, prioritizeRoomServices, roomServiceMarkup } = await import(window.APP_CONFIG.roomServicePriorityModuleUrl || new URL('./room-service-priority.js', import.meta.url).href);
 
 /** Shared room board. Reads compact room ownership only; photos stay in My services. */
@@ -48,7 +48,7 @@ export function createMaidRoomMap({ root, api, usuarioId, esc, toast, animateNum
         ? `<div class="room-request-room"><div class="room-request-identity"><span>Quarto</span><h3 title="${esc(name.full)}">${esc(name.title)}</h3>${category}</div><span class="badge ${status.css}">${status.label}</span></div>`
         : `<div class="maid-room-card-top"><span>QUARTO</span><img src="/assets/img/icons-modern/${status.icon}.webp" width="29" height="29" alt="" aria-hidden="true"></div><h3 title="${esc(name.full)}">${esc(name.title)}</h3>${category}<span class="badge ${status.css}">${status.label}</span>`;
       const ownership = request && !owner ? '' : `<div class="maid-room-ownership"><strong>${esc(phase)}</strong>${owner ? `<span class="maid-room-owner">${esc(owner)}</span>` : ''}${!request && task?.servicoNome && (assigned || running) ? `<small>${esc(task.servicoNome)}</small>` : ''}</div>`;
-      return `<article class="maid-room-card ${status.css}${mine ? ' is-mine' : ''}${request ? ` has-room-service${request.status !== 'em_atendimento' ? ' has-room-service-pending' : ''}` : ''}" data-maid-room-id="${esc(room.id)}" aria-label="Quarto ${esc(name.full)}">${header}${request ? roomServiceMarkup(room, requests, esc) : ''}${ownership}<div class="maid-room-action">${action}</div></article>`;
+      return `<article class="maid-room-card ${status.css}${roomWorkClasses(task)}${mine ? ' is-mine' : ''}${request ? ` has-room-service${request.status !== 'em_atendimento' ? ' has-room-service-pending' : ''}` : ''}" data-maid-room-id="${esc(room.id)}" aria-label="Quarto ${esc(name.full)}">${header}${request ? roomServiceMarkup(room, requests, esc) : ''}${roomWorkMarkup(task, esc) || ownership}<div class="maid-room-action">${action}</div></article>`;
     }).join('') : `<p class="maid-room-empty">${rooms.length ? 'Nenhum quarto neste filtro. Experimente outra situação ou busca.' : 'Os quartos aparecerão aqui depois da importação da propriedade.'}</p>`;
     feedback.textContent = message || (loaded ? preview && shown.length < filtered.length ? `${shown.length} de ${filtered.length} quartos. Lista completa em Quartos.` : `${filtered.length} ${filtered.length === 1 ? 'quarto' : 'quartos'}` : 'Carregando quartos…');
     controls();

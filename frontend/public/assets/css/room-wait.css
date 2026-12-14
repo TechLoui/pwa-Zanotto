@@ -12,3 +12,29 @@
 .room-checkin { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; width: fit-content; padding: 6px 9px; margin-top: 7px; border: 1px solid #ead9b2; border-radius: 11px; background: #fff4de; color: #795326; font-size: 13px; font-weight: 650; line-height: 1.4; }
 .room-checkin > img { flex: 0 0 21px; width: 21px; height: 21px; object-fit: contain; }
 .room-checkin > span { min-width: 0; overflow-wrap: anywhere; }
+/* Service kind, assignment and room hygiene are independent signals. */
+.has-room-work { --work-color:#a26707; --work-soft:#fff7e6; --work-halo:#dca42924; }
+.has-room-work.work-tidy { --work-color:#19798a; --work-soft:#eff9fa; --work-halo:#2495a324; }
+.has-room-work.work-service { --work-color:#645898; --work-soft:#f5f2fc; --work-halo:#8271b024; }
+.has-room-work.work-assigned { --work-color:#89612b; --work-soft:#fcf5e9; --work-halo:#bd965024; }
+.casa-page .quarto.has-room-work, .ora-room.has-room-work, .maid-room-card.has-room-work, .employee-task-card.has-room-work { border:2px solid var(--work-color); box-shadow:0 0 0 0 var(--work-halo); }
+.has-room-work.work-running, .has-room-work.work-assigned { animation:room-work-breathe 3.6s ease-in-out infinite; }
+.has-room-work.work-open { border-style:dashed; }
+.room-work { display:grid; gap:9px; min-width:0; margin-top:12px; text-align:left; color:#443b30; }
+.room-work-service { display:flex; align-items:center; gap:8px; min-width:0; padding:9px 10px; border-radius:12px; background:var(--work-soft,#fcf5e9); }
+.room-work-service > img, .room-work-owner > img { flex-shrink:0; object-fit:contain; }
+.room-work .room-work-service strong { font-size:15px; line-height:1.3; overflow-wrap:anywhere; }
+.room-work-phase { display:flex; align-items:center; gap:6px; color:var(--work-color,#89612b); font-size:13px; line-height:1.35; font-weight:650; }
+.room-work-phase i { width:7px; height:7px; flex-shrink:0; border-radius:50%; background:currentColor; }
+.room-work-owner { display:flex; align-items:center; gap:8px; min-width:0; padding-top:9px; border-top:1px solid #e9e1d6; }
+.room-work-owner > span { display:grid; gap:2px; min-width:0; }
+.room-work-owner small { font-size:12px; line-height:1.3; color:#796e62; }
+.room-work .room-work-owner strong { font-size:14px; line-height:1.35; overflow-wrap:anywhere; }
+.employee-task-card .room-work { margin:14px 0; }
+.employee-task-card .room-work-owner strong { font-size:17px; }
+.employee-task-card .room-work-phase { font-size:15px; }
+.room-state .room-work { min-width:150px; max-width:310px; }
+.ora-room > .room-work, .maid-room-card > .room-work { width:100%; }
+@media (min-width:901px) { .page-private .casa-page .room-map-panel .grade-quartos { grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); } }
+@keyframes room-work-breathe { 0%,100% { box-shadow:0 0 0 0 var(--work-halo); } 50% { box-shadow:0 0 0 5px var(--work-halo); } }
+@media (prefers-reduced-motion:reduce) { .has-room-work.work-running, .has-room-work.work-assigned { animation:none; } }

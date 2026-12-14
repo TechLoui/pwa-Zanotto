@@ -97,7 +97,7 @@ export function sincronizarLimpezaArtax(empresaId, limpezaId, quartoId) {
     else if (action === 'dirty') result = await artaxMarcarSujo(empresaId, quarto);
     else if (action === 'close') result = await artaxConcluirLimpeza(empresaId, quarto, {
       startDate: limpeza.artaxOrdemData,
-      obs: limpeza.observacaoConclusao || `Limpeza ${limpeza.status}${limpeza.camareiraNome ? ` por ${limpeza.camareiraNome}` : ''}`,
+      obs: limpeza.observacaoConclusao || `${limpeza.servicoNome || 'Limpeza'} ${limpeza.status}${limpeza.camareiraNome ? ` por ${limpeza.camareiraNome}` : ''}`,
     });
     else {
       const obs = [limpeza.servicoNome, OBS_ORIGEM[limpeza.origem], limpeza.observacao].filter(Boolean).join(' — ');

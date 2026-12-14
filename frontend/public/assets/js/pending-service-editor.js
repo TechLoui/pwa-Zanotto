@@ -14,7 +14,7 @@ export function createPendingServiceEditor({ root, api, getAssignees, ownId, all
   root.append(dialog);
   const notesSection = document.createElement('section'); notesSection.className = 'service-editor-notes';
   notesSection.innerHTML = '<label for="service-editor-notes">Orientações</label><textarea id="service-editor-notes" name="observacao" rows="3" maxlength="1000" placeholder="Ex.: trocar as toalhas e repor os itens"></textarea><small>A camareira responsável será avisada da alteração.</small>';
-  dialog.querySelector('[data-editor-fields]').append(notesSection);
+  dialog.querySelector('[data-editor-fields]').prepend(notesSection);
   const $ = selector => dialog.querySelector(selector), form = $('form'), picker = createServicePicker($('fieldset'));
   const submit = $('[type=submit]'), errorBox = $('[data-editor-error]');
   let record = null, busy = false, loading = false, selected = '', people = [], stage = 'edit', ticket = 0, finish = null, origin = null;
@@ -97,7 +97,7 @@ export function createPendingServiceEditor({ root, api, getAssignees, ownId, all
       $('[data-editor-room]').textContent = `Quarto ${value.quartoNumero || ''}`;
       picker.setServices(catalog.filter(service => service.ativo !== false), { selectedId: value.servicoId || 'limpeza' });
       errorBox.hidden = true; loading = Boolean(getAssignees && editable()); controls(); dialog.showModal();
-      if (editable()) picker.focus(); else if (notesEditable()) form.elements.observacao.focus();
+      if (notesEditable()) form.elements.observacao.focus({ preventScroll: true }); else if (editable()) picker.focus();
       const pending = new Promise(resolve => { finish = resolve; }); void loadAssignees(++ticket); return pending;
     },
     close,

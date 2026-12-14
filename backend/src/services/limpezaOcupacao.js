@@ -1,5 +1,5 @@
 /** Housekeeping state is not evidence that a suite is vacant. */
-import { servicoAlteraGovernanca } from './artax/reconciliation.js';
+import { servicoDeLimpezaCompleta } from './artax/reconciliation.js';
 import { ocupacaoDoSnapshot, ocupacaoUnidadeValida } from './ocupacaoQuartos.js';
 import { HttpError } from '../utils/httpError.js';
 
@@ -7,7 +7,7 @@ import { HttpError } from '../utils/httpError.js';
 export const atendimentoAutorizadoDuranteHospedagem = registro => registro?.autorizadaDuranteHospedagem === true
   && registro.origem === 'manual' && typeof registro.solicitadoPor === 'string' && Boolean(registro.solicitadoPor.trim())
   && !registro.pedidoQuartoId && !registro.solicitacaoHospedeId;
-export const limpezaExigeQuartoLivre = (quarto, servico) => quarto?.artaxId != null && servicoAlteraGovernanca(servico)
+export const limpezaExigeQuartoLivre = (quarto, servico) => quarto?.artaxId != null && servicoDeLimpezaCompleta(servico)
   && !atendimentoAutorizadoDuranteHospedagem(servico);
 const quartoOcupado = () => new HttpError(409,
   'Esta suíte está ocupada. A limpeza automática fica disponível após o check-out. Para atender durante a hospedagem, a gestão precisa solicitar o serviço.',

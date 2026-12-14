@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoomQueue, reconciliationAction, servicoAlteraGovernanca, capturarEstadoAnteriorServico, estadoQuartoPreservado } from '../src/services/artax/reconciliation.js';
+import { createRoomQueue, reconciliationAction, servicoDeLimpezaCompleta, servicoAlteraGovernanca, capturarEstadoAnteriorServico, estadoQuartoPreservado } from '../src/services/artax/reconciliation.js';
 import { criarOrdem, listarCheckouts } from '../src/services/artax/adapter.js';
 
 const room = { artaxId: '501', statusArtax: 'dirty', limpezaAtivaId: 'new' };
@@ -16,9 +16,10 @@ test('retentativa de conclusão sem tarefa nova fecha a ordem remota', () => {
   assert.equal(reconciliationAction({ ...cleaning, status: 'cancelada' }, { ...room, limpezaAtivaId: null, statusLimpeza: 'sujo' }), 'dirty');
 });
 
-test('only the canonical Limpeza service can write PMS housekeeping state', () => {
-  for (const servicoId of [undefined, null, 'limpeza']) assert.equal(servicoAlteraGovernanca({ servicoId }), true);
-  for (const servicoId of ['arrumacao', 'outro', 'Limpeza', '']) {
+test('Limpeza and Arrumação update housekeeping, but only full cleaning requires vacancy', () => {
+  for (const servicoId of [undefined, null, 'limpeza', 'arrumacao']) { assert.equal(servicoAlteraGovernanca({ servicoId }), true); assert.equal(servicoDeLimpezaCompleta({ servicoId }), servicoId !== 'arrumacao'); }
+  assert.equal(reconciliationAction({ ...cleaning, servicoId: 'arrumacao', status: 'concluida' }, { ...room, limpezaAtivaId: null }), 'close');
+  for (const servicoId of ['outro', 'Limpeza', '']) {
     assert.equal(servicoAlteraGovernanca({ servicoId, servicoNome: 'Limpeza' }), false);
     for (const status of ['pendente', 'em_andamento', 'concluida', 'cancelada']) {
       assert.equal(reconciliationAction({ ...cleaning, servicoId, status }, { ...room, limpezaAtivaId: status === 'pendente' || status === 'em_andamento' ? 'new' : null }), 'skip');
