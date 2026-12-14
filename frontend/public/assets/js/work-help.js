@@ -21,7 +21,7 @@ export function cancellationRequestMarkup(record, esc, { kind, review = false, f
 }
 
 // Only the owner can confirm cancellation, with a required reason.
-export function createWorkHelpController({ root = document, api, toast, getRecord, isAvailable = () => true, onBusy = () => {}, onRequested = () => {}, onReviewed = () => {} }) {
+export function createWorkHelpController({ root = document, api, toast, getRecord, usuarioId, empresaId, isAvailable = () => true, onBusy = () => {}, onRequested = () => {}, onReviewed = () => {} }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'dialog work-help-dialog';
   dialog.dataset.workHelpDialog = '';
@@ -36,6 +36,12 @@ export function createWorkHelpController({ root = document, api, toast, getRecor
   let current = null, trigger = null, busy = false, sessionVerified = true;
   const deferredUpdates = [];
   const keyOf = (kind, id) => `${kind}:${id}`;
+  const draftKey = (kind,id) => usuarioId && empresaId ? `zanotto:work-reason:${[usuarioId,empresaId,kind,id].map(encodeURIComponent).join(':')}` : null;
+  function readDraft(kind,id) { try { const key=draftKey(kind,id), value=key && localStorage.getItem(key); return typeof value==='string' && value.length<=1000 ? value : null; } catch { return null; } }
+  function saveDraft(kind,id,value) {
+    if (value) drafts.set(keyOf(kind,id),value); else drafts.delete(keyOf(kind,id));
+    try { const key=draftKey(kind,id); if (key) { if (value) localStorage.setItem(key,value.slice(0,1000)); else localStorage.removeItem(key); } } catch {}
+  }
   const endpoint = kind => kind === 'demanda' ? 'demandas' : 'limpezas';
   function syncControls() {
     const blocked = busy || !sessionVerified;
@@ -53,7 +59,7 @@ export function createWorkHelpController({ root = document, api, toast, getRecor
     if (busy || !sessionVerified || !record || !openStatuses.includes(record.status) || !isAvailable(record)) return;
     current = { kind, id }; trigger = button;
     dialog.querySelector('.work-help-context').textContent = kind === 'demanda' ? `${record.titulo || 'Demanda'} · ${record.areaNome || 'Área da casa'}` : `${record.servicoNome || 'Serviço'} · Quarto ${record.quartoNumero || ''}`;
-    reason.value = drafts.get(keyOf(kind, id)) || record.pedidoCancelamento?.motivo || '';
+    reason.value = readDraft(kind,id) ?? drafts.get(keyOf(kind, id)) ?? record.pedidoCancelamento?.motivo ?? '';
     reason.setCustomValidity(''); error.hidden = true;
     const directed = kind === 'limpeza' ? record.atribuicao === 'manual' && !record.pedidoQuartoId && !record.solicitacaoHospedeId
       : record.destino !== 'equipe' && Boolean(record.camareiraId);
@@ -86,10 +92,10 @@ export function createWorkHelpController({ root = document, api, toast, getRecor
   });
   dialog.querySelector('[data-work-help-next]').addEventListener('click', () => { showStep('request'); reason.focus(); });
   dialog.querySelectorAll('[data-work-help-close]').forEach(button => button.addEventListener('click', () => { if (!busy) dialog.close(); }));
-  reason.addEventListener('input', () => { reason.setCustomValidity(''); if (current) drafts.set(keyOf(current.kind, current.id), reason.value); });
+  reason.addEventListener('input', () => { reason.setCustomValidity(''); if (current) saveDraft(current.kind,current.id,reason.value); });
   dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
   dialog.addEventListener('close', () => {
-    if (current) drafts.set(keyOf(current.kind, current.id), reason.value);
+    if (current) saveDraft(current.kind,current.id,reason.value);
     if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     else if (current) {
       const visibleHelp = document.querySelector(`.work-screen-root [data-work-help][data-work-kind="${CSS.escape(current.kind)}"][data-work-id="${CSS.escape(current.id)}"]`);
@@ -105,10 +111,10 @@ export function createWorkHelpController({ root = document, api, toast, getRecor
     const motivo = reason.value.trim();
     reason.setCustomValidity(cancellationReasonError(motivo));
     if (!form.reportValidity()) return;
-    drafts.set(keyOf(kind, id), reason.value); error.hidden = true; setBusy(true);
+    saveDraft(kind,id,reason.value); error.hidden = true; setBusy(true);
     try {
       const updated = await api.post(`/${endpoint(kind)}/${encodeURIComponent(id)}/cancelar`, { motivo });
-      drafts.delete(keyOf(kind, id)); reason.value = '';
+      saveDraft(kind,id,''); reason.value = '';
       if (sessionVerified) { await onRequested(updated, kind); toast('Atendimento cancelado. Justificativa registrada no histórico.'); }
       else deferredUpdates.push(() => onRequested(updated, kind));
       dialog.close();

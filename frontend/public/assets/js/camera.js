@@ -54,9 +54,9 @@ function montarTela() {
   return el;
 }
 
-export function tirarFoto({ legenda = '' } = {}) {
+export function tirarFoto({ legenda = '', initialPhoto = null, onCapture = null, onRetake = null } = {}) {
   return new Promise((resolve) => {
-    if (!cameraDisponivel()) {
+    if (!cameraDisponivel() && !(initialPhoto instanceof Blob)) {
       alert('A câmera não está disponível. Abra o app pelo link seguro (https) e permita o acesso à câmera.');
       return resolve(null);
     }
@@ -73,6 +73,7 @@ export function tirarFoto({ legenda = '' } = {}) {
     let urlPreview = null;
     let fechada = false;
     let geracaoCamera = 0;
+    let geracaoCaptura = 0;
     let abrindo = 0, suspensa = false;
     const aoSair = event => event?.persisted ? suspenderCamera() : fechar(null);
     const aoVisibilidade = () => { if (document.hidden) suspenderCamera(); else retomarCamera(); };
@@ -128,7 +129,7 @@ export function tirarFoto({ legenda = '' } = {}) {
 
     tela.querySelector('.camera-disparo').addEventListener('click', () => {
       if (fechada || !stream || !video.videoWidth || video.readyState < 2) return;
-      const geracaoFoto = geracaoCamera;
+      const captura = ++geracaoCaptura;
       const escala = Math.min(1, MAX_LADO / Math.max(video.videoWidth, video.videoHeight));
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(video.videoWidth * escala);
@@ -141,13 +142,21 @@ export function tirarFoto({ legenda = '' } = {}) {
       }
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
       carimbar(ctx, canvas.width, canvas.height, legenda);
-      canvas.toBlob((b) => {
-        if (fechada || geracaoFoto !== geracaoCamera) return;
+      canvas.toBlob(async (b) => {
+        if (fechada || captura !== geracaoCaptura) return;
         if (!b) {
           erro.textContent = 'Não foi possível preparar a foto. Tente tirar novamente.';
           erro.hidden = false;
           return;
         }
+        try { if (onCapture) await onCapture(b); }
+        catch { erro.textContent = 'Não foi possível salvar esta foto. Tente novamente antes de sair.'; erro.hidden = false; return; }
+        if (fechada || captura !== geracaoCaptura) return;
+        mostrarPrevia(b);
+      }, 'image/jpeg', QUALIDADE);
+    });
+
+    function mostrarPrevia(b) {
         blobAtual = b;
         urlPreview = URL.createObjectURL(b);
         preview.src = urlPreview;
@@ -156,10 +165,12 @@ export function tirarFoto({ legenda = '' } = {}) {
         barra.hidden = true;
         confirmar.hidden = false;
         parar();
-      }, 'image/jpeg', QUALIDADE);
-    });
+    }
 
-    tela.querySelector('.camera-refazer').addEventListener('click', () => {
+    tela.querySelector('.camera-refazer').addEventListener('click', async () => {
+      geracaoCaptura++;
+      try { if (onRetake) await onRetake(); }
+      catch { erro.textContent = 'Não foi possível descartar a foto salva. Tente novamente.'; erro.hidden = false; return; }
       URL.revokeObjectURL(urlPreview);
       urlPreview = null;
       blobAtual = null;
@@ -172,6 +183,7 @@ export function tirarFoto({ legenda = '' } = {}) {
     tela.querySelector('.camera-usar').addEventListener('click', () => fechar(blobAtual));
     tela.querySelector('.camera-cancelar').addEventListener('click', () => fechar(null));
     tela.querySelector('.camera-virar').addEventListener('click', () => {
+      geracaoCaptura++;
       facing = facing === 'environment' ? 'user' : 'environment';
       abrindo = 0;
       ligar();
@@ -180,6 +192,6 @@ export function tirarFoto({ legenda = '' } = {}) {
     window.addEventListener('pagehide', aoSair);
     document.addEventListener('visibilitychange', aoVisibilidade);
     window.addEventListener('pageshow', retomarCamera);
-    ligar();
+    if (initialPhoto instanceof Blob) mostrarPrevia(initialPhoto); else ligar();
   });
 }

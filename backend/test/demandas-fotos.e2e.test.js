@@ -99,6 +99,24 @@ test('provas de demandas são internas, privadas e imutáveis após encerramento
     assert.equal(objects.has(photo.path), true);
     assert.deepEqual((await ref.get()).data().fotos, [photo]);
   });
+  await t.test('reenvio da mesma captura é idempotente, inclusive após conclusão, sem duplicar prova', async () => {
+    const ref=await fixture('retry-capture'),capturaId='a'.repeat(32),before=objects.size;
+    const [first,second]=await Promise.all([photos.adicionarFoto(empresaId,ref.id,owner,jpeg,{capturaId}),photos.adicionarFoto(empresaId,ref.id,owner,jpeg,{capturaId})]);
+    assert.equal(first.id,second.id);assert.equal((await ref.get()).data().fotos.length,1);assert.equal(objects.size,before+1);
+    await rejects(()=>photos.adicionarFoto(empresaId,ref.id,owner,Buffer.concat([jpeg,Buffer.from([9])]),{capturaId}),409);
+    await rejects(()=>photos.adicionarFoto(empresaId,ref.id,other,jpeg,{capturaId}),403);
+    await ref.update({status:'concluida'});assert.deepEqual(await photos.adicionarFoto(empresaId,ref.id,owner,jpeg,{capturaId}),first);
+    await rejects(()=>photos.adicionarFoto(empresaId,ref.id,owner,jpeg,{capturaId:'b'.repeat(32)}),400);
+    await rejects(()=>photos.adicionarFoto(empresaId,ref.id,owner,jpeg,{capturaId:['a'.repeat(32)]}),400);
+    assert.equal((await ref.get()).data().fotos.length,1);assert(objects.has(first.path));
+  });
+  await t.test('a lost commit acknowledgement preserves the uploaded object and its recorded proof',async()=>{
+    const ref=await fixture('commit-ack'),normal=db.runTransaction;
+    db.runTransaction=async function(...args){await normal.apply(this,args);throw Error('Synthetic lost commit acknowledgement');};
+    let photo;try{photo=await photos.adicionarFoto(empresaId,ref.id,owner,jpeg,{capturaId:'c'.repeat(32)});}finally{db.runTransaction=normal;}
+    assert.equal((await ref.get()).data().fotos[0].id,photo.id);assert(objects.has(photo.path));
+    assert.equal((await photos.adicionarFoto(empresaId,ref.id,owner,jpeg,{capturaId:'c'.repeat(32)})).id,photo.id);
+  });
   await t.test('encerramento bloqueia novas edições e conserva evidências para gestor e responsável', async () => {
     const ref = await fixture('history');
     const photo = await photos.adicionarFoto(empresaId, ref.id, owner, jpeg);

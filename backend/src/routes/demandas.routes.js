@@ -20,7 +20,7 @@ router.post('/:id/solicitar-cancelamento',camareira,asyncHandler(async(req,res)=
 router.post('/:id/recusar-cancelamento',gestao,asyncHandler(async(req,res)=>res.json(await service.recusarCancelamento(req.empresaId,req.params.id,req.user))));
 router.patch('/:id/atribuir',gestao,asyncHandler(async(req,res)=>res.json(await service.atribuir(req.empresaId,req.params.id,req.body?.camareiraId,req.user))));
 const corpoImagem=express.raw({type:['image/*','application/octet-stream'],limit:MAX_BYTES+1024});
-router.post('/:id/fotos',camareira,corpoImagem,asyncHandler(async(req,res)=>res.status(201).json(await fotosDemandas.adicionarFoto(req.empresaId,req.params.id,req.user,req.body))));
+router.post('/:id/fotos',camareira,corpoImagem,asyncHandler(async(req,res)=>res.status(201).json(await fotosDemandas.adicionarFoto(req.empresaId,req.params.id,req.user,req.body,{capturaId:req.query.capturaId}))));
 router.get('/:id/fotos',asyncHandler(async(req,res)=>res.json(await fotosDemandas.listarFotos(req.empresaId,req.params.id,req.user))));
 router.delete('/:id/fotos/:fotoId',camareira,asyncHandler(async(req,res)=>res.json(await fotosDemandas.removerFoto(req.empresaId,req.params.id,req.user,req.params.fotoId))));
 export default router;

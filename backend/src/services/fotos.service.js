@@ -9,7 +9,8 @@
 import { db, bucket, tenantCollection } from '../config/firebase.js';
 import { ROLES } from '../config/roles.js';
 import { randomToken } from '../utils/crypto.js';
-import { badRequest, forbidden, notFound } from '../utils/httpError.js';
+import { createHash } from 'node:crypto';
+import { badRequest, forbidden, notFound, HttpError } from '../utils/httpError.js';
 import { exigirAbaGestao } from './operationalManagement.service.js';
 import { obter as obterTipoFuncionario } from './tiposFuncionario.service.js';
 
@@ -47,34 +48,54 @@ export function createFotosService({ colecao = 'limpezas', somenteEmAndamento = 
     return validarParaEdicao(await refDoServico(empresaId, id).get(), user);
   }
 
-  async function adicionarFoto(empresaId, limpezaId, user, buffer) {
+  async function adicionarFoto(empresaId, limpezaId, user, buffer, { capturaId } = {}) {
+    if (capturaId !== undefined && (typeof capturaId !== 'string' || !/^[a-f0-9]{32}$/.test(capturaId))) throw badRequest('Identificador da captura inválido');
     if (!Buffer.isBuffer(buffer) || !buffer.length) throw badRequest('Envie a imagem no corpo da requisição');
     if (buffer.length > MAX_BYTES) throw badRequest('Imagem maior que 5 MB');
     const tipo = detectarTipoImagem(buffer);
     if (!tipo) throw badRequest('Formato não suportado (use JPEG, PNG ou WebP)');
 
-    const l = await carregarParaEdicao(empresaId, limpezaId, user);
+    const conteudoHash = capturaId ? createHash('sha256').update(buffer).digest('hex') : null;
+    function jaEnviada(doc) {
+      if (!doc.exists || !capturaId) return null;
+      const record = doc.data();
+      if (somenteResponsavelEdita && user.role !== ROLES.CAMAREIRA || user.role === ROLES.CAMAREIRA && record.camareiraId !== user.uid) throw forbidden('Este atendimento não está atribuído a você');
+      const existing = (record.fotos || []).find(photo => photo.capturaId === capturaId);
+      if (existing && (existing.enviadoPor !== user.uid || existing.conteudoHash !== conteudoHash)) throw new HttpError(409, 'Esta captura já foi usada para outra foto');
+      return existing || null;
+    }
+    const ref = refDoServico(empresaId, limpezaId), initial = await ref.get();
+    const previous = jaEnviada(initial); if (previous) return previous;
+    const l = validarParaEdicao(initial, user);
     if ((l.fotos || []).length >= MAX_FOTOS) throw badRequest(`Máximo de ${MAX_FOTOS} fotos por limpeza`);
 
     const fotoId = randomToken(9);
     const path = `empresas/${empresaId}/${colecao}/${limpezaId}/${fotoId}.${tipo.ext}`;
     await bucket().file(path).save(buffer, { contentType: tipo.mime, resumable: false, metadata: { cacheControl: 'private, max-age=3600' } });
 
-    const foto = { id: fotoId, path, tipo: tipo.mime, tamanho: buffer.length, enviadoPor: user.uid, enviadoEm: new Date().toISOString() };
+    const foto = { id: fotoId, path, tipo: tipo.mime, tamanho: buffer.length, enviadoPor: user.uid, enviadoEm: new Date().toISOString(), ...(capturaId ? { capturaId, conteudoHash } : {}) };
     try {
-      await db.runTransaction(async (tx) => {
-        const ref = refDoServico(empresaId, limpezaId);
+      const attached = await db.runTransaction(async (tx) => {
         // The upload can outlive a reassignment/conclusion. Check the transaction's
         // current snapshot, including on Firestore retries, before attaching it.
-        const atual = validarParaEdicao(await tx.get(ref), user);
+        const snapshot = await tx.get(ref), existing = jaEnviada(snapshot);
+        if (existing) return existing;
+        const atual = validarParaEdicao(snapshot, user);
         if ((atual.fotos || []).length >= MAX_FOTOS) throw badRequest(`Máximo de ${MAX_FOTOS} fotos por limpeza`);
         tx.update(ref, { fotos: [...(atual.fotos || []), foto] });
+        return foto;
       });
+      if (attached.path !== path) await bucket().file(path).delete({ ignoreNotFound: true }).catch(() => {});
+      return attached;
     } catch (err) {
-      await bucket().file(path).delete({ ignoreNotFound: true }); // não deixa arquivo órfão
+      // A lost commit acknowledgement must never delete an attached proof.
+      let snapshot;
+      try { snapshot = await ref.get(); } catch { throw err; }
+      const committed = (snapshot.data()?.fotos || []).find(photo => photo.path === path);
+      if (committed) return committed;
+      await bucket().file(path).delete({ ignoreNotFound: true });
       throw err;
     }
-    return foto;
   }
 
   async function removerFoto(empresaId, limpezaId, user, fotoId) {

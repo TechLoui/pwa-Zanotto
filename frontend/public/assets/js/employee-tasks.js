@@ -77,6 +77,41 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   const policy = employeePermissions(usuario), uid = usuario.uid;
   let rooms = [], jobs = [], demands = [], requests = [], minPhotos = 0, filter = 'todos', busy = false, loaded = false, verified = true, generation = 0, pending = null, needsRefresh = false, feed = null;
   const photoCache = new Map(), photoRefreshNeeded = new Set(), photoRefreshes = new Map();
+  const photoDrafts = new Map(), draftReads = new Map(), draftRevisions = new Map(), draftChecks = new Set();
+  let draftStorePending = null;
+  const draftStore = () => draftStorePending ||= import(new URL('./work-drafts.js', import.meta.url).href)
+    .then(module => module.createWorkDraftStore({ usuarioId: uid, empresaId: empresa?.id || usuario.empresaId }));
+  function setPhotoDraft(kind, id, draft) {
+    const key = `${kind}:${id}`, previous = photoDrafts.get(key);
+    draftChecks.add(key);
+    draftRevisions.set(key, (draftRevisions.get(key) || 0) + 1);
+    if (previous && previous.capturaId !== draft?.capturaId) URL.revokeObjectURL(previous.url);
+    if (!draft) photoDrafts.delete(key);
+    else photoDrafts.set(key, { ...draft, url: previous?.capturaId === draft.capturaId ? previous.url : URL.createObjectURL(draft.blob) });
+  }
+  async function restorePhotoDrafts() {
+    const ticket = generation;
+    for (const [kind, record] of [...jobs.map(record => ['limpeza', record]), ...demands.map(record => ['demanda', record])]) {
+      if (!own(record) || record.status !== 'em_andamento') continue;
+      const key = `${kind}:${record.id}`, revision = draftRevisions.get(key) || 0;
+      if (draftReads.has(key)) continue;
+      const read = {}; draftReads.set(key, read);
+      try {
+        const store = await draftStore(), draft = await store.read(kind, record.id);
+        if (ticket !== generation || !verified || busy || (draftRevisions.get(key) || 0) !== revision) continue;
+        if (draft && record.fotos?.some(photo => photo.capturaId === draft.capturaId)) {
+          await store.remove(kind, record.id, draft.capturaId);
+          if (ticket !== generation || !verified || busy || (draftRevisions.get(key) || 0) !== revision) continue;
+          setPhotoDraft(kind, record.id, null);
+        } else setPhotoDraft(kind, record.id, draft);
+        renderSources(); updateControls();
+      } catch { if (ticket === generation && verified) { draftChecks.add(key); updateControls(); } }
+      finally {
+        if (draftReads.get(key) === read) draftReads.delete(key);
+        if (ticket !== generation && verified && !busy && !document.hidden) void restorePhotoDrafts();
+      }
+    }
+  }
   const invalidatePhotos = key => { photoCache.delete(key); photoRefreshNeeded.add(key); photoRefreshes.delete(key); };
   const own = record => record?.camareiraId === uid;
   const restricted = record => !policy.quartos || Boolean(guestJob(record) && !policy.servicoQuarto);
@@ -96,7 +131,9 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   function photoMarkup(kind,record) {
     const items = (photoCache.get(`${kind}:${record.id}`) || record.fotos || []).filter(photo => photo && typeof photo.id === 'string' && photo.id && typeof photo.url === 'string' && /^(?:https?:|data:image\/)/.test(photo.url));
     const count=record.fotos?.length || 0;
-    return `<div class="fotos"><div class="maid-photo-heading"><strong>Fotos do serviço</strong><span>${count}${minPhotos ? ` / ${minPhotos} obrigatória${minPhotos === 1 ? '' : 's'}` : ` enviada${count === 1 ? '' : 's'} · opcional`}</span></div><div class="fotos-thumbs">${items.map((photo,index) => `<div class="thumb"><img src="${esc(photo.url)}" alt="Foto ${index+1} do serviço"><button type="button" data-remover="${esc(photo.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" aria-label="Remover foto ${index+1}">Remover</button></div>`).join('')}</div><button type="button" ${kind === 'limpeza' ? `data-foto="${esc(record.id)}"` : `data-demand-action="foto" data-id="${esc(record.id)}"`} data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">Tirar foto do serviço</button></div>`;
+    const draft = photoDrafts.get(`${kind}:${record.id}`);
+    const pendingPhoto = draft ? `<div class="thumb local-photo-draft"><img src="${esc(draft.url)}" alt="Foto salva neste aparelho, ainda não enviada"><span>Foto não enviada</span></div>` : '';
+    return `<div class="fotos"><div class="maid-photo-heading"><strong>Fotos do serviço</strong><span>${count}${minPhotos ? ` / ${minPhotos} obrigatória${minPhotos === 1 ? '' : 's'}` : ` enviada${count === 1 ? '' : 's'} · opcional`}</span></div><div class="fotos-thumbs">${items.map((photo,index) => `<div class="thumb"><img src="${esc(photo.url)}" alt="Foto ${index+1} do serviço"><button type="button" data-remover="${esc(photo.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" aria-label="Remover foto ${index+1}">Remover</button></div>`).join('')}${pendingPhoto}</div><button type="button" ${draft ? 'data-pending-photo="true"' : ''} ${kind === 'limpeza' ? `data-foto="${esc(record.id)}"` : `data-demand-action="foto" data-id="${esc(record.id)}"`} data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">${draft ? 'Retomar foto salva' : 'Tirar foto do serviço'}</button></div>`;
   }
   function renderSources() {
     sources.innerHTML = [...jobs.filter(record => own(record) && OPEN.has(record.status)).map(record => ['limpeza',record]), ...demands.filter(record => own(record) && OPEN.has(record.status)).map(record => ['demanda',record])].map(([kind,record]) => {
@@ -113,15 +150,15 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     refresh?.setBusy(!verified || busy || Boolean(pending));
     root.querySelectorAll('[data-employee-kind],[data-employee-action],[data-work-select]').forEach(button => { button.disabled = locked || button.dataset.unavailable === 'true'; });
     sources.querySelectorAll('button[data-work-source-kind]').forEach(button => {
-      const record = find(button.dataset.workSourceKind,button.dataset.workSourceId);
+      const kind = button.dataset.workSourceKind, record = find(kind,button.dataset.workSourceId);
       const action = button.dataset.acao || button.dataset.demandAction || (button.hasAttribute('data-foto') ? 'foto' : button.hasAttribute('data-remover') ? 'remover' : '');
       const clock = timers?.state(record);
       button.disabled = locked || !record || (action === 'iniciar' ? record.status !== 'pendente' || (button.dataset.workSourceKind === 'limpeza' && Boolean(restrictionFor(record))) : record.status !== 'em_andamento');
       if (action === 'concluir') {
-        button.disabled ||= !clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < minPhotos;
+        button.disabled ||= !clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < minPhotos || !draftChecks.has(`${kind}:${record.id}`) || photoDrafts.has(`${kind}:${record.id}`);
         button.textContent = !clock.synchronized ? 'Sincronizando tempo…' : clock.remainingMs > 0 ? `Aguarde ${formatDuration(clock.remainingMs)}` : 'Finalizar serviço';
       }
-      if (action === 'foto') button.disabled ||= (record.fotos?.length || 0) >= 10;
+      if (action === 'foto') button.disabled ||= (record.fotos?.length || 0) >= 10 && !photoDrafts.has(`${kind}:${record.id}`);
     });
   }
   function card(entry) {
@@ -184,6 +221,10 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
       demands = Array.isArray(result[2]) ? result[2].filter(record=>own(record)||record.destino==='equipe'&&!record.camareiraId&&record.status==='pendente') : [];
       minPhotos = Number.isInteger(result[3]?.minFotosConclusao) ? result[3].minFotosConclusao : 0;
       loaded = true; needsRefresh = false; message(partial ? 'Algumas listas não atualizaram. Seu atendimento atual está disponível.' : ''); renderSources(); render();
+      void restorePhotoDrafts();
+      if (document.body.classList.contains('has-active-work')) for (const [kind,record] of [...jobs.map(record=>['limpeza',record]),...demands.map(record=>['demanda',record])]) {
+        if (own(record) && record.status === 'em_andamento' && record.fotos?.length) window.dispatchEvent(new CustomEvent('zanotto:work-focus',{detail:{kind,id:record.id}}));
+      }
       if (withFeed && feed) await feed.refresh().catch(error => { if (ticket === generation && verified && !document.hidden && error.code !== 'SESSION_READ_ABORTED') message(error.message,true); });
     })().catch(error => { if (ticket === generation && verified && !document.hidden && error.code !== 'SESSION_READ_ABORTED') {
       loaded = false; timers.suspend(); message('Não foi possível atualizar suas demandas. Confira a conexão e tente novamente.',true);
@@ -203,7 +244,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     catch (error) { toast(error.message,true); message(error.message,true); }
     finally { busy = false; await syncMutation({guest}).catch(error => { if (error.code !== 'SESSION_READ_ABORTED') toast(error.message,true); }); updateControls(); }
   }
-  createWorkHelpController({ api,toast,getRecord:find,isAvailable:record => verified && loaded && !busy && !pending && own(record),onBusy:value => { busy=value;updateControls(); },onRequested:(updated,kind) => { if (kind === 'limpeza') jobs=jobs.map(r=>r.id===updated.id?updated:r); else demands=demands.map(r=>r.id===updated.id?updated:r);renderSources();render(); } });
+  createWorkHelpController({ api,toast,usuarioId:uid,empresaId:empresa?.id || usuario.empresaId,getRecord:find,isAvailable:record => verified && loaded && !busy && !pending && own(record),onBusy:value => { busy=value;updateControls(); },onRequested:(updated,kind) => { if (kind === 'limpeza') jobs=jobs.map(r=>r.id===updated.id?updated:r); else demands=demands.map(r=>r.id===updated.id?updated:r);renderSources();render(); } });
   root.addEventListener('click',async event => {
     const kindButton = event.target.closest('[data-employee-kind]');
     if (kindButton) { filter=kindButton.dataset.employeeKind;root.querySelectorAll('[data-employee-kind]').forEach(b=>b.setAttribute('aria-pressed',String(b===kindButton)));render();return; }
@@ -233,12 +274,36 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     const action=button.dataset.acao || button.dataset.demandAction || (button.hasAttribute('data-foto')?'foto':button.hasAttribute('data-remover')?'remover':'');
     const path=`/${endpoint(kind)}/${encodeURIComponent(id)}`;
     if (action==='iniciar' && record.status==='pendente') { if (kind==='limpeza' && restrictionFor(record)) return;await mutate(()=>api.post(path+'/iniciar',{}),'Serviço iniciado');return; }
-    if (action==='concluir' && record.status==='em_andamento') { const clock=timers.state(record);if (!clock.synchronized || !clock.canConclude || (record.fotos?.length||0)<minPhotos) return;await mutate(()=>api.post(path+'/concluir',{}),'Serviço concluído',{guest:Boolean(guestJob(record))});return; }
+    if (action==='concluir' && record.status==='em_andamento') { const clock=timers.state(record);if (!clock.synchronized || !clock.canConclude || (record.fotos?.length||0)<minPhotos || photoDrafts.has(`${kind}:${id}`)) return;await mutate(()=>api.post(path+'/concluir',{}),'Serviço concluído',{guest:Boolean(guestJob(record))});return; }
     if (action==='remover' && record.status==='em_andamento') { invalidatePhotos(`${kind}:${id}`);await mutate(()=>api.del(path+`/fotos/${encodeURIComponent(button.dataset.remover)}`),'Foto removida');return; }
     if (action==='foto' && record.status==='em_andamento') {
       busy=true;updateControls();
-      try { const blob=await tirarFoto({legenda:`${empresa?.nome||'Casa Zanotto'} · ${kind==='limpeza'?'Quarto '+record.quartoNumero:record.areaNome||record.titulo}`});if (blob && verified) { await api.post(path+'/fotos',blob);invalidatePhotos(`${kind}:${id}`);toast('Foto enviada'); } }
-      catch(error) { toast(error.message,true); }
+      try {
+        const store = await draftStore();
+        let draft = photoDrafts.get(`${kind}:${id}`) || await store.read(kind,id);
+        const blob = await tirarFoto({
+          legenda: `${empresa?.nome || 'Casa Zanotto'} · ${kind === 'limpeza' ? 'Quarto '+record.quartoNumero : record.areaNome || record.titulo}`,
+          initialPhoto: draft?.blob,
+          onCapture: async image => {
+            draft = await store.save(kind,id,{blob:image}); setPhotoDraft(kind,id,draft);
+            if (!draft.persistent) toast('Não foi possível salvar no aparelho. Envie a foto antes de fechar o app.',true);
+          },
+          onRetake: async () => {
+            if (draft) { const removed = await store.remove(kind,id,draft.capturaId); if (!removed && draft.persistent) throw Error('A foto ainda não pôde ser descartada.'); }
+            draft = null; setPhotoDraft(kind,id,null);
+          },
+        });
+        if (blob) {
+          draft = await store.save(kind,id,{blob,capturaId:draft?.capturaId,state:'ready'}); setPhotoDraft(kind,id,draft);
+          if (verified && !document.hidden) {
+            await api.post(path+'/fotos?capturaId='+encodeURIComponent(draft.capturaId),blob);
+            await store.remove(kind,id,draft.capturaId); setPhotoDraft(kind,id,null); invalidatePhotos(`${kind}:${id}`); toast('Foto enviada');
+          } else toast(draft.persistent ? 'Foto salva no aparelho. Retome o atendimento para enviar.' : 'Foto ainda não enviada. Não feche o app até concluir o envio.',true);
+        }
+      } catch(error) {
+        const saved = photoDrafts.get(`${kind}:${id}`);
+        toast(saved?.persistent ? 'Foto salva no aparelho. Toque em Retomar foto salva para reenviar.' : error.message,true);
+      }
       finally { busy=false;await load().catch(error=>toast(error.message,true));updateControls(); }
     }
   });
@@ -254,7 +319,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   });
   // Keep the last verified cards, photo previews and workflow sources readable.
   // Their controls stay locked until the foreground session and data are checked.
-  const suspend=()=>{verified=false;generation++;needsRefresh=true;for(const key of photoCache.keys())photoRefreshNeeded.add(key);timers.suspend();updateControls();};
+  const suspend=()=>{verified=false;generation++;needsRefresh=true;draftChecks.clear();for(const key of photoCache.keys())photoRefreshNeeded.add(key);timers.suspend();updateControls();};
   window.addEventListener('zanotto:suspend',suspend);
   window.addEventListener('zanotto:resume',event=>{verified=true;if (!event.detail?.initial) void load({withFeed:true}).catch(()=>{});});
   window.addEventListener('zanotto:work-refresh',()=>{if (verified && !document.hidden) void load({withFeed:true}).catch(()=>{});});

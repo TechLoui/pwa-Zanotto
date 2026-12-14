@@ -134,10 +134,11 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     const cameraButton = target.querySelector('[data-work-screen-action="photo"]');
     if (cameraButton) {
       const hasPhotos = Boolean(current.record.fotos?.length), icon = document.createElement('img'), title = document.createElement('span');
+      const pendingPhoto = cameraButton.dataset.pendingPhoto === 'true';
       cameraButton.classList.add('work-camera-card'); cameraButton.classList.toggle('has-photos', hasPhotos);
-      cameraButton.setAttribute('aria-label', hasPhotos ? 'Tirar outra foto com a câmera' : 'Abrir câmera para tirar foto');
+      cameraButton.setAttribute('aria-label', pendingPhoto ? 'Retomar foto salva neste aparelho' : hasPhotos ? 'Tirar outra foto com a câmera' : 'Abrir câmera para tirar foto');
       icon.src = artwork('camera-proof'); icon.alt = ''; icon.width = 64; icon.height = 64; icon.setAttribute('aria-hidden', 'true');
-      title.textContent = hasPhotos ? 'Tirar outra foto' : 'Tirar foto'; cameraButton.replaceChildren(icon, title);
+      title.textContent = pendingPhoto ? 'Retomar foto salva' : hasPhotos ? 'Tirar outra foto' : 'Tirar foto'; cameraButton.replaceChildren(icon, title);
     }
     if (activePhotoControl) (target.querySelector(`[data-work-screen-action="${activePhotoControl}"]:not(:disabled)`) || root.querySelector('[data-work-stage-heading]'))?.focus({ preventScroll: true });
   }

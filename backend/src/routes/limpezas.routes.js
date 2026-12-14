@@ -35,7 +35,7 @@ router.put('/regras', requireManagementTab('configuracoes'), asyncHandler(async 
 // Fotos: corpo = bytes da imagem (Content-Type image/jpeg|png|webp), uma por requisição
 const corpoImagem = express.raw({ type: ['image/*', 'application/octet-stream'], limit: fotos.MAX_BYTES + 1024 });
 router.post('/:id/fotos', corpoImagem, asyncHandler(async (req, res) => {
-  res.status(201).json(await fotos.adicionarFoto(req.empresaId, req.params.id, req.user, req.body));
+  res.status(201).json(await fotos.adicionarFoto(req.empresaId, req.params.id, req.user, req.body, { capturaId: req.query.capturaId }));
 }));
 router.get('/:id/fotos', asyncHandler(async (req, res) => {
   res.json(await fotos.listarFotos(req.empresaId, req.params.id, req.user));

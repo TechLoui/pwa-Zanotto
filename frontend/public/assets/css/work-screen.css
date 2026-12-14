@@ -146,3 +146,5 @@
   .work-camera-card:not(.has-photos) img { width: 52px; height: 52px; }
 }
 @media (prefers-reduced-motion: reduce) { .work-clock.is-ready .work-clock-ring { animation: none; } .work-start-button, .work-camera-card, .work-camera-card img { transition: none; } }
+.work-screen-photos .local-photo-draft { border:1px dashed #c39539; background:#fff8e9; border-radius:14px; padding:6px; }
+.work-screen-photos .local-photo-draft span { display:block; padding:8px 4px; color:#805b24; font-size:13px; font-weight:650; line-height:1.3; }
