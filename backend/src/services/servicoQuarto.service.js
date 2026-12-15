@@ -11,6 +11,7 @@ import { exigirPermissaoOperacional } from './tiposFuncionario.service.js';
 import { exigirAbaGestao } from './operationalManagement.service.js';
 import { servicoDeLimpezaCompleta } from './artax/reconciliation.js';
 import { exigirServicoDuranteHospedagem } from './limpezaOcupacao.js';
+import { exigirAceiteSemOutraExecucao } from './execucaoAtiva.service.js';
 
 const hash = value => createHash('sha256').update(String(value)).digest('hex');
 const toMillis = value => value?.toMillis?.() ?? (value ? new Date(value).getTime() : NaN);
@@ -215,6 +216,7 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
       const p = doc.data();
       if (p.status === S.ACEITO && p.camareiraId === user.uid) return;
       if (p.status !== S.AGUARDANDO || toMillis(p.expiraEm) <= now()) throw conflict('Este pedido já foi aceito ou não está mais disponível');
+      await exigirAceiteSemOutraExecucao(tx, empresaId, user.uid);
       if (p.hospedagemId !== candidate.hospedagemId || p.ocupacaoVersao !== candidate.ocupacaoVersao) throw conflict('A hospedagem deste pedido foi alterada');
       if (!Number.isFinite(toMillis(p.agendadoPara)) || toMillis(p.agendadoPara) - configAtual(config.data()).aceiteAntecedenciaMin * 60_000 > now()) throw badRequest('Este pedido ainda não foi liberado para aceite');
       if (!disponivel) throw forbidden('Camareira indisponível');

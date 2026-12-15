@@ -82,9 +82,23 @@ export async function prepararFimExecucao(tx, empresaId, uid, execucao, revisao)
 }
 
 /** Explicit selection may reserve pending work without starting a second execution. */
+function validarAceiteSemOutraExecucao(trabalhos, trabalho) {
+  const outra = trabalhos.find(item => item.dados.status === 'em_andamento' && (!trabalho || !mesma(item, trabalho)));
+  if (outra) throw new HttpError(409, 'Finalize ou cancele com justificativa o atendimento em execução antes de aceitar outro.', {
+    codigo: 'EXECUCAO_JA_EM_ANDAMENTO', execucao: { tipo: outra.tipo, id: outra.id },
+  });
+}
+export async function exigirAceiteSemOutraExecucao(tx, empresaId, uid, trabalho = null) {
+  // Reading the same guard as iniciar() fences a concurrent start on another device.
+  const [guard, trabalhos] = await Promise.all([tx.get(guardaRef(empresaId, uid)), lerTrabalhos(tx, empresaId, uid)]);
+  validarAceiteSemOutraExecucao(trabalhos, trabalho);
+  return guard;
+}
+
 export async function prepararFocoTrabalho(tx, empresaId, uid, trabalho) {
   const ref = guardaRef(empresaId, uid);
   const [guard, trabalhos] = await Promise.all([tx.get(ref), lerTrabalhos(tx, empresaId, uid, ['pendente', 'em_andamento'])]);
+  validarAceiteSemOutraExecucao(trabalhos, trabalho);
   const atual = trabalhos.find(item => item.dados.status === 'em_andamento')
     || trabalhos.find(item => mesma(item, guard.data()?.trabalho || {}));
   if (atual) return () => {};

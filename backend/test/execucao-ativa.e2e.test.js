@@ -99,6 +99,35 @@ test('trabalho selecionado persiste e uma camareira executa somente um serviço 
     await ref.update({ iniciadoEm: new Date(start), tempoMinimoMinAplicado: 5, conclusaoLiberadaEm: new Date(start + 300_000), fotos: [{ id: 'proof', path: 'fixture-only' }] });
   }
 
+  for (const tipo of ['limpeza', 'demanda']) await t.test(`aceite bloqueado durante ${tipo}, gestão ainda pode enfileirar e conclusão libera novamente`, async () => {
+    const f = await fixture(), ref = tipo === 'limpeza' ? await f.cleaning('current') : await f.demand('current');
+    const path = `/${tipo === 'limpeza' ? 'limpezas' : 'demandas'}/current`;
+    assert.equal((await api(f.maid, 'POST', path + '/iniciar', {})).status, 200);
+    await ready(ref);
+    await f.room('available');
+    const assigned = await f.demand('assigned-next');
+    const before = (await ref.get()).data(), guardBefore = (await f.guard.get()).data();
+    for (const [url, body] of [['/limpezas/assumir', { quartoId: 'available' }], ['/demandas/assigned-next/assumir', {}]]) {
+      const result = await api(f.maid, 'POST', url, body); assert.equal(result.status, 409, JSON.stringify(result));
+      assert.equal(result.body.details?.codigo || result.body.codigo, 'EXECUCAO_JA_EM_ANDAMENTO');
+    }
+    const { createServicoQuartoService } = await import('../src/services/servicoQuarto.service.js');
+    const guest = f.empresa.collection('pedidos_quarto').doc('guest-next');
+    await guest.set({ quartoId: 'available', status: 'aguardando_aceite', servicoId: 'arrumacao', hospedagemId: 'stay', ocupacaoVersao: 'version',
+      agendadoPara: new Date(), expiraEm: new Date(Date.now() + 3600000) });
+    const qr = createServicoQuartoService({ identity: { verificarVinculo: async () => true } });
+    await assert.rejects(qr.aceitar(f.empresa.id, guest.id, f.maid), error => error.status === 409 && error.details?.codigo === 'EXECUCAO_JA_EM_ANDAMENTO');
+    assert.equal((await guest.get()).data().status, 'aguardando_aceite');
+    await f.room('manager-next');
+    const queued = await api(f.manager, 'POST', '/limpezas', { quartoId: 'manager-next', servicoId: 'arrumacao', camareiraId: f.maid.uid });
+    assert.equal(queued.status, 201, JSON.stringify(queued)); assert.equal(queued.body.limpeza.status, 'pendente');
+    assert.deepEqual((await ref.get()).data(), before); assert.deepEqual((await f.guard.get()).data(), guardBefore);
+    assert.equal((await assigned.get()).data().status, 'pendente');
+    assert.equal((await api(f.maid, 'POST', path + '/concluir', {})).status, 200);
+    assert.equal((await api(f.maid, 'POST', '/limpezas/assumir', { quartoId: 'available' })).status, 201);
+    assert.equal((await qr.aceitar(f.empresa.id, guest.id, f.maid)).status, 'aceito');
+  });
+
   await t.test('vários aceites pendentes preservam foco; login, logout e importação não alteram a execução', async () => {
     const f = await fixture();
     await Promise.all([f.room('artax_501', { artaxId: '501' }), f.room('next')]);
