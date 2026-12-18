@@ -39,13 +39,15 @@
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
     import { onReady, toast, esc, dataHora, animateNumber, employeeCanManage } from '<?= asset('js/app.js') ?>';
-    import { createWizard } from '<?= asset('js/wizard.js') ?>';
-    import { createManualRefresh } from '<?= asset('js/refresh-cooldown.js') ?>';
-    import { createServiceTimerController, timerMarkup, formatDuration } from '<?= asset('js/service-timer.js') ?>';
-    import { tirarFoto } from '<?= asset('js/camera.js') ?>';
-    import { createDemandsPage } from '<?= asset('js/demandas.js') ?>';
-    onReady(({ usuario, empresa }) => {
+    onReady(async ({ usuario, empresa }) => {
         if (!employeeCanManage(usuario, 'demandas') || usuario.role === 'camareira' && location.pathname.replace(/\/$/,'') !== '/gestao/demandas') return;
+        const [{ createWizard }, { createManualRefresh }, { createServiceTimerController, timerMarkup, formatDuration }, { tirarFoto }, { createDemandsPage }] = await Promise.all([
+            import('<?= asset('js/wizard.js') ?>'),
+            import('<?= asset('js/refresh-cooldown.js') ?>'),
+            import('<?= asset('js/service-timer.js') ?>'),
+            import('<?= asset('js/camera.js') ?>'),
+            import('<?= asset('js/demandas.js') ?>'),
+        ]);
         createDemandsPage({ usuario, empresa, api, getServerTimeAnchor, toast, esc, dataHora, animateNumber, createWizard, createManualRefresh, createServiceTimerController, timerMarkup, formatDuration, tirarFoto, employeeCanManage });
     });
 </script>

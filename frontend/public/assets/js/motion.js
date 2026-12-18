@@ -102,7 +102,7 @@ function reveal(elements) {
 }
 
 function scan(root) {
-  if (document.body.classList.contains('is-loading')) return;
+  if (document.hidden || document.body.classList.contains('is-loading') || document.body.classList.contains('has-active-work')) return;
   const candidates = [...(root.matches?.(selector) ? [root] : []), ...root.querySelectorAll(selector)];
   const newLists = new Set();
   const visible = [];
@@ -124,14 +124,13 @@ function scan(root) {
 }
 
 function schedule(root) {
-  if (!root || root.nodeType !== 1 || root.closest('[data-motion-number]')) return;
+  if (document.hidden || !root || root.nodeType !== 1 || root.closest('[data-motion-number]')) return;
   pendingRoots.add(root);
   if (mutationFrame) return;
   mutationFrame = requestAnimationFrame(() => {
     mutationFrame = 0;
-    if (document.body.classList.contains('is-loading')) return;
     // One scan keeps a data batch in document order, with a bounded stagger.
-    pendingRoots.clear(); scan(main);
+    pendingRoots.clear(); releaseView(); scan(main);
   });
 }
 
@@ -158,7 +157,10 @@ function startMotion() {
   new MutationObserver(records => {
     for (const record of records) {
       if (record.type === 'attributes') schedule(record.target);
-      else record.addedNodes.forEach(node => schedule(node));
+      else {
+        if (record.removedNodes.length && watchedElements.size) schedule(record.target);
+        record.addedNodes.forEach(node => schedule(node));
+      }
     }
   }).observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
   new MutationObserver(() => {

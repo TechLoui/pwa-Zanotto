@@ -111,6 +111,7 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     selected = null; document.body.classList.remove('has-active-work'); surface.hidden = true;
     screen?.hide({ completed });
     renderedSnapshot = renderedSource = null; renderedFresh = false;
+    if (completed) window.dispatchEvent(new CustomEvent('zanotto:work-released'));
   }
   function focusEvent() { if (selected) window.dispatchEvent(new CustomEvent('zanotto:work-focus', { detail: { kind: selected.kind, id: selected.id } })); }
   function showCurrent() {

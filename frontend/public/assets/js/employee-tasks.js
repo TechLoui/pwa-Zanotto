@@ -1,4 +1,4 @@
-const [{ createManualRefresh }, { createServiceTimerController, timerMarkup, formatDuration }, { createWorkHelpController, workHelpMarkup }, { sortRoomsByWaiting, roomCheckinInfo, roomCheckinMarkup, roomObservedMarkup, roomServiceAuthorizedDuringStay, roomWorkClasses, roomWorkMarkup }, { createOperationRefresh }] = await Promise.all([
+const [{ createManualRefresh }, { createServiceTimerController, timerMarkup }, { createWorkHelpController, workHelpMarkup }, { sortRoomsByWaiting, roomCheckinInfo, roomCheckinMarkup, roomObservedMarkup, roomServiceAuthorizedDuringStay, roomWorkClasses, roomWorkMarkup }, { createOperationRefresh }] = await Promise.all([
   import(window.APP_CONFIG.refreshCooldownModuleUrl),
   import(window.APP_CONFIG.serviceTimerModuleUrl),
   import(window.APP_CONFIG.workHelpModuleUrl),
@@ -75,7 +75,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   const photosDialog=document.getElementById('employee-task-photos');
   if (photosDialog) { document.body.appendChild(photosDialog);photosDialog.querySelector('[data-employee-photo-close]')?.addEventListener('click',()=>photosDialog.close()); }
   const policy = employeePermissions(usuario), uid = usuario.uid;
-  let rooms = [], jobs = [], demands = [], requests = [], minPhotos = 0, filter = 'todos', busy = false, loaded = false, verified = true, generation = 0, pending = null, needsRefresh = false, feed = null;
+  let rooms = [], jobs = [], demands = [], requests = [], minPhotos = 0, filter = 'todos', busy = false, loaded = false, verified = true, generation = 0, pending = null, needsRefresh = false, feed = null, boardNeedsRender = false;
   const photoCache = new Map(), photoRefreshNeeded = new Set(), photoRefreshes = new Map();
   const photoDrafts = new Map(), draftReads = new Map(), draftRevisions = new Map(), draftChecks = new Set();
   let draftStorePending = null;
@@ -94,7 +94,9 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     for (const [kind, record] of [...jobs.map(record => ['limpeza', record]), ...demands.map(record => ['demanda', record])]) {
       if (!own(record) || record.status !== 'em_andamento') continue;
       const key = `${kind}:${record.id}`, revision = draftRevisions.get(key) || 0;
-      if (draftReads.has(key)) continue;
+      const localDraft = photoDrafts.get(key);
+      const acknowledged = localDraft && record.fotos?.some(photo => photo.capturaId === localDraft.capturaId);
+      if (draftReads.has(key) || draftChecks.has(key) && !acknowledged) continue;
       const read = {}; draftReads.set(key, read);
       try {
         const store = await draftStore(), draft = await store.read(kind, record.id);
@@ -119,12 +121,12 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     : cleaningRestriction(record, rooms.find(room => room.id === record.quartoId));
   const find = (kind,id) => (kind === 'limpeza' ? jobs : demands).find(record => record.id === id && own(record));
   const endpoint = kind => kind === 'limpeza' ? 'limpezas' : 'demandas';
-  const art = name => `<img src="/assets/img/icons-modern/${name}.webp" width="42" height="42" alt="" aria-hidden="true">`;
+  const art = name => `<img src="/assets/img/icons-modern/${name}.webp" width="42" height="42" decoding="async" alt="" aria-hidden="true">`;
   const fieldTypes = [['todos','Todas','demands'], ...(policy.quartos ? [['quarto','Quartos','rooms']] : []), ...(policy.servicoQuarto ? [['pedido','Pedidos','room-service']] : []), ['area','Áreas','areas'], ['avulsa','Avulsas','demands']];
   const requestedType = new URL(location.href).searchParams.get('tipo');
   if (fieldTypes.some(([id]) => id === requestedType)) filter = requestedType;
   document.getElementById('employee-task-filters').innerHTML = fieldTypes.map(([id,label,icon]) => `<button type="button" data-employee-kind="${id}" aria-pressed="${filter === id}">${art(icon)}<span>${label}</span><strong data-employee-count="${id}">0</strong></button>`).join('');
-  const timers = createServiceTimerController({ root: sources, getServerTimeAnchor, onChange: updateControls });
+  const timers = createServiceTimerController({ root: sources, getServerTimeAnchor, onChange: updateControls, deadlineOnly: true });
   const refresh = createManualRefresh(document.getElementById('employee-tasks-refresh'), () => load({ withFeed: true }), { label: 'Atualizar' });
   function message(text, error = false) { feedback.textContent = text; feedback.hidden = !text; feedback.classList.toggle('is-error', error); }
   const now = () => { const anchor = getServerTimeAnchor(); return anchor ? anchor.serverEpochMs + Math.max(0,performance.now()-anchor.performanceMs) : NaN; };
@@ -132,8 +134,8 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     const items = (photoCache.get(`${kind}:${record.id}`) || record.fotos || []).filter(photo => photo && typeof photo.id === 'string' && photo.id && typeof photo.url === 'string' && /^(?:https?:|data:image\/)/.test(photo.url));
     const count=record.fotos?.length || 0;
     const draft = photoDrafts.get(`${kind}:${record.id}`);
-    const pendingPhoto = draft ? `<div class="thumb local-photo-draft"><img src="${esc(draft.url)}" alt="Foto salva neste aparelho, ainda não enviada"><span>Foto não enviada</span></div>` : '';
-    return `<div class="fotos"><div class="maid-photo-heading"><strong>Fotos do serviço</strong><span>${count}${minPhotos ? ` / ${minPhotos} obrigatória${minPhotos === 1 ? '' : 's'}` : ` enviada${count === 1 ? '' : 's'} · opcional`}</span></div><div class="fotos-thumbs">${items.map((photo,index) => `<div class="thumb"><img src="${esc(photo.url)}" alt="Foto ${index+1} do serviço"><button type="button" data-remover="${esc(photo.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" aria-label="Remover foto ${index+1}">Remover</button></div>`).join('')}${pendingPhoto}</div><button type="button" ${draft ? 'data-pending-photo="true"' : ''} ${kind === 'limpeza' ? `data-foto="${esc(record.id)}"` : `data-demand-action="foto" data-id="${esc(record.id)}"`} data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">${draft ? 'Retomar foto salva' : 'Tirar foto do serviço'}</button></div>`;
+    const pendingPhoto = draft ? `<div class="thumb local-photo-draft"><img loading="lazy" decoding="async" src="${esc(draft.url)}" alt="Foto salva neste aparelho, ainda não enviada"><span>Foto não enviada</span></div>` : '';
+    return `<div class="fotos"><div class="maid-photo-heading"><strong>Fotos do serviço</strong><span>${count}${minPhotos ? ` / ${minPhotos} obrigatória${minPhotos === 1 ? '' : 's'}` : ` enviada${count === 1 ? '' : 's'} · opcional`}</span></div><div class="fotos-thumbs">${items.map((photo,index) => `<div class="thumb"><img loading="lazy" decoding="async" src="${esc(photo.url)}" alt="Foto ${index+1} do serviço"><button type="button" data-remover="${esc(photo.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" aria-label="Remover foto ${index+1}">Remover</button></div>`).join('')}${pendingPhoto}</div><button type="button" ${draft ? 'data-pending-photo="true"' : ''} ${kind === 'limpeza' ? `data-foto="${esc(record.id)}"` : `data-demand-action="foto" data-id="${esc(record.id)}"`} data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">${draft ? 'Retomar foto salva' : 'Tirar foto do serviço'}</button></div>`;
   }
   function renderSources() {
     sources.innerHTML = [...jobs.filter(record => own(record) && OPEN.has(record.status)).map(record => ['limpeza',record]), ...demands.filter(record => own(record) && OPEN.has(record.status)).map(record => ['demanda',record])].map(([kind,record]) => {
@@ -146,19 +148,23 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   }
   function updateControls() {
     const locked = !verified || !loaded || busy || Boolean(pending);
-    root.setAttribute('aria-busy',String(busy || Boolean(pending)));
+    const busyLabel = String(busy || Boolean(pending));
+    if (root.getAttribute('aria-busy') !== busyLabel) root.setAttribute('aria-busy', busyLabel);
     refresh?.setBusy(!verified || busy || Boolean(pending));
-    root.querySelectorAll('[data-employee-kind],[data-employee-action],[data-work-select]').forEach(button => { button.disabled = locked || button.dataset.unavailable === 'true'; });
+    if (!document.body.classList.contains('has-active-work')) root.querySelectorAll('[data-employee-kind],[data-employee-action],[data-work-select]').forEach(button => {
+      const disabled = locked || button.dataset.unavailable === 'true';
+      if (button.disabled !== disabled) button.disabled = disabled;
+    });
     sources.querySelectorAll('button[data-work-source-kind]').forEach(button => {
       const kind = button.dataset.workSourceKind, record = find(kind,button.dataset.workSourceId);
       const action = button.dataset.acao || button.dataset.demandAction || (button.hasAttribute('data-foto') ? 'foto' : button.hasAttribute('data-remover') ? 'remover' : '');
       const clock = timers?.state(record);
-      button.disabled = locked || !record || (action === 'iniciar' ? record.status !== 'pendente' || (button.dataset.workSourceKind === 'limpeza' && Boolean(restrictionFor(record))) : record.status !== 'em_andamento');
+      let disabled = locked || !record || (action === 'iniciar' ? record.status !== 'pendente' || (kind === 'limpeza' && Boolean(restrictionFor(record))) : record.status !== 'em_andamento');
       if (action === 'concluir') {
-        button.disabled ||= !clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < minPhotos || !draftChecks.has(`${kind}:${record.id}`) || photoDrafts.has(`${kind}:${record.id}`);
-        button.textContent = !clock.synchronized ? 'Sincronizando tempo…' : clock.remainingMs > 0 ? `Aguarde ${formatDuration(clock.remainingMs)}` : 'Finalizar serviço';
+        disabled ||= !clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < minPhotos || !draftChecks.has(`${kind}:${record.id}`) || photoDrafts.has(`${kind}:${record.id}`);
       }
-      if (action === 'foto') button.disabled ||= (record.fotos?.length || 0) >= 10 && !photoDrafts.has(`${kind}:${record.id}`);
+      if (action === 'foto' && record) disabled ||= (record.fotos?.length || 0) >= 10 && !photoDrafts.has(`${kind}:${record.id}`);
+      if (button.disabled !== disabled) button.disabled = disabled;
     });
   }
   function card(entry) {
@@ -184,6 +190,8 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     return `<article class="employee-task-card${entry.type === 'quarto' || guest ? roomWorkClasses(record) : ''} ${guest ? 'is-guest' : ''} ${tidy ? 'is-tidy' : ''} ${running ? 'is-running' : ''} ${entry.blocked ? 'is-blocked' : ''}"><div class="employee-task-heading">${art(icon)}<div><span>${guest ? 'Pedido do hóspede' : entry.type === 'quarto' ? 'Quarto' : entry.type === 'avulsa' ? 'Tarefa avulsa' : 'Área adicional'}</span><h2>${esc(entry.place)}</h2></div><span class="employee-task-state ${running ? 'is-running' : mine ? 'is-own' : ''}">${esc(stateLabel)}</span></div>${service}${running && entry.room ? roomObservedMarkup(entry.room) : ''}${guest && record.agendadoParaISO ? `<time class="employee-task-schedule" datetime="${esc(record.agendadoParaISO)}">${art('schedule')}<span>${esc(dataHora(record.agendadoParaISO))}</span></time>` : ''}${entry.room && cleaning && !entry.blocked ? roomCheckinMarkup(entry.room,esc,now()) : ""}${note ? `<p class="employee-task-note">${esc(note)}</p>` : ''}${entry.blocked ? `<p class="employee-task-blocked" role="status">${esc(entry.blocked)}</p>` : ''}${entry.type === 'quarto' || guest ? roomWorkMarkup(record, esc, { showService: false }) : mine ? '<p class="employee-task-owned">Sob sua responsabilidade</p>' : ''}${action ? `<div class="employee-task-action">${action}</div>` : ''}${guest && mine && !running && !entry.blocked && record.podeIniciar !== true ? '<small class="employee-task-wait">Os detalhes abrem no horário agendado.</small>' : ''}</article>`;
   }
   function render() {
+    if (document.body.classList.contains('has-active-work')) { boardNeedsRender = true; return; }
+    boardNeedsRender = false;
     const entries = employeeTaskEntries({rooms,jobs,demands,requests,usuarioId:uid,policy,now:now()});
     root.querySelectorAll('[data-employee-count]').forEach(counter => { counter.textContent = entries.filter(entry => counter.dataset.employeeCount === 'todos' || entry.type === counter.dataset.employeeCount).length; });
     const visible = entries.filter(entry => filter === 'todos' || entry.type === filter);
@@ -323,10 +331,16 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   window.addEventListener('zanotto:suspend',suspend);
   window.addEventListener('zanotto:resume',event=>{verified=true;if (!event.detail?.initial) void load({withFeed:true}).catch(()=>{});});
   window.addEventListener('zanotto:work-refresh',()=>{if (verified && !document.hidden) void load({withFeed:true}).catch(()=>{});});
+  window.addEventListener('zanotto:work-released', () => { if (boardNeedsRender) render(); else updateControls(); });
   window.addEventListener('pagehide',suspend);
   createOperationRefresh({ reload: () => load({ withFeed: true }), blocked: () => !verified || busy || Boolean(pending) });
   root.hidden=false;
   if (policy.servicoQuarto) Promise.resolve(getRoomServiceFeed()).then(shared=>{feed=shared;shared?.subscribe(response=>{if (!verified||document.hidden)return;requests=Array.isArray(response?.itens)?response.itens:[];render();});}).catch(()=>message('Os pedidos de hóspedes não puderam ser atualizados.',true));
   void load().catch(()=>{});
-  return {refresh:load};
+  const controller = { refresh: load, destroy() {
+    generation++; verified = false;
+    for (const draft of photoDrafts.values()) URL.revokeObjectURL(draft.url);
+    photoDrafts.clear();
+  } };
+  return window.__zanottoOwnPageController?.(controller) ?? controller;
 }

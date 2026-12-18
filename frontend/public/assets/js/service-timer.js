@@ -31,8 +31,8 @@ export function timerMarkup(record, escape) {
 }
 
 /** One local repaint per second for the whole list, never a request per tick. */
-export function createServiceTimerController({ root, getServerTimeAnchor = () => null, onChange = () => {} }) {
-  let records = new Map(), anchor = null, trusted = false, interval = null;
+export function createServiceTimerController({ root, getServerTimeAnchor = () => null, onChange = () => {}, deadlineOnly = false }) {
+  let records = new Map(), anchor = null, trusted = false, timer = null;
   const usableAnchor = value => value && Number.isFinite(value.serverEpochMs) && Number.isFinite(value.performanceMs);
   const online = () => typeof navigator === 'undefined' || navigator.onLine !== false;
   const visible = () => typeof document === 'undefined' || !document.hidden;
@@ -41,7 +41,7 @@ export function createServiceTimerController({ root, getServerTimeAnchor = () =>
   const state = record => ({ ...executionTiming(record, now()), synchronized: trusted && online() && visible() });
   const text = (element, value) => { if (element && element.textContent !== value) element.textContent = value; };
   function render() {
-    root?.querySelectorAll('[data-service-timer]').forEach(element => {
+    if (!deadlineOnly) root?.querySelectorAll('[data-service-timer]').forEach(element => {
       const record = records.get(element.dataset.serviceTimer); if (!record) return;
       const timing = state(record), synchronized = timing.finished || timing.synchronized;
       text(element.querySelector('[data-service-elapsed]'), timing.valid ? formatDuration(timing.elapsedMs) : '—:—:—');
@@ -54,9 +54,20 @@ export function createServiceTimerController({ root, getServerTimeAnchor = () =>
     onChange();
   }
   function schedule() {
-    if (interval !== null) clearInterval(interval);
-    interval = trusted && online() && visible() && [...records.values()].some(record => record.status === 'em_andamento') ? setInterval(render, 1000) : null;
+    stop();
+    if (!trusted || !online() || !visible()) return;
+    if (!deadlineOnly) {
+      if ([...records.values()].some(record => record.status === 'em_andamento')) timer = setInterval(render, 1000);
+      return;
+    }
+    let remaining = Infinity;
+    for (const record of records.values()) {
+      const clock = state(record);
+      if (clock.running && clock.valid && clock.remainingMs > 0) remaining = Math.min(remaining, clock.remainingMs);
+    }
+    if (Number.isFinite(remaining)) timer = setTimeout(() => { render(); schedule(); }, Math.ceil(remaining));
   }
+  function stop() { if (timer !== null) (deadlineOnly ? clearTimeout : clearInterval)(timer); timer = null; }
   function suspend() { trusted = false; render(); schedule(); }
   function sync(items, options = {}) {
     records = new Map((Array.isArray(items) ? items : []).map(record => [record.id, record]));
@@ -72,7 +83,7 @@ export function createServiceTimerController({ root, getServerTimeAnchor = () =>
   document.addEventListener('visibilitychange', hidden);
   window.addEventListener('offline', suspend); window.addEventListener('pagehide', suspend); window.addEventListener('pageshow', restored); window.addEventListener('zanotto:suspend', suspend);
   const controller = { sync, suspend, render, state, get synchronized() { return trusted && online() && visible(); }, destroy() {
-    if (interval !== null) clearInterval(interval);
+    stop();
     document.removeEventListener('visibilitychange', hidden); window.removeEventListener('offline', suspend); window.removeEventListener('pagehide', suspend); window.removeEventListener('pageshow', restored); window.removeEventListener('zanotto:suspend', suspend);
   } };
   return window.__zanottoOwnPageController?.(controller) ?? controller;

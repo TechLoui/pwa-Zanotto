@@ -61,4 +61,7 @@
 }
 @media(max-width:420px) { .employee-task-heading { flex-wrap:wrap; }.employee-task-heading>div { flex-basis:calc(100% - 54px); }.employee-task-state { margin-left:54px; max-width:calc(100% - 54px); } }
 @media(max-width:360px) { .employee-task-heading h2 { font-size:23px; } }
+@media(max-width:960px) {
+  .employee-task-card.is-guest:not(.is-running), .employee-task-card.has-room-work { animation-iteration-count: 1; }
+}
 @media(prefers-reduced-motion:reduce) { .employee-task-card.is-guest { animation:none!important; } }

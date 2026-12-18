@@ -50,7 +50,11 @@ export function createWorkDraftStore({ usuarioId, empresaId, indexedDB = globalT
       const key = keyOf(kind, id), fallback = memory.get(key);
       try {
         const stored = await transaction(key);
-        const record = stored?.bytes instanceof ArrayBuffer ? { ...stored, blob: new Blob([stored.bytes], { type: stored.mime || 'image/jpeg' }) } : stored;
+        let record = stored;
+        if (stored?.bytes instanceof ArrayBuffer) {
+          const { bytes, mime, ...metadata } = stored;
+          record = { ...metadata, blob: new Blob([bytes], { type: mime || 'image/jpeg' }) };
+        }
         if (fallback && !fallback.persistent && (!record || fallback.updatedAt >= record.updatedAt)) return { ...fallback };
         if (!valid(record, key)) return null;
         const value = { ...record, persistent: true }; memory.set(key, value); return value;

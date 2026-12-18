@@ -53,13 +53,20 @@
   }
   const safeToReload = () => !document.hidden && navigator.onLine !== false && operationallySafe();
   const workInProgress = () => Boolean(document.body?.classList.contains('has-active-work') || query('.camera'));
+  const canPrepare = () => !document.hidden && navigator.onLine !== false && !workInProgress()
+    && !document.body?.classList.contains('is-loading') && !document.body?.classList.contains('is-navigating');
+  const downloadConcurrency = window.matchMedia?.('(max-width: 960px)').matches ? 1 : 3;
+  function pausePreparation() {
+    if (!warming || warming.ready) return;
+    warming.controller.abort(); warming = null; report('deferred');
+  }
   function resumePreparation() {
-    if (latest && target && !target.ready && !warming && !workInProgress() && !document.hidden && navigator.onLine !== false) void prepare(latest);
+    if (latest && target && !target.ready && !warming && canPrepare()) void prepare(latest);
   }
   function watchPending() {
     if (observer || typeof MutationObserver !== 'function' || !document.body) return;
     observer = new MutationObserver(() => {
-      if (workInProgress() && warming && !warming.ready) { warming.controller.abort(); warming = null; report('deferred'); }
+      if (!canPrepare()) pausePreparation();
       resumePreparation();
       if (target?.ready && safeToReload()) scheduleApply(250);
     });
@@ -103,7 +110,7 @@
   }
   const hash = async value => [...new Uint8Array(await digest.digest('SHA-256', value))].map(byte => byte.toString(16).padStart(2, '0')).join('');
   async function prepare(release) {
-    if (workInProgress()) {
+    if (!canPrepare()) {
       if (warming?.version === release.version && warming.ready) { target = { version: release.version, ready: true }; report('ready'); return true; }
       warming?.controller.abort(); warming = null;
       target = { version: release.version, ready: false }; watchPending(); report('deferred'); return false;
@@ -153,7 +160,7 @@
           total += value.byteLength; if (total > MAX_BYTES) throw Error('Frontend release too large');
         }
       }
-      await Promise.all(Array.from({ length: Math.min(3, release.assets.length) }, download));
+      await Promise.all(Array.from({ length: Math.min(downloadConcurrency, release.assets.length) }, download));
       if (destroyed || warming !== entry || entry.controller.signal.aborted) return false;
       entry.ready = true; target.ready = true; report('ready'); scheduleApply(); return true;
     })().catch(() => {
@@ -223,7 +230,10 @@
     if (!safeToReload()) return false;
     reloading = true; report('applying'); location.reload(); return true;
   }
-  function lifecycle() { if (!document.hidden && navigator.onLine !== false) { scheduleApply(); void check('resume'); } else { cancel(periodicTimer); periodicTimer = null; } }
+  function lifecycle() {
+    if (!document.hidden && navigator.onLine !== false) { resumePreparation(); scheduleApply(); void check('resume'); }
+    else { pausePreparation(); cancel(periodicTimer); periodicTimer = null; }
+  }
   listen(window, 'zanotto:pwa-registration', event => { attach(event.detail); if (latest && registration?.waiting) void prepare(latest); });
   listen(workers, 'controllerchange', () => {
     const controller = workers.controller;
@@ -244,8 +254,8 @@
   });
   for (const name of ['focus', 'pageshow', 'online', 'zanotto:resume']) listen(window, name, lifecycle);
   listen(document, 'visibilitychange', lifecycle);
-  listen(window, 'offline', () => { cancel(periodicTimer); periodicTimer = null; });
-  listen(window, 'pagehide', () => { cancel(periodicTimer); periodicTimer = null; });
+  listen(window, 'offline', lifecycle);
+  listen(window, 'pagehide', () => { pausePreparation(); cancel(periodicTimer); periodicTimer = null; });
   for (const name of ['zanotto:operation-idle', 'zanotto:navigated']) listen(window, name, () => { resumePreparation(); scheduleApply(); });
   listen(document, 'close', () => scheduleApply(), true);
   for (const name of ['input', 'change']) listen(document, name, event => {

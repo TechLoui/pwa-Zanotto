@@ -3,6 +3,7 @@ const { workHelpMarkup } = await import(window.APP_CONFIG?.workHelpModuleUrl || 
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
 const usableAnchor = value => value && Number.isFinite(value.serverEpochMs) && Number.isFinite(value.performanceMs);
+const setText = (element, value) => { if (element && element.textContent !== value) element.textContent = value; };
 
 export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnchor = () => null, onAction = () => {}, onHelp = null, getActionState = () => ({}) }) {
   let current = null, stage = 1, trusted = false, actionPending = false, interval = null, photosSignature = null, renderSignature = null, actionError = '', focusWithin = false;
@@ -70,7 +71,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
   }
   function setStage(next) {
     if (!current || actions().busy) return;
-    stage = next; actionError = ''; saveStage(); render();
+    stage = next; actionError = ''; saveStage(); render(); schedule();
     root.querySelector('[data-work-stage-heading]')?.focus({ preventScroll: true });
     if (document.body.classList.contains('has-active-work')) window.scrollTo({ top: 0, behavior: 'instant' });
     else root.scrollIntoView?.({ block: 'start', behavior: 'auto' });
@@ -149,12 +150,13 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     if (clockElement) {
       const duration = clock.minimumMinutes * 60000;
       const progress = clock.valid && duration > 0 ? Math.min(1, clock.elapsedMs / duration) : clock.canConclude ? 1 : 0;
-      clockElement.style.setProperty('--work-progress', `${progress * 360}deg`);
+      const angle = `${progress * 360}deg`;
+      if (clockElement.style.getPropertyValue('--work-progress') !== angle) clockElement.style.setProperty('--work-progress', angle);
       clockElement.classList.toggle('is-running', running);
       clockElement.classList.toggle('is-ready', clock.synchronized && clock.canConclude);
       clockElement.classList.toggle('is-unsynced', running && (!clock.synchronized || !clock.valid));
-      const elapsed = clockElement.querySelector('[data-work-elapsed]'); if (elapsed) elapsed.textContent = clock.valid ? formatDuration(clock.elapsedMs) : '—:—:—';
-      const caption = clockElement.querySelector('[data-work-clock-label]'); if (caption) caption.textContent = clock.synchronized && clock.canConclude ? 'Tempo mínimo cumprido' : clock.valid ? `Mínimo: ${minimumLabel()}` : 'Horário não confirmado';
+      setText(clockElement.querySelector('[data-work-elapsed]'), clock.valid ? formatDuration(clock.elapsedMs) : '—:—:—');
+      setText(clockElement.querySelector('[data-work-clock-label]'), clock.synchronized && clock.canConclude ? 'Tempo mínimo cumprido' : clock.valid ? `Mínimo: ${minimumLabel()}` : 'Horário não confirmado');
     }
     const timingLabel = !running ? `Tempo mínimo: ${minimumLabel()}` : !clock.synchronized ? 'Sincronizando horário com o servidor…' : !clock.valid ? 'Não foi possível confirmar o início. Atualize sua conexão para continuar.' : clock.remainingMs > 0 ? `Faltam ${formatDuration(Math.ceil(clock.remainingMs / 1000) * 1000)} para a conferência` : 'Tudo pronto para conferir e finalizar.';
     if (stage === 3) renderPhotos(state);
@@ -163,17 +165,21 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
       let disabled = !trusted || state.busy;
       if (action === 'return') disabled ||= current.record.status !== 'pendente' || current.record.iniciadoEm != null;
       if (action === 'start') disabled ||= running || current.record.status !== 'pendente' || state.startDisabled;
-      if (action === 'review') { disabled ||= !running || !clock.synchronized || !clock.canConclude; button.textContent = running && clock.valid && clock.remainingMs > 0 ? `Finalizar · ${formatDuration(Math.ceil(clock.remainingMs / 1000) * 1000)}` : 'Finalizar'; }
+      if (action === 'review') { disabled ||= !running || !clock.synchronized || !clock.canConclude; setText(button, running && clock.valid && clock.remainingMs > 0 ? `Finalizar · ${formatDuration(Math.ceil(clock.remainingMs / 1000) * 1000)}` : 'Finalizar'); }
       if (action === 'finish') disabled ||= !running || !clock.synchronized || !clock.canConclude || state.finishDisabled;
       if (action === 'photo') disabled ||= !running || state.photoDisabled;
       if (action === 'remove') disabled ||= !running || state.photoDisabled;
-      button.disabled = disabled;
+      if (button.disabled !== disabled) button.disabled = disabled;
     });
-    root.querySelectorAll('[data-work-help]').forEach(button => { button.disabled = !trusted || state.busy; });
+    root.querySelectorAll('[data-work-help]').forEach(button => {
+      const disabled = !trusted || state.busy;
+      if (button.disabled !== disabled) button.disabled = disabled;
+    });
     const finalStatus = root.querySelector('[data-work-final-status]');
-    if (finalStatus) { finalStatus.textContent = !clock.synchronized || !clock.valid ? timingLabel : ''; finalStatus.hidden = !finalStatus.textContent; }
-    root.setAttribute('aria-busy', String(state.busy));
-    const error = root.querySelector('[data-work-screen-error]'); if (error) { error.hidden = !actionError; error.textContent = actionError; }
+    if (finalStatus) { setText(finalStatus, !clock.synchronized || !clock.valid ? timingLabel : ''); if (finalStatus.hidden === Boolean(finalStatus.textContent)) finalStatus.hidden = !finalStatus.textContent; }
+    const busy = String(state.busy);
+    if (root.getAttribute('aria-busy') !== busy) root.setAttribute('aria-busy', busy);
+    const error = root.querySelector('[data-work-screen-error]'); if (error) { if (error.hidden !== !actionError) error.hidden = !actionError; setText(error, actionError); }
   }
   async function handleClick(event) {
     if (!current) return;
@@ -202,8 +208,13 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
   const onHidden = () => { if (document.hidden) suspend(); };
   const onOffline = () => suspend();
   document.addEventListener('visibilitychange', onHidden); window.addEventListener('offline', onOffline);
-  function schedule() { if (interval) clearInterval(interval); interval = current && !root.hidden ? setInterval(update, 1000) : null; }
-  function suspend() { trusted = false; if (detailsDialog.open) detailsDialog.close(); detailsDialog.querySelector('[data-work-details-content]').replaceChildren(); update(); }
+  function schedule() {
+    if (interval !== null) clearInterval(interval);
+    interval = null;
+    if (!trusted || root.hidden || document.hidden || current?.record.status !== 'em_andamento') return;
+    if (stage === 2) interval = setInterval(update, 1000);
+  }
+  function suspend() { trusted = false; schedule(); if (detailsDialog.open) detailsDialog.close(); detailsDialog.querySelector('[data-work-details-content]').replaceChildren(); update(); }
   function signature() {
     const record = current?.record;
     // Notes are inline only on Details. During execution/review update their
