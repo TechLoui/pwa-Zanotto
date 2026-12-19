@@ -1,4 +1,5 @@
 /** Minimal arrival metadata only. No guest identity or reservation ID is retained. */
+import { BOOKING_STATUS } from './artax/adapter.js';
 export const CHECKIN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const CHECKIN_REFRESH_MS = 15 * 60 * 1000;
 export const CHECKIN_RETRY_MS = 3 * 60 * 1000;
@@ -55,17 +56,22 @@ export function projetarProximosCheckins(records, rooms, { now = Date.now(), dia
   const inicio = diaBrasilia(now), fim = maisDias(inicio, dias - 1), index = indiceUnidades(rooms), quartos = {};
   let candidatas = 0, naoMapeadas = 0;
   for (const record of records) {
-    if (!record || Number(record.status) !== 2) continue;
+    const status = Number(record?.status);
+    if (![BOOKING_STATUS.CONFIRMADO, BOOKING_STATUS.PRE_RESERVA].includes(status)) continue;
+    const preReserva = status === BOOKING_STATUS.PRE_RESERVA;
     if (!dataValida(record.checkin)) { naoMapeadas++; continue; }
     if (record.checkin < inicio || record.checkin > fim) continue;
     candidatas++;
     const ids = quartosDaReserva(record, index);
     if (!ids) { naoMapeadas++; continue; }
-    for (const id of ids) if (!quartos[id] || record.checkin < quartos[id].data) {
-      quartos[id] = { data: record.checkin, precisao: 'dia', origem: 'artax' };
+    for (const id of ids) {
+      const anterior = quartos[id];
+      if (!anterior || record.checkin < anterior.data || record.checkin === anterior.data && !preReserva && anterior.preReserva) {
+        quartos[id] = { data: record.checkin, precisao: 'dia', origem: 'artax', ...(preReserva ? { preReserva: true } : {}) };
+      }
     }
   }
-  return { completa: naoMapeadas === 0, inicio, fim, quartos, candidatas, naoMapeadas };
+  return { completa: naoMapeadas === 0, incluiPreReservas: true, inicio, fim, quartos, candidatas, naoMapeadas };
 }
 
 export function checkinDoSnapshot(snapshot, roomId, now = Date.now()) {
@@ -74,12 +80,13 @@ export function checkinDoSnapshot(snapshot, roomId, now = Date.now()) {
   const record = snapshot.quartos?.[roomId], today = diaBrasilia(now);
   if (!Number.isFinite(updated) || updated > now + 60000 || now - updated > CHECKIN_MAX_AGE_MS
     || !dataValida(record?.data) || record.data < today || record.data > maisDias(today, 6)) return null;
-  return { data: record.data, precisao: 'dia', origem: 'artax', atualizadoEm: new Date(updated).toISOString() };
+  return { data: record.data, precisao: 'dia', origem: 'artax', atualizadoEm: new Date(updated).toISOString(),
+    ...(record.preReserva === true ? { preReserva: true } : {}) };
 }
 
 export function precisaAtualizarCheckins(snapshot, now, intervaloMs = CHECKIN_REFRESH_MS) {
   const updated = snapshot?.atualizadoEm?.toMillis?.() ?? Date.parse(snapshot?.atualizadoEm || '');
-  return snapshot?.completa !== true || !Number.isFinite(updated) || updated > now + 60000
+  return snapshot?.completa !== true || snapshot.incluiPreReservas !== true || !Number.isFinite(updated) || updated > now + 60000
     || now - updated >= intervaloMs || snapshot.inicio !== diaBrasilia(now);
 }
 
@@ -134,7 +141,7 @@ export function createUpcomingSnapshotRefresher({ integration, claim, save, fail
   };
 }
 
-/** Reuses a complete confirmed-list scan for three minutes, scoped by credential. */
+/** Reuses the bounded arrival scan for three minutes, scoped by credential. */
 export function createUpcomingCheckinReader({ now = Date.now, ttlMs = 180000, maxPages = 3, maxTenants = 100 } = {}) {
   const cache = new Map();
   return async function read(empresaId, client, rooms) {
@@ -148,19 +155,24 @@ export function createUpcomingCheckinReader({ now = Date.now, ttlMs = 180000, ma
     if (cache.size >= maxTenants) cache.delete(cache.keys().next().value);
     entry = { identity, until: 0 }; cache.set(key, entry);
     entry.pending = (async () => {
-      const records = []; let totalPages = 1;
-      for (let page = 1; page <= totalPages; page++) {
-        const data = await client.get('/bookings', { status: 2, per_page: 100, page });
-        const count = Number(data?.total_pages), current = Number(data?.current_page ?? page);
-        if (!Array.isArray(data?.bookings) || !Number.isInteger(count) || count < 0 || count > maxPages
-          || current !== page || data.bookings.length > 100 || (count === 0 && data.bookings.length)) {
-          return { completa: false, motivo: 'Consulta de próximas entradas parcial ou acima do limite seguro.' };
+      const records = [];
+      let paginas = 0;
+      for (const status of [BOOKING_STATUS.CONFIRMADO, BOOKING_STATUS.PRE_RESERVA]) {
+        let totalPages = 1;
+        for (let page = 1; page <= totalPages; page++) {
+          const data = await client.get('/bookings', { status, per_page: 100, page });
+          const count = Number(data?.total_pages), current = Number(data?.current_page ?? page);
+          if (!Array.isArray(data?.bookings) || !Number.isInteger(count) || count < 0 || count > maxPages
+            || current !== page || data.bookings.length > 100 || (count === 0 && data.bookings.length)) {
+            return { completa: false, motivo: 'Consulta de próximas entradas parcial ou acima do limite seguro.' };
+          }
+          if (page > 1 && count !== totalPages) return { completa: false, motivo: 'A paginação de próximas entradas mudou durante a consulta.' };
+          totalPages = count;
+          paginas++;
+          records.push(...data.bookings);
         }
-        if (page > 1 && count !== totalPages) return { completa: false, motivo: 'A paginação de próximas entradas mudou durante a consulta.' };
-        totalPages = count;
-        records.push(...data.bookings);
       }
-      return { ...projetarProximosCheckins(records, rooms, { now: time }), paginas: Math.max(1, totalPages) };
+      return { ...projetarProximosCheckins(records, rooms, { now: time }), paginas };
     })();
     try {
       const result = await entry.pending;

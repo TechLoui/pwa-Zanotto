@@ -87,7 +87,7 @@ async function executarEmpresa(empresaId) {
     const unidades = await artax.listarQuartos(client);
     resumo.quartos = await quartosSvc.sincronizarDoArtax(empresaId, unidades, { revisoesObservadas: revisoes });
 
-    // A single bounded confirmed-list scan supplies every room. The list view
+    // A shared bounded arrival scan supplies every room. The list view
     // only reads this local snapshot; it never queries Artax per room/poll.
     const observadoEm = Date.now();
     try {

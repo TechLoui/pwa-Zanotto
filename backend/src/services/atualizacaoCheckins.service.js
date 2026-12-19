@@ -1,4 +1,4 @@
-/** A bounded, demand-driven confirmed-arrival refresh. This never runs the full PMS sync. */
+/** A bounded, shared arrival refresh. This never runs the full PMS sync. */
 import { randomUUID } from 'node:crypto';
 import { db, FieldValue, tenantCollection } from '../config/firebase.js';
 import { obterArtax } from './integracao.service.js';
@@ -29,7 +29,7 @@ export const atualizarProximosCheckins = createUpcomingSnapshotRefresher({
       if (snapshot?.atualizacaoId !== lease.token || epoch(snapshot.observadoEm) > lease.observadoEm) return;
       const patch = { completa: result?.completa === true, observadoEm: new Date(lease.observadoEm), tentativaEm: FieldValue.serverTimestamp(),
         proximaTentativaEm: new Date(now + CHECKIN_RETRY_MS), erroAtualizacao: result?.completa === true ? null : 'Não foi possível confirmar todas as próximas entradas.' };
-      if (result?.completa === true) Object.assign(patch, { quartos: result.quartos || {}, inicio: result.inicio, fim: result.fim,
+      if (result?.completa === true) Object.assign(patch, { quartos: result.quartos || {}, inicio: result.inicio, fim: result.fim, incluiPreReservas: result.incluiPreReservas === true,
         atualizadoEm: FieldValue.serverTimestamp(), motivo: null });
       else patch.motivo = patch.erroAtualizacao;
       // update replaces the entire `quartos` map. merge:true would recursively

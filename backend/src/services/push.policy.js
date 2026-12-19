@@ -30,10 +30,14 @@ export function pushCandidates({ rooms = [], demands = [], requests = [], cancel
       work?.servicoId || 'limpeza', room.esperaLimpeza?.desde || null, room.limpezaRevisao || 0], audience,
     work?.camareiraId ? 'Serviço direcionado para você' : 'Serviço liberado para a equipe', `${service} · Quarto ${place}`);
     // Arrival data has day precision. Never invent an arrival hour or notify clean rooms.
-    if (room.proximoCheckin?.data) add('checkin', room.id,
-      [room.proximoCheckin.data, room.proximoCheckin.data === day(now), work?.camareiraId || null], audience,
-      room.proximoCheckin.data === day(now) ? 'Prioridade: check-in hoje' : 'Próximo check-in do quarto',
-      `Quarto ${place} · Entrada ${room.proximoCheckin.data.split('-').reverse().join('/')} · ${service}`);
+    const arrival = room.proximoCheckin;
+    if (arrival?.data) {
+      const today = arrival.data === day(now);
+      const title = arrival.preReserva ? (today ? 'Prioridade: pré-reserva hoje' : 'Próxima pré-reserva do quarto')
+        : (today ? 'Prioridade: check-in hoje' : 'Próximo check-in do quarto');
+      add('checkin', room.id, [arrival.data, today, work?.camareiraId || null], audience, title,
+        `Quarto ${place} · Entrada prevista ${arrival.data.split('-').reverse().join('/')} · ${service}`);
+    }
   }
   for (const record of demands) {
     if (record.status !== 'pendente' || !record.camareiraId && record.destino !== 'equipe') continue;

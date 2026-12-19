@@ -63,7 +63,7 @@ export async function salvarProximosCheckins(empresaId, snapshot, { observadoEm 
     if ((current.data()?.observadoEm?.toMillis?.() || 0) > observadoEm) return;
     const base = { completa: snapshot?.completa === true, observadoEm: new Date(observadoEm), tentativaEm: FieldValue.serverTimestamp() };
     if (snapshot?.completa === true) {
-      tx.set(ref, { ...base, quartos: snapshot.quartos || {}, inicio: snapshot.inicio, fim: snapshot.fim,
+      tx.set(ref, { ...base, quartos: snapshot.quartos || {}, inicio: snapshot.inicio, fim: snapshot.fim, incluiPreReservas: snapshot.incluiPreReservas === true,
         atualizadoEm: FieldValue.serverTimestamp(), motivo: null });
     } else {
       tx.set(ref, { ...base, motivo: 'Não foi possível confirmar todas as próximas entradas.' }, { merge: true });

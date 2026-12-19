@@ -20,10 +20,19 @@ test('confirmed arrivals map exact full unit names, comma-separated units and st
   assert.ok(!JSON.stringify(result).includes('booking_id'));
 });
 
-test('cancelled, hosted, pre-reserved, past and beyond-seven-day records never become a check-in priority', () => {
-  const records = [1, 3, 4, 5, 6].map(status => booking('2026-11-30', 'Suíte Gold (01)', { status }));
+test('cancelled, hosted, past and beyond-seven-day records never become a check-in priority', () => {
+  const records = [3, 4, 5, 6].map(status => booking('2026-11-30', 'Suíte Gold (01)', { status }));
   records.push(booking('2026-11-29', 'Suíte Gold (02)'), booking('2026-12-07', 'Bangalô Colonial'));
   assert.deepEqual(projetarProximosCheckins(records, rooms, { now }).quartos, {});
+});
+
+test('a confirmed arrival on the same date wins over a pre-reservation, regardless of response order', () => {
+  const confirmed = booking('2026-11-30', 'Bangalô Colonial');
+  const tentative = { ...confirmed, status: 1 };
+  for (const records of [[confirmed, tentative], [tentative, confirmed]]) {
+    assert.deepEqual(projetarProximosCheckins(records, rooms, { now }).quartos.artax_3,
+      { data: '2026-11-30', origem: 'artax', precisao: 'dia' });
+  }
 });
 
 test('Brasília day boundaries keep the local previous date before 03:00 UTC', () => {
@@ -50,14 +59,20 @@ test('snapshot projection rejects partial, stale, expired or malformed dates; da
 
 test('arrival reader scans a bounded list once, coalesces calls and caches three minutes without booking-detail requests', async () => {
   let time = now, calls = 0;
-  const client = { async get(path, query) { calls++; assert.equal(path, '/bookings'); assert.equal(query.status, 2); return { current_page: query.page, total_pages: 2, bookings: query.page === 1 ? [booking('2026-12-01', 'Suíte Gold (01)')] : [] }; } };
+  const client = { async get(path, query) {
+    calls++; assert.equal(path, '/bookings');
+    if (query.status === 1) return { current_page: 1, total_pages: 1, bookings: [booking('2026-11-30', 'Bangalô Colonial', { status: 1 })] };
+    assert.equal(query.status, 2);
+    return { current_page: query.page, total_pages: 2, bookings: query.page === 1 ? [booking('2026-12-01', 'Suíte Gold (01)'), booking('2026-12-02', 'Bangalô Colonial')] : [] };
+  } };
   const read = createUpcomingCheckinReader({ now: () => time });
   const [a, b] = await Promise.all([read('one', client, rooms), read('one', client, rooms)]);
-  assert.deepEqual(a, b); assert.equal(calls, 2);
-  await read('one', client, rooms); assert.equal(calls, 2);
-  await read('two', client, rooms); assert.equal(calls, 4);
-  time += 180001; await read('one', client, rooms); assert.equal(calls, 6);
-  await read('one', { ...client }, rooms); assert.equal(calls, 8);
+  assert.deepEqual(a, b); assert.equal(calls, 3);
+  assert.deepEqual(a.quartos.artax_3, { data: '2026-11-30', origem: 'artax', precisao: 'dia', preReserva: true });
+  await read('one', client, rooms); assert.equal(calls, 3);
+  await read('two', client, rooms); assert.equal(calls, 6);
+  time += 180001; await read('one', client, rooms); assert.equal(calls, 9);
+  await read('one', { ...client }, rooms); assert.equal(calls, 12);
 });
 
 test('arrival reader stops at an excessive first-page total and refuses pagination changes instead of clearing old data', async () => {

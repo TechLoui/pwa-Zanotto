@@ -97,11 +97,14 @@ export function roomCheckinInfo(room, now = NaN) {
     || !Number.isFinite(updated) || updated > time + 60000 || time - updated > 86400000) return null;
   const offset = Math.round((dayEpoch - Date.parse(checkinDay(time) + 'T12:00:00Z')) / 86400000);
   if (offset < 0 || offset > 6) return null;
-  return { data: record.data, offset, label: offset === 0 ? 'Check-in hoje' : offset === 1 ? 'Check-in amanhã' : `Check-in ${record.data.slice(8,10)}/${record.data.slice(5,7)}` };
+  const preReserva = record.preReserva === true, name = preReserva ? 'Pré-reserva' : 'Check-in';
+  const when = offset === 0 ? 'hoje' : offset === 1 ? 'amanhã' : `${record.data.slice(8,10)}/${record.data.slice(5,7)}`;
+  return { data: record.data, offset, label: `${name} ${when}`, preReserva };
 }
 export function roomCheckinMarkup(room, esc, now = NaN) {
   const info = roomCheckinInfo(room, now); if (!info) return '';
-  return `<span class="room-checkin" title="${esc('Entrada prevista em ' + info.data.split('-').reverse().join('/') + '. Artax informa a data, sem horário.')}" data-room-checkin="${esc(info.data)}"><img src="/assets/img/icons-modern/schedule.webp" width="21" height="21" alt="" aria-hidden="true"><span>${esc(info.label)}</span></span>`;
+  const detail = info.preReserva ? 'Pré-reserva no Artax. ' : '';
+  return `<span class="room-checkin" title="${esc(detail + 'Entrada prevista em ' + info.data.split('-').reverse().join('/') + '. Artax informa a data, sem horário.')}" data-room-checkin="${esc(info.data)}"><img src="/assets/img/icons-modern/schedule.webp" width="21" height="21" alt="" aria-hidden="true"><span>${esc(info.label)}</span></span>`;
 }
 export const roomWaitServerNow = anchor => anchor && Number.isFinite(anchor.serverEpochMs) && Number.isFinite(anchor.performanceMs) ? anchor.serverEpochMs + Math.max(0, performance.now() - anchor.performanceMs) : NaN;
 export function roomWaitInfo(room, now = NaN) {
@@ -124,8 +127,11 @@ export function sortRoomsByWaiting(rooms, now = NaN) {
   return [...rooms].sort((a, b) => {
     const group = rank(a) - rank(b); if (group) return group;
     if (rank(a) === 0) {
-      const arrivalLeft = roomCheckinInfo(a, now)?.data || '9999-99-99', arrivalRight = roomCheckinInfo(b, now)?.data || '9999-99-99';
-      if (arrivalLeft !== arrivalRight) return arrivalLeft.localeCompare(arrivalRight);
+      const leftCheckin = roomCheckinInfo(a, now), rightCheckin = roomCheckinInfo(b, now);
+      const dateOrder = (leftCheckin?.data || '9999-99-99').localeCompare(rightCheckin?.data || '9999-99-99');
+      if (dateOrder) return dateOrder;
+      const confirmationOrder = Number(Boolean(leftCheckin?.preReserva)) - Number(Boolean(rightCheckin?.preReserva));
+      if (confirmationOrder) return confirmationOrder;
       const left = roomWaitInfo(a, now).since ?? Infinity, right = roomWaitInfo(b, now).since ?? Infinity; if (left !== right) return left - right;
     }
     return compareRoomNumbers(a, b);

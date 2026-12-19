@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { createUpcomingSnapshotRefresher, precisaAtualizarCheckins, diaBrasilia } from '../src/services/proximosCheckins.js';
 
 const initialTime=Date.parse('2026-12-01T12:00:00Z');
-const snapshot=(age=3600000)=>({completa:true,inicio:'2026-12-01',fim:'2026-12-07',atualizadoEm:new Date(initialTime-age).toISOString(),quartos:{room:{data:'2026-12-01'}}});
+const snapshot=(age=3600000)=>({completa:true,incluiPreReservas:true,inicio:'2026-12-01',fim:'2026-12-07',atualizadoEm:new Date(initialTime-age).toISOString(),quartos:{room:{data:'2026-12-01'}}});
 function fixture({age=3600000,maxAwaitMs=5000}={}) {
  const state={now:initialTime,snapshot:snapshot(age),client:{budget:{}},integrationCalls:0,claims:0,reads:0,saves:0,failures:0,serial:0,held:false,release:null,throwRead:false};
  const make=()=>createUpcomingSnapshotRefresher({now:()=>state.now,maxAwaitMs,
   async integration(){state.integrationCalls++;return{client:state.client};},
   async claim(){state.claims++;if(state.nextAt>state.now)return{claimed:false,nextAt:state.nextAt,snapshot:state.snapshot};const token=++state.serial;state.nextAt=state.now+180000;return{claimed:true,token};},
-  async read(_tenant,client){state.reads++;if(state.held)await new Promise(resolve=>state.release=resolve);if(state.throwRead)throw Error('No transport');return{completa:true,quartos:{room:{data:'2026-12-01'}},inicio:diaBrasilia(state.now),fim:'2026-12-07',budget:client.budget};},
+  async read(_tenant,client){state.reads++;if(state.held)await new Promise(resolve=>state.release=resolve);if(state.throwRead)throw Error('No transport');return{completa:true,incluiPreReservas:true,quartos:{room:{data:'2026-12-01'}},inicio:diaBrasilia(state.now),fim:'2026-12-07',budget:client.budget};},
   async save(_tenant,result,lease){assert.equal(lease.token,state.serial);state.saves++;state.snapshot={...result,atualizadoEm:new Date(state.now).toISOString()};return state.snapshot;},
   async failed(){state.failures++;state.nextAt=state.now+180000;return state.snapshot;},
  });
@@ -20,6 +20,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 test('fresh same-day snapshots need no integration lookup or PMS requests; local date rollover refreshes',async()=>{
  const f=fixture({age:1000});assert.equal(precisaAtualizarCheckins(f.state.snapshot,f.state.now),false);
  await f.refresh('tenant',[],f.state.snapshot);assert.equal(f.state.integrationCalls,0);assert.equal(f.state.reads,0);
+ assert.equal(precisaAtualizarCheckins({...f.state.snapshot,incluiPreReservas:undefined},f.state.now),true);
  f.state.snapshot.inicio='2026-11-30';assert.equal(precisaAtualizarCheckins(f.state.snapshot,f.state.now),true);
  await f.refresh('tenant',[],f.state.snapshot);assert.equal(f.state.reads,1);
 });

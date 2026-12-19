@@ -21,11 +21,13 @@ test('local check-in snapshot updates atomically, invalidates partial scans and 
   }
   const day = diaBrasilia(Date.now()), field = { data: day, precisao: 'dia', origem: 'artax' };
   await t.test('complete snapshot joins a minimal date to own room and sorts room labels numerically', async () => {
-    await quartos.salvarProximosCheckins(tenant.id, { completa: true, inicio: day, fim: day, quartos: { room23: field } }, { observadoEm: 1000 });
+    await quartos.salvarProximosCheckins(tenant.id, { completa: true, inicio: day, fim: day, incluiPreReservas: true, quartos: { room23: field, bangalo: { ...field, preReserva: true } } }, { observadoEm: 1000 });
     const result = await quartos.listar(tenant.id, { camareira: true });
     assert.deepEqual(result.map(room => room.id), ['room2', 'room23', 'bangalo']);
     assert.equal(result.find(room => room.id === 'room23').proximoCheckin.data, day);
     assert.equal(result.find(room => room.id === 'room2').proximoCheckin, null);
+    assert.equal(result.find(room => room.id === 'bangalo').proximoCheckin.preReserva, true);
+    assert.equal((await snapshot.get()).data().incluiPreReservas, true);
     assert.deepEqual(Object.keys(result.find(room => room.id === 'room23').proximoCheckin).sort(), ['atualizadoEm', 'data', 'origem', 'precisao']);
   });
   await t.test('partial scan preserves prior storage but does not advertise it as current priority', async () => {

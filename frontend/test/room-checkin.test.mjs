@@ -18,6 +18,14 @@ test('unknown, expired and partial check-ins do not invent priority or a time', 
   const markup = roomCheckinMarkup(dirty('x', '1', 1, '2026-11-30'), value => value, now);
   assert.match(markup, /Check-in hoje/); assert.ok(!markup.includes('14:00')); assert.match(markup, /sem horário/);
 });
+test('a pre-reservation is labelled and prioritised by its real arrival date', () => {
+  const today = dirty('possible', 'Bangalô Colonial', 8, '2026-11-30');
+  today.proximoCheckin.preReserva = true;
+  assert.match(roomCheckinMarkup(today, value => value, now), /Pré-reserva hoje/);
+  assert.deepEqual(sortRoomsByWaiting([dirty('later', '23', 2, '2026-12-02'), today, dirty('confirmed-today', '03', 1, '2026-11-30')], now).map(room => room.id),
+    ['confirmed-today', 'possible', 'later']);
+});
+
 test('room tab stays numeric across labels, statuses, service requests and next-arrival dates', () => {
   const rooms = [dirty('23', 'Suíte Gold Master (23)', 2, '2026-11-30'), dirty('8', '08', 1), dirty('10', '10', 5), { id: 'bungalow', numero: 'Bangalô Colonial' }];
   assert.deepEqual(sortRoomsNumerically(rooms).map(room => room.id), ['8', '10', '23', 'bungalow']);
