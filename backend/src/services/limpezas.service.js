@@ -34,7 +34,7 @@ import { exigirPermissaoOperacional, anexarTipos } from './tiposFuncionario.serv
 import { exigirGestaoOperacional, exigirAbaGestao } from './operationalManagement.service.js';
 import { validarSolicitacaoDirecionada, solicitanteLimitado, SERVICOS_SOLICITAVEIS } from './solicitacoes.validation.js';
 import { refreshSharedOccupancy, ocupacaoFonteValida } from './ocupacaoArtax.service.js';
-import { limpezaExigeQuartoLivre, exigirLimpezaLivre } from './limpezaOcupacao.js';
+import { limpezaExigeQuartoLivre, exigirLimpezaLivre, exigirQuartoSemRestricao, restricaoLimpezaDoQuarto } from './limpezaOcupacao.js';
 import { prepararAvisoCancelamento } from './cancelamentosDirecionados.service.js';
 import { retornoArrumacao, idRetornoArrumacao, arrumacaoPendente, idAtendimentoPedido } from './retornoArrumacao.js';
 import { validarConclusaoGerencial } from './conclusaoGerencial.js';
@@ -55,10 +55,11 @@ const queueArtaxRoom = createRoomQueue();
 async function atualizarOcupacaoDaLimpeza(empresaId, quartoId, servico, quartoObservado) {
   if (!servicoAlteraGovernanca(servico)) return;
   const quarto = quartoObservado || (await quartos(empresaId).doc(quartoId).get()).data();
-  if (limpezaExigeQuartoLivre(quarto, servico)) await refreshSharedOccupancy(empresaId);
+  if (!restricaoLimpezaDoQuarto(quarto) && limpezaExigeQuartoLivre(quarto, servico)) await refreshSharedOccupancy(empresaId);
 }
 
 async function exigirOcupacaoLivre(tx, empresaId, quarto, servico) {
+  exigirQuartoSemRestricao(quarto);
   if (!limpezaExigeQuartoLivre(quarto, servico)) return;
   const [snapshot, empresa, source] = await tx.getAll(tenantCollection(empresaId, 'config').doc('ocupacao_atual'),
     db.collection('empresas').doc(empresaId), tenantCollection(empresaId, 'integracoes').doc('artax'));
@@ -209,6 +210,10 @@ export async function solicitar(empresaId, { quartoId, origem, chaveUnica, obser
     if (redirecionamento && Boolean(existente?.exists) !== redirecionamento.reutilizada) throw new HttpError(409, 'O vínculo desta solicitação foi alterado. Atualize os avisos.');
 
     if (existente?.exists) return { id: existente.id, criada: false, quarto };
+    if (restricaoLimpezaDoQuarto(quarto) && ['checkout', 'artax'].includes(origem)) {
+      return { criada: false, ignorada: 'quarto com restrição de limpeza' };
+    }
+    exigirQuartoSemRestricao(quarto);
     if (quarto.limpezaAtivaId) {
       if (redirecionamento) throw new HttpError(409, 'Este quarto já tem outro atendimento. Revise a solicitação antes de redirecionar.');
       if (origem === 'manual') {

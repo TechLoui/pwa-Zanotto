@@ -7,7 +7,7 @@ export const OPERATION_WATCHES = Object.freeze([...OPERATION_COLLECTIONS, 'ocupa
 const sharedWork = ['status', 'camareiraId', 'camareiraNome', 'servicoId', 'servicoNome', 'solicitadoEm', 'atribuidaEm', 'iniciadoEm',
   'conclusaoLiberadaEm', 'tempoMinimoMinAplicado', 'pedidoCancelamento'];
 const fields = Object.freeze({
-  quartos: ['numero', 'nome', 'tipo', 'ativo', 'statusLimpeza', 'limpezaAtivaId', 'limpezaRevisao', 'esperaLimpeza', 'statusArtaxDuranteServico'],
+  quartos: ['numero', 'nome', 'tipo', 'ativo', 'statusLimpeza', 'limpezaAtivaId', 'limpezaRevisao', 'esperaLimpeza', 'statusArtaxDuranteServico', 'restricaoLimpeza'],
   limpezas: [...sharedWork, 'quartoId', 'quartoNumero', 'quartoTipo', 'origem', 'solicitadoPor', 'autorizadaDuranteHospedagem', 'pedidoQuartoId', 'solicitacaoHospedeId', 'observacao', 'orientacaoRevisao'],
   demandas: [...sharedWork, 'tipo', 'areaId', 'areaNome', 'titulo', 'descricao', 'local', 'destino', 'tipoFuncionarioId',
     'funcaoOperacional', 'criadoEm', 'tempoMinimoMin', 'valorAplicado'],

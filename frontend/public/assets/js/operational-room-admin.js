@@ -1,4 +1,4 @@
-const { sortRoomsNumerically, roomDisplayStatus, roomWorkClasses, roomWorkMarkup } = await import(globalThis.window?.APP_CONFIG?.roomWaitModuleUrl || new URL('./room-wait.js', import.meta.url).href);
+const { sortRoomsNumerically, roomDisplayStatus, roomWorkClasses, roomWorkMarkup, roomConditionsMarkup, roomCleaningRestriction, roomOccupancyState } = await import(globalThis.window?.APP_CONFIG?.roomWaitModuleUrl || new URL('./room-wait.js', import.meta.url).href);
 
 const serviceIds = new Set(['limpeza', 'arrumacao']);
 const states = { limpo: { label: 'Limpo', icon: 'clean' }, em_limpeza: { label: 'Limpando', icon: 'progress' }, sujo: { label: 'Sujo', icon: 'pending' } };
@@ -32,10 +32,9 @@ export function operationalAssignableMaids(records) {
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 export function operationalRoomOccupied(room, now = Date.now()) {
-  return room?.ocupacao?.aplicavel !== false && room?.ocupacao?.estado === 'ocupado'
-    && Date.parse(room.ocupacao.validaAte || '') > now;
+  return roomOccupancyState(room, now) === 'ocupado';
 }
-const canRequest = room => Boolean(room && !room.limpezaAtivaId && !['pendente', 'em_andamento'].includes(room.limpezaAtiva?.status) && operationalRoomState(room) !== 'em_limpeza');
+const canRequest = room => Boolean(room && !roomCleaningRestriction(room) && !room.limpezaAtivaId && !['pendente', 'em_andamento'].includes(room.limpezaAtiva?.status) && operationalRoomState(room) !== 'em_limpeza');
 export const operationalManageableRoom = room => Boolean(room?.limpezaAtiva?.id
   && ['pendente', 'em_andamento'].includes(room.limpezaAtiva.status) && serviceIds.has(room.limpezaAtiva.servicoId || 'limpeza')
   && room.limpezaAtiva.origem !== 'hospede' && !room.limpezaAtiva.pedidoQuartoId && !room.limpezaAtiva.solicitacaoHospedeId);
@@ -95,7 +94,7 @@ export function createOperationalRoomAdmin({ root, usuario, api, toast = () => {
     $('[data-ora-rooms]').innerHTML = visible.map(room => {
       const identity = operationalRoomIdentity(room), state = operationalRoomState(room), task = room.limpezaAtiva, owner = task?.camareiraId ? text(task.camareiraNome) || 'Camareira responsável' : '';
       const ownerLabel = task?.status === 'em_andamento' ? 'Em execução por' : 'Aguardando início por';
-      return `<button type="button" class="ora-room is-${state}${roomWorkClasses(task)}${canRequest(room) || operationalManageableRoom(room) ? ' is-available' : ''}" data-ora-room="${esc(room.id)}" aria-label="${esc(canRequest(room) ? `Solicitar serviço para ${identity.full}` : `${identity.full}. ${states[state].label}${owner ? `. ${ownerLabel} ${owner}` : '. Serviço já solicitado'}`)}"${(!canRequest(room) && !operationalManageableRoom(room)) || !verified ? ' disabled' : ''}><span class="ora-room-top"><span>Quarto</span>${image(states[state].icon, 32)}</span><strong class="ora-room-number${identity.title.length > 8 ? ' is-name' : ''}">${esc(identity.title)}</strong>${identity.category ? `<span class="ora-room-category">${esc(identity.category)}</span>` : ''}<span class="ora-room-state">${states[state].label}</span>${roomWorkMarkup(task, esc)}${operationalManageableRoom(room) ? '<span class="ora-room-manage">Gerenciar serviço</span>' : ''}</button>`;
+      return `<button type="button" class="ora-room is-${state}${roomWorkClasses(task)}${canRequest(room) || operationalManageableRoom(room) ? ' is-available' : ''}" data-ora-room="${esc(room.id)}" aria-label="${esc(canRequest(room) ? `Solicitar serviço para ${identity.full}` : `${identity.full}. ${states[state].label}${owner ? `. ${ownerLabel} ${owner}` : roomCleaningRestriction(room) === 'manutencao' ? '. Em manutenção' : roomCleaningRestriction(room) ? '. Bloqueado' : '. Serviço já solicitado'}`)}"${(!canRequest(room) && !operationalManageableRoom(room)) || !verified ? ' disabled' : ''}><span class="ora-room-top"><span>Quarto</span>${image(states[state].icon, 32)}</span><strong class="ora-room-number${identity.title.length > 8 ? ' is-name' : ''}">${esc(identity.title)}</strong>${identity.category ? `<span class="ora-room-category">${esc(identity.category)}</span>` : ''}<span class="ora-room-state">${states[state].label}</span>${roomConditionsMarkup(room, Date.now())}${roomWorkMarkup(task, esc, { restricted: Boolean(roomCleaningRestriction(room)) })}${operationalManageableRoom(room) ? '<span class="ora-room-manage">Gerenciar serviço</span>' : ''}</button>`;
     }).join('');
     if (!visible.length && roomsLoaded) $('[data-ora-rooms]').innerHTML = '<p class="ora-empty">Nenhum quarto neste filtro.</p>';
     controls();

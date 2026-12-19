@@ -92,7 +92,7 @@
     import { createPendingServiceEditor } from '<?= asset('js/pending-service-editor.js') ?>';
     import { createMaidAssigneePicker } from '<?= asset('js/maid-assignee-picker.js') ?>';
     import { createMaidRoomMap } from '<?= asset('js/maid-rooms.js') ?>';
-    import { roomWorkClasses, roomWorkMarkup, roomWaitServerNow, sortRoomsByWaiting, roomCheckinMarkup } from '<?= asset('js/room-wait.js') ?>';
+    import { roomWorkClasses, roomWorkMarkup, roomWaitServerNow, sortRoomsByWaiting, roomCheckinMarkup, roomConditionsMarkup, roomCleaningRestriction } from '<?= asset('js/room-wait.js') ?>';
     import { createRoomServiceIndex, roomServiceRequest, prioritizeRoomServices, roomServiceMarkup } from '<?= asset('js/room-service-priority.js') ?>';
     import { createServiceTimerController, timerMarkup, formatDuration } from '<?= asset('js/service-timer.js') ?>';
     import { onReady, state, toast, esc, badge, moeda, dataHora, STATUS_QUARTO, STATUS_LIMPEZA, ORIGEM, inicioDoMesISO, hojeISO, animateNumber, getRoomServiceFeed, employeePermissions, employeeIsManagementView, employeeCanManage } from '<?= asset('js/app.js') ?>';
@@ -316,9 +316,10 @@
             : `<span class="room-card-top"><span class="room-prefix">QUARTO</span><img class="room-status-art" src="${esc(ROOM_ART[q.statusLimpeza] || ROOM_ART.sujo)}" width="26" height="26" alt="" aria-hidden="true"></span>${identity}${category}${badge(STATUS_QUARTO, q.statusLimpeza)}`;
         return `<div class="quarto ${st.classe || ''}${roomWorkClasses(limpezasAtuais[q.id] || q.limpezaAtiva)}${request ? ' has-room-service' : ''}${request && request.status !== 'em_atendimento' ? ' has-room-service-pending' : ''}" data-room-card-id="${esc(q.id)}" role="group" aria-label="Quarto ${esc(nome.completo)}${request ? ', com serviço de quarto' : ''}">
             ${header}
+            ${roomConditionsMarkup(q, roomWaitServerNow(getServerTimeAnchor()))}
             ${roomCheckinMarkup(q, esc, roomWaitServerNow(getServerTimeAnchor()))}
             ${roomServiceMarkup(q, roomServiceIndex, esc)}
-            ${roomWorkMarkup(limpezasAtuais[q.id] || q.limpezaAtiva, esc)}
+            ${roomWorkMarkup(limpezasAtuais[q.id] || q.limpezaAtiva, esc, { restricted: Boolean(roomCleaningRestriction(q)) })}
             ${extra}
         </div>`;
     }
@@ -333,7 +334,7 @@
                 const l = limpezasAtuais[q.id];
                 const ativo = Boolean(l || q.limpezaAtivaId);
                 const request = roomServiceRequest(q, roomServiceIndex);
-                const actionAllowed = request && !ativo ? employeeCanManage(state.usuario, 'servico_quarto') : ativo ? canManageRoomService() : canRequestRoom();
+                const actionAllowed = request && !ativo ? employeeCanManage(state.usuario, 'servico_quarto') : ativo ? canManageRoomService() : canRequestRoom() && !roomCleaningRestriction(q);
                 const acoes = !actionAllowed ? '' : request && !ativo ? '<div class="room-quick-actions"><a class="room-quick-primary" href="/servico-de-quarto">Ver pedido</a></div>' : `<div class="room-quick-actions"><button type="button" class="room-quick-primary" data-room-action="${ativo ? 'active' : 'request'}" data-room-id="${esc(q.id)}" aria-label="${ativo ? 'Ver serviço' : 'Solicitar serviço'} do quarto ${esc(q.numero)}">${ativo ? 'Ver serviço' : 'Solicitar'}</button></div>`;
                 return cardQuarto(q, acoes);
             }).join('')

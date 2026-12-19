@@ -1,4 +1,4 @@
-const [{ createManualRefresh }, { createServiceTimerController, timerMarkup }, { createWorkHelpController, workHelpMarkup }, { sortRoomsByWaiting, roomCheckinInfo, roomCheckinMarkup, roomObservedMarkup, roomServiceAuthorizedDuringStay, roomWorkClasses, roomWorkMarkup }, { createOperationRefresh }] = await Promise.all([
+const [{ createManualRefresh }, { createServiceTimerController, timerMarkup }, { createWorkHelpController, workHelpMarkup }, { sortRoomsByWaiting, roomCheckinInfo, roomCheckinMarkup, roomObservedMarkup, roomServiceAuthorizedDuringStay, roomWorkClasses, roomWorkMarkup, roomCleaningAvailability, roomCleaningRestriction, roomConditionsMarkup }, { createOperationRefresh }] = await Promise.all([
   import(window.APP_CONFIG.refreshCooldownModuleUrl),
   import(window.APP_CONFIG.serviceTimerModuleUrl),
   import(window.APP_CONFIG.workHelpModuleUrl),
@@ -13,22 +13,12 @@ const timestamp = value => Number.isFinite(Date.parse(value || '')) ? Date.parse
 const fullCleaning = record => !record?.servicoId || record.servicoId === 'limpeza';
 const tidyService = record => record?.servicoId === 'arrumacao';
 const executing = record => ['em_andamento', 'em_atendimento'].includes(record?.status);
-const occupancyDay = new Intl.DateTimeFormat('en-CA', { timeZone:'America/Sao_Paulo', year:'numeric', month:'2-digit', day:'2-digit' });
-
-/** Housekeeping flags and future arrivals never prove that a suite is vacant. */
-export function roomCleaningAvailability(room, now = NaN) {
-  if (room?.ocupacao?.aplicavel === false) return { allowed: true, unknown: false, reason: '' };
-  const time = Number.isFinite(now) ? now : Date.parse(room?.servidorAgora || ''), updated = Date.parse(room?.ocupacao?.atualizadoEm || '');
-  const expires = Date.parse(room?.ocupacao?.validaAte || '');
-  const fresh = Number.isFinite(time) && (room?.ocupacao?.validaAte !== undefined ? Number.isFinite(expires) && expires >= time
-    : Number.isFinite(updated) && updated <= time + 60000 && time - updated <= 90000
-      && occupancyDay.format(new Date(time)) === occupancyDay.format(new Date(updated)));
-  if (fresh && room?.ocupacao?.estado === 'livre') return { allowed: true, unknown: false, reason: '' };
-  return { allowed: false, unknown: !fresh || room?.ocupacao?.estado !== 'ocupado', reason: fresh && room?.ocupacao?.estado === 'ocupado'
-    ? 'Quarto ocupado. Aguarde o checkout ou uma solicitação da gestão.'
-    : 'Aguardando a confirmação da ocupação para liberar a limpeza.' };
-}
-const cleaningRestriction = (record, room, now = NaN) => fullCleaning(record) && !executing(record) && !roomServiceAuthorizedDuringStay(record) ? roomCleaningAvailability(room, now).reason : '';
+export { roomCleaningAvailability };
+const cleaningRestriction = (record, room, now = NaN) => {
+  if (executing(record)) return '';
+  if (roomCleaningRestriction(room) || fullCleaning(record) && !roomServiceAuthorizedDuringStay(record)) return roomCleaningAvailability(room, now).reason;
+  return '';
+};
 
 /** The work list contains only open records; the API still enforces ownership. */
 export function employeeTaskEntries({ rooms = [], jobs = [], demands = [], requests = [], usuarioId, policy, now = NaN }) {
@@ -36,7 +26,7 @@ export function employeeTaskEntries({ rooms = [], jobs = [], demands = [], reque
   const byRoom = new Map(rooms.map(room => [room.id, room]));
   const guestRequests = policy.servicoQuarto ? requests.filter(item => activeRequest(item) && (item.status === 'aguardando_aceite' && item.podeAceitar === true && !cleaningRestriction(item, byRoom.get(item.quartoId), now) || item.camareiraId === usuarioId && ['aceito', 'em_atendimento'].includes(item.status))) : [];
   const guestRooms = new Set(guestRequests.map(item => item.quartoId));
-  const result = guestRequests.map(record => ({ type: 'pedido', id: record.id, record, blocked: cleaningRestriction(record, byRoom.get(record.quartoId), now), job: ownJobs.find(job => job.pedidoQuartoId === record.id || job.solicitacaoHospedeId === record.id), place: record.quartoNumero || 'Quarto', title: record.servicoNome || 'Serviço de quarto' }));
+  const result = guestRequests.map(record => ({ type: 'pedido', id: record.id, record, room: byRoom.get(record.quartoId), blocked: cleaningRestriction(record, byRoom.get(record.quartoId), now), job: ownJobs.find(job => job.pedidoQuartoId === record.id || job.solicitacaoHospedeId === record.id), place: record.quartoNumero || 'Quarto', title: record.servicoNome || 'Serviço de quarto' }));
   if (policy.quartos) {
     const roomEntries = sortRoomsByWaiting(rooms.filter(room => room?.ativo !== false), now).filter(room => {
       const task = room.limpezaAtiva;
@@ -48,7 +38,7 @@ export function employeeTaskEntries({ rooms = [], jobs = [], demands = [], reque
     result.push(...roomEntries);
     for (const job of ownJobs) {
       if (result.some(entry => entry.record?.id === job.id || entry.job?.id === job.id || entry.room?.id === job.quartoId)) continue;
-      result.push({ type: guestJob(job) ? 'pedido' : 'quarto', id: job.id, record: job, job, blocked: cleaningRestriction(job, byRoom.get(job.quartoId), now), place: job.quartoNumero || 'Quarto', title: job.servicoNome || 'Limpeza', prepared: true });
+      result.push({ type: guestJob(job) ? 'pedido' : 'quarto', id: job.id, record: job, job, room: byRoom.get(job.quartoId), blocked: cleaningRestriction(job, byRoom.get(job.quartoId), now), place: job.quartoNumero || 'Quarto', title: job.servicoNome || 'Limpeza', prepared: true });
     }
   }
   result.push(...demands.filter(record => (record?.camareiraId === usuarioId || record?.destino === 'equipe' && !record.camareiraId && record.status === 'pendente') && OPEN.has(record.status)).sort((a,b) => timestamp(a.solicitadoEm || a.criadoEm) - timestamp(b.solicitadoEm || b.criadoEm)).map(record => ({ type: record.tipo === 'avulsa' ? 'avulsa' : 'area', id: record.id, record, place: record.tipo === 'avulsa' ? record.local || 'Tarefa avulsa' : record.areaNome || 'Área adicional', title: record.titulo || 'Demanda' })));
@@ -187,7 +177,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
       action = owned ? `<button type="button" class="btn btn-primary" data-employee-action="${running ? 'continue' : 'prepare'}" data-kind="limpeza" data-id="${esc(entry.id)}" ${!running && record.podeIniciar !== true ? 'disabled data-unavailable="true"' : ''}>${running ? 'Continuar' : 'Ver detalhes'}</button>` : `<button type="button" class="btn btn-primary" data-employee-action="accept" data-id="${esc(entry.id)}">Aceitar pedido</button>`;
     } else if (!other && (record?.status === 'pendente' || !entry.room?.limpezaAtivaId && entry.room?.statusLimpeza === 'sujo')) action = `<button type="button" class="btn btn-primary" data-employee-action="claim" data-id="${esc(entry.room.id)}">Assumir ${tidy ? 'arrumação' : cleaning ? 'limpeza' : 'serviço'}</button>`;
     const service = `<div class="employee-task-service ${tidy ? 'is-tidy' : cleaning ? 'is-cleaning' : ''}">${art(tidy ? 'arrumacao' : cleaning ? 'housekeeping' : guest ? 'room-service' : directed ? entry.type === 'area' ? 'areas' : 'demands' : 'housekeeping')}<strong class="employee-task-title">${esc(entry.title)}</strong></div>`;
-    return `<article class="employee-task-card${entry.type === 'quarto' || guest ? roomWorkClasses(record) : ''} ${guest ? 'is-guest' : ''} ${tidy ? 'is-tidy' : ''} ${running ? 'is-running' : ''} ${entry.blocked ? 'is-blocked' : ''}"><div class="employee-task-heading">${art(icon)}<div><span>${guest ? 'Pedido do hóspede' : entry.type === 'quarto' ? 'Quarto' : entry.type === 'avulsa' ? 'Tarefa avulsa' : 'Área adicional'}</span><h2>${esc(entry.place)}</h2></div><span class="employee-task-state ${running ? 'is-running' : mine ? 'is-own' : ''}">${esc(stateLabel)}</span></div>${service}${running && entry.room ? roomObservedMarkup(entry.room) : ''}${guest && record.agendadoParaISO ? `<time class="employee-task-schedule" datetime="${esc(record.agendadoParaISO)}">${art('schedule')}<span>${esc(dataHora(record.agendadoParaISO))}</span></time>` : ''}${entry.room && cleaning && !entry.blocked ? roomCheckinMarkup(entry.room,esc,now()) : ""}${note ? `<p class="employee-task-note">${esc(note)}</p>` : ''}${entry.blocked ? `<p class="employee-task-blocked" role="status">${esc(entry.blocked)}</p>` : ''}${entry.type === 'quarto' || guest ? roomWorkMarkup(record, esc, { showService: false }) : mine ? '<p class="employee-task-owned">Sob sua responsabilidade</p>' : ''}${action ? `<div class="employee-task-action">${action}</div>` : ''}${guest && mine && !running && !entry.blocked && record.podeIniciar !== true ? '<small class="employee-task-wait">Os detalhes abrem no horário agendado.</small>' : ''}</article>`;
+    return `<article class="employee-task-card${entry.type === 'quarto' || guest ? roomWorkClasses(record) : ''} ${guest ? 'is-guest' : ''} ${tidy ? 'is-tidy' : ''} ${running ? 'is-running' : ''} ${entry.blocked ? 'is-blocked' : ''}"><div class="employee-task-heading">${art(icon)}<div><span>${guest ? 'Pedido do hóspede' : entry.type === 'quarto' ? 'Quarto' : entry.type === 'avulsa' ? 'Tarefa avulsa' : 'Área adicional'}</span><h2>${esc(entry.place)}</h2></div><span class="employee-task-state ${running ? 'is-running' : mine ? 'is-own' : ''}">${esc(stateLabel)}</span></div>${roomConditionsMarkup(entry.room, now())}${service}${running && entry.room ? roomObservedMarkup(entry.room) : ''}${guest && record.agendadoParaISO ? `<time class="employee-task-schedule" datetime="${esc(record.agendadoParaISO)}">${art('schedule')}<span>${esc(dataHora(record.agendadoParaISO))}</span></time>` : ''}${entry.room && cleaning && !entry.blocked ? roomCheckinMarkup(entry.room,esc,now()) : ""}${note ? `<p class="employee-task-note">${esc(note)}</p>` : ''}${entry.blocked ? `<p class="employee-task-blocked" role="status">${esc(entry.blocked)}</p>` : ''}${entry.type === 'quarto' || guest ? roomWorkMarkup(record, esc, { showService: false, restricted: Boolean(entry.blocked) }) : mine ? '<p class="employee-task-owned">Sob sua responsabilidade</p>' : ''}${action ? `<div class="employee-task-action">${action}</div>` : ''}${guest && mine && !running && !entry.blocked && record.podeIniciar !== true ? '<small class="employee-task-wait">Os detalhes abrem no horário agendado.</small>' : ''}</article>`;
   }
   function render() {
     if (document.body.classList.contains('has-active-work')) { boardNeedsRender = true; return; }

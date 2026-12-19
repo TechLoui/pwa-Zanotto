@@ -38,9 +38,25 @@
     </form>
 </dialog>
 
+<dialog id="dlg-disponibilidade" class="dialog room-availability-dialog" aria-labelledby="titulo-disponibilidade">
+    <h2 id="titulo-disponibilidade">Disponibilidade para serviços</h2>
+    <p class="muted">Quarto <strong id="disponibilidade-quarto-nome"></strong></p>
+    <form id="form-disponibilidade">
+        <input type="hidden" name="quartoId">
+        <fieldset class="room-availability-options">
+            <legend class="sr-only">Situação do quarto</legend>
+            <label><input type="radio" name="restricao" value="" required><span><?= icon('clean') ?> Liberado</span></label>
+            <label><input type="radio" name="restricao" value="manutencao"><span><?= icon('settings') ?> Em manutenção</span></label>
+            <label><input type="radio" name="restricao" value="bloqueado"><span><?= icon('integration') ?> Bloqueado</span></label>
+        </fieldset>
+        <p class="muted">A restrição suspende novos serviços até a liberação do quarto.</p>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Salvar</button><button type="button" class="btn btn-secundario" id="cancelar-disponibilidade">Cancelar</button></div>
+    </form>
+</dialog>
+
 <script type="module">
     import { api, getServerTimeAnchor } from '<?= asset('js/api.js') ?>';
-    import { roomWorkClasses, roomWorkMarkup, roomWaitServerNow, sortRoomsNumerically, roomCheckinMarkup } from '<?= asset('js/room-wait.js') ?>';
+    import { roomWorkClasses, roomWorkMarkup, roomWaitServerNow, sortRoomsNumerically, roomCheckinMarkup, roomConditionsMarkup, roomCleaningRestriction } from '<?= asset('js/room-wait.js') ?>';
     import { createRoomServiceIndex, roomServiceRequest, roomServiceMarkup } from '<?= asset('js/room-service-priority.js') ?>';
     import { createServicePicker } from '<?= asset('js/service-picker.js') ?>';
     import { createPendingServiceEditor, canEditServiceNotes } from '<?= asset('js/pending-service-editor.js') ?>';
@@ -54,7 +70,9 @@
     let situacao = '';
     let roomServiceIndex = createRoomServiceIndex([]);
     let servicos = [], catalogoCarregado = false, enviandoPedido = false;
-    let editorServico = null, gerenciandoServico = false;
+    let editorServico = null, gerenciandoServico = false, salvandoDisponibilidade = false;
+    const dlgDisponibilidade = document.getElementById('dlg-disponibilidade');
+    const formDisponibilidade = document.getElementById('form-disponibilidade');
     const podeEditarServico = () => ['quartos', 'demandas', 'solicitacoes'].some(aba => employeeCanManage(state.usuario, aba));
     const podeGerenciarServico = () => podeEditarServico() || employeeCanManage(state.usuario, 'servicos');
     const pedido = document.getElementById('form-pedido-servico'), dlgServico = document.getElementById('dlg-servico');
@@ -102,15 +120,48 @@
             <tr class="${roomWorkClasses(q.limpezaAtiva)} ${request ? `has-room-service${request.status !== 'em_atendimento' ? ' has-room-service-pending' : ''}` : ''}" data-room-card-id="${esc(q.id)}">
                 <td class="room-number" data-label="Quarto" title="${esc(nome.completo)}" aria-label="Quarto ${esc(nome.completo)}"><strong class="${nome.numerico ? 'room-title-number' : 'room-title-name'}">${esc(nome.titulo)}</strong>${q.artaxId ? ' <small class="room-source">Artax</small>' : ''}</td>
                 <td class="room-category" data-label="Categoria" title="${esc(q.tipo || '')}">${esc(nome.categoria)}</td>
-                <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}${roomCheckinMarkup(q, esc, roomWaitServerNow(getServerTimeAnchor()))}${roomServiceMarkup(q, roomServiceIndex, esc)}${roomWorkMarkup(q.limpezaAtiva, esc)}</td>
+                <td class="room-state" data-label="Situação">${badge(STATUS_QUARTO, q.statusLimpeza)}${roomConditionsMarkup(q, roomWaitServerNow(getServerTimeAnchor()))}${roomCheckinMarkup(q, esc, roomWaitServerNow(getServerTimeAnchor()))}${roomServiceMarkup(q, roomServiceIndex, esc)}${roomWorkMarkup(q.limpezaAtiva, esc, { restricted: Boolean(roomCleaningRestriction(q)) })}</td>
                 <td class="acoes room-actions">
-                    ${canEditServiceNotes(q.limpezaAtiva) && podeGerenciarServico() ? `<button type="button" class="btn btn-link" data-gerenciar-servico="${esc(q.id)}">Gerenciar serviço</button>` : request ? '<a class="btn btn-link" href="/servico-de-quarto">Ver pedido</a>' : `<button type="button" class="btn btn-link" data-limpeza="${esc(q.id)}" ${q.limpezaAtivaId || !catalogoCarregado || !servicos.length ? 'disabled' : ''}>Solicitar serviço</button>`}
+                    ${canEditServiceNotes(q.limpezaAtiva) && podeGerenciarServico() ? `<button type="button" class="btn btn-link" data-gerenciar-servico="${esc(q.id)}">Gerenciar serviço</button>` : request ? '<a class="btn btn-link" href="/servico-de-quarto">Ver pedido</a>' : `<button type="button" class="btn btn-link" data-limpeza="${esc(q.id)}" ${q.limpezaAtivaId || roomCleaningRestriction(q) || !catalogoCarregado || !servicos.length ? 'disabled' : ''}>Solicitar serviço</button>`}
+                    ${employeeCanManage(state.usuario, 'quartos') ? `<button type="button" class="btn btn-link room-availability-button" data-room-availability="${esc(q.id)}" aria-label="Editar disponibilidade do quarto ${esc(nome.completo)}"><?= icon('settings') ?><span>Disponibilidade</span></button>` : ''}
                 </td>
             </tr>`;
         }).join('')
             : `<tr><td colspan="4">${quartosAtuais.length ? 'Nenhum quarto para esta busca. Experimente outro filtro.' : 'Os quartos aparecerão aqui após a sincronização com o Artax.'}</td></tr>`;
     }
     busca.addEventListener('input', renderQuartos);
+    tbody.addEventListener('click', event => {
+        const button = event.target.closest('[data-room-availability]');
+        const quarto = button && quartosAtuais.find(q => q.id === button.dataset.roomAvailability);
+        if (!quarto || !employeeCanManage(state.usuario, 'quartos') || salvandoDisponibilidade) return;
+        formDisponibilidade.reset();
+        formDisponibilidade.elements.quartoId.value = quarto.id;
+        formDisponibilidade.elements.restricao.value = roomCleaningRestriction(quarto) || '';
+        document.getElementById('disponibilidade-quarto-nome').textContent = quarto.numero;
+        dlgDisponibilidade.showModal();
+    });
+    document.getElementById('cancelar-disponibilidade').addEventListener('click', () => dlgDisponibilidade.close());
+    dlgDisponibilidade.addEventListener('cancel', event => { if (salvandoDisponibilidade) event.preventDefault(); });
+    formDisponibilidade.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (salvandoDisponibilidade || !formDisponibilidade.reportValidity()) return;
+        const id = formDisponibilidade.elements.quartoId.value;
+        const restricaoLimpeza = formDisponibilidade.elements.restricao.value || null;
+        salvandoDisponibilidade = true;
+        const controls = formDisponibilidade.querySelectorAll('button, input');
+        controls.forEach(control => { control.disabled = true; });
+        try {
+            await api.patch('/quartos/' + encodeURIComponent(id), { restricaoLimpeza });
+            dlgDisponibilidade.close();
+            toast(restricaoLimpeza ? 'Restrição do quarto atualizada' : 'Restrição removida');
+            await carregar();
+        } catch (error) { toast(error.message, true); }
+        finally {
+            salvandoDisponibilidade = false;
+            controls.forEach(control => { control.disabled = false; });
+            window.dispatchEvent(new Event('zanotto:operation-idle'));
+        }
+    });
     tbody.addEventListener('click', async event => {
         const button = event.target.closest('[data-gerenciar-servico]');
         if (!button || gerenciandoServico || !podeGerenciarServico()) return;
@@ -143,7 +194,7 @@
     document.getElementById('cancelar-pedido-servico').addEventListener('click', () => { if (!enviandoPedido) dlgServico.close(); });
     document.getElementById('pedido-servico-assignee').addEventListener('assigneestate', () => { pedido.querySelector('[type=submit]').disabled = enviandoPedido || !servicos.length || !responsavelServico.ready; });
     dlgServico.addEventListener('close', () => responsavelServico.close());
-    window.addEventListener('zanotto:suspend', () => { if (!enviandoPedido && dlgServico.open) dlgServico.close(); editorServico?.close(); });
+    window.addEventListener('zanotto:suspend', () => { if (!enviandoPedido && dlgServico.open) dlgServico.close(); if (!salvandoDisponibilidade && dlgDisponibilidade.open) dlgDisponibilidade.close(); editorServico?.close(); });
     dlgServico.addEventListener('cancel', ev => { if (enviandoPedido) ev.preventDefault(); });
     pedido.addEventListener('submit', async ev => {
         ev.preventDefault(); if (enviandoPedido || !responsavelServico.ready || !pedido.reportValidity() || !seletorServico.value) return;
@@ -163,7 +214,7 @@
         try {
             if (b.dataset.limpeza) {
                 const quarto = quartosAtuais.find(q => q.id === b.dataset.limpeza);
-                if (!quarto || !servicos.length) return;
+                if (!quarto || roomCleaningRestriction(quarto) || !servicos.length) return;
                 pedido.reset(); pedido.quartoId.value = quarto.id; seletorServico.value = servicos.some(s => s.id === 'limpeza') ? 'limpeza' : ''; descreverServico();
                 document.getElementById('pedido-quarto-nome').textContent = quarto.numero;
                 pedido.querySelector('[type=submit]').disabled = true;
@@ -186,7 +237,7 @@
             return;
         }
         document.getElementById('quartos-gestao').hidden = false;
-        createOperationRefresh({ reload: carregar, blocked: () => enviandoPedido || gerenciandoServico || Boolean(carregandoQuartos), collections: ['quartos', 'limpezas', 'pedidos_quarto', 'proximos_checkins'] });
+        createOperationRefresh({ reload: carregar, blocked: () => enviandoPedido || gerenciandoServico || salvandoDisponibilidade || Boolean(carregandoQuartos), collections: ['quartos', 'limpezas', 'pedidos_quarto', 'proximos_checkins'] });
         getRoomServiceFeed().then(feed => feed?.subscribe(response => {
             if (document.hidden || document.getElementById('conteudo').inert) return;
             roomServiceIndex = createRoomServiceIndex(response.itens);

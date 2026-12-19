@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { atendimentoAutorizadoDuranteHospedagem } from './limpezaOcupacao.js';
+import { atendimentoAutorizadoDuranteHospedagem, restricaoLimpezaDoQuarto } from './limpezaOcupacao.js';
 
 export const pushHash = value => createHash('sha256').update(String(value)).digest('hex');
 export const pushAccount = uid => pushHash('zanotto-push:' + uid);
@@ -15,7 +15,7 @@ export function pushCandidates({ rooms = [], demands = [], requests = [], cancel
     key: pushHash(JSON.stringify([kind, id, version])), kind, id, audience, title, body, ...extra,
   });
   for (const room of rooms) {
-    if (room.ativo === false) continue;
+    if (room.ativo === false || restricaoLimpezaDoQuarto(room)) continue;
     const work = room.limpezaAtiva, pending = work?.status === 'pendente';
     if (work?.camareiraId && ['pendente', 'em_andamento'].includes(work.status) && work.orientacaoRevisao > 0) {
       add('orientacao', work.id, [work.orientacaoRevisao, work.camareiraId],
@@ -43,7 +43,7 @@ export function pushCandidates({ rooms = [], demands = [], requests = [], cancel
       `${String(record.titulo || 'Demanda').slice(0, 100)} · ${String(record.areaNome || record.local || 'Confira no app').slice(0, 80)}`);
   }
   for (const record of requests) {
-    if (!['aguardando_aceite', 'aceito'].includes(record.status) || epoch(record.expiraEm) <= now || config.habilitado !== true) continue;
+    if (restricaoLimpezaDoQuarto(byRoom.get(record.quartoId)) || !['aguardando_aceite', 'aceito'].includes(record.status) || epoch(record.expiraEm) <= now || config.habilitado !== true) continue;
     const body = `${String(record.servicoNome || 'Serviço').slice(0, 100)} · Quarto ${String(record.quartoNumero || '').slice(0, 80)}`;
     if (record.status === 'aguardando_aceite') {
       add('pedido-admin', record.id, 1, { management: 'servico_quarto' }, 'Novo pedido do hóspede', body);

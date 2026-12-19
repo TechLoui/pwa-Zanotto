@@ -4,6 +4,46 @@ const checkinDay = value => checkinDayFormatter.format(new Date(value));
 export const roomServiceAuthorizedDuringStay = record => record?.autorizadaDuranteHospedagem === true
   && record.origem === 'manual' && typeof record.solicitadoPor === 'string' && Boolean(record.solicitadoPor.trim())
   && !record.pedidoQuartoId && !record.solicitacaoHospedeId;
+export const roomCleaningRestriction = room => ['manutencao', 'bloqueado'].includes(room?.restricaoLimpeza) ? room.restricaoLimpeza : null;
+
+export function roomOccupancyState(room, now = NaN) {
+  const info = room?.ocupacao;
+  const time = Number.isFinite(now) ? now : Date.parse(room?.servidorAgora || '');
+  if (info?.aplicavel === false || !['ocupado', 'livre'].includes(info?.estado) || !Number.isFinite(time)) return 'indisponivel';
+  if (info.validaAte !== undefined) return Date.parse(info.validaAte || '') > time ? info.estado : 'indisponivel';
+  const updated = Date.parse(info.atualizadoEm || '');
+  return Number.isFinite(updated) && updated <= time + 60000 && time - updated <= 90000
+    && checkinDay(time) === checkinDay(updated) ? info.estado : 'indisponivel';
+}
+
+export function roomCleaningAvailability(room, now = NaN) {
+  const restriction = roomCleaningRestriction(room);
+  if (restriction) return { allowed: false, unknown: false, reason: restriction === 'manutencao'
+    ? 'Quarto em manutenção. Aguarde a liberação pela gestão.'
+    : 'Quarto bloqueado. Aguarde a liberação pela gestão.' };
+  const state = roomOccupancyState(room, now);
+  if (room?.ocupacao?.aplicavel === false || state === 'livre') return { allowed: true, unknown: false, reason: '' };
+  return { allowed: false, unknown: state !== 'ocupado', reason: state === 'ocupado'
+    ? 'Quarto ocupado. Aguarde o checkout ou uma solicitação da gestão.'
+    : 'Aguardando a confirmação da ocupação para liberar a limpeza.' };
+}
+
+const roomConditions = {
+  ocupado: ['Com hóspede', 'team'],
+  livre: ['Sem hóspede', 'rooms'],
+  indisponivel: ['Ocupação a confirmar', 'schedule'],
+  manutencao: ['Em manutenção', 'settings'],
+  bloqueado: ['Bloqueado', 'integration'],
+};
+export function roomConditionsMarkup(room, now = NaN) {
+  if (!room) return '';
+  const states = [roomOccupancyState(room, now), roomCleaningRestriction(room)].filter(Boolean);
+  return `<span class="room-conditions">${states.map(state => {
+    const [label, icon] = roomConditions[state];
+    return `<span class="room-condition is-${state}"><img src="/assets/img/icons-modern/${icon}.webp" width="20" height="20" alt="" aria-hidden="true"><span>${label}</span></span>`;
+  }).join('')}</span>`;
+}
+
 export function compareRoomNumbers(a, b) {
   const label = room => String(room?.numero || room?.nome || '').trim();
   const number = value => value.match(/^(\d+)[A-Za-z]?$/)?.[1] || value.match(/\(\s*(\d+)\s*\)\s*$/)?.[1] || null;
@@ -26,10 +66,10 @@ export function roomWorkClasses(record) {
   const work = roomWorkState(record);
   return work ? ` has-room-work work-${work.kind} work-${work.running ? 'running' : work.assigned ? 'assigned' : 'open'}` : '';
 }
-export function roomWorkMarkup(record, esc, { showService = true } = {}) {
+export function roomWorkMarkup(record, esc, { showService = true, restricted = false } = {}) {
   const work = roomWorkState(record); if (!work) return '';
   const icon = work.kind === 'tidy' ? 'arrumacao' : 'housekeeping';
-  return `<span class="room-work" data-room-work="${work.running ? 'running' : work.assigned ? 'assigned' : 'open'}">${showService ? `<span class="room-work-service"><img src="/assets/img/icons-modern/${icon}.webp" width="28" height="28" alt="" aria-hidden="true"><strong>${esc(work.service)}</strong></span>` : ''}<span class="room-work-phase"><i aria-hidden="true"></i>${esc(work.phase)}</span>${work.owner ? `<span class="room-work-owner"><img src="/assets/img/icons-modern/team.webp" width="24" height="24" alt="" aria-hidden="true"><span><small>Responsável</small><strong>${esc(work.owner)}</strong></span></span>` : ''}</span>`;
+  return `<span class="room-work" data-room-work="${work.running ? 'running' : work.assigned ? 'assigned' : 'open'}">${showService ? `<span class="room-work-service"><img src="/assets/img/icons-modern/${icon}.webp" width="28" height="28" alt="" aria-hidden="true"><strong>${esc(work.service)}</strong></span>` : ''}<span class="room-work-phase"><i aria-hidden="true"></i>${esc(restricted && !work.running ? 'Aguardando liberação' : work.phase)}</span>${work.owner ? `<span class="room-work-owner"><img src="/assets/img/icons-modern/team.webp" width="24" height="24" alt="" aria-hidden="true"><span><small>Responsável</small><strong>${esc(work.owner)}</strong></span></span>` : ''}</span>`;
 }
 /** An incoming Artax observation is separate from the employee's execution state. */
 export function roomObservedStatus(room) {

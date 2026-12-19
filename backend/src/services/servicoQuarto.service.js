@@ -10,7 +10,7 @@ import { configAtual, validarConfig, validarId, validarAgendamento, normalizarId
 import { exigirPermissaoOperacional } from './tiposFuncionario.service.js';
 import { exigirAbaGestao } from './operationalManagement.service.js';
 import { servicoDeLimpezaCompleta } from './artax/reconciliation.js';
-import { exigirServicoDuranteHospedagem } from './limpezaOcupacao.js';
+import { exigirServicoDuranteHospedagem, restricaoLimpezaDoQuarto } from './limpezaOcupacao.js';
 import { exigirAceiteSemOutraExecucao } from './execucaoAtiva.service.js';
 
 const hash = value => createHash('sha256').update(String(value)).digest('hex');
@@ -102,7 +102,7 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
     await sessions(info.empresaId).doc(hash(sessao)).create({ quartoId: info.quarto.id, qrHash: hash(token), hospedagemId: hospedagem.hospedagemId,
       ocupacaoVersao: hospedagem.ocupacaoVersao, checkoutEm: new Date(toMillis(hospedagem.checkoutEm)), modo: info.config.identificacaoModo,
       expiraEm, criadoEm: FieldValue.serverTimestamp() });
-    const servicos = (await listarServicos(info.empresaId, { publico: true }))
+    const servicos = restricaoLimpezaDoQuarto(info.quarto) ? [] : (await listarServicos(info.empresaId, { publico: true }))
       .filter(servico => info.quarto.artaxId == null || !servicoDeLimpezaCompleta({ servicoId: servico.id }));
     return { sessao, expiraEm: expiraEm.toISOString(), limiteAgendamentoEm: new Date(toMillis(hospedagem.checkoutEm)).toISOString(), servicos, agenda: info.config.agenda,
       fuso: FUSO, pedidos: await listarPublico(token, `Bearer ${sessao}`) };
@@ -185,12 +185,16 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
     const parcial = pending.size > 200 || assigned.size > 200 || docs.length > 200;
     const candidates = docs.filter(doc => toMillis(doc.data().expiraEm) > now()
       && ((doc.data().status === S.AGUARDANDO && toMillis(doc.data().agendadoPara) - config.aceiteAntecedenciaMin * 60_000 <= now()) || (doc.data().status === S.ACEITO && doc.data().camareiraId === user.uid)));
-    const cleaningRooms = [...new Set(candidates.filter(doc => servicoDeLimpezaCompleta(doc.data())).map(doc => doc.data().quartoId))];
-    const rooms = cleaningRooms.length ? await db.getAll(...cleaningRooms.map(id => tenantCollection(empresaId, 'quartos').doc(id))) : [];
-    const localCleaningRooms = new Set(rooms.filter(doc => doc.exists && doc.data().artaxId == null).map(doc => doc.id));
+    const roomIds = [...new Set(candidates.map(doc => doc.data().quartoId).filter(Boolean))];
+    const rooms = roomIds.length ? await db.getAll(...roomIds.map(id => tenantCollection(empresaId, 'quartos').doc(id)),
+      { fieldMask: ['artaxId', 'restricaoLimpeza'] }) : [];
+    const byRoom = new Map(rooms.filter(doc => doc.exists).map(doc => [doc.id, doc.data()]));
     // Legacy guest Limpeza requests remain in management/history, but must not
     // offer a room-entry action during a validated stay. Arrumação stays scheduled.
-    return { itens: candidates.filter(doc => !servicoDeLimpezaCompleta(doc.data()) || localCleaningRooms.has(doc.data().quartoId))
+    return { itens: candidates.filter(doc => {
+      const request = doc.data(), room = byRoom.get(request.quartoId);
+      return !restricaoLimpezaDoQuarto(room) && (!servicoDeLimpezaCompleta(request) || room && room.artaxId == null);
+    })
       .sort((a, b) => toMillis(a.data().agendadoPara) - toMillis(b.data().agendadoPara)).slice(0, 200).map(doc => decorate(doc, user, disponivel, config)), parcial, limite: 200 };
   }
   async function aceitar(empresaId, id, user) {

@@ -38,3 +38,59 @@
 @media (min-width:901px) { .page-private .casa-page .room-map-panel .grade-quartos { grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); } }
 @keyframes room-work-breathe { 0%,100% { box-shadow:0 0 0 0 var(--work-halo); } 50% { box-shadow:0 0 0 5px var(--work-halo); } }
 @media (prefers-reduced-motion:reduce) { .has-room-work.work-running, .has-room-work.work-assigned { animation:none; } }
+.room-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 100%;
+  margin-block: 4px;
+}
+.room-condition {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 8px 3px 5px;
+  border: 1px solid #dfdfdd;
+  border-radius: 9px;
+  background: #f6f5f1;
+  color: #514b45;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.room-condition img {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  object-fit: contain;
+}
+.room-condition.is-ocupado { color: #294a67; background: #edf4fa; border-color: #ceddea; }
+.room-condition.is-livre { color: #33584a; background: #f0f6f0; border-color: #d6e5db; }
+.room-condition.is-manutencao { color: #744c13; background: #fff4dc; border-color: #ebd7a7; }
+.room-condition.is-bloqueado { color: #8d332d; background: #fbeeea; border-color: #efd0c6; }
+
+.employee-task-card .room-conditions { margin: 0; }
+.room-availability-button { display: inline-flex; align-items: center; gap: 5px; }
+.room-availability-button img, .room-availability-options img { width: 22px; height: 22px; object-fit: contain; }
+.room-availability-options { display: grid; gap: 8px; padding: 0; margin: 12px 0; border: 0; }
+.room-availability-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  min-height: 46px;
+  border: 1px solid var(--borda, #e8dfd5);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.room-availability-options label:has(input:checked) { background: #f8eee7; border-color: var(--primaria, #a24511); }
+.room-availability-options input { margin: 0; flex: 0 0 17px; width: 17px; height: 17px; min-height: 0; }
+.room-availability-options label > span { display: flex; align-items: center; gap: 7px; font-weight: 700; }
+@media (max-width: 420px) {
+  .room-condition { gap: 4px; padding: 3px 5px; font-size: 12px; }
+  .room-condition img { width: 17px; height: 17px; flex-basis: 17px; }
+}

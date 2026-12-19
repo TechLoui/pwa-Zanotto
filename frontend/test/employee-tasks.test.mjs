@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 const source=await fs.readFile(new URL('../public/assets/js/employee-tasks.js',import.meta.url),'utf8');
 const waiting=await fs.readFile(new URL('../public/assets/js/room-wait.js',import.meta.url),'utf8');
 const encoded=Buffer.from(waiting).toString('base64');
-const {employeeTaskEntries,roomCleaningAvailability}=await import('data:text/javascript;base64,'+Buffer.from(`const { sortRoomsByWaiting, roomCheckinInfo, roomServiceAuthorizedDuringStay } = await import('data:text/javascript;base64,${encoded}');\n`+source.slice(source.indexOf('const OPEN ='))).toString('base64'));
+const {employeeTaskEntries,roomCleaningAvailability,roomConditionsMarkup}=await import('data:text/javascript;base64,'+Buffer.from(`const { sortRoomsByWaiting, roomCheckinInfo, roomServiceAuthorizedDuringStay, roomCleaningAvailability, roomCleaningRestriction, roomConditionsMarkup } = await import('data:text/javascript;base64,${encoded}');\n`+source.slice(source.indexOf('const OPEN ='))+'\nexport { roomConditionsMarkup };').toString('base64'));
 const policy={quartos:true,servicoQuarto:true},usuarioId='mine';
 const room=(id,status='sujo',extra={})=>({id,numero:id,statusLimpeza:status,servidorAgora:'2026-12-01T12:00:00Z',ocupacao:{aplicavel:false,estado:'indisponivel'},...extra});
 const job=(id,extra={})=>({id,quartoId:'r',camareiraId:usuarioId,status:'pendente',servicoId:'limpeza',...extra});
@@ -166,4 +166,20 @@ test('vacancy proof expires after 90 seconds using only the server time and acro
  assert.equal(roomCleaningAvailability({...suite,ocupacao:{...occupancy('livre'),atualizadoEm:'2026-12-01T12:01:01Z'}}).allowed,false);
  assert.equal(roomCleaningAvailability({...suite,ocupacao:{...occupancy('livre'),validaAte:'2026-12-01T12:00:20Z'}},Date.parse('2026-12-01T12:00:21Z')).allowed,false);
  assert.equal(roomCleaningAvailability({...suite,ocupacao:{...occupancy('livre'),validaAte:null}}).allowed,false);
+});
+
+test('occupation icon remains separate from housekeeping restrictions and stale occupancy', () => {
+  const now = Date.parse('2026-12-01T12:00:00Z');
+  const busy = room('busy', 'limpo', { ocupacao: occupancy('ocupado'), restricaoLimpeza: 'manutencao' });
+  assert.match(roomConditionsMarkup(busy, now), /team\.webp[^]*Com hóspede[^]*settings\.webp[^]*Em manutenção/);
+  assert.match(roomConditionsMarkup(busy, now + 91000), /Ocupação a confirmar/);
+  assert.match(roomConditionsMarkup(room('free', 'sujo', { ocupacao: occupancy('livre') }), now), /Sem hóspede/);
+  const own = job('assigned', { quartoId: 'busy', servicoId: 'arrumacao' });
+  const entries = employeeTaskEntries({ usuarioId, policy, now, jobs: [own], rooms: [
+    { ...busy, limpezaAtiva: own },
+    room('unavailable', 'sujo', { restricaoLimpeza: 'bloqueado' }),
+  ] });
+  assert.equal(entries.length, 1);
+  assert.match(entries[0].blocked, /manutenção/);
+  assert.equal(roomCleaningAvailability(room('local', 'sujo', { restricaoLimpeza: 'bloqueado' }), now).allowed, false);
 });

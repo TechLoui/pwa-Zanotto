@@ -134,6 +134,40 @@ test('occupied suite safety is enforced before every new cleaning claim or start
     assert.deepEqual(finished.iniciadoEm, before.iniciadoEm); assert.deepEqual(finished.fotos, before.fotos); assert.equal(finished.camareiraId, before.camareiraId);
     assert.equal((await ref.get()).data().statusLimpeza, 'limpo');
   });
+
+  await t.test('maintenance and blocked rooms pause new work, with their pending assignments preserved', async () => {
+    const quartos = await import('../src/services/quartos.service.js');
+    const ref = await room('restriction', 'livre');
+    const serviceRequest = { quartoId: ref.id, servicoId: 'arrumacao', origem: 'manual', gestaoOperacionalPor: manager };
+    const blockedError = error => error.status === 409 && error.details?.codigo === 'QUARTO_RESTRITO';
+    await assert.rejects(quartos.atualizar(tenant.id, ref.id, { restricaoLimpeza: 'manutencao' }, maid), error => error.status === 403);
+    await assert.rejects(quartos.atualizar(tenant.id, ref.id, { restricaoLimpeza: 'other' }, manager), error => error.status === 400);
+    await quartos.atualizar(tenant.id, ref.id, { restricaoLimpeza: 'manutencao' }, manager);
+    const before = await snapshot(ref), requests = calls.length;
+    await assert.rejects(service.assumir(tenant.id, ref.id, maid), blockedError);
+    await assert.rejects(service.solicitar(tenant.id, serviceRequest), blockedError);
+    for (const origem of ['checkout', 'artax']) {
+      const automatic = await service.solicitar(tenant.id, { quartoId: ref.id, origem, revisaoObservada: 0 });
+      assert.equal(automatic.criada, false);
+    }
+    assert.deepEqual(await snapshot(ref), before);
+    assert.equal(calls.length, requests);
+    assert.equal((await quartos.listar(tenant.id, { camareira: true })).find(q => q.id === ref.id).restricaoLimpeza, 'manutencao');
+
+    await quartos.atualizar(tenant.id, ref.id, { restricaoLimpeza: null }, manager);
+    const { limpeza } = await service.solicitar(tenant.id, { ...serviceRequest, camareiraId: maid.uid });
+    await quartos.atualizar(tenant.id, ref.id, { restricaoLimpeza: 'bloqueado' }, manager);
+    await assert.rejects(service.iniciar(tenant.id, limpeza.id, maid), blockedError);
+    const paused = await service.buscar(tenant.id, limpeza.id);
+    assert.equal(paused.status, 'pendente');
+    assert.equal(paused.camareiraId, maid.uid);
+    await quartos.atualizar(tenant.id, ref.id, { restricaoLimpeza: null }, manager);
+    await service.iniciar(tenant.id, limpeza.id, maid);
+    await quartos.atualizar(tenant.id, ref.id, { restricaoLimpeza: 'bloqueado' }, manager);
+    assert.equal((await obterExecucaoAtiva(tenant.id, maid.uid)).execucao.id, limpeza.id);
+    await service.concluir(tenant.id, limpeza.id, maid);
+    assert.equal((await ref.get()).data().restricaoLimpeza, 'bloqueado');
+  });
   await t.test('guest QR keeps scheduled Arrumação; canonical Limpeza is absent and rejected', async () => {
     const ref = await room('qr'), token = 'qr-occupancy-' + randomUUID(); qrTokens.push(token);
     await ref.update({ qrToken: token }); await db.collection('qrcodes').doc(token).set({ empresaId: tenant.id, quartoId: ref.id });

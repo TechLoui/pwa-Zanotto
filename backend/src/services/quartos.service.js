@@ -8,6 +8,7 @@ import { checkinDoSnapshot, compararNumeroQuarto } from './proximosCheckins.js';
 import { exigirAbaGestao } from './operationalManagement.service.js';
 import { ocupacaoFonteValida } from './ocupacaoArtax.service.js';
 import { ocupacaoParaQuarto } from './ocupacaoQuartos.js';
+import { restricaoLimpezaDoQuarto } from './limpezaOcupacao.js';
 
 const quartos = (empresaId) => tenantCollection(empresaId, 'quartos');
 // Índice global token -> quarto, usado pela página pública do QR Code
@@ -46,7 +47,7 @@ export async function listar(empresaId, { camareira = false } = {}) {
       const ocupacao = ocupacaoParaQuarto(occupancySnapshot, room, now);
       if (!camareira) return { ...room, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin, ocupacao };
       return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null,
-        ativo: room.ativo !== false, statusLimpeza: room.statusLimpeza,
+        ativo: room.ativo !== false, statusLimpeza: room.statusLimpeza, restricaoLimpeza: restricaoLimpezaDoQuarto(room),
         limpezaAtivaId: room.limpezaAtivaId || null, limpezaAtiva, esperaLimpeza, servidorAgora, proximoCheckin, ocupacao,
         statusArtaxDuranteServico: room.statusArtaxDuranteServico?.limpezaId === room.limpezaAtivaId && ['clean','dirty'].includes(room.statusArtaxDuranteServico?.status)
           ? { limpezaId: room.statusArtaxDuranteServico.limpezaId, status: room.statusArtaxDuranteServico.status, observadoEm: room.statusArtaxDuranteServico.observadoEm || null } : null };
@@ -89,7 +90,7 @@ export async function listarDaExecucao(empresaId, uid) {
     return { id: room.id, numero: room.numero, nome: room.nome || null, tipo: room.tipo || null, ativo: room.ativo !== false,
       statusLimpeza: task ? 'em_limpeza' : room.statusLimpeza, limpezaAtivaId: task?.id || null,
       limpezaAtiva: task ? { id: task.id, status: task.status, camareiraId: uid, camareiraNome: task.camareiraNome || null, servicoId: task.servicoId || 'limpeza', servicoNome: task.servicoNome || 'Limpeza', origem: task.origem || null, solicitadoPor: task.solicitadoPor || null, autorizadaDuranteHospedagem: task.autorizadaDuranteHospedagem === true, observacao: task.observacao || null, solicitadoEm: task.solicitadoEm || null } : null,
-      ocupacao: ocupacaoParaQuarto(occupancySnapshot, room, now),
+      ocupacao: ocupacaoParaQuarto(occupancySnapshot, room, now), restricaoLimpeza: restricaoLimpezaDoQuarto(room),
       servidorAgora: new Date().toISOString() };
   });
 }
@@ -142,7 +143,7 @@ export async function criar(empresaId, { numero, nome, tipo, artaxId }, docId, u
   return buscar(empresaId, ref.id);
 }
 
-export async function atualizar(empresaId, quartoId, { numero, nome, tipo, ativo }, user) {
+export async function atualizar(empresaId, quartoId, { numero, nome, tipo, ativo, restricaoLimpeza }, user) {
   const ref = quartos(empresaId).doc(quartoId);
   if (!(await ref.get()).exists) throw notFound('Quarto não encontrado');
   const patch = { atualizadoEm: FieldValue.serverTimestamp() };
@@ -150,6 +151,10 @@ export async function atualizar(empresaId, quartoId, { numero, nome, tipo, ativo
   if (nome !== undefined) patch.nome = nome || null;
   if (tipo !== undefined) patch.tipo = tipo || null;
   if (ativo !== undefined) patch.ativo = Boolean(ativo);
+  if (restricaoLimpeza !== undefined) {
+    if (restricaoLimpeza !== null && !restricaoLimpezaDoQuarto({ restricaoLimpeza })) throw badRequest('Selecione Liberado, Em manutenção ou Bloqueado');
+    patch.restricaoLimpeza = restricaoLimpeza;
+  }
   await db.runTransaction(async tx => {
     if (user) await exigirAbaGestao(empresaId, user, 'quartos', { tx });
     if (!(await tx.get(ref)).exists) throw notFound('Quarto não encontrado');
