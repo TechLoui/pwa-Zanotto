@@ -272,7 +272,14 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     const action=button.dataset.acao || button.dataset.demandAction || (button.hasAttribute('data-foto')?'foto':button.hasAttribute('data-remover')?'remover':'');
     const path=`/${endpoint(kind)}/${encodeURIComponent(id)}`;
     if (action==='iniciar' && record.status==='pendente') { if (kind==='limpeza' && restrictionFor(record)) return;await mutate(()=>api.post(path+'/iniciar',{}),'Serviço iniciado');return; }
-    if (action==='concluir' && record.status==='em_andamento') { const clock=timers.state(record);if (!clock.synchronized || !clock.canConclude || (record.fotos?.length||0)<minPhotos || photoDrafts.has(`${kind}:${id}`)) return;await mutate(()=>api.post(path+'/concluir',{}),'Serviço concluído',{guest:Boolean(guestJob(record))});return; }
+    if (action === 'concluir' && record.status === 'em_andamento') {
+      const clock = timers.state(record);
+      if (!clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < minPhotos || photoDrafts.has(`${kind}:${id}`)) return;
+      const reposicaoVersao = button.dataset.reposicaoVersao;
+      const payload = kind === 'limpeza' && reposicaoVersao !== undefined ? { reposicaoVersao: Number(reposicaoVersao) } : {};
+      await mutate(() => api.post(path + '/concluir', payload), 'Serviço concluído', { guest: Boolean(guestJob(record)) });
+      return;
+    }
     if (action==='remover' && record.status==='em_andamento') { invalidatePhotos(`${kind}:${id}`);await mutate(()=>api.del(path+`/fotos/${encodeURIComponent(button.dataset.remover)}`),'Foto removida');return; }
     if (action==='foto' && record.status==='em_andamento') {
       busy=true;updateControls();

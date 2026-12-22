@@ -2,6 +2,10 @@
     <h1 class="sr-only" data-history-management>Serviços</h1>
     <h1 class="sr-only" data-history-personal hidden>Meu histórico</h1>
     <div class="page-actions report-no-print" data-gestao hidden><div class="report-actions"><button type="button" class="btn btn-secundario" id="exportar-servicos" disabled>Exportar CSV</button><button type="button" class="btn btn-primary" id="imprimir-servicos" aria-haspopup="dialog" disabled>Relatório PDF</button></div></div>
+    <details class="card minibar-management report-no-print" id="reposicoes-frigobar" hidden>
+        <summary><?= icon('room-service') ?><strong>Reposições de frigobar</strong><span class="count-pill" data-minibar-pending-count role="status">Consultando…</span></summary>
+        <div class="minibar-review-list" data-minibar-pending-list></div>
+    </details>
     <div class="report-status-cards report-no-print" role="group" aria-label="Filtrar serviços por situação">
         <?php foreach ([['', 'Todos', '', 'services'], ['pendente', 'Pendentes', 'st-sujo', 'pending'], ['em_andamento', 'Em andamento', 'st-andamento', 'progress'], ['concluida', 'Concluídos', 'st-limpo', 'clean'], ['cancelada', 'Cancelados', 'st-neutro', 'services']] as [$status, $label, $class, $icon]): ?>
         <button type="button" class="report-status-card <?= e($class) ?>" data-service-status="<?= e($status) ?>" aria-pressed="<?= $status === '' ? 'true' : 'false' ?>" disabled><span><span><?= e($label) ?></span><strong data-status-total="<?= e($status) ?>">—</strong></span><?= icon($icon) ?></button>
@@ -33,6 +37,7 @@
     import { createServiceTimerController, timerMarkup } from '<?= asset('js/service-timer.js') ?>';
     import { createPendingServiceEditor, canEditPendingService, canEditServiceNotes } from '<?= asset('js/pending-service-editor.js') ?>';
     import { createWorkHelpController, cancellationRequestMarkup } from '<?= asset('js/work-help.js') ?>';
+    import { minibarRecordMarkup, mountMinibarManagement } from '<?= asset('js/minibar-management.js') ?>';
     import { onReady, state, toast, esc, badge, STATUS_LIMPEZA, ORIGEM, hojeISO, animateNumber, employeeCanManage } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('filtros'), tbody = document.getElementById('lista');
     const serviceEditor = createPendingServiceEditor({ root: document.querySelector('.services-report-page'), api, allowCancel: true, allowComplete: () => manager, allowEdit: () => canAssign });
@@ -151,7 +156,7 @@
         const activeMaids = users.filter(user => user.role === 'camareira' && user.ativo && (user.funcaoOperacional ? user.funcaoOperacional === 'camareira' : !user.tipoFuncionarioId || user.tipoFuncionarioId === 'camareira'));
         tbody.innerHTML = visibleRecords.length ? visibleRecords.map(record => `<tr>
             <td class="cell-title" data-label="Quarto e serviço"><strong>${esc(record.quartoNumero)}</strong><small class="service-label">${esc(serviceName(record))}</small></td>
-            <td data-label="Origem">${esc(ORIGEM[record.origem] || record.origem || '—')}</td><td data-label="Situação">${badge(STATUS_LIMPEZA, record.status)}${timerMarkup(record, esc)}${cancellationRequestMarkup(record, esc, { kind: 'limpeza', review: canReview, formatTime: eventTime })}</td>
+            <td data-label="Origem">${esc(ORIGEM[record.origem] || record.origem || '—')}</td><td data-label="Situação">${badge(STATUS_LIMPEZA, record.status)}${timerMarkup(record, esc)}${cancellationRequestMarkup(record, esc, { kind: 'limpeza', review: canReview, formatTime: eventTime })}${minibarRecordMarkup(record, esc)}</td>
             <td class="cell-wide" data-label="Camareira">${canAssign && record.status === 'pendente' ? `<select class="report-no-print" data-trocar="${esc(record.id)}" aria-label="Camareira do quarto ${esc(record.quartoNumero)}"><option value="">Na fila (sem camareira)</option>${record.camareiraId && !activeMaids.some(user => user.uid === record.camareiraId) ? `<option value="${esc(record.camareiraId)}" selected disabled>${esc(record.camareiraNome || 'Conta anterior')}</option>` : ''}${activeMaids.map(user => `<option value="${esc(user.uid)}" ${record.camareiraId === user.uid ? 'selected' : ''}>${esc(user.nome)}</option>`).join('')}</select><span class="report-print-only">${esc(record.camareiraNome || 'Sem responsável')}</span>` : esc(record.camareiraNome || 'Sem responsável')}</td>
             <td data-label="Solicitado em">${eventTime(record.solicitadoEm)}</td><td data-label="Concluído em">${eventTime(record.concluidoEm)}</td>
             <td data-label="Fotos">${(record.fotos || []).length ? `<button type="button" class="btn btn-link report-no-print" data-ver-fotos="${esc(record.id)}">${record.fotos.length} foto(s)</button><span class="report-print-only">${record.fotos.length}</span>` : 'Sem fotos'}</td>
@@ -312,6 +317,12 @@
             if (pending) pending.querySelector('span > span').textContent = 'A iniciar';
         }
         if (manager) {
+            void mountMinibarManagement({ panel: document.getElementById('reposicoes-frigobar'), api, esc, toast, eventTime,
+                onReviewed(id, reposicaoFrigobar) {
+                    records = records.map(record => record.id === id ? { ...record, reposicaoFrigobar } : record);
+                    void carregar();
+                },
+            });
             const lookups = await Promise.allSettled([api.get('/usuarios'), api.get('/servicos')]);
             if (lookups[0].status === 'fulfilled' && Array.isArray(lookups[0].value)) users = lookups[0].value;
             if (lookups[1].status === 'fulfilled' && Array.isArray(lookups[1].value)) catalog = lookups[1].value;

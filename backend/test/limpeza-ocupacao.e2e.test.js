@@ -168,6 +168,45 @@ test('occupied suite safety is enforced before every new cleaning claim or start
     await service.concluir(tenant.id, limpeza.id, maid);
     assert.equal((await ref.get()).data().restricaoLimpeza, 'bloqueado');
   });
+  await t.test('manual pause keeps the only execution active and completed minibar items await management review', async () => {
+    const frigobar = await import('../src/services/frigobar.service.js');
+    const ref = await room('minibar', 'livre');
+    const second = await room('minibar-second', 'livre');
+    const { limpeza } = await service.assumir(tenant.id, ref.id, maid);
+    const started = await service.iniciar(tenant.id, limpeza.id, maid);
+    await assert.rejects(service.alterarPausa(tenant.id, limpeza.id, other, { pausada: true }), error => error.status === 403);
+    const paused = await service.alterarPausa(tenant.id, limpeza.id, maid, { pausada: true });
+    assert(paused.pausadaEm);
+    assert.equal(paused.iniciadoEm, started.iniciadoEm);
+    assert.equal(paused.podeConcluirPorTempo, false);
+    assert.equal((await obterExecucaoAtiva(tenant.id, maid.uid)).execucao.id, limpeza.id);
+    await assert.rejects(service.assumir(tenant.id, second.id, maid), error => error.status === 409);
+    await assert.rejects(service.concluir(tenant.id, limpeza.id, maid), /retome/i);
+    const resumed = await service.alterarPausa(tenant.id, limpeza.id, maid, { pausada: false });
+    assert.equal(resumed.pausadaEm, null);
+    assert(resumed.tempoPausadoMs > 0);
+    assert.equal(Date.parse(resumed.conclusaoLiberadaEm) - Date.parse(started.conclusaoLiberadaEm), resumed.tempoPausadoMs);
+
+    const itens = [{ id: 'agua-sem-gas', quantidade: 2 }, { id: 'todinho', quantidade: 1 }, { id: 'barra-de-cereal', quantidade: 1 }];
+    await assert.rejects(frigobar.registrarReposicao(tenant.id, limpeza.id, other, { itens, versao: 0 }), error => error.status === 403);
+    await assert.rejects(frigobar.registrarReposicao(tenant.id, limpeza.id, maid, { itens: [{ id: 'inventado', quantidade: 2 }], versao: 0 }), error => error.status === 400);
+    const saved = await frigobar.registrarReposicao(tenant.id, limpeza.id, maid, { itens, versao: 0 });
+    assert.equal(saved.status, 'rascunho');
+    assert.equal(saved.itens.reduce((sum, item) => sum + item.quantidade, 0), 4);
+    assert.equal((await service.buscar(tenant.id, limpeza.id)).reposicaoFrigobar.versao, saved.versao);
+    assert.equal((await frigobar.listarReposicoesPendentes(tenant.id)).itens.length, 0);
+    await assert.rejects(service.concluir(tenant.id, limpeza.id, maid, { reposicaoVersao: 0 }), error => error.status === 409);
+    const completed = await service.concluir(tenant.id, limpeza.id, maid, { reposicaoVersao: saved.versao });
+    assert.equal(completed.reposicaoFrigobar.status, 'pendente');
+    assert.equal((await ref.get()).data().statusLimpeza, 'limpo');
+    assert.equal((await frigobar.listarReposicoesPendentes(tenant.id)).itens[0].id, limpeza.id);
+    await assert.rejects(frigobar.conferirReposicao(tenant.id, limpeza.id, maid), error => error.status === 403);
+    const reviewed = await frigobar.conferirReposicao(tenant.id, limpeza.id, manager);
+    assert.equal(reviewed.status, 'conferida');
+    assert.equal(reviewed.conferidaPor, manager.uid);
+    assert.deepEqual(await frigobar.conferirReposicao(tenant.id, limpeza.id, manager), reviewed);
+    assert.equal((await frigobar.listarReposicoesPendentes(tenant.id)).itens.length, 0);
+  });
   await t.test('guest QR keeps scheduled Arrumação; canonical Limpeza is absent and rejected', async () => {
     const ref = await room('qr'), token = 'qr-occupancy-' + randomUUID(); qrTokens.push(token);
     await ref.update({ qrToken: token }); await db.collection('qrcodes').doc(token).set({ empresaId: tenant.id, quartoId: ref.id });

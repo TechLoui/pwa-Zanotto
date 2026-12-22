@@ -20,11 +20,24 @@ export function temporizacaoExecucao(limpeza, now = Date.now()) {
   let minutes;
   try { minutes = limpeza.tempoMinimoMinAplicado === undefined ? 0 : validarTempoMinimo(limpeza.tempoMinimoMinAplicado); }
   catch { return { valida: false, inicio: start, minutes: null, liberada: NaN, restanteSegundos: null }; }
-  const deadline = Number.isFinite(start) ? start + minutes * 60_000 : NaN;
+  const pausedTotal = limpeza.tempoPausadoMs ?? 0;
+  const pausedAt = limpeza.pausadaEm == null ? null : instant(limpeza.pausadaEm);
+  const deadline = start + minutes * 60_000 + pausedTotal;
   const stored = limpeza.conclusaoLiberadaEm === undefined ? deadline : instant(limpeza.conclusaoLiberadaEm);
-  const valid = Number.isFinite(start) && Number.isFinite(deadline) && Number.isFinite(stored) && stored === deadline;
-  return { valida: valid, inicio: start, minutes, liberada: deadline,
-    restanteSegundos: valid ? Math.max(0, Math.ceil((deadline - now) / 1000)) : null };
+  const valid = Number.isFinite(start) && Number.isSafeInteger(pausedTotal) && pausedTotal >= 0
+    && (pausedAt === null || Number.isFinite(pausedAt) && pausedAt >= start + pausedTotal && pausedAt <= now)
+    && Number.isFinite(deadline) && stored === deadline;
+  return { valida: valid, inicio: start, minutes, liberada: deadline, pausadaEm: pausedAt, tempoPausadoMs: pausedTotal,
+    restanteSegundos: valid ? Math.max(0, Math.ceil((deadline - (pausedAt ?? now)) / 1000)) : null };
+}
+
+export function camposPausa(limpeza, pausada, now = Date.now()) {
+  const timing = temporizacaoExecucao(limpeza, now);
+  if (!timing.valida || timing.inicio > now) throw badRequest('Não foi possível confirmar o horário de início do serviço.');
+  if (pausada) return { pausadaEm: new Date(now) };
+  const duracao = now - timing.pausadaEm;
+  return { pausadaEm: null, tempoPausadoMs: timing.tempoPausadoMs + duracao,
+    conclusaoLiberadaEm: new Date(timing.liberada + duracao) };
 }
 
 /** Read-only projection: persisted clock anchors, no periodic database writes. */
@@ -36,11 +49,12 @@ export function comRelogioExecucao(limpeza, now = Date.now()) {
     tempoMinimoMinAplicado: executing || validHistory ? timing.minutes : limpeza.tempoMinimoMinAplicado ?? null,
     conclusaoLiberadaEm: (executing && timing.valida) || validHistory ? new Date(timing.liberada).toISOString() : limpeza.conclusaoLiberadaEm ?? null,
     temporizacaoValida: (executing && timing.valida) || validHistory,
-    podeConcluirPorTempo: executing && timing.valida && timing.inicio <= now && timing.liberada <= now };
+    podeConcluirPorTempo: executing && timing.valida && timing.pausadaEm === null && timing.inicio <= now && timing.liberada <= now };
 }
 
 export function exigirTempoParaConcluir(limpeza, now = Date.now()) {
   if (limpeza.status !== 'em_andamento') throw badRequest('Inicie o serviço antes de finalizar');
+  if (limpeza.pausadaEm != null) throw badRequest('Retome o serviço antes de finalizar');
   const timing = temporizacaoExecucao(limpeza, now);
   if (!timing.valida || timing.inicio > now) throw badRequest('Não foi possível confirmar o horário de início deste serviço. Atualize a tela e confira com a gestão.');
   if (timing.liberada > now) throw badRequest('Aguarde o tempo mínimo deste serviço antes de finalizar', {

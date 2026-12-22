@@ -4,7 +4,7 @@ const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const DAY_MS = 86_400_000;
 export const REPORT_LIMIT = 20_000;
 export const REPORT_FIELDS = Object.freeze([
-  'status', 'camareiraId', 'camareiraNome', 'solicitadoEm', 'iniciadoEm', 'concluidoEm',
+  'status', 'camareiraId', 'camareiraNome', 'solicitadoEm', 'iniciadoEm', 'concluidoEm', 'pausadaEm', 'tempoPausadoMs',
   'servicoId', 'servicoNome', 'quartoTipo', 'valor', 'valorAplicado', 'pago', 'tipo',
 ]);
 const STATUS = new Set(['pendente', 'em_andamento', 'concluida', 'cancelada']);
@@ -82,8 +82,10 @@ function increment(metrics, record, nowMs) {
   if (record.status !== 'concluida') return;
   metrics.concluidos++;
   const begin = reportTimestamp(record.iniciadoEm), end = reportTimestamp(record.concluidoEm);
-  if (begin !== null && end !== null && begin <= end && end <= nowMs) {
-    metrics.amostrasTempo++; metrics._duration += end - begin;
+  const pausedAt = reportTimestamp(record.pausadaEm), pausedTotal = record.tempoPausadoMs ?? 0;
+  const effectiveEnd = Math.min(end, pausedAt ?? Infinity);
+  if (begin !== null && end !== null && end <= nowMs && Number.isSafeInteger(pausedTotal) && pausedTotal >= 0 && effectiveEnd >= begin + pausedTotal) {
+    metrics.amostrasTempo++; metrics._duration += effectiveEnd - begin - pausedTotal;
   } else metrics.semTempo++;
   const amount = record._tipo === 'areas' ? 0 : cents(record.valor ?? record.valorAplicado);
   if (amount === null) { metrics.semValor++; return; }

@@ -5,6 +5,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import * as svc from '../services/limpezas.service.js';
 import * as fotos from '../services/fotos.service.js';
 import * as operacao from '../services/operacao.service.js';
+import * as frigobar from '../services/frigobar.service.js';
 import * as servicoQuartoPadrao from '../services/servicoQuarto.service.js';
 import { badRequest } from '../utils/httpError.js';
 import { requireManagementTab } from '../services/operationalManagement.service.js';
@@ -27,6 +28,20 @@ router.post('/assumir', requireRole(ROLES.CAMAREIRA), asyncHandler(async (req, r
 // Regras (mínimo de fotos para finalizar) — camareira lê, gestor altera
 router.get('/regras', asyncHandler(async (req, res) => {
   res.json(await operacao.obterConfig(req.empresaId));
+}));
+
+router.get('/frigobar/catalogo', requireRole(ROLES.CAMAREIRA), (req, res) => res.json(frigobar.catalogoFrigobar));
+router.get('/frigobar/pendentes', requireManagementTab('servicos'), asyncHandler(async (req, res) => {
+  res.json(await frigobar.listarReposicoesPendentes(req.empresaId));
+}));
+router.put('/:id/frigobar', requireRole(ROLES.CAMAREIRA), asyncHandler(async (req, res) => {
+  res.json(await frigobar.registrarReposicao(req.empresaId, req.params.id, req.user, req.body || {}));
+}));
+router.post('/:id/frigobar/conferir', requireManagementTab('servicos'), asyncHandler(async (req, res) => {
+  res.json(await frigobar.conferirReposicao(req.empresaId, req.params.id, req.user));
+}));
+router.post('/:id/pausa', requireRole(ROLES.CAMAREIRA), asyncHandler(async (req, res) => {
+  res.json(await svc.alterarPausa(req.empresaId, req.params.id, req.user, req.body || {}));
 }));
 router.put('/regras', requireManagementTab('configuracoes'), asyncHandler(async (req, res) => {
   res.json(await operacao.salvarConfig(req.empresaId, req.body || {}, req.user));

@@ -44,10 +44,40 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
   function perform(action, context) {
     if (!verified || !selected || selected.kind !== context.kind || selected.id !== context.id || document.hidden) return;
     if (action === 'return') return returnToStart(context);
+    if (['pause', 'resume', 'minibar-catalog', 'minibar-save'].includes(action)) return changeRoomWork(action, context);
     const source = sourceFor(), controls = buttons(source);
     let button = controls[action];
     if (action === 'remove' && source && context.photoId) button = source.querySelector(`[data-remover="${CSS.escape(context.photoId)}"]`);
+    if (action === 'finish' && button && context.reposicaoVersao !== undefined) button.dataset.reposicaoVersao = String(context.reposicaoVersao);
     if (button && !button.disabled) button.click();
+  }
+  async function changeRoomWork(action, { kind, id, itens, versao }) {
+    const snapshot = records.limpeza.get(id);
+    if (kind !== 'limpeza' || snapshot?.record.status !== 'em_andamento') throw new Error('Atualize o atendimento antes de continuar.');
+    if (action === 'minibar-catalog') return api.get('/limpezas/frigobar/catalogo');
+    const path = `/limpezas/${encodeURIComponent(id)}`, ticket = generation;
+    try {
+      const patch = action === 'minibar-save'
+        ? { reposicaoFrigobar: await api.put(path + '/frigobar', { itens, versao }) }
+        : await api.post(path + '/pausa', { pausada: action === 'pause' });
+      const latest = records.limpeza.get(id);
+      if (ticket !== generation || selected?.id !== id || selected?.kind !== kind || !open(latest?.record)) return;
+      records.limpeza.set(id, { ...latest, record: mergeRoomWork({ ...latest.record, ...patch }, latest.record),
+        anchor: getServerTimeAnchor() || latest.anchor });
+      showCurrent();
+    } finally {
+      if (ticket === generation && !document.hidden) window.dispatchEvent(new CustomEvent('zanotto:work-refresh'));
+    }
+  }
+  function mergeRoomWork(record, previous) {
+    if ((previous?.pausaVersao ?? 0) > (record.pausaVersao ?? 0)) {
+      const { pausaVersao, pausadaEm, tempoPausadoMs, conclusaoLiberadaEm, temporizacaoValida } = previous;
+      record = { ...record, pausaVersao, pausadaEm, tempoPausadoMs, conclusaoLiberadaEm, temporizacaoValida };
+    }
+    if ((previous?.reposicaoFrigobar?.versao ?? 0) > (record.reposicaoFrigobar?.versao ?? 0)) {
+      record = { ...record, reposicaoFrigobar: previous.reposicaoFrigobar };
+    }
+    return record;
   }
   async function recheckReturnState() {
     // Fence any verification/snapshot started before the back request. A new
@@ -191,6 +221,7 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     for (let record of items) {
       if (record?.camareiraId !== usuarioId || typeof record.id !== 'string') continue;
       const previous = records[kind].get(record.id)?.record;
+      if (kind === 'limpeza') record = mergeRoomWork(record, previous);
       if (kind === 'limpeza' && noteRevision(previous) > noteRevision(record)) record = { ...record,
         observacao: previous.observacao, orientacaoRevisao: previous.orientacaoRevisao, orientacaoAlteradaEm: previous.orientacaoAlteradaEm };
       const serverEpochMs = Date.parse(record.servidorAgora || '');

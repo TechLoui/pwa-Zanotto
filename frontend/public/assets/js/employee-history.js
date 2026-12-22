@@ -22,7 +22,10 @@ export function historyPeriod(period, now = Date.now()) {
 export function historyDuration(record) {
   const start = stamp(record.iniciadoEm), end = stamp(endedAt(record));
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return '';
-  const seconds = Math.floor((end - start) / 1000), hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds % 3600 / 60), rest = seconds % 60;
+  const pause = stamp(record.pausadaEm), pausedTotal = record.tempoPausadoMs ?? 0;
+  const duration = Math.min(end, Number.isFinite(pause) ? pause : Infinity) - start - pausedTotal;
+  if (!Number.isSafeInteger(pausedTotal) || pausedTotal < 0 || duration < 0) return '';
+  const seconds = Math.floor(duration / 1000), hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds % 3600 / 60), rest = seconds % 60;
   return hours ? `${hours}h ${String(minutes).padStart(2, '0')}min` : `${minutes}min${rest ? ` ${rest}s` : ''}`;
 }
 
@@ -134,7 +137,9 @@ export function createEmployeeHistoryPage({ root, usuario, api, esc, moeda, room
     $('employee-history-detail-photo-count').textContent = String(Array.isArray(record.fotos) ? record.fotos.length : 0);
     const pairs = [['Solicitado', eventTime(record.solicitadoEm)], ...(record.atribuidaEm ? [['Atribuído a você', eventTime(record.atribuidaEm)]] : []), ...(record.agendadoPara || record.agendadoParaISO ? [['Agendado', eventTime(record.agendadoPara || record.agendadoParaISO)]] : []), ['Iniciado', eventTime(record.iniciadoEm)], [record.status === 'concluida' ? 'Concluído' : 'Cancelado', eventTime(endedAt(record))], ['Tempo de execução', historyDuration(record) || 'Não registrado']];
     if (Number.isInteger(record.tempoMinimoMinAplicado) && record.tempoMinimoMinAplicado >= 0) pairs.push(['Mínimo aplicado', `${record.tempoMinimoMinAplicado} min`]);
-    const notes = [['Orientações', record.descricao || record.observacao], ['Observação de conclusão', record.observacaoConclusao], ['Justificativa do cancelamento', record.motivoCancelamento || record.pedidoCancelamento?.motivo]].filter(([, value]) => safeText(value));
+    const reposicao = record.status === 'concluida' ? record.reposicaoFrigobar : null;
+    const notes = [['Orientações', record.descricao || record.observacao], ['Observação de conclusão', record.observacaoConclusao], ['Justificativa do cancelamento', record.motivoCancelamento || record.pedidoCancelamento?.motivo],
+      [reposicao?.status === 'conferida' ? 'Frigobar · Conferido' : 'Frigobar · Aguardando conferência', reposicao?.itens?.map(item => `${item.quantidade}× ${item.nome}`).join(' · ')]].filter(([, value]) => safeText(value));
     summary.innerHTML = `<div class="employee-history-detail-state"><span class="badge ${record.status === 'concluida' ? 'st-limpo' : 'st-neutro'}">${record.status === 'concluida' ? 'Concluído' : 'Cancelado'}</span>${record.quartoTipo ? `<span>${esc(record.quartoTipo)}</span>` : ''}</div><dl class="employee-history-timeline">${pairs.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>${notes.map(([label, value]) => `<section class="employee-history-note"><h3>${esc(label)}</h3><p>${esc(value)}</p></section>`).join('')}${paymentMarkup(record)}`;
     photoBox.replaceChildren(); selectDetailTab('summary'); detail.showModal();
   }

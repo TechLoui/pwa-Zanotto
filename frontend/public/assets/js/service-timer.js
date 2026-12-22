@@ -11,17 +11,20 @@ export function executionTiming(record, serverNowMs = NaN) {
   const startedAt = timestamp(record?.iniciadoEm), minimum = record?.tempoMinimoMinAplicado ?? 0;
   const minimumValid = Number.isInteger(minimum) && minimum >= 0 && minimum <= 1440;
   const running = record?.status === 'em_andamento', finished = record?.status === 'concluida';
-  const endedAt = finished ? timestamp(record.concluidoEm) : serverNowMs;
+  const paused = running && record.pausadaEm != null;
+  const stoppedAt = record?.pausadaEm == null ? Infinity : timestamp(record.pausadaEm);
+  const endedAt = Math.min(finished ? timestamp(record.concluidoEm) : serverNowMs, stoppedAt);
+  const pausedTotal = record?.tempoPausadoMs ?? 0;
   const configuredRelease = timestamp(record?.conclusaoLiberadaEm);
-  const releaseAt = record?.conclusaoLiberadaEm == null && minimum === 0 ? startedAt : configuredRelease;
+  const releaseAt = record?.conclusaoLiberadaEm == null && minimum === 0 ? startedAt + pausedTotal : configuredRelease;
   const valid = (running || finished) && record?.temporizacaoValida !== false && minimumValid && Number.isFinite(startedAt)
-    && Number.isFinite(endedAt) && endedAt >= startedAt
-    && (finished || Number.isFinite(releaseAt) && releaseAt >= startedAt + minimum * 60000);
+    && Number.isSafeInteger(pausedTotal) && pausedTotal >= 0 && Number.isFinite(endedAt) && endedAt >= startedAt + pausedTotal
+    && (finished || Number.isFinite(releaseAt) && releaseAt >= startedAt + minimum * 60000 + pausedTotal);
   return {
-    running, finished, valid, startedAt, minimumMinutes: minimumValid ? minimum : null, releaseAt,
-    elapsedMs: valid ? Math.max(0, endedAt - startedAt) : null,
-    remainingMs: valid && running ? Math.max(0, releaseAt - serverNowMs) : null,
-    canConclude: Boolean(valid && running && serverNowMs >= releaseAt),
+    running, paused, finished, valid, startedAt, minimumMinutes: minimumValid ? minimum : null, releaseAt,
+    elapsedMs: valid ? endedAt - startedAt - pausedTotal : null,
+    remainingMs: valid && running ? Math.max(0, releaseAt - endedAt) : null,
+    canConclude: Boolean(valid && running && !paused && serverNowMs >= releaseAt),
   };
 }
 
@@ -47,7 +50,7 @@ export function createServiceTimerController({ root, getServerTimeAnchor = () =>
       text(element.querySelector('[data-service-elapsed]'), timing.valid ? formatDuration(timing.elapsedMs) : '—:—:—');
       text(element.querySelector('[data-service-minimum]'), timing.minimumMinutes == null ? 'Regra de tempo indisponível' : timing.minimumMinutes ? `Mínimo: ${timing.minimumMinutes} min` : 'Sem tempo mínimo configurado');
       text(element.querySelector('[data-service-remaining]'), timing.valid && timing.running && timing.remainingMs > 0 ? `Faltam ${formatDuration(Math.ceil(timing.remainingMs / 1000) * 1000)}` : '');
-      text(element.querySelector('[data-service-timer-status]'), !synchronized ? 'Sincronizando horário com o servidor…' : !timing.valid ? 'Não foi possível confirmar o horário de início.' : timing.finished ? 'Tempo registrado na conclusão' : timing.canConclude ? timing.minimumMinutes ? 'Tempo mínimo cumprido' : 'Finalização disponível' : 'O serviço poderá ser finalizado após o tempo mínimo.');
+      text(element.querySelector('[data-service-timer-status]'), !synchronized ? 'Sincronizando horário com o servidor…' : !timing.valid ? 'Não foi possível confirmar o horário de início.' : timing.finished ? 'Tempo registrado na conclusão' : timing.paused ? 'Serviço pausado' : timing.canConclude ? timing.minimumMinutes ? 'Tempo mínimo cumprido' : 'Finalização disponível' : 'O serviço poderá ser finalizado após o tempo mínimo.');
       element.classList.toggle('is-ready', timing.canConclude || timing.finished && timing.valid);
       element.classList.toggle('is-unsynced', !synchronized || !timing.valid);
     });
@@ -57,13 +60,13 @@ export function createServiceTimerController({ root, getServerTimeAnchor = () =>
     stop();
     if (!trusted || !online() || !visible()) return;
     if (!deadlineOnly) {
-      if ([...records.values()].some(record => record.status === 'em_andamento')) timer = setInterval(render, 1000);
+      if ([...records.values()].some(record => record.status === 'em_andamento' && !record.pausadaEm)) timer = setInterval(render, 1000);
       return;
     }
     let remaining = Infinity;
     for (const record of records.values()) {
       const clock = state(record);
-      if (clock.running && clock.valid && clock.remainingMs > 0) remaining = Math.min(remaining, clock.remainingMs);
+      if (clock.running && !clock.paused && clock.valid && clock.remainingMs > 0) remaining = Math.min(remaining, clock.remainingMs);
     }
     if (Number.isFinite(remaining)) timer = setTimeout(() => { render(); schedule(); }, Math.ceil(remaining));
   }

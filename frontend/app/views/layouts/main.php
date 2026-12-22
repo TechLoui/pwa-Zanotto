@@ -19,6 +19,7 @@ $clientConfig = [
     'refreshCooldownModuleUrl' => asset('js/refresh-cooldown.js'),
     'activeWorkModuleUrl' => asset('js/active-work.js'),
     'workScreenModuleUrl' => asset('js/work-screen.js'),
+    'workMinibarModuleUrl' => asset('js/work-minibar.js'),
     'serviceTimerModuleUrl' => asset('js/service-timer.js'),
     'workHelpModuleUrl' => asset('js/work-help.js'),
     'roomServiceFeedModuleUrl' => asset('js/room-service-feed.js'),

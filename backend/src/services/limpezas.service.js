@@ -26,7 +26,8 @@ import { obterConfig as obterConfigOperacao } from './operacao.service.js';
 import { createRoomQueue, reconciliationAction, servicoAlteraGovernanca, capturarEstadoAnteriorServico, estadoQuartoPreservado } from './artax/reconciliation.js';
 import { resolverSnapshot, resolverTempoMinimo } from './servicos.service.js';
 import { normalizarServicoLimpeza } from './servicos.validation.js';
-import { camposInicioComTempo, comRelogioExecucao, exigirTempoParaConcluir } from './tempoExecucao.js';
+import { camposInicioComTempo, camposPausa, comRelogioExecucao, exigirTempoParaConcluir } from './tempoExecucao.js';
+import { prepararReposicaoParaConferencia } from './frigobar.service.js';
 import { prepararInicioExecucao, prepararFimExecucao, prepararFocoTrabalho, prepararEntradaFila } from './execucaoAtiva.service.js';
 import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamento as registrarRecusaCancelamento, encerrarPedidoCancelamento, prepararCancelamentoDireto } from './cancelamento.service.js';
 import { abrirEspera, preservarEspera, confirmarCheckoutEspera } from './esperaLimpeza.js';
@@ -626,7 +627,23 @@ export async function iniciar(empresaId, id, user) {
   return buscar(empresaId, id);
 }
 
-export async function concluir(empresaId, id, user, { observacao } = {}) {
+export async function alterarPausa(empresaId, id, user, { pausada } = {}) {
+  if (typeof pausada !== 'boolean') throw badRequest('Informe se deseja pausar ou retomar o serviço.');
+  const ref = limpezas(empresaId).doc(id);
+  await db.runTransaction(async tx => {
+    const doc = await tx.get(ref);
+    if (!doc.exists) throw notFound('Limpeza não encontrada');
+    const limpeza = doc.data();
+    garantirAcesso(user, limpeza);
+    if (user.role !== ROLES.CAMAREIRA) throw forbidden('Somente a camareira responsável pode pausar o serviço.');
+    if (limpeza.status !== STATUS.EM_ANDAMENTO || !servicoAlteraGovernanca(limpeza)) throw badRequest('A pausa está disponível para limpezas e arrumações em andamento.');
+    // Preserve the active execution guard and room assignment throughout the pause.
+    if (Boolean(limpeza.pausadaEm) !== pausada) tx.update(ref, { ...camposPausa(limpeza, pausada), pausaVersao: FieldValue.increment(1) });
+  });
+  return buscar(empresaId, id);
+}
+
+export async function concluir(empresaId, id, user, { observacao, reposicaoVersao } = {}) {
   // Camareira precisa comprovar com fotos (o gestor pode concluir sem)
   const { minFotosConclusao } = await obterConfigOperacao(empresaId);
   const exigirFotos = user.role === ROLES.CAMAREIRA && minFotosConclusao > 0;
@@ -649,6 +666,7 @@ export async function concluir(empresaId, id, user, { observacao } = {}) {
       valor: l.valorAplicado ?? await valorDaLimpeza(empresaId, q),
       artaxPendente: servicoAlteraGovernanca(l) && Boolean(q?.artaxId),
       artaxVersao: FieldValue.increment(1),
+      ...prepararReposicaoParaConferencia(l, reposicaoVersao),
       ...(observacao ? { observacaoConclusao: observacao } : {}),
     }),
   });
@@ -673,7 +691,8 @@ export async function concluirPelaGestao(empresaId, id, user, { camareiraIdEsper
       await exigirPermissaoOperacional(empresaId, record.camareiraId, 'quartos', { tx });
       return { concluidoEm: FieldValue.serverTimestamp(), concluidoPor: user.uid, conclusaoModo: 'gestao',
         valor: record.valorAplicado ?? await valorDaLimpeza(empresaId, room),
-        artaxPendente: Boolean(room.artaxId), artaxVersao: FieldValue.increment(1) };
+        artaxPendente: Boolean(room.artaxId), artaxVersao: FieldValue.increment(1),
+        ...prepararReposicaoParaConferencia(record) };
     },
   });
   await sincronizarLimpezaArtax(empresaId, id, limpeza.quartoId);

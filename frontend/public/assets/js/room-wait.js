@@ -58,7 +58,7 @@ export function roomWorkState(record) {
   if (!['pendente', 'em_andamento', 'aguardando_aceite', 'aceito', 'em_atendimento'].includes(record?.status)) return null;
   const running = ['em_andamento', 'em_atendimento'].includes(record.status), assigned = Boolean(record.camareiraId);
   return { running, assigned, kind: record.servicoId === 'arrumacao' ? 'tidy' : record.servicoId == null || record.servicoId === 'limpeza' ? 'cleaning' : 'service',
-    phase: running ? 'Em execução' : assigned ? 'Aguardando início' : 'Disponível para a equipe',
+    phase: running ? (record.pausadaEm ? 'Pausado' : 'Em execução') : assigned ? 'Aguardando início' : 'Disponível para a equipe',
     service: record.servicoNome || (record.servicoId === 'arrumacao' ? 'Arrumação' : 'Limpeza'),
     owner: assigned ? String(record.camareiraNome || 'Camareira responsável').trim() : '' };
 }
