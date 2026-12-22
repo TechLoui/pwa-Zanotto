@@ -13,6 +13,10 @@
         <p class="guest-small" id="guest-verification-help">Informe o dado utilizado na sua reserva.</p><button type="submit" class="btn btn-primary" id="guest-verify-button">Confirmar hospedagem</button>
     </form>
     <div class="guest-card" id="guest-no-services" hidden><h2>Atendimento da casa</h2><p>Não há serviços liberados para solicitação neste momento. Entre em contato com a recepção.</p></div>
+    <section class="guest-card guest-minibar" id="guest-minibar" hidden>
+        <div><h2>Frigobar</h2><p>Peça à equipe para repor o frigobar do quarto.</p></div>
+        <button type="button" class="btn btn-primary" id="guest-request-minibar">Solicitar reposição</button>
+    </section>
     <form class="guest-card wizard-form" id="guest-service-form" method="post" hidden>
         <h2>Escolha seu cuidado</h2><p class="guest-small" id="guest-session-note"></p>
         <ol class="wizard-steps" aria-label="Etapas do pedido"><li data-wizard-label>Serviço</li><li data-wizard-label>Horário</li><li data-wizard-label>Revisão</li></ol>
@@ -34,7 +38,7 @@
         </section>
         <div class="wizard-actions"><p id="guest-wizard-error" role="alert" hidden></p><button type="button" class="btn btn-secundario" data-wizard-back hidden>Voltar</button><button type="button" class="btn btn-primary" data-wizard-next>Continuar</button><button type="submit" class="btn btn-primary" id="guest-submit-request" data-wizard-submit hidden>Solicitar serviço</button></div>
     </form>
-    <section class="guest-card" id="guest-request-result" aria-labelledby="guest-result-title" hidden><h2 id="guest-result-title">Pedido registrado</h2><p>A equipe acompanhará sua solicitação para o horário escolhido.</p><dl class="guest-summary"><dt>Serviço</dt><dd id="guest-confirmed-service"></dd><dt>Horário solicitado</dt><dd id="guest-confirmed-time"></dd><dt>Situação</dt><dd id="guest-confirmed-status"></dd></dl><div class="guest-inline-actions"><button type="button" class="btn btn-secundario" id="guest-new-request">Fazer outro pedido</button></div></section>
+    <section class="guest-card" id="guest-request-result" aria-labelledby="guest-result-title" hidden><h2 id="guest-result-title">Pedido registrado</h2><p id="guest-result-message"></p><dl class="guest-summary"><dt>Serviço</dt><dd id="guest-confirmed-service"></dd><dt id="guest-confirmed-time-label">Horário solicitado</dt><dd id="guest-confirmed-time"></dd><dt>Situação</dt><dd id="guest-confirmed-status"></dd></dl><div class="guest-inline-actions"><button type="button" class="btn btn-secundario" id="guest-new-request">Fazer outro pedido</button></div></section>
     <section id="guest-requests-section" hidden><div class="staff-room-service-heading"><h2>Seus pedidos</h2><button type="button" class="btn btn-secundario" id="guest-refresh-requests">Atualizar</button></div><p class="guest-small" id="guest-requests-caption" role="status"></p><div class="guest-request-list" id="guest-requests"></div></section>
 </section>
 <script type="module">

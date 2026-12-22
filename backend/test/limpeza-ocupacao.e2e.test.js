@@ -229,4 +229,46 @@ test('occupied suite safety is enforced before every new cleaning claim or start
     await col('pedidos_quarto').doc(request.pedido.id).update({ agendadoPara: new Date(Date.now() - 1000) });
     const started = await qr.iniciar(tenant.id, request.pedido.id, other); assert.equal(started.limpeza.servicoId, 'arrumacao'); assert.equal(started.limpeza.status, 'em_andamento');
   });
+  await t.test('management controls products and an immediate guest QR request reaches the room-service queue', async () => {
+    const frigobar = await import('../src/services/frigobar.service.js');
+    const create = { nome: 'Castanha', categoriaId: 'lanches', fotoId: null, ativo: true };
+    await assert.rejects(frigobar.salvarProdutoFrigobar(tenant.id, maid, create), error => error.status === 403);
+    const produto = await frigobar.salvarProdutoFrigobar(tenant.id, manager, create);
+    assert((await frigobar.listarProdutosFrigobar(tenant.id)).some(grupo => grupo.itens.some(item => item.id === produto.id)));
+    const inactive = await frigobar.salvarProdutoFrigobar(tenant.id, manager, { ...produto, ativo: false }, produto.id);
+    assert(inactive.versao > produto.versao);
+    assert(!(await frigobar.listarProdutosFrigobar(tenant.id)).some(grupo => grupo.itens.some(item => item.id === produto.id)));
+    await assert.rejects(frigobar.salvarProdutoFrigobar(tenant.id, manager, produto, produto.id), error => error.status === 409);
+
+    const ref = await room('minibar-qr'), token = 'qr-minibar-' + randomUUID(); qrTokens.push(token);
+    await ref.update({ qrToken: token });
+    await db.collection('qrcodes').doc(token).set({ empresaId: tenant.id, quartoId: ref.id });
+    const qr = createServicoQuartoService({
+      identity: {
+        verificarHospedagem: async () => ({ hospedagemId: 'minibar-stay', ocupacaoVersao: 'minibar-stay-version', checkoutEm: new Date(Date.now() + 2 * 86400000) }),
+        verificarVinculo: async () => true,
+      },
+    });
+    const session = await qr.validarHospedagem(token, { identificador: 'guest@example.test' }, '127.0.0.1');
+    assert.equal(session.reposicaoFrigobarDisponivel, true);
+    const bearer = `Bearer ${session.sessao}`, input = { servicoId: 'reposicao-frigobar', idempotencyKey: 'fixture-frigobar-qr-12345' };
+    const response = await qr.solicitarPublico(token, bearer, input);
+    assert.equal(response.pedido.servicoNome, 'Reposição de frigobar');
+    assert.equal(response.criado, true);
+    assert.equal((await qr.solicitarPublico(token, bearer, input)).pedido.id, response.pedido.id);
+    await assert.rejects(qr.solicitarPublico(token, bearer, { ...input, idempotencyKey: 'fixture-frigobar-qr-duplicate' }), error => error.status === 409);
+    assert((await qr.listar(tenant.id, manager)).itens.some(item => item.id === response.pedido.id));
+    assert((await qr.fila(tenant.id, maid)).itens.some(item => item.id === response.pedido.id && item.podeAceitar));
+    await qr.aceitar(tenant.id, response.pedido.id, maid);
+    const { limpeza } = await qr.iniciar(tenant.id, response.pedido.id, maid);
+    await assert.rejects(frigobar.registrarReposicao(tenant.id, limpeza.id, maid, { itens: [{ id: produto.id, quantidade: 1 }], versao: 0 }), error => error.status === 400);
+    const saved = await frigobar.registrarReposicao(tenant.id, limpeza.id, maid, { itens: [{ id: 'agua-com-gas', quantidade: 2 }], versao: 0 });
+    await col('config').doc('operacao').update({ minFotosConclusao: 1 });
+    try {
+      const completed = await service.concluir(tenant.id, limpeza.id, maid, { reposicaoVersao: saved.versao });
+      assert.equal(completed.reposicaoFrigobar.status, 'pendente');
+      assert.equal((await ref.get()).data().statusLimpeza, 'sujo');
+      assert((await qr.listarPublico(token, bearer)).itens.some(item => item.id === response.pedido.id && item.status === 'concluido'));
+    } finally { await col('config').doc('operacao').update({ minFotosConclusao: 0 }); }
+  });
 });

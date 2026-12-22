@@ -66,6 +66,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   if (photosDialog) { document.body.appendChild(photosDialog);photosDialog.querySelector('[data-employee-photo-close]')?.addEventListener('click',()=>photosDialog.close()); }
   const policy = employeePermissions(usuario), uid = usuario.uid;
   let rooms = [], jobs = [], demands = [], requests = [], minPhotos = 0, filter = 'todos', busy = false, loaded = false, verified = true, generation = 0, pending = null, needsRefresh = false, feed = null, boardNeedsRender = false;
+  const requiredPhotos = record => record.servicoId === 'reposicao-frigobar' ? 0 : minPhotos;
   const photoCache = new Map(), photoRefreshNeeded = new Set(), photoRefreshes = new Map();
   const photoDrafts = new Map(), draftReads = new Map(), draftRevisions = new Map(), draftChecks = new Set();
   let draftStorePending = null;
@@ -122,10 +123,11 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
   const now = () => { const anchor = getServerTimeAnchor(); return anchor ? anchor.serverEpochMs + Math.max(0,performance.now()-anchor.performanceMs) : NaN; };
   function photoMarkup(kind,record) {
     const items = (photoCache.get(`${kind}:${record.id}`) || record.fotos || []).filter(photo => photo && typeof photo.id === 'string' && photo.id && typeof photo.url === 'string' && /^(?:https?:|data:image\/)/.test(photo.url));
-    const count=record.fotos?.length || 0;
+    const count = record.fotos?.length || 0;
+    const minimum = requiredPhotos(record);
     const draft = photoDrafts.get(`${kind}:${record.id}`);
     const pendingPhoto = draft ? `<div class="thumb local-photo-draft"><img loading="lazy" decoding="async" src="${esc(draft.url)}" alt="Foto salva neste aparelho, ainda não enviada"><span>Foto não enviada</span></div>` : '';
-    return `<div class="fotos"><div class="maid-photo-heading"><strong>Fotos do serviço</strong><span>${count}${minPhotos ? ` / ${minPhotos} obrigatória${minPhotos === 1 ? '' : 's'}` : ` enviada${count === 1 ? '' : 's'} · opcional`}</span></div><div class="fotos-thumbs">${items.map((photo,index) => `<div class="thumb"><img loading="lazy" decoding="async" src="${esc(photo.url)}" alt="Foto ${index+1} do serviço"><button type="button" data-remover="${esc(photo.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" aria-label="Remover foto ${index+1}">Remover</button></div>`).join('')}${pendingPhoto}</div><button type="button" ${draft ? 'data-pending-photo="true"' : ''} ${kind === 'limpeza' ? `data-foto="${esc(record.id)}"` : `data-demand-action="foto" data-id="${esc(record.id)}"`} data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">${draft ? 'Retomar foto salva' : 'Tirar foto do serviço'}</button></div>`;
+    return `<div class="fotos"><div class="maid-photo-heading"><strong>Fotos do serviço</strong><span>${count}${minimum ? ` / ${minimum} obrigatória${minimum === 1 ? '' : 's'}` : ` enviada${count === 1 ? '' : 's'} · opcional`}</span></div><div class="fotos-thumbs">${items.map((photo,index) => `<div class="thumb"><img loading="lazy" decoding="async" src="${esc(photo.url)}" alt="Foto ${index+1} do serviço"><button type="button" data-remover="${esc(photo.id)}" data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}" aria-label="Remover foto ${index+1}">Remover</button></div>`).join('')}${pendingPhoto}</div><button type="button" ${draft ? 'data-pending-photo="true"' : ''} ${kind === 'limpeza' ? `data-foto="${esc(record.id)}"` : `data-demand-action="foto" data-id="${esc(record.id)}"`} data-work-source-kind="${kind}" data-work-source-id="${esc(record.id)}">${draft ? 'Retomar foto salva' : 'Tirar foto do serviço'}</button></div>`;
   }
   function renderSources() {
     sources.innerHTML = [...jobs.filter(record => own(record) && OPEN.has(record.status)).map(record => ['limpeza',record]), ...demands.filter(record => own(record) && OPEN.has(record.status)).map(record => ['demanda',record])].map(([kind,record]) => {
@@ -151,7 +153,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
       const clock = timers?.state(record);
       let disabled = locked || !record || (action === 'iniciar' ? record.status !== 'pendente' || (kind === 'limpeza' && Boolean(restrictionFor(record))) : record.status !== 'em_andamento');
       if (action === 'concluir') {
-        disabled ||= !clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < minPhotos || !draftChecks.has(`${kind}:${record.id}`) || photoDrafts.has(`${kind}:${record.id}`);
+        disabled ||= !clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < requiredPhotos(record) || !draftChecks.has(`${kind}:${record.id}`) || photoDrafts.has(`${kind}:${record.id}`);
       }
       if (action === 'foto' && record) disabled ||= (record.fotos?.length || 0) >= 10 && !photoDrafts.has(`${kind}:${record.id}`);
       if (button.disabled !== disabled) button.disabled = disabled;
@@ -274,7 +276,7 @@ export function createEmployeeTasks({ usuario, empresa, state, api, getServerTim
     if (action==='iniciar' && record.status==='pendente') { if (kind==='limpeza' && restrictionFor(record)) return;await mutate(()=>api.post(path+'/iniciar',{}),'Serviço iniciado');return; }
     if (action === 'concluir' && record.status === 'em_andamento') {
       const clock = timers.state(record);
-      if (!clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < minPhotos || photoDrafts.has(`${kind}:${id}`)) return;
+      if (!clock.synchronized || !clock.canConclude || (record.fotos?.length || 0) < requiredPhotos(record) || photoDrafts.has(`${kind}:${id}`)) return;
       const reposicaoVersao = button.dataset.reposicaoVersao;
       const payload = kind === 'limpeza' && reposicaoVersao !== undefined ? { reposicaoVersao: Number(reposicaoVersao) } : {};
       await mutate(() => api.post(path + '/concluir', payload), 'Serviço concluído', { guest: Boolean(guestJob(record)) });

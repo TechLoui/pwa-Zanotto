@@ -2,6 +2,7 @@ const { ROOM_REQUEST_STATUS } = await import(window.APP_CONFIG.roomServiceModule
 const { createManualRefresh } = await import(window.APP_CONFIG.refreshCooldownModuleUrl);
 const { createServicePicker } = await import(window.APP_CONFIG.servicePickerModuleUrl);
 const zone = 'America/Sao_Paulo';
+const minibarServiceId = 'reposicao-frigobar';
 const escaped = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 const stamp = value => { const date = new Date(value); return value && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('pt-BR', { timeZone: zone, dateStyle: 'short', timeStyle: 'short' }).format(date) : 'Não informado'; };
 function partsAt(value) { return Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(value)).map(part => [part.type, part.value])); }
@@ -13,6 +14,8 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand, createWiza
   const base = `/publico/quarto/${encodeURIComponent(qrToken)}`, requests = byId('guest-requests'), feedback = byId('guest-message');
   let info = null, session = null, expiresAt = 0, schedulingEnd = 0, expiryTimer = 0, services = [], agenda = null, items = [], partial = false;
   let busy = false, loading = false, refreshing = false, version = 0, draftKey = null;
+  let minibarAvailable = false, minibarKey = null;
+  const minibarCard = byId('guest-minibar'), minibarButton = byId('guest-request-minibar');
   const controllers = new Set();
   const manualRefresh = createManualRefresh(byId('guest-refresh-requests'), () => refreshRequests());
   const wizard = createWizard(form, {
@@ -43,6 +46,11 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand, createWiza
     servicePicker.disabled = busy || !session;
     verification.setAttribute('aria-busy', String(busy)); form.setAttribute('aria-busy', String(busy));
     manualRefresh.setBusy(busy || refreshing || !session); byId('guest-new-request').disabled = busy || !session;
+    const minibarPending = items.some(item => item.servicoId === minibarServiceId
+      && ['aguardando_aceite', 'aceito', 'em_atendimento'].includes(item.status));
+    minibarCard.hidden = !session || !minibarAvailable;
+    minibarButton.disabled = busy || !session || minibarPending;
+    minibarButton.textContent = minibarPending ? 'Reposição já solicitada' : 'Solicitar reposição';
     wizard.setBusy(busy || !session);
   }
   function resetWizard(focus = false) {
@@ -51,6 +59,7 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand, createWiza
     wizard.reset({ focus });
   }
   function endSession(reason = '') {
+    minibarAvailable = false; minibarKey = null;
     version++; session = null; services = []; items = []; agenda = null; draftKey = null; expiresAt = 0; schedulingEnd = 0; clearTimeout(expiryTimer); expiryTimer = 0;
     verification.reset(); form.reset(); servicePicker.setServices([]); byId('guest-service-description').textContent = ''; form.horario.replaceChildren(new Option('Escolha um horário', '')); requests.replaceChildren(); resetWizard();
     form.hidden = byId('guest-request-result').hidden = byId('guest-requests-section').hidden = byId('guest-no-services').hidden = true;
@@ -89,7 +98,7 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand, createWiza
     updateSlots(); byId('guest-service-description').textContent = services.find(service => service.id === servicePicker.value)?.descricao || '';
     byId('guest-session-note').textContent = `Seu acesso está confirmado até ${stamp(new Date(expiresAt).toISOString())}.`;
     byId('guest-schedule-note').textContent = `Atendimento das ${agenda.inicio} às ${agenda.fim}, com antecedência mínima de ${agenda.antecedenciaMin} minuto(s). Horários de Brasília.`;
-    form.hidden = services.length === 0 || !availableDay; byId('guest-no-services').hidden = services.length !== 0 && availableDay;
+    form.hidden = services.length === 0 || !availableDay; byId('guest-no-services').hidden = !form.hidden || minibarAvailable;
     byId('guest-no-services').querySelector('p').textContent = !services.length ? 'Não há serviços liberados para solicitação neste momento. Entre em contato com a recepção.' : 'Não há horários disponíveis dentro da sua hospedagem. Entre em contato com a recepção.';
     byId('guest-request-result').hidden = true; progress(2); resetWizard(!form.hidden); controls();
   }
@@ -108,23 +117,46 @@ export function createGuestRoomService({ apiUrl, qrToken, applyBrand, createWiza
       const response = await call(base + '/validar-hospedagem', { method: 'POST', body: { identificador: verification.identificador.value.trim() } }); if (current !== version) return;
       const expiry = new Date(response.expiraEm).getTime(), schedulingLimit = new Date(response.limiteAgendamentoEm).getTime(); if (!response.sessao || !Number.isFinite(expiry) || expiry <= Date.now() || !Number.isFinite(schedulingLimit) || schedulingLimit <= Date.now() || !Array.isArray(response.servicos) || !response.agenda) throw new Error('Não foi possível disponibilizar os horários desta hospedagem. Tente novamente.');
       session = response.sessao; expiresAt = expiry; schedulingEnd = schedulingLimit; services = response.servicos; agenda = response.agenda; items = response.pedidos?.itens || []; partial = response.pedidos?.parcial === true; verification.identificador.value = ''; verification.hidden = true;
+      minibarAvailable = response.reposicaoFrigobarDisponivel === true;
       clearTimeout(expiryTimer); expiryTimer = setTimeout(() => endSession('Sua confirmação expirou. Confirme novamente a hospedagem para continuar.'), Math.min(15 * 60000, Math.max(0, expiresAt - Date.now()))); renderRequests(); startDraft();
     } catch (error) { if (current === version) message(error.message); }
     finally { busy = false; controls(); }
   });
   byId('guest-service-picker').addEventListener('change', () => { byId('guest-service-description').textContent = services.find(service => service.id === servicePicker.value)?.descricao || ''; }); form.dia.addEventListener('change', updateSlots);
-  form.addEventListener('submit', async event => {
+  form.addEventListener('submit', event => {
     event.preventDefault(); if (busy || !session || !form.reportValidity()) return;
     if (!services.some(service => service.id === servicePicker.value) || !slots(form.dia.value).includes(form.horario.value)) { message('Escolha um serviço e um horário disponível para continuar.'); updateSlots(); return; }
-    const current = version, body = { servicoId: servicePicker.value, agendadoPara: `${form.dia.value}T${form.horario.value}`, observacao: form.observacao.value.trim(), idempotencyKey: draftKey };
+    void sendRequest({ servicoId: servicePicker.value, agendadoPara: `${form.dia.value}T${form.horario.value}`, observacao: form.observacao.value.trim(), idempotencyKey: draftKey });
+  });
+  minibarButton.addEventListener('click', () => {
+    if (!session || !minibarAvailable || minibarButton.disabled) return;
+    minibarKey ||= crypto.randomUUID();
+    void sendRequest({ servicoId: minibarServiceId, idempotencyKey: minibarKey });
+  });
+  async function sendRequest(body) {
+    const current = version, minibar = body.servicoId === minibarServiceId;
     busy = true; controls(); message('');
     try {
       const response = await call(base + '/pedidos', { method: 'POST', body, authorized: true }); if (current !== version || !session) return;
       const item = response.pedido; if (!item?.id) throw new Error('Não foi possível confirmar o registro. Tente novamente.');
-      items = [item, ...items.filter(previous => previous.id !== item.id)]; renderRequests(); form.hidden = true; byId('guest-request-result').hidden = false; byId('guest-result-title').textContent = response.criado === false ? 'Pedido já registrado' : 'Pedido registrado'; byId('guest-confirmed-service').textContent = item.servicoNome || services.find(service => service.id === body.servicoId)?.nome || 'Serviço'; byId('guest-confirmed-time').textContent = stamp(item.agendadoParaISO); byId('guest-confirmed-status').textContent = ROOM_REQUEST_STATUS[item.status]?.label || 'Em acompanhamento'; progress(3); byId('guest-request-result').scrollIntoView({ block: 'start', behavior: 'auto' });
-    } catch (error) { if (current === version && !checkSession(error)) message(error.message); }
+      if (minibar) minibarKey = null;
+      items = [item, ...items.filter(previous => previous.id !== item.id)];
+      renderRequests();
+      form.hidden = true;
+      byId('guest-request-result').hidden = false;
+      byId('guest-result-title').textContent = response.criado === false ? 'Pedido já registrado' : 'Pedido registrado';
+      byId('guest-result-message').textContent = minibar ? 'A equipe recebeu seu pedido de reposição.' : 'A equipe acompanhará sua solicitação para o horário escolhido.';
+      byId('guest-confirmed-service').textContent = item.servicoNome || 'Serviço';
+      byId('guest-confirmed-time-label').textContent = minibar ? 'Solicitado em' : 'Horário solicitado';
+      byId('guest-confirmed-time').textContent = stamp(minibar ? item.solicitadoEm : item.agendadoParaISO);
+      byId('guest-confirmed-status').textContent = ROOM_REQUEST_STATUS[item.status]?.label || 'Em acompanhamento';
+      progress(3);
+      byId('guest-request-result').scrollIntoView({ block: 'start', behavior: 'auto' });
+    } catch (error) {
+      if (current === version && !checkSession(error)) message(error.message);
+    }
     finally { busy = false; controls(); }
-  });
+  }
   async function refreshRequests() {
     if (!session || busy || refreshing) return; const current = version; refreshing = true; controls(); message('');
     try { const response = await call(base + '/pedidos', { authorized: true }); if (current === version && session) { items = response.itens || []; partial = response.parcial === true; renderRequests(); } }

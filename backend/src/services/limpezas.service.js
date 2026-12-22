@@ -27,7 +27,7 @@ import { createRoomQueue, reconciliationAction, servicoAlteraGovernanca, captura
 import { resolverSnapshot, resolverTempoMinimo } from './servicos.service.js';
 import { normalizarServicoLimpeza } from './servicos.validation.js';
 import { camposInicioComTempo, camposPausa, comRelogioExecucao, exigirTempoParaConcluir } from './tempoExecucao.js';
-import { prepararReposicaoParaConferencia } from './frigobar.service.js';
+import { prepararReposicaoParaConferencia, SERVICO_REPOSICAO_FRIGOBAR } from './frigobar.service.js';
 import { prepararInicioExecucao, prepararFimExecucao, prepararFocoTrabalho, prepararEntradaFila } from './execucaoAtiva.service.js';
 import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamento as registrarRecusaCancelamento, encerrarPedidoCancelamento, prepararCancelamentoDireto } from './cancelamento.service.js';
 import { abrirEspera, preservarEspera, confirmarCheckoutEspera } from './esperaLimpeza.js';
@@ -74,6 +74,7 @@ async function comTempoPrevisto(empresaId, itens) {
   return Promise.all(itens.map(async item => {
     if (item.status !== STATUS.PENDENTE) return item;
     const servicoId = item.servicoId || 'limpeza';
+    if (servicoId === SERVICO_REPOSICAO_FRIGOBAR) return { ...item, tempoMinimoMin: 0 };
     if (!tempos.has(servicoId)) tempos.set(servicoId, resolverTempoMinimo(empresaId, servicoId).catch(error => {
       if ([400, 404].includes(error.status)) return null;
       throw error;
@@ -582,7 +583,8 @@ export async function iniciarPedidoQuarto(empresaId, pedidoId, user, { limpezaEs
       && existente.data().camareiraId === user.uid && existente.data().quartoId === pedido.quartoId;
     if (q.limpezaAtivaId && (!preparada || q.limpezaAtivaId !== limpezaRef.id)) throw badRequest('O quarto já tem outro serviço em execução');
     if (existente.exists && !preparada) throw badRequest('Este pedido já possui uma execução registrada');
-    const timing = camposInicioComTempo(await resolverTempoMinimo(empresaId, pedido.servicoId || 'limpeza', tx));
+    const timing = camposInicioComTempo(pedido.servicoId === SERVICO_REPOSICAO_FRIGOBAR
+      ? 0 : await resolverTempoMinimo(empresaId, pedido.servicoId || 'limpeza', tx));
     const execucao = await prepararInicioExecucao(tx, empresaId, user.uid, { tipo: 'limpeza', id: limpezaRef.id });
     const governanca = servicoAlteraGovernanca(pedido), anterior = capturarEstadoAnteriorServico(q, preparada ? existente.data() : {});
     const registro = {
@@ -652,7 +654,7 @@ export async function concluir(empresaId, id, user, { observacao, reposicaoVersa
     validar: (l) => {
       exigirTempoParaConcluir(l);
       const qtd = (l.fotos || []).length;
-      if (exigirFotos && qtd < minFotosConclusao) {
+      if (exigirFotos && l.servicoId !== SERVICO_REPOSICAO_FRIGOBAR && qtd < minFotosConclusao) {
         throw badRequest(`Tire pelo menos ${minFotosConclusao} foto(s) do serviço antes de finalizar (tiradas: ${qtd})`);
       }
     },

@@ -70,13 +70,14 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     renderDetails(); if (!detailsDialog.open) detailsDialog.showModal();
     detailsDialog.scrollTop = 0; detailsDialog.querySelector('h2').focus({ preventScroll: true });
   }
-  const supportsRoomExtras = () => current?.kind === 'limpeza' && ['limpeza', 'arrumacao'].includes(current.record.servicoId ?? 'limpeza');
+  const canPauseRoomWork = () => current?.kind === 'limpeza' && ['limpeza', 'arrumacao'].includes(current.record.servicoId ?? 'limpeza');
+  const supportsRoomExtras = () => canPauseRoomWork() || current?.kind === 'limpeza' && current.record.servicoId === 'reposicao-frigobar';
   async function openMinibar(context) {
     const [module, catalog] = await Promise.all([
       import(window.APP_CONFIG?.workMinibarModuleUrl || new URL('./work-minibar.js', import.meta.url).href),
       onAction('minibar-catalog', context),
     ]);
-    if (!trusted || stage !== 3 || current?.record.id !== context.id || !Array.isArray(catalog) || !catalog.length) return;
+    if (!trusted || stage !== 3 || current?.record.id !== context.id || !Array.isArray(catalog)) return;
     minibar ||= module.createMinibarDialog({ esc });
     minibar.open({
       catalog, record: current.record,
@@ -97,12 +98,12 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     const { record } = current, place = identity();
     const canReturn = record.status === 'pendente' && record.iniciadoEm == null;
     const returnButton = canReturn ? '<button type="button" class="work-screen-return" data-work-screen-action="return">Voltar ao início</button>' : '';
-    const serviceArtwork = current.kind === 'demanda' ? 'demands' : record.servicoId === 'arrumacao' ? 'arrumacao' : 'housekeeping';
+    const serviceArtwork = record.servicoId === 'reposicao-frigobar' ? 'room-service' : record.servicoId === 'arrumacao' ? 'arrumacao' : 'housekeeping';
     const paused = Boolean(record.pausadaEm);
     const executionButton = paused
       ? '<button type="button" class="btn work-screen-primary" data-work-screen-action="resume">Retomar serviço</button>'
       : '<button type="button" class="btn work-screen-primary" data-work-screen-action="review" disabled>Finalizar</button>';
-    const pauseButton = supportsRoomExtras() && !paused ? '<button type="button" class="work-screen-details-button work-screen-pause" data-work-screen-action="pause"><span aria-hidden="true">Ⅱ</span><span>Pausar</span></button>' : '';
+    const pauseButton = canPauseRoomWork() && !paused ? '<button type="button" class="work-screen-details-button work-screen-pause" data-work-screen-action="pause"><span aria-hidden="true">Ⅱ</span><span>Pausar</span></button>' : '';
     root.innerHTML = `<section class="work-screen" aria-labelledby="work-screen-title">
       <header class="work-screen-header">
         <div class="work-screen-identity">

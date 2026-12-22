@@ -1,7 +1,7 @@
 <section class="casa-page housekeeping-page services-report-page">
     <h1 class="sr-only" data-history-management>Serviços</h1>
     <h1 class="sr-only" data-history-personal hidden>Meu histórico</h1>
-    <div class="page-actions report-no-print" data-gestao hidden><div class="report-actions"><button type="button" class="btn btn-secundario" id="exportar-servicos" disabled>Exportar CSV</button><button type="button" class="btn btn-primary" id="imprimir-servicos" aria-haspopup="dialog" disabled>Relatório PDF</button></div></div>
+    <div class="page-actions report-no-print" data-gestao hidden><div class="report-actions"><button type="button" class="btn btn-secundario" id="produtos-frigobar" aria-haspopup="dialog">Produtos do frigobar</button><button type="button" class="btn btn-secundario" id="exportar-servicos" disabled>Exportar CSV</button><button type="button" class="btn btn-primary" id="imprimir-servicos" aria-haspopup="dialog" disabled>Relatório PDF</button></div></div>
     <details class="card minibar-management report-no-print" id="reposicoes-frigobar" hidden>
         <summary><?= icon('room-service') ?><strong>Reposições de frigobar</strong><span class="count-pill" data-minibar-pending-count role="status">Consultando…</span></summary>
         <div class="minibar-review-list" data-minibar-pending-list></div>
@@ -30,6 +30,21 @@
     <div id="maid-history-list" class="maid-history-list" data-history-personal hidden aria-busy="true"></div>
     <div class="cleaning-table-wrap" role="region" aria-label="Registros de serviços" tabindex="0"><table class="table responsive-table cleaning-table service-records-table"><thead><tr><th scope="col">Quarto e serviço</th><th scope="col">Origem</th><th scope="col">Situação</th><th scope="col">Camareira</th><th scope="col">Solicitado em</th><th scope="col">Concluído em</th><th scope="col">Fotos</th><th scope="col" class="report-no-print" data-gestao hidden>Ações</th></tr></thead><tbody id="lista"><tr><td colspan="8">Carregando…</td></tr></tbody></table></div>
 </section>
+<dialog id="dlg-produtos-frigobar" class="dialog dialog-largo minibar-products-dialog" aria-labelledby="titulo-produtos-frigobar">
+    <header class="work-details-heading"><h2 id="titulo-produtos-frigobar">Produtos do frigobar</h2><button type="button" class="work-details-close" data-frigobar-products-close aria-label="Fechar catálogo">×</button></header>
+    <button type="button" class="btn btn-primary" data-frigobar-add>Novo produto</button>
+    <p data-frigobar-products-feedback role="status" hidden></p>
+    <div data-frigobar-products></div>
+    <form hidden>
+        <h3 data-frigobar-editor-title></h3>
+        <label>Nome do produto<input name="nome" maxlength="80" required></label>
+        <label>Categoria<select name="categoriaId" required></select></label>
+        <label>Foto da biblioteca<select name="fotoId"></select></label>
+        <div data-frigobar-photo></div>
+        <label class="checkbox-label"><input type="checkbox" name="ativo">Disponível para reposição</label>
+        <div class="form-actions"><button type="button" class="btn btn-secundario" data-frigobar-editor-back>Voltar</button><button type="submit" class="btn btn-primary">Salvar produto</button></div>
+    </form>
+</dialog>
 <dialog id="dlg-fotos" class="dialog dialog-largo" aria-labelledby="titulo-fotos-servico"><h2 id="titulo-fotos-servico">Fotos do serviço</h2><div class="galeria" data-galeria></div><div class="dialog-acoes"><button type="button" class="btn btn-secundario" data-fechar>Fechar</button></div></dialog>
 <dialog id="maid-history-period-dialog" class="dialog maid-history-period-dialog" aria-labelledby="maid-history-period-title"><form id="maid-history-period-form"><h2 id="maid-history-period-title">Escolher período</h2><p class="muted">Busque pela data em que o serviço foi solicitado.</p><div class="maid-history-date-fields"><label>De<input type="date" name="de" required></label><label>Até<input type="date" name="ate" required></label></div><p id="maid-history-period-error" role="status" hidden></p><div class="dialog-acoes"><button type="button" class="btn btn-secundario" id="maid-history-period-cancel">Voltar</button><button type="submit" class="btn btn-primary">Aplicar período</button></div></form></dialog>
 <script type="module">
@@ -38,6 +53,7 @@
     import { createPendingServiceEditor, canEditPendingService, canEditServiceNotes } from '<?= asset('js/pending-service-editor.js') ?>';
     import { createWorkHelpController, cancellationRequestMarkup } from '<?= asset('js/work-help.js') ?>';
     import { minibarRecordMarkup, mountMinibarManagement } from '<?= asset('js/minibar-management.js') ?>';
+    import { mountMinibarProducts } from '<?= asset('js/minibar-products.js') ?>';
     import { onReady, state, toast, esc, badge, STATUS_LIMPEZA, ORIGEM, hojeISO, animateNumber, employeeCanManage } from '<?= asset('js/app.js') ?>';
     const form = document.getElementById('filtros'), tbody = document.getElementById('lista');
     const serviceEditor = createPendingServiceEditor({ root: document.querySelector('.services-report-page'), api, allowCancel: true, allowComplete: () => manager, allowEdit: () => canAssign });
@@ -107,6 +123,7 @@
         form.servicoId.value = selectedService;
         document.getElementById('maid-history-types').innerHTML = '<button type="button" data-history-service="" aria-pressed="' + String(!selectedService) + '">Todos</button>' + [...types].map(([id, name]) => `<button type="button" data-history-service="${esc(id)}" aria-pressed="${String(selectedService === id)}">${esc(name)}</button>`).join('');
         if (manager) {
+            mountMinibarProducts({ button: document.getElementById('produtos-frigobar'), dialog: document.getElementById('dlg-produtos-frigobar'), api, esc, toast });
             const maids = new Map(users.filter(user => user.role === 'camareira').map(user => [user.uid, user.nome]));
             records.forEach(record => { if (record.camareiraId && !maids.has(record.camareiraId)) maids.set(record.camareiraId, record.camareiraNome || 'Conta anterior'); });
             if (selectedUser && !maids.has(selectedUser)) maids.set(selectedUser, userLabel || 'Conta anterior');

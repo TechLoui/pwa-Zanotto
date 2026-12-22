@@ -12,6 +12,7 @@ import { exigirAbaGestao } from './operationalManagement.service.js';
 import { servicoDeLimpezaCompleta } from './artax/reconciliation.js';
 import { exigirServicoDuranteHospedagem, restricaoLimpezaDoQuarto } from './limpezaOcupacao.js';
 import { exigirAceiteSemOutraExecucao } from './execucaoAtiva.service.js';
+import { SERVICO_REPOSICAO_FRIGOBAR, reposicaoFrigobarSolicitavel } from './frigobar.service.js';
 
 const hash = value => createHash('sha256').update(String(value)).digest('hex');
 const toMillis = value => value?.toMillis?.() ?? (value ? new Date(value).getTime() : NaN);
@@ -105,19 +106,21 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
     const servicos = restricaoLimpezaDoQuarto(info.quarto) ? [] : (await listarServicos(info.empresaId, { publico: true }))
       .filter(servico => info.quarto.artaxId == null || !servicoDeLimpezaCompleta({ servicoId: servico.id }));
     return { sessao, expiraEm: expiraEm.toISOString(), limiteAgendamentoEm: new Date(toMillis(hospedagem.checkoutEm)).toISOString(), servicos, agenda: info.config.agenda,
+      reposicaoFrigobarDisponivel: !restricaoLimpezaDoQuarto(info.quarto),
       fuso: FUSO, pedidos: await listarPublico(token, `Bearer ${sessao}`) };
   }
   async function solicitarPublico(token, bearer, body) {
     const info = await validarSessao(token, bearer);
     await vinculo(info);
     validarId(body?.servicoId, 'Serviço');
+    const frigobar = body.servicoId === SERVICO_REPOSICAO_FRIGOBAR;
     if (typeof body?.idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{16,80}$/.test(body.idempotencyKey)) throw badRequest('Chave da solicitação inválida');
     if (body.observacao != null && (typeof body.observacao !== 'string' || body.observacao.length > 300)) throw badRequest('Observação deve ter até 300 caracteres');
-    const observacao = body.observacao?.trim() || null;
-    const agendadoPara = validarAgendamento(body.agendadoPara, info.config, now(), toMillis(info.session.checkoutEm));
+    const observacao = frigobar ? null : body.observacao?.trim() || null;
+    const agendadoPara = frigobar ? new Date(now()) : validarAgendamento(body.agendadoPara, info.config, now(), toMillis(info.session.checkoutEm));
     const id = `hospede_${hash(JSON.stringify([info.quarto.id, info.session.hospedagemId, info.session.ocupacaoVersao, body.idempotencyKey]))}`;
     const pedidoRef = pedidos(info.empresaId).doc(id), lockRef = tenantCollection(info.empresaId, 'pedidos_quarto_ativos').doc(info.quarto.id);
-    const fingerprint = hash(JSON.stringify([body.servicoId, agendadoPara.toISOString(), observacao]));
+    const fingerprint = hash(JSON.stringify([body.servicoId, frigobar ? null : agendadoPara.toISOString(), observacao]));
     const criado = await db.runTransaction(async tx => {
       const [existing, room, config, lock] = await Promise.all([tx.get(pedidoRef), tx.get(tenantCollection(info.empresaId, 'quartos').doc(info.quarto.id)), tx.get(configRef(info.empresaId)), tx.get(lockRef)]);
       if (existing.exists) {
@@ -127,7 +130,9 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
       if (!room.exists || room.data().ativo === false || room.data().qrToken !== token) throw notFound('Quarto indisponível');
       const currentConfig = configAtual(config.data());
       if (!currentConfig.habilitado || currentConfig.identificacaoModo !== info.session.modo) throw forbidden('Solicitações pelo QR Code estão indisponíveis no momento.');
-      validarAgendamento(body.agendadoPara, currentConfig, now(), toMillis(info.session.checkoutEm));
+      if (frigobar) {
+        if (toMillis(info.session.checkoutEm) <= now()) throw invalidSession();
+      } else validarAgendamento(body.agendadoPara, currentConfig, now(), toMillis(info.session.checkoutEm));
       const activeIds = Array.isArray(lock.data()?.ativos) ? lock.data().ativos.slice(0, 3) : [];
       const activeDocs = activeIds.length ? await tx.getAll(...activeIds.map(value => pedidos(info.empresaId).doc(value))) : [];
       const previousStay = activeDocs.filter(doc => doc.exists && [S.AGUARDANDO, S.ACEITO].includes(doc.data().status)
@@ -135,8 +140,11 @@ export function createServicoQuartoService({ identity = identityDefault, now = D
       const active = activeDocs.filter(doc => doc.exists && ATIVOS.includes(doc.data().status)
         && (doc.data().status === S.EM_ATENDIMENTO || (doc.data().hospedagemId === info.session.hospedagemId && doc.data().ocupacaoVersao === info.session.ocupacaoVersao && toMillis(doc.data().expiraEm) > now())));
       if (active.length >= 3) throw conflict('Já existem solicitações em aberto para este quarto. Aguarde o atendimento.');
-      if (active.some(doc => toMillis(doc.data().agendadoPara) === agendadoPara.getTime())) throw conflict('Já existe um serviço agendado para este horário');
-      const servico = await resolverSnapshot(info.empresaId, body.servicoId, room.data(), tx, { exigirLiberadoHospede: true });
+      if (frigobar && active.some(doc => doc.data().servicoId === SERVICO_REPOSICAO_FRIGOBAR)) throw conflict('Já existe um pedido de reposição do frigobar em aberto.');
+      if (!frigobar && active.some(doc => doc.data().servicoId !== SERVICO_REPOSICAO_FRIGOBAR
+        && toMillis(doc.data().agendadoPara) === agendadoPara.getTime())) throw conflict('Já existe um serviço agendado para este horário');
+      const servico = frigobar ? reposicaoFrigobarSolicitavel
+        : await resolverSnapshot(info.empresaId, body.servicoId, room.data(), tx, { exigirLiberadoHospede: true });
       exigirServicoDuranteHospedagem(room.data(), servico);
       for (const old of previousStay) tx.update(old.ref, { status: S.EXPIRADO, expiradoEm: FieldValue.serverTimestamp(),
         proximoLembreteEm: null, proximaExpiracaoEm: null, filaAgendadoPara: null, filaCamareiraId: null, lembreteStatus: old.data().lembreteStatus === 'enviado' ? 'enviado' : 'cancelado' });

@@ -1,3 +1,8 @@
+export function minibarPhoto(fotoId, esc, size = 48) {
+  if (typeof fotoId !== 'string' || !/^[a-z0-9-]{1,40}$/.test(fotoId)) return '';
+  return `<img class="minibar-product-photo" src="/assets/img/frigobar/${esc(fotoId)}.webp" width="${size}" height="${size}" alt="" loading="lazy" decoding="async">`;
+}
+
 export function createMinibarDialog({ esc }) {
   const dialog = document.createElement('dialog');
   dialog.className = 'dialog minibar-dialog';
@@ -24,13 +29,13 @@ export function createMinibarDialog({ esc }) {
   }
   function render() {
     groups.innerHTML = current.catalog.map((group, index) => `<button type="button" data-minibar-group="${index}" aria-pressed="${index === category}">${esc(group.nome)}</button>`).join('');
-    items.innerHTML = current.catalog[category].itens.map(({ id, nome }) => `<div class="minibar-item">
-      <span id="minibar-item-${esc(id)}">${esc(nome)}</span>
+    items.innerHTML = current.catalog[category]?.itens.map(({ id, nome, fotoId }) => `<div class="minibar-item">
+      <span class="minibar-item-name">${minibarPhoto(fotoId, esc)}<span id="minibar-item-${esc(id)}">${esc(nome)}</span></span>
       <div class="minibar-quantity" role="group" aria-labelledby="minibar-item-${esc(id)}">
         <button type="button" data-minibar-item="${esc(id)}" data-delta="-1" aria-label="Retirar uma unidade de ${esc(nome)}">−</button>
         <output data-minibar-value="${esc(id)}"></output>
         <button type="button" data-minibar-item="${esc(id)}" data-delta="1" aria-label="Adicionar uma unidade de ${esc(nome)}">+</button>
-      </div></div>`).join('');
+      </div></div>`).join('') || '<p>Não há produtos ativos no frigobar.</p>';
     controls();
   }
   function controls() {
@@ -42,7 +47,8 @@ export function createMinibarDialog({ esc }) {
     groups.querySelectorAll('button').forEach(button => { button.disabled = saving; });
     const count = [...quantities.values()].reduce((sum, value) => sum + value, 0);
     total.textContent = count === 0 ? 'Nenhum item selecionado' : `${count} ${count === 1 ? 'unidade' : 'unidades'}`;
-    close.disabled = submit.disabled = saving;
+    close.disabled = saving;
+    submit.disabled = saving || !current.catalog.length;
   }
   dialog.addEventListener('click', event => {
     const group = event.target.closest('[data-minibar-group]'), item = event.target.closest('[data-minibar-item]');
@@ -85,9 +91,13 @@ export function createMinibarDialog({ esc }) {
   });
   return {
     open({ catalog, record, onSave, onClose }) {
+      const selected = record.reposicaoFrigobar?.itens || [];
+      const active = new Set(catalog.flatMap(grupo => grupo.itens.map(item => item.id)));
+      const inactive = selected.filter(item => !active.has(item.id));
+      if (inactive.length) catalog = [...catalog, { nome: 'Itens já registrados', itens: inactive }];
       current = { catalog, versao: record.reposicaoFrigobar?.versao ?? 0, onSave, onClose };
       quantities.clear();
-      for (const { id, quantidade } of record.reposicaoFrigobar?.itens || []) quantities.set(id, quantidade);
+      for (const { id, quantidade } of selected) quantities.set(id, quantidade);
       category = Math.max(0, catalog.findIndex(group => group.itens.some(item => quantities.has(item.id))));
       setError('');
       render();

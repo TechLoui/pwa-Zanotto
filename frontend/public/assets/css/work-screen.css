@@ -185,3 +185,16 @@
 .minibar-review-card ul, .minibar-record ul { margin: 0; padding-inline-start: 18px; }
 .minibar-record { margin-top: 6px; }
 .minibar-record summary { cursor: pointer; color: #773b15; }
+.minibar-item { padding-block: 4px; }
+.minibar-item-name { display: flex; align-items: center; gap: 8px; }
+.minibar-product-photo { flex: none; border-radius: 8px; object-fit: cover; background: #f3e6d9; }
+.minibar-products-dialog { max-height: calc(100dvh - 24px); }
+.minibar-products-dialog form:not([hidden]) { display: grid; gap: 12px; margin-top: 12px; }
+.minibar-products-dialog [data-frigobar-products-feedback] { color: #725e4d; }
+.minibar-products-dialog section { margin-top: 16px; }
+.minibar-products-dialog h3 { margin: 0 0 8px; font-size: 1rem; }
+.minibar-product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 116px), 1fr)); gap: 8px; }
+.minibar-product-card { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 6px 6px 9px; border: 1px solid #e8d9cb; border-radius: 10px; color: var(--texto); background: #fffaf4; text-align: left; cursor: pointer; }
+.minibar-product-card > :is(img, .minibar-products-no-photo) { width: 100%; height: auto; aspect-ratio: 1; border-radius: 7px; background: #f3e6d9; }
+.minibar-product-card small { color: #725e4d; }
+.minibar-product-card small.is-active { color: #17603a; }

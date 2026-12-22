@@ -30,7 +30,18 @@ router.get('/regras', asyncHandler(async (req, res) => {
   res.json(await operacao.obterConfig(req.empresaId));
 }));
 
-router.get('/frigobar/catalogo', requireRole(ROLES.CAMAREIRA), (req, res) => res.json(frigobar.catalogoFrigobar));
+router.get('/frigobar/catalogo', requireRole(ROLES.CAMAREIRA), asyncHandler(async (req, res) => {
+  res.json(await frigobar.listarProdutosFrigobar(req.empresaId));
+}));
+router.get('/frigobar/produtos', requireManagementTab('servicos'), asyncHandler(async (req, res) => {
+  res.json(await frigobar.listarProdutosFrigobar(req.empresaId, { gestao: true }));
+}));
+router.post('/frigobar/produtos', requireManagementTab('servicos'), asyncHandler(async (req, res) => {
+  res.status(201).json(await frigobar.salvarProdutoFrigobar(req.empresaId, req.user, req.body || {}));
+}));
+router.put('/frigobar/produtos/:id', requireManagementTab('servicos'), asyncHandler(async (req, res) => {
+  res.json(await frigobar.salvarProdutoFrigobar(req.empresaId, req.user, req.body || {}, req.params.id));
+}));
 router.get('/frigobar/pendentes', requireManagementTab('servicos'), asyncHandler(async (req, res) => {
   res.json(await frigobar.listarReposicoesPendentes(req.empresaId));
 }));
