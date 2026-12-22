@@ -10,6 +10,7 @@ export function createMinibarDialog({ esc }) {
   dialog.innerHTML = `<form>
     <header class="work-details-heading"><h2 id="minibar-heading" tabindex="-1">Reposição do frigobar</h2>
     <button type="button" class="work-details-close" data-minibar-close aria-label="Fechar reposição">×</button></header>
+    <p class="minibar-room" data-minibar-room hidden></p>
     <div class="minibar-groups" role="group" aria-label="Categorias do frigobar"></div>
     <div class="minibar-items"></div>
     <p class="minibar-error" role="alert" hidden></p>
@@ -19,6 +20,7 @@ export function createMinibarDialog({ esc }) {
   const form = dialog.querySelector('form'), groups = dialog.querySelector('.minibar-groups');
   const items = dialog.querySelector('.minibar-items'), error = dialog.querySelector('.minibar-error');
   const total = dialog.querySelector('[data-minibar-total]'), submit = form.querySelector('[type=submit]');
+  const room = dialog.querySelector('[data-minibar-room]');
   const close = dialog.querySelector('[data-minibar-close]');
   let current = null, category = 0, saving = false;
   const quantities = new Map();
@@ -48,7 +50,8 @@ export function createMinibarDialog({ esc }) {
     const count = [...quantities.values()].reduce((sum, value) => sum + value, 0);
     total.textContent = count === 0 ? 'Nenhum item selecionado' : `${count} ${count === 1 ? 'unidade' : 'unidades'}`;
     close.disabled = saving;
-    submit.disabled = saving || !current.catalog.length;
+    submit.textContent = current.finish ? (count ? 'Concluir reposição' : 'Concluir sem itens repostos') : 'Salvar reposição';
+    submit.disabled = saving || !current.finish && !current.catalog.length;
   }
   dialog.addEventListener('click', event => {
     const group = event.target.closest('[data-minibar-group]'), item = event.target.closest('[data-minibar-item]');
@@ -90,12 +93,14 @@ export function createMinibarDialog({ esc }) {
     }
   });
   return {
-    open({ catalog, record, onSave, onClose }) {
+    open({ catalog, record, onSave, onClose, finish = false }) {
       const selected = record.reposicaoFrigobar?.itens || [];
       const active = new Set(catalog.flatMap(grupo => grupo.itens.map(item => item.id)));
       const inactive = selected.filter(item => !active.has(item.id));
       if (inactive.length) catalog = [...catalog, { nome: 'Itens já registrados', itens: inactive }];
-      current = { catalog, versao: record.reposicaoFrigobar?.versao ?? 0, onSave, onClose };
+      current = { catalog, versao: record.reposicaoFrigobar?.versao ?? 0, onSave, onClose, finish };
+      room.textContent = finish && record.quartoNumero ? `Quarto ${record.quartoNumero}` : '';
+      room.hidden = !room.textContent;
       quantities.clear();
       for (const { id, quantidade } of selected) quantities.set(id, quantidade);
       category = Math.max(0, catalog.findIndex(group => group.itens.some(item => quantities.has(item.id))));

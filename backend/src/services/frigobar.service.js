@@ -108,6 +108,27 @@ export function prepararReposicaoParaConferencia(record, versao) {
   return reposicao?.itens?.length ? { 'reposicaoFrigobar.status': 'pendente' } : {};
 }
 
+export async function concluirReposicaoDireta(tx, empresaId, record, user, { itens, versao }) {
+  if (record.servicoId !== SERVICO_REPOSICAO_FRIGOBAR) throw badRequest('Este atendimento não é um pedido de frigobar.');
+  if (user.role !== ROLES.CAMAREIRA || record.camareiraId !== user.uid) throw forbidden('Somente a camareira responsável pode registrar a reposição.');
+  const anterior = record.reposicaoFrigobar;
+  if (!Number.isSafeInteger(versao) || versao !== (anterior?.versao ?? 0)) throw conflitoReposicao();
+  const produtos = produtosDoCatalogo(await tx.get(configRef(empresaId)));
+  const lista = normalizarReposicao(itens, produtos, anterior?.itens ?? []);
+  return { reposicaoFrigobar: { itens: lista, status: lista.length ? 'pendente' : 'sem-itens', versao: versao + 1,
+    registradaPor: user.uid, registradaEm: FieldValue.serverTimestamp() } };
+}
+
+export function reposicaoDiretaJaConcluida(record, user, itens, versao) {
+  const reposicao = record.reposicaoFrigobar;
+  if (record.status !== 'concluida' || record.servicoId !== SERVICO_REPOSICAO_FRIGOBAR
+    || user.role !== ROLES.CAMAREIRA || record.concluidoPor !== user.uid
+    || !Number.isSafeInteger(versao) || reposicao?.versao !== versao + 1 || !Array.isArray(itens) || !Array.isArray(reposicao.itens)
+    || itens.length !== reposicao.itens.length) return false;
+  const quantidades = new Map(itens.map(item => [item?.id, item?.quantidade]));
+  return reposicao.itens.every(item => quantidades.get(item.id) === item.quantidade);
+}
+
 export async function listarReposicoesPendentes(empresaId) {
   const snap = await tenantCollection(empresaId, 'limpezas').where('reposicaoFrigobar.status', '==', 'pendente')
     .select('quartoNumero', 'servicoNome', 'camareiraNome', 'concluidoEm', 'reposicaoFrigobar').limit(101).get();

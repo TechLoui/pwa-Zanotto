@@ -261,12 +261,17 @@ test('occupied suite safety is enforced before every new cleaning claim or start
     assert((await qr.fila(tenant.id, maid)).itens.some(item => item.id === response.pedido.id && item.podeAceitar));
     await qr.aceitar(tenant.id, response.pedido.id, maid);
     const { limpeza } = await qr.iniciar(tenant.id, response.pedido.id, maid);
-    await assert.rejects(frigobar.registrarReposicao(tenant.id, limpeza.id, maid, { itens: [{ id: produto.id, quantidade: 1 }], versao: 0 }), error => error.status === 400);
-    const saved = await frigobar.registrarReposicao(tenant.id, limpeza.id, maid, { itens: [{ id: 'agua-com-gas', quantidade: 2 }], versao: 0 });
     await col('config').doc('operacao').update({ minFotosConclusao: 1 });
     try {
-      const completed = await service.concluir(tenant.id, limpeza.id, maid, { reposicaoVersao: saved.versao });
+      const invalid = { reposicaoVersao: 0, itensReposicao: [{ id: produto.id, quantidade: 1 }] };
+      await assert.rejects(service.concluir(tenant.id, limpeza.id, maid, invalid), error => error.status === 400);
+      assert.equal((await service.buscar(tenant.id, limpeza.id)).status, 'em_andamento');
+      const submitted = { reposicaoVersao: 0, itensReposicao: [{ id: 'agua-com-gas', quantidade: 2 }] };
+      const completed = await service.concluir(tenant.id, limpeza.id, maid, submitted);
       assert.equal(completed.reposicaoFrigobar.status, 'pendente');
+      assert.deepEqual(completed.reposicaoFrigobar.itens, [{ id: 'agua-com-gas', nome: 'Água com gás', quantidade: 2 }]);
+      const retried = await service.concluir(tenant.id, limpeza.id, maid, submitted);
+      assert.equal(retried.concluidoEm, completed.concluidoEm);
       assert.equal((await ref.get()).data().statusLimpeza, 'sujo');
       assert((await qr.listarPublico(token, bearer)).itens.some(item => item.id === response.pedido.id && item.status === 'concluido'));
     } finally { await col('config').doc('operacao').update({ minFotosConclusao: 0 }); }

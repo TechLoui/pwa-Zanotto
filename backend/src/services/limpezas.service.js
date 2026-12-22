@@ -27,7 +27,7 @@ import { createRoomQueue, reconciliationAction, servicoAlteraGovernanca, captura
 import { resolverSnapshot, resolverTempoMinimo } from './servicos.service.js';
 import { normalizarServicoLimpeza } from './servicos.validation.js';
 import { camposInicioComTempo, camposPausa, comRelogioExecucao, exigirTempoParaConcluir } from './tempoExecucao.js';
-import { prepararReposicaoParaConferencia, SERVICO_REPOSICAO_FRIGOBAR } from './frigobar.service.js';
+import { concluirReposicaoDireta, prepararReposicaoParaConferencia, reposicaoDiretaJaConcluida, SERVICO_REPOSICAO_FRIGOBAR } from './frigobar.service.js';
 import { prepararInicioExecucao, prepararFimExecucao, prepararFocoTrabalho, prepararEntradaFila } from './execucaoAtiva.service.js';
 import { solicitarCancelamento as registrarPedidoCancelamento, recusarCancelamento as registrarRecusaCancelamento, encerrarPedidoCancelamento, prepararCancelamentoDireto } from './cancelamento.service.js';
 import { abrirEspera, preservarEspera, confirmarCheckoutEspera } from './esperaLimpeza.js';
@@ -645,12 +645,13 @@ export async function alterarPausa(empresaId, id, user, { pausada } = {}) {
   return buscar(empresaId, id);
 }
 
-export async function concluir(empresaId, id, user, { observacao, reposicaoVersao } = {}) {
+export async function concluir(empresaId, id, user, { observacao, reposicaoVersao, itensReposicao } = {}) {
   // Camareira precisa comprovar com fotos (o gestor pode concluir sem)
   const { minFotosConclusao } = await obterConfigOperacao(empresaId);
   const exigirFotos = user.role === ROLES.CAMAREIRA && minFotosConclusao > 0;
 
   const { limpeza } = await transicionar(empresaId, id, user, {
+    reutilizar: record => reposicaoDiretaJaConcluida(record, user, itensReposicao, reposicaoVersao),
     validar: (l) => {
       exigirTempoParaConcluir(l);
       const qtd = (l.fotos || []).length;
@@ -661,14 +662,15 @@ export async function concluir(empresaId, id, user, { observacao, reposicaoVersa
     de: [STATUS.EM_ANDAMENTO],
     para: STATUS.CONCLUIDA,
     statusQuarto: STATUS_APP.LIMPO,
-    extra: async (l, q) => ({
+    extra: async (l, q, tx) => ({
       concluidoEm: FieldValue.serverTimestamp(),
       concluidoPor: user.uid,
       // Novas execuções preservam o preço da abertura. As antigas mantêm o cálculo legado.
       valor: l.valorAplicado ?? await valorDaLimpeza(empresaId, q),
       artaxPendente: servicoAlteraGovernanca(l) && Boolean(q?.artaxId),
       artaxVersao: FieldValue.increment(1),
-      ...prepararReposicaoParaConferencia(l, reposicaoVersao),
+      ...(itensReposicao === undefined ? prepararReposicaoParaConferencia(l, reposicaoVersao)
+        : await concluirReposicaoDireta(tx, empresaId, l, user, { itens: itensReposicao, versao: reposicaoVersao })),
       ...(observacao ? { observacaoConclusao: observacao } : {}),
     }),
   });

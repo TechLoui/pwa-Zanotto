@@ -159,6 +159,7 @@
 .minibar-dialog { width: min(510px, calc(100% - 24px)); max-height: min(680px, calc(100dvh - 24px)); padding: 20px; }
 .minibar-dialog form { display: flex; flex-direction: column; gap: 12px; max-height: calc(100dvh - 66px); }
 .minibar-dialog .work-details-heading { flex: none; margin: 0; }
+.minibar-room { flex: none; margin: 0; color: #725e4d; }
 .minibar-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; flex: none; }
 .minibar-groups button { min-height: 44px; border: 1px solid #e8d9cb; border-radius: 10px; color: #6e3c1d; background: #fcf8f3; padding: 5px; cursor: pointer; font-size: .86rem; }
 .minibar-groups button[aria-pressed=true] { border-color: #a64b18; background: #f5e5d8; font-weight: 700; }

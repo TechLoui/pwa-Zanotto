@@ -42,9 +42,12 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     };
   }
   function perform(action, context) {
-    if (!verified || !selected || selected.kind !== context.kind || selected.id !== context.id || document.hidden) return;
+    if (!verified || !selected || selected.kind !== context.kind || selected.id !== context.id || document.hidden) {
+      if (action === 'minibar-finish') throw new Error('Aguarde a sincronização do atendimento antes de concluir.');
+      return;
+    }
     if (action === 'return') return returnToStart(context);
-    if (['pause', 'resume', 'minibar-catalog', 'minibar-save'].includes(action)) return changeRoomWork(action, context);
+    if (['pause', 'resume', 'minibar-catalog', 'minibar-save', 'minibar-finish'].includes(action)) return changeRoomWork(action, context);
     const source = sourceFor(), controls = buttons(source);
     let button = controls[action];
     if (action === 'remove' && source && context.photoId) button = source.querySelector(`[data-remover="${CSS.escape(context.photoId)}"]`);
@@ -57,6 +60,11 @@ export function createActiveWorkCoordinator({ api, usuarioId, empresaId, getServ
     if (action === 'minibar-catalog') return api.get('/limpezas/frigobar/catalogo');
     const path = `/limpezas/${encodeURIComponent(id)}`, ticket = generation;
     try {
+      if (action === 'minibar-finish') {
+        await api.post(path + '/concluir', { itensReposicao: itens, reposicaoVersao: versao });
+        toast('Reposição concluída');
+        return;
+      }
       const patch = action === 'minibar-save'
         ? { reposicaoFrigobar: await api.put(path + '/frigobar', { itens, versao }) }
         : await api.post(path + '/pausa', { pausada: action === 'pause' });

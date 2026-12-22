@@ -7,7 +7,7 @@ const setText = (element, value) => { if (element && element.textContent !== val
 
 export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnchor = () => null, onAction = () => {}, onHelp = null, getActionState = () => ({}) }) {
   let current = null, stage = 1, trusted = false, actionPending = false, interval = null, photosSignature = null, renderSignature = null, actionError = '', focusWithin = false;
-  let minibar = null;
+  let minibar = null, minibarOpenedFor = null;
   root.classList.add('work-screen-root');
   root.hidden = true;
   const storageKey = item => `zanotto:work-stage:${[usuarioId, empresaId, item.kind, item.record.id].map(value => encodeURIComponent(String(value || ''))).join(':')}`;
@@ -71,7 +71,8 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     detailsDialog.scrollTop = 0; detailsDialog.querySelector('h2').focus({ preventScroll: true });
   }
   const canPauseRoomWork = () => current?.kind === 'limpeza' && ['limpeza', 'arrumacao'].includes(current.record.servicoId ?? 'limpeza');
-  const supportsRoomExtras = () => canPauseRoomWork() || current?.kind === 'limpeza' && current.record.servicoId === 'reposicao-frigobar';
+  const minibarOnly = () => current?.kind === 'limpeza' && current.record.servicoId === 'reposicao-frigobar';
+  const supportsRoomExtras = () => canPauseRoomWork() || minibarOnly();
   async function openMinibar(context) {
     const [module, catalog] = await Promise.all([
       import(window.APP_CONFIG?.workMinibarModuleUrl || new URL('./work-minibar.js', import.meta.url).href),
@@ -79,9 +80,10 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     ]);
     if (!trusted || stage !== 3 || current?.record.id !== context.id || !Array.isArray(catalog)) return;
     minibar ||= module.createMinibarDialog({ esc });
+    const finish = minibarOnly();
     minibar.open({
-      catalog, record: current.record,
-      onSave: (itens, versao) => onAction('minibar-save', { ...context, itens, versao }),
+      catalog, record: current.record, finish,
+      onSave: (itens, versao) => onAction(finish ? 'minibar-finish' : 'minibar-save', { ...context, itens, versao }),
       onClose: () => { if (trusted && current?.record.id === context.id) root.querySelector('[data-work-screen-action="minibar"]')?.focus({ preventScroll: true }); },
     });
   }
@@ -96,6 +98,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     if (!current) return;
     const restoreFocus = root.contains(document.activeElement) || (focusWithin && document.activeElement === document.body);
     const { record } = current, place = identity();
+    const simpleReposicao = minibarOnly();
     const canReturn = record.status === 'pendente' && record.iniciadoEm == null;
     const returnButton = canReturn ? '<button type="button" class="work-screen-return" data-work-screen-action="return">Voltar ao início</button>' : '';
     const serviceArtwork = record.servicoId === 'reposicao-frigobar' ? 'room-service' : record.servicoId === 'arrumacao' ? 'arrumacao' : 'housekeeping';
@@ -110,10 +113,13 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
           <div><p>${esc(place.label)}${place.place ? ` <strong class="work-screen-place">${esc(place.place)}</strong>` : ''}</p><h1 id="work-screen-title">${esc(place.title)}</h1></div>
           <img class="work-screen-service-icon" src="${artwork(current.kind === 'demanda' ? areaArtwork() : serviceArtwork)}" alt="" width="60" height="60">
         </div>
-        <ol class="work-screen-steps" aria-label="Etapas do atendimento">${['Detalhes', 'Execução', 'Conferência'].map((name, index) => `<li class="${stage === index + 1 ? 'is-current' : stage > index + 1 ? 'is-done' : ''}" ${stage === index + 1 ? 'aria-current="step"' : ''}><span>${index + 1}</span>${name}</li>`).join('')}</ol>
+        ${simpleReposicao ? '' : `<ol class="work-screen-steps" aria-label="Etapas do atendimento">${['Detalhes', 'Execução', 'Conferência'].map((name, index) => `<li class="${stage === index + 1 ? 'is-current' : stage > index + 1 ? 'is-done' : ''}" ${stage === index + 1 ? 'aria-current="step"' : ''}><span>${index + 1}</span>${name}</li>`).join('')}</ol>`}
       </header>
       <div class="work-screen-body" data-work-stage="${stage}">
-        ${stage === 1 ? `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Detalhes do atendimento</h2>
+        ${simpleReposicao ? `<div class="work-screen-actions">
+          <button type="button" class="btn work-screen-primary" data-work-screen-action="${canReturn ? 'start' : 'minibar'}"${canReturn ? '' : ' aria-haspopup="dialog"'}>Marcar produtos repostos</button>
+          ${canReturn ? returnButton : workHelpMarkup(record, esc, current.kind)}
+        </div>` : stage === 1 ? `<h2 class="sr-only" data-work-stage-heading tabindex="-1">Detalhes do atendimento</h2>
           <dl class="work-screen-details"><div><dt><img src="${artwork('history')}" alt="" width="28" height="28">Tempo mínimo</dt><dd>${esc(minimumLabel())}</dd></div></dl>
           ${record.descricao || record.observacao ? `<div class="work-screen-note"><h3>Orientações</h3><p>${esc(record.descricao || record.observacao)}</p></div>` : ''}
           ${actions().restrictionMessage ? `<p class="work-screen-note" role="status">${esc(actions().restrictionMessage)}</p>` : ''}
@@ -209,6 +215,11 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     const busy = String(state.busy);
     if (root.getAttribute('aria-busy') !== busy) root.setAttribute('aria-busy', busy);
     const error = root.querySelector('[data-work-screen-error]'); if (error) { if (error.hidden !== !actionError) error.hidden = !actionError; setText(error, actionError); }
+    const checklist = root.querySelector('[data-work-screen-action="minibar"]');
+    if (minibarOnly() && checklist && !checklist.disabled && minibarOpenedFor !== current.record.id) {
+      minibarOpenedFor = current.record.id;
+      queueMicrotask(() => { if (checklist.isConnected && !checklist.disabled) checklist.click(); });
+    }
   }
   async function handleClick(event) {
     if (!current) return;
@@ -266,6 +277,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
     current = { kind, record, source, anchor: clockAnchor };
     if (!same) { stage = readStage(current) || (record.status === 'em_andamento' ? 2 : 1); actionError = ''; }
     stage = record.status === 'pendente' ? Math.min(stage, 2) : Math.max(stage, 2);
+    if (minibarOnly()) stage = record.status === 'em_andamento' ? 3 : 1;
     if (record.pausadaEm) stage = 2;
     trusted = fresh;
     if (!trusted) { if (detailsDialog.open) detailsDialog.close(); detailsDialog.querySelector('[data-work-details-content]').replaceChildren(); }
@@ -274,6 +286,7 @@ export function createWorkScreen({ root, usuarioId, empresaId, getServerTimeAnch
   function hide({ completed = false } = {}) {
     if (completed && current) try { localStorage.removeItem(storageKey(current)); } catch {}
     minibar?.close();
+    minibarOpenedFor = null;
     if (interval) clearInterval(interval); interval = null; root.hidden = true; trusted = false; if (detailsDialog.open) detailsDialog.close(); detailsDialog.querySelector('[data-work-details-content]').replaceChildren(); current = null; photosSignature = null; renderSignature = null; focusWithin = false; root.replaceChildren();
   }
   return { show, suspend, hide, update, destroy() { hide(); minibar?.destroy(); detailsDialog.remove(); root.removeEventListener('click', handleClick); root.removeEventListener('focusin', onFocusIn); root.removeEventListener('focusout', onFocusOut); document.removeEventListener('visibilitychange', onHidden); window.removeEventListener('offline', onOffline); } };
