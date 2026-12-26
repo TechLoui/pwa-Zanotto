@@ -8,14 +8,16 @@ const signalSource = await fs.readFile(new URL('../public/assets/js/request-sign
 const flush = async () => { for (let count = 0; count < 4; count++) await new Promise(resolve => setImmediate(resolve)); };
 async function harness({ importsPending = false, readinessPending = false, persisted = false, tokenPending = false, tokenError = null, localUnsupported = false, signInPending = false, localPending = false, localStorageBlocked = false, legacySignals = false, profilePending = false, bodyPending = false } = {}) {
   const calls = { ready: 0, signIn: 0, signOut: 0, persistence: [], tokens: [], profile: 0 }, tasks = new Map(), session = new Map(); let clock = 0, taskId = 0;
-  let completeSignIn, completePersistence;
+  let completeSignIn, completePersistence, completeRestoration;
+  const events = [];
+  const restorationGate = new Promise(resolve => { completeRestoration = resolve; });
   const signInGate = new Promise(resolve => { completeSignIn = resolve; }), persistenceGate = new Promise(resolve => { completePersistence = resolve; });
   const setTimeout = (fn, delay = 0) => { const id = ++taskId; tasks.set(id, { fn, at: clock + delay }); return id; }, clearTimeout = id => tasks.delete(id);
   const storage = { getItem: key => session.get(key) ?? null, setItem: (key, value) => session.set(key, String(value)), removeItem: key => session.delete(key) };
   const user = { uid: 'fixture-user', email: 'fixture@example.test', async getIdToken(force = false) { calls.tokens.push(force); if (tokenError) throw Object.assign(new Error('Fixture token failure'), { code: tokenError }); if (tokenPending) return new Promise(() => {}); return 'fixture-token'; } };
-  const auth = { currentUser: persisted ? user : null, authStateReady() { calls.ready++; return readinessPending ? new Promise(() => {}) : Promise.resolve(); } };
+  const auth = { currentUser: persisted ? user : null, authStateReady() { calls.ready++; return readinessPending ? restorationGate : Promise.resolve(); } };
   class BrowserEvent { constructor(type, options = {}) { this.type = type; this.detail = options.detail; } }
-  const window = { APP_CONFIG: { firebase: { apiKey: 'fixture-key', projectId: 'fixture-project' }, sdkVersion: 'fixture', apiUrl: 'https://api.fixture.test', requestSignalModuleUrl: 'fixture:request-signal' }, dispatchEvent() {} };
+  const window = { APP_CONFIG: { firebase: { apiKey: 'fixture-key', projectId: 'fixture-project' }, sdkVersion: 'fixture', apiUrl: 'https://api.fixture.test', requestSignalModuleUrl: 'fixture:request-signal' }, dispatchEvent(event) { events.push(event.type); } };
   const location = { href: '/demandas' };
   const context = vm.createContext({ window, sessionStorage: storage, localStorage: { removeItem() { if (localStorageBlocked) throw Error('Storage blocked'); } }, location, CustomEvent: BrowserEvent, Event: BrowserEvent,
     setTimeout, clearTimeout, Promise, AbortController, AbortSignal: legacySignals ? undefined : AbortSignal, console, fetch: async url => { assert.equal(url, 'https://api.fixture.test/auth/me'); calls.profile++; if (profilePending) return new Promise(() => {}); return { ok: true, status: 200, json: async () => bodyPending ? new Promise(() => {}) : ({ usuario: { uid: user.uid, role: 'camareira' } }) }; } });
@@ -32,7 +34,7 @@ async function harness({ importsPending = false, readinessPending = false, persi
   const module = new vm.SourceTextModule(source, { context, identifier: 'auth.js', importModuleDynamically: specifier => importsPending ? new Promise(() => {}) : Promise.resolve(specifier === 'fixture:request-signal' ? signalModule : specifier.endsWith('/firebase-app.js') ? appModule : authModule) });
   await module.link(() => { throw Error('Unexpected static import'); }); const evaluation = module.evaluate(); await flush();
   const advance = async milliseconds => { const end = clock + milliseconds; for (;;) { const next = [...tasks].filter(([, value]) => value.at <= end).sort((a, b) => a[1].at - b[1].at)[0]; if (!next) break; clock = next[1].at; tasks.delete(next[0]); next[1].fn(); await flush(); } clock = end; await flush(); };
-  return { calls, auth, user, session, tasks, evaluation, advance, completeSignIn, completePersistence, location, namespace: module.namespace };
+  return { calls, auth, user, session, tasks, events, evaluation, advance, completeSignIn, completePersistence, completeRestoration, location, namespace: module.namespace };
 }
 
 test('a stalled Firebase module import becomes a recoverable initialization error instead of an infinite bootstrap', async () => {
@@ -43,9 +45,31 @@ test('a stalled Firebase module import becomes a recoverable initialization erro
 test('a device whose Firebase restoration never settles gets one bounded waiter and can retry without deleting its session', async () => {
   const h = await harness({ readinessPending: true }); await h.evaluation;
   const first = h.namespace.currentUser(), second = h.namespace.currentUser(); assert.equal(first, second);
-  const rejection = assert.rejects(first, error => error.authInitializationFailed === true); await h.advance(12000); await rejection;
+  const rejection = assert.rejects(first, error => error.code === 'auth/network-request-failed' && !error.authInitializationFailed); await h.advance(12000); await rejection;
   assert.equal(h.calls.ready, 1); assert.equal(h.calls.signOut, 0);
   h.auth.currentUser = h.user; assert.equal(await h.namespace.currentUser(), h.user); assert.equal(h.calls.ready, 1);
+});
+
+test('retry reuses a slow restore and its late completion resumes the app without reload or sign-out', async () => {
+  const h = await harness({ readinessPending: true }); await h.evaluation;
+  const first = assert.rejects(h.namespace.currentUser(), error => !error.authInitializationFailed);
+  await h.advance(12000); await first;
+  const retry = h.namespace.currentUser();
+  assert.equal(h.calls.ready, 1);
+  h.auth.currentUser = h.user; h.completeRestoration(); await flush();
+  assert.equal(await retry, h.user);
+  assert.deepEqual(h.events, ['zanotto:auth-restored']);
+  assert.equal(h.calls.signOut, 0); assert.equal(h.tasks.size, 0);
+  assert.equal(h.location.href, '/demandas');
+});
+
+test('late restore completion also wakes recovery without a manual retry', async () => {
+  const h = await harness({ readinessPending: true }); await h.evaluation;
+  const timeout = assert.rejects(h.namespace.currentUser()); await h.advance(12000); await timeout;
+  h.auth.currentUser = h.user; h.completeRestoration(); await flush();
+  assert.deepEqual(h.events, ['zanotto:auth-restored']);
+  assert.equal(await h.namespace.currentUser(), h.user);
+  assert.equal(h.calls.ready, 1); assert.equal(h.calls.signOut, 0);
 });
 test('a token renewal timeout preserves the already restored employee and never becomes an authorization failure', async () => {
   const h = await harness({ persisted: true, tokenPending: true }); await h.evaluation;

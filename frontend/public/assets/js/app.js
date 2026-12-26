@@ -532,6 +532,10 @@ window.addEventListener('zanotto:login-restored', () => {
   if (!page.public || location.pathname !== '/login') return;
   queueMicrotask(() => { if (bootAttempt) bootAttempt.finally(() => startBoot()); else void startBoot(); });
 });
+window.addEventListener('zanotto:auth-restored', () => {
+  if (document.hidden || booted && !needsResume) return;
+  void startBoot(true);
+});
 window.addEventListener('zanotto:work-verification-failed', event => {
   suspendSession(); recoverSession(new Error(event.detail?.message || 'Não foi possível conferir seu atendimento. Tente novamente.'));
 });

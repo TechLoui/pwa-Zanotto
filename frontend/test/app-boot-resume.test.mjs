@@ -8,6 +8,14 @@ const bootSource=source.slice(source.indexOf('async function boot('),source.inde
 const schedulerSource=source.slice(source.indexOf('function shouldResumeBoot('),source.indexOf("window.addEventListener('zanotto:login-restored'"));
 const flush=async()=>{for(let i=0;i<5;i++)await new Promise(resolve=>setImmediate(resolve));};
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return{promise,resolve,reject};};
+test('late Firebase restoration retries recovery only in a visible unverified session', () => {
+ const snippet=source.slice(source.indexOf("window.addEventListener('zanotto:auth-restored'"),source.indexOf("window.addEventListener('zanotto:work-verification-failed'"));
+ for(const state of [{hidden:false,booted:false,needsResume:true,expected:1},{hidden:false,booted:true,needsResume:true,expected:1},{hidden:true,booted:false,needsResume:true,expected:0},{hidden:false,booted:true,needsResume:false,expected:0}]){
+  let listener,calls=0;
+  const context=vm.createContext({document:{hidden:state.hidden},booted:state.booted,needsResume:state.needsResume,window:{addEventListener(name,callback){assert.equal(name,'zanotto:auth-restored');listener=callback;}},startBoot(resuming){assert.equal(resuming,true);calls++;}});
+  vm.runInContext(snippet,context);listener();assert.equal(calls,state.expected);
+ }
+});
 function harness({hidden=false,publicPage=false,loginPending=false,run=async()=>{}}={}){
  const calls=[],recoveries=[],statuses=[],doc={hidden},page={public:publicPage};let context;
  context=vm.createContext({document:doc,page,queueMicrotask,Promise,getLoginPending:()=>loginPending,

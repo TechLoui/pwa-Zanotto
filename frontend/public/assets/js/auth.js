@@ -4,6 +4,7 @@ const base = `https://www.gstatic.com/firebasejs/${sdkVersion}`;
 
 let sdk, initializationError, requestSignals;
 let refreshPending = null, restorationPending = null;
+let restorationSource = null, restorationDelayed = false;
 const schedule = globalThis.setTimeout.bind(globalThis), cancelScheduled = globalThis.clearTimeout.bind(globalThis);
 function authDeadline(operation, milliseconds, message, initialization = false) {
   let timer;
@@ -198,11 +199,25 @@ export function currentUser() {
   if (!auth) return Promise.resolve(null);
   if (auth.currentUser) return Promise.resolve(auth.currentUser);
   if (restorationPending) return restorationPending;
-  let unsubscribe;
-  const restoration = typeof auth.authStateReady === 'function' ? auth.authStateReady().then(() => auth.currentUser)
-    : new Promise(resolve => { unsubscribe = sdk.onAuthStateChanged(auth, user => { unsubscribe?.(); resolve(user); }); });
-  const pending = authDeadline(restoration, 12000, 'Não foi possível retomar seu acesso. Atualize o aplicativo e tente novamente.', true)
-    .finally(() => { unsubscribe?.(); if (restorationPending === pending) restorationPending = null; });
+  if (!restorationSource) {
+    let unsubscribe;
+    const ready = typeof auth.authStateReady === 'function' ? auth.authStateReady()
+      : new Promise(resolve => { unsubscribe = sdk.onAuthStateChanged(auth, () => resolve()); });
+    const source = Promise.resolve(ready).then(() => auth.currentUser);
+    restorationSource = source;
+    // A slow mobile restore is still owned by Firebase after the UI deadline.
+    // Keep that same operation alive and resume the app when it finally settles.
+    source.then(() => {
+      if (restorationDelayed) {
+        restorationDelayed = false;
+        try { window.dispatchEvent(new Event('zanotto:auth-restored')); } catch {}
+      }
+    }, () => { if (restorationSource === source) restorationSource = null; })
+      .finally(() => unsubscribe?.());
+  }
+  const pending = authDeadline(restorationSource, 12000, 'Seu acesso salvo está demorando para responder. Aguarde ou toque em Tentar novamente.')
+    .catch(error => { restorationDelayed = true; throw error; })
+    .finally(() => { if (restorationPending === pending) restorationPending = null; });
   restorationPending = pending;
   return pending;
 }
