@@ -87,6 +87,21 @@ test('management attests directed work once and credits only its responsible mai
     const record = (await col('limpezas').doc('running').get()).data(); assert.equal(record.iniciadoEm.toMillis(), +started); assert.deepEqual(record.fotos, [{ id: 'proof' }]);
     assert.equal((await col('execucoes_camareiras').doc(maid.uid).get()).data().id, null);
   });
+  await t.test('accepted work from each operational origin closes and credits its maid once', async () => {
+    for (const origem of ['manual', 'checkout', 'artax']) {
+      const id = 'accepted-' + origem;
+      await job(id, { origem, atribuicao: 'aceite', status: 'em_andamento', iniciadoEm: new Date() });
+      const result = await post(manager, id);
+      assert.equal(result.status, 200, JSON.stringify(result));
+      assert.equal(result.body.status, 'concluida');
+      assert.equal(result.body.conclusaoModo, 'gestao');
+      assert.equal((await col('quartos').doc(id).get()).data().statusLimpeza, 'limpo');
+      assert.equal((await post(manager, id)).status, 200);
+      const ledger = await finances.lancamentos(tenant.id, { camareiraId: maid.uid });
+      assert.equal(ledger.filter(record => record.id === id).length, 1);
+      assert.equal(ledger.find(record => record.id === id).valor, 6);
+    }
+  });
   await t.test('closing queued work does not release a different running job', async () => {
     const guard = { tipo: 'demanda', id: 'other', revisao: 9, trabalho: { tipo: 'demanda', id: 'other', status: 'em_andamento' } };
     await col('execucoes_camareiras').doc(maid.uid).set(guard); await job('queued');

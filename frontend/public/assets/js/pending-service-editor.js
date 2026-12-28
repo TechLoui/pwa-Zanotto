@@ -6,8 +6,7 @@ export const canManageRoomRequest = record => ['pendente', 'em_andamento'].inclu
 export const canEditPendingService = record => record?.status === 'pendente' && !record.iniciadoEm
   && record.origem !== 'hospede' && !record.pedidoQuartoId && !record.solicitacaoHospedeId;
 export const canEditServiceNotes = record => ['pendente', 'em_andamento'].includes(record?.status);
-export const canMarkDirectedServiceDone = record => canManageRoomRequest(record) && Boolean(record.camareiraId)
-  && (record.atribuicao === 'manual' || !record.atribuicao && record.origem === 'manual');
+export const canMarkDirectedServiceDone = record => canManageRoomRequest(record) && Boolean(record.camareiraId);
 
 /** Keep one existing request: no new timer, duplicate or loss of its notes. */
 export function createPendingServiceEditor({ root, api, getAssignees, allowCancel = false, allowComplete = false, allowEdit = true, allowNotes = true, allowTeam = false, requireCancelReason = false }) {

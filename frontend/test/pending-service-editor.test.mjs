@@ -19,11 +19,12 @@ test('instructions remain editable during execution, but closed services cannot 
   for (const value of [null, {}, { status: 'concluida' }, { status: 'cancelada' }]) assert.equal(canEditServiceNotes(value), false);
 });
 
-test('mark as done is offered only for active management-directed cleaning or tidying', () => {
+test('mark as done includes active work accepted by its responsible maid', () => {
   const record = { status: 'pendente', origem: 'manual', atribuicao: 'manual', camareiraId: 'ana', servicoId: 'arrumacao' };
   assert(canMarkDirectedServiceDone(record));
   assert(canMarkDirectedServiceDone({ ...record, status: 'em_andamento' }));
   assert(canMarkDirectedServiceDone({ ...record, origem: 'checkout' }));
-  for (const patch of [{ status: 'concluida' }, { status: 'cancelada' }, { camareiraId: null }, { atribuicao: 'aceite' },
+  for (const origem of ['manual', 'checkout', 'artax']) assert(canMarkDirectedServiceDone({ ...record, origem, atribuicao: 'aceite', status: 'em_andamento' }));
+  for (const patch of [{ status: 'concluida' }, { status: 'cancelada' }, { camareiraId: null },
     { servicoId: 'toalhas' }, { origem: 'hospede' }, { pedidoQuartoId: 'guest' }]) assert.equal(canMarkDirectedServiceDone({ ...record, ...patch }), false);
 });
