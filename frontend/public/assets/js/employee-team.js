@@ -1,3 +1,5 @@
+import { canChangeTeamPassword, createTeamPassword } from './team-password.js';
+
 export function createEmployeeTeam({ usuario, api, toast, esc, createWizard, createManualRefresh, EMPLOYEE_MANAGEMENT_TABS, employeeManagementTabs, employeePermissions }) {
   const $ = id => document.getElementById(id), root = $('employee-team-page');
   const form = $('form-usuario'), dialog = $('dialog-cadastro-camareira'), error = $('erro-cadastro-camareira');
@@ -6,6 +8,7 @@ export function createEmployeeTeam({ usuario, api, toast, esc, createWizard, cre
   let people = [], types = [], busy = false, verified = true, loaded = false, generation = 0, loading = null, loadingGeneration = null, tab = 'people';
   let editingPerson = null, editingType = null, confirmation = null, returnFocus = null;
   const fullManager = ['gestor', 'super_admin'].includes(usuario.role);
+  const passwordEditor = fullManager ? createTeamPassword({ usuario, api, toast }) : null;
   const tabDefinitions = Array.isArray(EMPLOYEE_MANAGEMENT_TABS) ? EMPLOYEE_MANAGEMENT_TABS : [];
   const ownTabs = new Set(employeeManagementTabs(usuario));
   const typeId = person => person.tipoFuncionarioId || 'camareira';
@@ -72,7 +75,7 @@ export function createEmployeeTeam({ usuario, api, toast, esc, createWizard, cre
     const search = $('team-search').value.trim().toLocaleLowerCase('pt-BR'), filter = $('team-type-filter').value;
     const rows = people.filter(person => canManagePerson(person) && (!search || `${person.nome || ''} ${person.email || ''}`.toLocaleLowerCase('pt-BR').includes(search)) && (!filter || person.role === 'camareira' && typeId(person) === filter));
     $('team-caption').textContent = `${rows.length} de ${people.length} pessoa(s)`;
-    $('lista-usuarios').innerHTML = rows.length ? rows.map(person => `<tr><td class="cell-title" data-label="Pessoa"><strong class="employee-team-person-name">${esc(person.nome)}</strong><small class="employee-team-person-email">${esc(person.email || '')}</small><span class="employee-team-person-type">${esc(person.role === 'camareira' ? typeName(person) : person.role === 'gestor' ? 'Gestor' : 'Administrador do grupo')}</span></td><td data-label="WhatsApp">${esc(person.telefone || 'Não informado')}</td><td data-label="Acesso">${person.role === 'camareira' ? 'Funcionário' : 'Gestão'}</td><td data-label="Status"><span class="badge ${person.ativo ? 'st-limpo' : 'st-neutro'}">${person.ativo ? 'Ativo' : 'Inativo'}</span></td><td class="cell-actions"><button type="button" class="btn btn-secundario" data-team-edit-person="${esc(person.uid)}">Editar dados</button>${person.role !== 'super_admin' ? `<button type="button" class="btn btn-link" data-team-toggle-person="${esc(person.uid)}">${person.ativo ? 'Desativar acesso' : 'Reativar acesso'}</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="5">Nenhuma pessoa para este filtro.</td></tr>';
+    $('lista-usuarios').innerHTML = rows.length ? rows.map(person => `<tr><td class="cell-title" data-label="Pessoa"><strong class="employee-team-person-name">${esc(person.nome)}</strong><small class="employee-team-person-email">${esc(person.email || '')}</small><span class="employee-team-person-type">${esc(person.role === 'camareira' ? typeName(person) : person.role === 'gestor' ? 'Gestor' : 'Administrador do grupo')}</span></td><td data-label="WhatsApp">${esc(person.telefone || 'Não informado')}</td><td data-label="Acesso">${person.role === 'camareira' ? 'Funcionário' : 'Gestão'}</td><td data-label="Status"><span class="badge ${person.ativo ? 'st-limpo' : 'st-neutro'}">${person.ativo ? 'Ativo' : 'Inativo'}</span></td><td class="cell-actions"><button type="button" class="btn btn-secundario" data-team-edit-person="${esc(person.uid)}">Editar dados</button>${canChangeTeamPassword(usuario, person) ? `<button type="button" class="btn btn-secundario" data-team-password="${esc(person.uid)}">Alterar senha</button>` : ''}${person.role !== 'super_admin' ? `<button type="button" class="btn btn-link" data-team-toggle-person="${esc(person.uid)}">${person.ativo ? 'Desativar acesso' : 'Reativar acesso'}</button>` : ''}</td></tr>`).join('') : '<tr><td colspan="5">Nenhuma pessoa para este filtro.</td></tr>';
     controls();
   }
   function renderTypes() {
@@ -194,6 +197,7 @@ export function createEmployeeTeam({ usuario, api, toast, esc, createWizard, cre
     void save(() => editingType ? api.patch(`/tipos-funcionario/${encodeURIComponent(editingType.id)}`, body) : api.post('/tipos-funcionario', body), { modal: typeDialog, errorId: 'team-type-error', message: 'Tipo de funcionário salvo' });
   });
   root.addEventListener('click',event=>{
+    const password=event.target.closest('[data-team-password]');if(password&&!busy&&verified&&loaded){const person=people.find(item=>item.uid===password.dataset.teamPassword);if(person&&canChangeTeamPassword(usuario,person))passwordEditor?.open(person,password);return;}
     const edit=event.target.closest('[data-team-edit-person]');if(edit&&!busy&&verified){editingPerson=people.find(item=>item.uid===edit.dataset.teamEditPerson);if(!editingPerson||!canManagePerson(editingPerson))return;returnFocus=edit;$('team-person-name').textContent=editingPerson.nome;personForm.telefone.value=editingPerson.telefone||'';typeOptions(personForm.tipoFuncionarioId,typeId(editingPerson));personForm.querySelector('[data-team-person-type]').hidden=editingPerson.role!=='camareira';personForm.tipoFuncionarioId.required=editingPerson.role==='camareira';showError('team-person-error','');controls();personDialog.showModal();return;}
     const typeEdit=event.target.closest('[data-team-edit-type]');if(typeEdit){openType(types.find(item=>item.id===typeEdit.dataset.teamEditType),typeEdit);return;}
     const toggle=event.target.closest('[data-team-toggle-person],[data-team-toggle-type]');if(!toggle||busy||!verified)return;

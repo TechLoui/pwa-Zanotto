@@ -5,6 +5,8 @@ import * as tipos from './tiposFuncionario.service.js';
 import { isOperational, tipoIdDoUsuario } from './tiposFuncionario.validation.js';
 import { validarContatoPessoa, validarCamareiraAdmin } from './usuarios.validation.js';
 import { exigirAbaGestao } from './operationalManagement.service.js';
+import { exigirTrocaSenha, validarNovaSenha } from './usuarios.senha.js';
+import { HttpError } from '../utils/httpError.js';
 
 const usuarios = () => db.collection('usuarios');
 const comAdministracao = usuario => ({ ...usuario, camareiraAdmin: usuario.gestao?.ativa === true
@@ -48,7 +50,7 @@ export async function criarUsuario({ nome, email, senha, role, empresaId, telefo
     await db.runTransaction(async tx => {
       await exigirDelegacaoUsuario(empresaId, solicitante, perfil, null, { tx });
       const vinculo = await tipos.prepararVinculo(tx, empresaId, perfil);
-      tx.create(usuarios().doc(userRecord.uid), { ...perfil, ...vinculo.campos, criadoEm: FieldValue.serverTimestamp() });
+      tx.create(usuarios().doc(userRecord.uid), { ...perfil, ...vinculo.campos, criadoPor: solicitante?.uid || null, criadoEm: FieldValue.serverTimestamp() });
       vinculo.gravar();
     });
   } catch (error) { await auth.deleteUser(userRecord.uid).catch(() => {}); throw error; }
@@ -58,6 +60,31 @@ export async function criarUsuario({ nome, email, senha, role, empresaId, telefo
 export async function listarUsuariosDaEmpresa(empresaId) {
   const snap = await usuarios().where('empresaId', '==', empresaId).get();
   return (await tipos.anexarTipos(empresaId, snap.docs.map((d) => ({ uid: d.id, ...d.data() })))).map(comAdministracao);
+}
+
+export async function alterarSenhaUsuario(uid, { senha, confirmacao } = {}, { solicitante, empresaId } = {}) {
+  if (typeof uid !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(uid) || !solicitante?.uid) throw badRequest('Usuário inválido.');
+  const novaSenha = validarNovaSenha(senha, confirmacao);
+  const [actorDoc, targetDoc] = await db.getAll(usuarios().doc(solicitante.uid), usuarios().doc(uid));
+  if (!targetDoc.exists) throw notFound('Usuário não encontrado');
+  const actor = actorDoc.exists ? { ...actorDoc.data(), uid: actorDoc.id } : null;
+  exigirTrocaSenha(actor, { ...targetDoc.data(), uid: targetDoc.id }, empresaId);
+  if (actor.role !== solicitante.role) throw forbidden('Seu perfil mudou. Entre novamente.');
+  // No request body, password, token or Auth UserRecord is logged or persisted.
+  try { await auth.updateUser(uid, { password: novaSenha }); }
+  catch (error) {
+    if (error.code === 'auth/user-not-found') throw notFound('Usuário não encontrado');
+    if (['auth/invalid-password', 'auth/password-does-not-meet-requirements'].includes(error.code)) throw badRequest('A senha não atende aos requisitos do acesso.');
+    throw new HttpError(503, 'Não foi possível alterar a senha agora. Tente novamente.');
+  }
+  try {
+    await auth.revokeRefreshTokens(uid);
+    const batch = db.batch();
+    batch.update(targetDoc.ref, { senhaAlteradaEm: FieldValue.serverTimestamp(), senhaAlteradaPor: actor.uid });
+    batch.create(targetDoc.ref.collection('auditoria_acesso').doc(), { tipo: 'senha_alterada', por: actor.uid, empresaId, em: FieldValue.serverTimestamp() });
+    await batch.commit();
+  } catch { throw new HttpError(503, 'A senha foi alterada, mas a confirmação do registro falhou. Confira antes de tentar novamente.'); }
+  return { ok: true };
 }
 
 export async function buscarUsuario(uid) {

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, resolveTenant } from '../middlewares/auth.js';
+import { authenticate, resolveTenant, requireRole } from '../middlewares/auth.js';
 import { ROLES } from '../config/roles.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { forbidden, badRequest } from '../utils/httpError.js';
@@ -58,5 +58,9 @@ router.patch(
     res.json(atualizado);
   })
 );
+
+router.post('/:uid/senha', requireRole(ROLES.GESTOR, ROLES.SUPER_ADMIN), asyncHandler(async (req, res) => {
+  res.json(await svc.alterarSenhaUsuario(req.params.uid, req.body || {}, { solicitante: req.user, empresaId: req.empresaId }));
+}));
 
 export default router;

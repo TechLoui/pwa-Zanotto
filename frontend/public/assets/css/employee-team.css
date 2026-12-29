@@ -53,3 +53,5 @@
   .employee-type-dialog .employee-type-management-toggle { padding: 13px; margin-bottom: 14px; }
   .employee-inherited-access { padding: 12px; gap: 10px; }
 }
+
+@media(max-width:680px){.employee-team-page .team-directory .cell-actions{flex-wrap:wrap}}
